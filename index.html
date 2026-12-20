@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>달려라 모몽가</title>
+<meta name="claude:search" content="달려라 모몽가 is a cute endless runner game where a fluffy white flying-squirrel character dashes through pastel worlds: a forest meadow, cherry blossom road, castle town, a sunset island festival and a starry bonfire camp. Players jump, double-jump onto cloud platforms and over towers, slide under pillars, chain combos and near misses, and grab items like a coin magnet, angel wings, shield and frenzy mode. Modes include classic, a 60-second coin rush, survival and a daily challenge with a shared course. Achievements, a collection book, costume skins, upgrades, global rankings and a shareable result card are included. Similar to mobile auto-runner games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b3f58;--cream:#fdf8ef;--blue:#a9cdf5;--blue2:#d9eafc;--pink:#ffb3c7;--pink2:#ff8fae;--gold:#ffd25e;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#cfe6fb;overflow:hidden;font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:100%;height:100%;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btn{border:3px solid var(--ink);border-radius:18px;background:#fff;padding:12px 22px;font-size:22px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s;min-height:52px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:3px dashed var(--pink2);outline-offset:3px}
+.btn.main{background:var(--pink);font-size:30px;padding:14px 40px}
+.btn.blue{background:var(--blue)}
+.btn.gold{background:var(--gold)}
+.btn[disabled]{opacity:.45;cursor:default}
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
+.screen.on{display:flex}
+#menu{align-items:flex-start;overflow-y:auto;touch-action:pan-y;background:linear-gradient(rgba(255,255,255,0) 55%,rgba(253,248,239,.35))}
+.menuGrid{margin:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;width:min(980px,100%)}
+.title{font-size:clamp(44px,8vw,84px);line-height:1;margin:0;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--blue)}
+.title small{display:block;font-size:.42em;color:var(--pink2);-webkit-text-stroke:2px var(--ink);text-shadow:none;margin-top:6px}
+.hero{position:relative;display:flex;justify-content:center}
+.hero canvas{width:min(380px,42vw);height:auto;aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+.menuBtns{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.wallet{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.chip{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-size:20px;display:inline-flex;gap:6px;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:var(--cream);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:var(--blue2);border-bottom:4px solid var(--ink)}
+.panel h2{margin:0;font-size:30px;font-weight:400}
+.panel .body{padding:16px;overflow:auto}
+.upg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;margin-bottom:12px}
+.upg .ic{width:56px;height:56px}
+.upg b{font-weight:400;font-size:22px}
+.upg p{margin:2px 0 6px;font-size:15px;opacity:.75}
+.pips{display:flex;gap:4px;flex-wrap:wrap}
+.pips i{width:16px;height:12px;border-radius:6px;border:2px solid var(--ink);background:#fff}
+.pips i.f{background:var(--pink2)}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.skin{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.skin.eq{background:#fff3c4}
+.skin .pic{height:120px;display:flex;align-items:center;justify-content:center}
+.skin img{max-height:118px;max-width:100%}
+.skin img.locked{filter:grayscale(.85) opacity(.55)}
+.skin b{font-weight:400;font-size:20px}
+.skin small{font-size:14px;opacity:.75}
+.skin .btn{font-size:18px;padding:6px 14px;min-height:44px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:20px}
+td,th{padding:8px 10px;border-bottom:2px dashed #c9cde0;text-align:left;font-weight:400}
+th{opacity:.6;font-size:16px}
+td:last-child,th:last-child{text-align:right}
+tr.me td{background:#fff3c4}
+.medal{display:inline-flex;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);align-items:center;justify-content:center;font-size:16px;background:#fff}
+.m1{background:var(--gold)}.m2{background:#dfe3ef}.m3{background:#f2c39a}
+.over{background:rgba(59,63,88,.45)}
+.result{text-align:center}
+.result .big{font-size:64px;line-height:1;margin:6px 0;color:var(--pink2);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stats div{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px}
+.stats span{display:block;font-size:14px;opacity:.7}
+.stats b{font-weight:400;font-size:24px}
+input[type=text]{font:inherit;font-size:20px;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;width:100%;color:var(--ink);background:#fff;min-height:48px}
+.nameRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:10px 0}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+#hudBtns{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;display:none;gap:8px}
+#hudBtns button{width:50px;height:50px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:22px;box-shadow:0 4px 0 var(--ink);padding:0}
+#pad{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+#pad button{pointer-events:auto;width:clamp(76px,11vw,108px);height:clamp(76px,11vw,108px);border-radius:50%;border:4px solid var(--ink);background:rgba(255,255,255,.7);font-size:clamp(15px,2.6vw,24px);white-space:nowrap;padding:0;box-shadow:0 6px 0 var(--ink);touch-action:none}
+#pad button.on{transform:translateY(4px);box-shadow:0 2px 0 var(--ink);background:var(--pink)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(28px,5vw,46px);color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:94vw;text-align:center}
+@media (max-width:560px){#toast{white-space:normal;width:88vw;font-size:26px}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:3px solid var(--ink);border-radius:999px;background:#fff;padding:4px 12px;font-size:17px}
+.tab.on{background:var(--gold)}
+.note{font-size:15px;text-align:center;opacity:.8;margin:0 0 8px;min-height:1em}
+.note:empty{display:none}
+tr.you td{background:#e3f1ff}
+td.nm small{font-size:13px;opacity:.6;margin-left:4px}
+.mini{display:block;width:100%;margin-top:12px;text-align:left;background:rgba(255,255,255,.82);border:3px solid var(--ink);border-radius:16px;padding:8px 12px;font-size:16px}
+.mini .mh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mini b{font-weight:400;font-size:17px}.mini i{font-style:normal;font-size:13px;opacity:.65}
+.mini ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.mini li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;align-items:center}
+.mini li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini li .r{display:inline-flex;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);font-size:12px;align-items:center;justify-content:center;background:#fff}
+.mini li.you{background:#fff3c4;border-radius:8px}
+.mini li.empty{grid-template-columns:1fr;opacity:.7}
+.help{font-size:15px;margin-top:12px;line-height:1.45;background:rgba(255,255,255,.75);border-radius:14px;padding:8px 12px}
+@media (max-width:640px){.mini li:nth-child(n+4){display:none}.menuGrid{grid-template-columns:1fr;gap:8px;text-align:center}.hero canvas{width:min(240px,56vw)}.wallet{justify-content:center}.help{display:none}}
+@media (max-height:460px){.hero canvas{width:min(230px,32vw)}.btn.main{font-size:24px;padding:10px 28px}.btn{font-size:18px;padding:8px 14px;min-height:44px}.title{font-size:44px}.wallet{margin:8px 0 4px}.menuBtns{gap:8px}.help{display:none}.title small{margin-top:2px}.result .big{font-size:40px;margin:2px 0}.stats{margin:6px 0;gap:6px}.stats div{padding:4px}.stats b{font-size:18px}.panel header{padding:8px 14px}.panel .body{padding:10px}.nameRow{margin:6px 0}.panel h2{font-size:24px}.mini{margin-top:6px;padding:3px 10px;font-size:14px;display:flex;gap:10px;align-items:center}.mini ol{margin:0;flex:1}.mini li:nth-child(n+2){display:none}.mini .mh i{display:none}.mini b{font-size:14px;white-space:nowrap}.title{font-size:38px}.tab{font-size:15px;padding:2px 10px}}
+
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.modes button{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:6px 4px;font-size:15px;line-height:1.15;min-height:44px}
+.modes button.on{background:var(--gold);box-shadow:0 3px 0 var(--ink)}
+.modeDesc{margin:-4px 0 0;font-size:14px;opacity:.8;min-height:1.2em}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row3 .btn{font-size:18px;padding:8px 6px;white-space:nowrap}
+.btn.danger{background:#ff9fa8}
+.small{font-size:13px;opacity:.7;margin:8px 0 0;text-align:center}
+.upg .nx,.ach .nx{color:#d0587c}
+.skin{position:relative;cursor:pointer}.skin.pvsel{outline:4px dashed var(--pink2);outline-offset:-8px}
+.skin .lock{position:absolute;font-size:30px}
+.pv{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:8px 14px;margin-bottom:14px}
+.pv canvas{width:100%;height:auto;aspect-ratio:320/200;background:linear-gradient(#d9eafc,#fdf8ef)}
+.pv b{font-weight:400;font-size:22px}.pv p{margin:4px 0 0;font-size:14px;opacity:.75}
+.ach{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;margin-bottom:10px;opacity:.7}
+.ach.done{opacity:1;background:#fff8d6}.ach b{font-weight:400;font-size:19px}.ach p{margin:2px 0 0;font-size:14px;opacity:.8}.medal2{font-size:30px;text-align:center}.ach .rw{font-size:15px;white-space:nowrap}
+#book h3{font-weight:400;font-size:20px;margin:10px 0 6px}
+.bstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bi{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.bi img{width:48px;height:48px;grid-row:span 2}.bi b{font-weight:400;font-size:17px}.bi small{font-size:12px;opacity:.75}.bi.unk img{filter:brightness(0) opacity(.3)}
+.bskins{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.bs{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px;text-align:center}.bs img{height:64px;max-width:100%}.bs small{display:block;font-size:13px}.bs.unk img{filter:brightness(0) opacity(.25)}
+.setl{display:grid;gap:10px}.setr{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;font-size:20px}
+.setr .btn{min-width:110px;font-size:18px;padding:6px 14px;min-height:44px}
+.resetAsk{display:none;grid-template-columns:1fr 1fr;gap:10px;background:#fff0f2;border:3px solid var(--ink);border-radius:16px;padding:10px}.resetAsk p{grid-column:1/-1;margin:0;font-size:16px}
+.result .big.rec{animation:pop .6s ease-in-out infinite alternate}
+@keyframes pop{from{transform:scale(1)}to{transform:scale(1.08)}}
+.goAch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:6px}.goAch:empty{display:none}
+.achChip{background:#fff3c4;border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:15px}.achChip small{opacity:.7}
+.cardImg{width:100%;border:3px solid var(--ink);border-radius:16px;display:block;max-height:60vh;object-fit:contain;background:#fff;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#card .panel{max-height:96%}
+.emptyP{text-align:center;font-size:20px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.bstats{grid-template-columns:repeat(2,minmax(0,1fr))}.pv{grid-template-columns:1fr}.row3 .btn{font-size:16px}}
+@media (max-height:460px){.modes button{min-height:36px;padding:3px;font-size:13px}.modeDesc{font-size:12px}.row3{gap:6px}.row3 .btn{font-size:15px;padding:5px 4px;min-height:38px}.result .stats div{padding:2px}.stats b{font-size:16px}.small{display:none}.pv{grid-template-columns:200px 1fr}}
+.rotHint{display:none;margin:0 auto 8px;padding:6px 12px;border-radius:14px;background:#fff4c9;border:2px solid #3b3f58;font-size:13px;width:fit-content}
+@media (orientation:portrait) and (pointer:coarse){.rotHint{display:block;animation:rotW 2.4s ease-in-out infinite}}
+@keyframes rotW{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg) scale(1.03)}}
+.credit{font-size:11px;line-height:1.45;opacity:.62;margin:6px auto 0;max-width:640px;text-align:center}
+.credit2{line-height:1.5;opacity:.8}
+.fb{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
+.fb h3{margin:0;font-size:19px}.fb .small{margin:0}
+.fbcats{display:flex;flex-wrap:wrap;gap:6px}.fbcats .btn{font-size:14px;padding:4px 10px;min-height:36px}.fbcats .btn.sel{background:#ffd25e}
+#fbText{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:3px solid var(--ink);border-radius:12px;padding:8px;resize:vertical;min-height:84px}
+.fbrow{display:flex;justify-content:space-between;align-items:center}.fbrow .btn{min-height:44px;font-size:18px;padding:6px 22px}
+.fbMine{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;max-height:120px;overflow:auto}.fbMine li{background:#f3f6ff;border-radius:8px;padding:4px 8px}
+.codeBox{background:#fff8dc;border:3px solid var(--ink);border-radius:14px;padding:8px 10px;margin:6px 0;font-size:14px}.codeBox p{margin:0 0 6px}
+.codeRow{display:flex;gap:6px}.codeRow input{flex:1;min-width:0;font:inherit;font-size:15px;border:3px solid var(--ink);border-radius:10px;padding:6px 8px;background:#fff}
+#codeIn{width:100%;box-sizing:border-box;font:inherit;font-size:15px;border:3px solid var(--ink);border-radius:12px;padding:8px;resize:vertical}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<canvas id="cv"></canvas>
+<div id="toast"></div>
+<div id="hudBtns"><button id="muteBtn" aria-label="소리">♪</button><button id="pauseBtn" aria-label="일시정지">II</button></div>
+<div id="pad"><button id="jumpBtn">점프</button><button id="slideBtn">슬라이드</button></div>
+
+<section id="menu" class="screen on">
+ <div class="menuGrid">
+  <div class="hero"><canvas id="heroCv" aria-label="모몽가" width="360" height="360"></canvas></div>
+  <div>
+   <h1 class="title">RUN!<small>달려라 모몽가</small></h1>
+   <div class="wallet"><span class="chip">⭐ <span id="coinTxt">0</span></span><span class="chip">최고 <span id="bestTxt">0</span></span></div>
+   <div class="menuBtns">
+    <div class="modes" id="modes" role="radiogroup" aria-label="모드 선택"><button data-m="classic">🏃 클래식</button><button data-m="coin">⭐ 코인 러시</button><button data-m="survival">🔥 생존</button><button data-m="daily">📅 오늘의 챌린지</button></div>
+    <p class="modeDesc" id="modeDesc"></p>
+    <p class="rotHint">📱↻ 휴대폰을 가로로 돌리면 모몽가가 훨씬 크게 보여요!</p>
+    <button class="btn main" id="startBtn">게임 시작</button>
+    <div class="row3"><button class="btn blue" id="upgBtn">⬆ 업그레이드</button><button class="btn gold" id="skinBtn">👕 스킨</button><button class="btn" id="rankBtn">🏅 랭킹</button></div>
+    <div class="row3"><button class="btn" id="achBtn">🏆 업적</button><button class="btn" id="bookBtn">📖 도감</button><button class="btn" id="setBtn">⚙ 설정</button></div>
+   </div>
+   <button class="mini" id="miniRank" aria-label="모두의 랭킹 보기"><span class="mh"><b id="miniTitle">🏆 모두의 랭킹</b><i id="miniState"></i></span><ol id="miniList"></ol></button>
+   <p class="help">점프: 스페이스·↑·화면 탭 (공중에서 한 번 더: 2단 점프, 떨어질 때 꾹: 활공) · 슬라이드: ↓<br>높은 탑은 2단 점프로! 가시밭은 점프 후 꾹 눌러 활공, 바람 기둥을 타면 하늘 높이 날아올라요</p>
+   <p class="credit">본 게임의 모든 그림과 맵 요소는 Claude와 ChatGPT로 새로 그린 그림이며, 비영리 팬게임으로 제작되었습니다. 음악은 직접 제작했고, 일부 효과는 Claude Code로 만들었습니다. © nagano(나가노) 및 관련 회사와는 무관합니다.</p>
+  </div>
+ </div>
+</section>
+
+<section id="upgrade" class="screen over"><div class="panel">
+ <header><h2>아이템 업그레이드</h2><span class="chip">⭐ <span class="coinLive">0</span></span><button class="btn back">닫기</button></header>
+ <div class="body" id="upgList"></div>
+</div></section>
+
+<section id="shop" class="screen over"><div class="panel">
+ <header><h2>스킨 상점</h2><span class="chip">⭐ <span class="coinLive">0</span></span><button class="btn back">닫기</button></header>
+ <div class="body"><div class="pv"><canvas id="pvCv" aria-label="스킨 미리보기"></canvas><div><b id="pvName"></b><p>스킨은 모습만 바뀌어요. 능력치는 업그레이드에서 올릴 수 있어요. 카드를 누르면 미리보기!</p></div></div><div class="skins" id="skinList"></div></div>
+</div></section>
+
+<section id="rank" class="screen over"><div class="panel">
+ <header><h2>랭킹</h2><div class="tabs" role="tablist"><button class="tab on" data-t="g" role="tab">🌏 클래식</button><button class="tab" data-t="d" role="tab">📅 오늘의 챌린지</button><button class="tab" data-t="l" role="tab">📒 내 기록</button></div><button class="btn back">닫기</button></header>
+ <div class="body"><div class="note" id="rankNote"></div><div id="rankList"></div></div>
+</div></section>
+
+<section id="ach" class="screen over"><div class="panel">
+ <header><h2>업적</h2><span class="chip" id="achSum"></span><button class="btn back">닫기</button></header>
+ <div class="body" id="achList"></div>
+</div></section>
+
+<section id="book" class="screen over"><div class="panel">
+ <header><h2>모몽가 도감</h2><span class="chip" id="bookSum"></span><button class="btn back">닫기</button></header>
+ <div class="body"><h3>기록</h3><div class="stats bstats" id="bookStats"></div><h3>만난 아이템</h3><div class="bitems" id="bookItems"></div><h3>모은 스킨</h3><div class="bskins" id="bookSkins"></div></div>
+</div></section>
+
+<section id="settings" class="screen over"><div class="panel" style="width:min(520px,100%)">
+ <header><h2>설정</h2><button class="btn back">닫기</button></header>
+ <div class="body setl">
+  <div class="setr"><span>🎵 배경음악</span><button class="btn" id="set_bgm">켜짐</button></div>
+  <div class="setr"><span>🔔 효과음</span><button class="btn" id="set_sfx">켜짐</button></div>
+  <div class="setr"><span>📳 진동 (모바일)</span><button class="btn" id="set_vib">켜짐</button></div>
+  <div class="setr"><span>🗑 저장 데이터</span><button class="btn" id="resetBtn">초기화</button></div>
+  <div id="resetAsk" class="resetAsk"><p>코인·스킨·업그레이드·기록·업적이 모두 지워져요. 정말 지울까요?</p><button class="btn" id="resetNo">취소</button><button class="btn danger" id="resetYes">모두 지우기</button></div>
+  <p class="small">기록은 이 기기의 브라우저에 자동 저장돼요.</p>
+  <div class="fb" id="ownerBox" hidden>
+   <h3>🛠 기록 코드 등록 (제작자 전용)</h3>
+   <p class="small">DM 대화나 댓글을 통째로 복사해 붙여넣어도 돼요. 안에 있는 기록 코드만 골라서, 확인된 것만 모두의 랭킹에 올려요.</p>
+   <textarea id="codeIn" rows="3" placeholder="여기에 DM·댓글을 통째로 붙여넣기"></textarea>
+   <div class="fbrow"><span class="small" id="codeState"></span><button class="btn main" id="codeReg" type="button">등록하기</button></div>
+  </div>
+  <div class="fb">
+   <h3>💌 고객센터 · 의견 보내기</h3>
+   <p class="small">버그, 고쳤으면 하는 점, 새 아이디어를 자유롭게 적어 주세요. 제작자만 읽을 수 있어요.</p>
+   <div class="fbcats" id="fbCats"><button class="btn sel" data-c="bug">🐞 버그 신고</button><button class="btn" data-c="fix">🔧 수정 요청</button><button class="btn" data-c="idea">💡 아이디어</button><button class="btn" data-c="etc">💬 기타</button></div>
+   <textarea id="fbText" maxlength="500" rows="4" placeholder="예) 슬라이드 중에 기둥에 부딪혀요 / 이런 스킨이 있었으면 좋겠어요"></textarea>
+   <div class="fbrow"><span id="fbCount" class="small">0 / 500</span><button class="btn main" id="fbSend">보내기</button></div>
+   <p id="fbState" class="small" role="status"></p>
+   <ul id="fbMine" class="fbMine"></ul>
+  </div>
+  <p class="small credit2">ⓘ 본 게임의 모든 그림과 맵 요소는 Claude와 ChatGPT로 새로 그린 그림이며, 비영리 팬게임으로 제작되었습니다. 음악은 직접 제작했고, 일부 효과는 Claude Code로 만들었습니다. © nagano(나가노) 및 관련 회사와는 무관합니다.</p>
+ </div>
+</div></section>
+
+<section id="pause" class="screen over"><div class="panel" style="width:min(420px,100%)">
+ <header><h2>일시정지</h2></header>
+ <div class="body acts" style="flex-direction:column"><button class="btn main" id="resumeBtn">계속하기</button><button class="btn" id="quitBtn">메인으로</button><p class="small">일시정지 중에는 ♪ 버튼으로 소리를 끌 수 있어요</p></div>
+</div></section>
+
+<section id="gameover" class="screen over"><div class="panel" style="width:min(620px,100%)">
+ <header><h2 id="goTitle">게임 오버</h2><span class="chip" id="goMode"></span></header>
+ <div class="body result">
+  <div id="goLabel">점수</div><div class="big" id="goScore">0</div>
+  <div id="goRank"></div><div id="goNet" class="note"></div>
+  <div id="goCode" class="codeBox" hidden><p>🏅 <b>모두의 랭킹</b>에 올리려면 이 기록 코드를 제작자에게 보내 주세요! (인스타 DM·댓글)</p><div class="codeRow"><input id="codeOut" readonly aria-label="기록 코드"><button class="btn gold" id="codeCopy" type="button">복사</button></div></div>
+  <div class="stats" id="goStats"></div>
+  <div class="goAch" id="goAch"></div>
+  <form class="nameRow" id="nameForm"><input type="text" id="nameIn" maxlength="10" placeholder="이름 (최대 10자)" aria-label="이름"><button class="btn gold" id="saveRank">랭킹 등록</button></form>
+  <div class="acts"><button class="btn main" id="againBtn">다시 달리기</button><button class="btn blue" id="cardBtn">📸 기록 카드</button><button class="btn" id="homeBtn">메인으로</button></div>
+  <p class="small">스페이스·엔터로 바로 다시 달리기</p>
+ </div>
+</div></section>
+
+<section id="card" class="screen over"><div class="panel" style="width:min(460px,100%)">
+ <header><h2>기록 카드</h2><button class="btn" id="cardClose">닫기</button></header>
+ <div class="body result"><img id="cardImg" alt="기록 카드" class="cardImg"><p class="note" id="cardNote"></p><div class="acts"><button class="btn gold" id="cardSave">💾 이미지 저장</button></div></div>
+</div></section>
+</div></div>
+
+<script src="config.js"></script>
+<script src="net-fb.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

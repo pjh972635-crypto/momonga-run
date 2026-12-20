@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function okName(n){ return n is string && n.size() >= 1 && n.size() <= 10; }
+    function okScore(d){
+      return d.keys().hasOnly(['name','score','skin','t','key'])
+        && d.skin is string && d.skin.size() <= 20
+        && okName(d.name) && d.score is int && d.score >= 0 && d.score <= 5000000;
+    }
+    // 랭킹: 누구나 보기, 각자 자기 기록 칸(uid)만 쓰기
+    match /scores/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid && okScore(request.resource.data);
+    }
+    match /daily/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid && okScore(request.resource.data);
+    }
+    // 고객센터: 본인만 쓰고 읽기 (운영자는 Firebase 콘솔에서 확인)
+    match /feedback/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','items','updated'])
+        && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+    }
+    // 방문·플레이 지표: 누구나 보기, +1 증가만 허용
+    match /stats/global {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['visits','visitors','plays'])
+        && request.resource.data.get('visits',0) <= 1
+        && request.resource.data.get('visitors',0) <= 1
+        && request.resource.data.get('plays',0) <= 1;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visits','visitors','plays'])
+        && request.resource.data.get('visits',0) <= resource.data.get('visits',0) + 1
+        && request.resource.data.get('visitors',0) <= resource.data.get('visitors',0) + 1
+        && request.resource.data.get('plays',0) <= resource.data.get('plays',0) + 1;
+    }
+  }
+}
