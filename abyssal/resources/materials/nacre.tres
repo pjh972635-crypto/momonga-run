@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/gems.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"nacre"
+display_name = "심해 진주층"
+lore = "빛이 닿은 적 없는 곳에서 자란 껍데기."
+icon = ExtResource("i")
+color = Color(0.45,0.95,0.82, 1)
+region = &"sunken"
+order = 3
+mods = Dictionary[StringName, float]({&"resist": 0.02})

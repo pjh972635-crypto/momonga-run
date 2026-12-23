@@ -40,6 +40,23 @@ static func create(item: Dictionary, empty_text := "") -> ItemButton:
 	return node
 
 
+## 고른 칸.
+func glow() -> void:
+	var box: OrnateBox = get_theme_stylebox(&"normal").duplicate()
+	box.halo = 1.0
+	box.line = 3.4
+	box.border = UiStyle.GOLD_BRIGHT
+	add_theme_stylebox_override(&"normal", box)
+
+
+## 전투력이 지금 장비와 얼마나 다른지 칸에 바로 쓴다.
+func compare(change: int) -> void:
+	var note := UiStyle.label("%+d" % change, UiStyle.BODY_FONT, 14, UiStyle.GOOD if change > 0 else UiStyle.BAD if change < 0 else UiStyle.TEXT_DIM)
+	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	note.position = Vector2(6, SIZE - 23)
+	add_child(note)
+
+
 ## 잠금 표시와, 지금 장비보다 나을 때의 초록 화살표.
 func mark(item: Dictionary, better: bool) -> void:
 	if item.get("fav", false):

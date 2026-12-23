@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/snowflake-2.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rime"
+display_name = "녹지 않는 서리"
+lore = "손바닥 위에서도 녹지 않는다."
+icon = ExtResource("i")
+color = Color(0.6,0.88,1.0, 1)
+region = &"frost"
+order = 2
+mods = Dictionary[StringName, float]({&"cdr": 0.03})

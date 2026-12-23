@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/star-medal.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"stardust"
+display_name = "첫 별의 가루"
+lore = "가장 먼저 태어난 빛의 찌꺼기."
+icon = ExtResource("i")
+color = Color(1.0,0.87,0.55, 1)
+region = &"origin"
+order = 7
+mods = Dictionary[StringName, float]({&"skill": 0.05})

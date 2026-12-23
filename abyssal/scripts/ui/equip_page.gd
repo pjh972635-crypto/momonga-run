@@ -98,6 +98,9 @@ func _bag_panel() -> void:
 		button.mark(item, Profile.is_better(item))
 		if not Profile.can_equip(item):
 			button.modulate = Color(1, 1, 1, 0.4)
+		elif ItemFactory.data(item).slot != "relic":
+			var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
+			button.compare(ItemFactory.power(item) - (ItemFactory.power(worn) if worn else 0))
 		_wire(button, item, false)
 		grid.add_child(button)
 	var sorts := UiStyle.row(box, 6)
@@ -109,9 +112,24 @@ func _bag_panel() -> void:
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sorts.add_child(space)
-	sorts.add_child(UiStyle.chip("일괄 분해", _show_bulk))
+	sorts.add_child(UiStyle.chip("일괄 정리", _show_bulk))
+	_materials(box)
 	var hint := "장비를 누르면 자세히 볼 수 있다" if Controls.touch else "좌클릭 장착   %s   F 잠금   X 분해" % ("" if Run.active else "우클릭 판매")
 	box.add_child(UiStyle.label(hint, UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, UiStyle.TEXT_DIM))
+
+
+## 모은 재료. 무엇에 쓰는지는 이름에 마우스를 올리면 나온다.
+func _materials(box: Control) -> void:
+	var line := HFlowContainer.new()
+	line.add_theme_constant_override(&"h_separation", 20)
+	box.add_child(line)
+	for kind in MaterialData.ordered():
+		var have: int = Profile.materials.get(String(kind.id), 0)
+		if have:
+			var cell := UiStyle.row(line, 6)
+			cell.tooltip_text = "%s\n각인: %s" % [kind.lore, kind.imprint_text()]
+			cell.add_child(UiStyle.icon(kind.icon, 24, kind.color))
+			cell.add_child(UiStyle.label("%s %d" % [kind.display_name, have], UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, kind.color.lightened(0.3)))
 
 
 func _passes(item: Dictionary) -> bool:
@@ -196,19 +214,31 @@ func _changed() -> void:
 	_menu.refresh.call_deferred()
 
 
-## 일괄 분해: 무엇이 사라지고 얼마를 얻는지 먼저 보여준다.
+## 일괄 분해와 판매: 무엇이 사라지고 얼마를 얻는지 먼저 보여준다.
 func _show_bulk() -> void:
 	UiStyle.clear(_detail)
 	_detail.add_child(UiStyle.heading("일괄 분해"))
-	_detail.add_child(UiStyle.text("잠근 장비, 강화한 장비, 유물, 지금 장비보다 나은 것은 남긴다. 조각은 대장간에서 옵션을 다시 굴릴 때 쓴다.", UiStyle.TEXT_DIM, 17))
+	_detail.add_child(UiStyle.text("조각은 대장간에서 옵션을 다시 굴릴 때 쓴다.", UiStyle.TEXT_DIM, 17))
+	_bulk("조각", ItemFactory.shard_value, Profile.dismantle)
+	_detail.add_child(UiStyle.heading("일괄 판매"))
+	if Run.active:
+		_detail.add_child(UiStyle.text("판매는 거점에서만 할 수 있다.", UiStyle.TEXT_DIM, 17))
+	else:
+		_detail.add_child(UiStyle.text("금화는 강화와 승급에 쓴다.", UiStyle.TEXT_DIM, 17))
+		_bulk("금화", ItemFactory.sell_price, Profile.sell)
+	_detail.add_child(UiStyle.rule())
+	_detail.add_child(UiStyle.text("잠근 장비, 강화하거나 각인한 장비, 유물, 지금 장비보다 나은 것은 언제나 남긴다.", UiStyle.TEXT_DIM, 17))
+
+
+func _bulk(unit: String, value: Callable, action: Callable) -> void:
 	for rarity in 3:
 		var junk := Profile.junk(rarity)
 		var gain := 0
 		for item in junk:
-			gain += ItemFactory.shard_value(item)
-		var button := UiStyle.chip("%s 이하  %d개  →  조각 %d" % [ItemFactory.RARITY_NAMES[rarity], junk.size(), gain], func() -> void:
+			gain += value.call(item)
+		var button := UiStyle.chip("%s 이하  %d개  →  %s %d" % [ItemFactory.RARITY_NAMES[rarity], junk.size(), unit, gain], func() -> void:
 			for item in Profile.junk(rarity):
-				Profile.dismantle(item)
+				action.call(item)
 			_changed(), 350)
 		button.disabled = junk.is_empty()
 		_detail.add_child(button)
@@ -234,6 +264,7 @@ func show_detail(item: Dictionary, worn: bool) -> void:
 func _compare(item: Dictionary, current: Dictionary) -> void:
 	_detail.add_child(UiStyle.gap(4))
 	var change := ItemFactory.power(item) - ItemFactory.power(current)
+	_detail.add_child(UiStyle.rule())
 	_detail.add_child(UiStyle.text("바꿔 끼우면  전투력 %+d" % change, UiStyle.GOOD if change >= 0 else UiStyle.BAD, 21, UiStyle.HEAD_FONT))
 	var gain := ItemFactory.mods(item)
 	Stats.merge(gain, ItemFactory.mods(current), -1.0)

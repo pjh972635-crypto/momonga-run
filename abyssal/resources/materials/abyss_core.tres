@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/eyeball.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"abyss_core"
+display_name = "심연의 핵"
+lore = "끝없는 심연에서 왕을 쓰러뜨려야 얻는다. 신화로 가는 마지막 재료."
+icon = ExtResource("i")
+color = Color(1.0,0.4,0.35, 1)
+region = &"endless"
+order = 8
+mods = Dictionary[StringName, float]({&"attack_pct": 0.03, &"max_health": 12.0})

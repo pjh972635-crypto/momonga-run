@@ -42,6 +42,8 @@ func _fill_profile() -> void:
 	Profile.bag[2].fav = true
 	Profile.gold = 1840
 	Profile.shards = 47
+	for kind: MaterialData in MaterialData.ordered():
+		Profile.materials[String(kind.id)] = 4 + kind.order * 3
 	Profile.runs = 14
 	Profile.wins = 5
 	for region: StringName in [&"crypt", &"frost", &"crypt"]:
@@ -62,7 +64,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "abyss,classes,gear,stats,skills,builds,looks,quests,regions,enemies,relics,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "abyss,classes,gear,bulk,stats,skills,builds,looks,quests,regions,enemies,relics,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
@@ -76,6 +78,9 @@ func _run(stage: Stage) -> void:
 				ui.show_modal(RegionMenu.new())
 			"classes":
 				ui.show_modal(ClassMenu.new())
+			"bulk":
+				ui.open_inventory(0)
+				(ui.modal.body.get_node("Row") as EquipPage)._show_bulk()
 			"smith":
 				ui.show_modal(SmithMenu.new())
 			"set0", "set1", "set2", "set3":

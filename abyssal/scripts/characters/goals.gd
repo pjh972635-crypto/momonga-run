@@ -57,5 +57,7 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"dismantled": return "장비 %d개 분해" % amount
 		&"upgrades": return "장비 강화 %d번" % amount
 		&"endless": return "끝없는 심연 %d물결 돌파" % amount
+		&"promotions": return "장비 승급 %d번" % amount
+		&"imprints": return "각인 %d번 새기기" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

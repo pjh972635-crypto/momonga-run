@@ -6,6 +6,7 @@ extends Stage
 static var forced_seed := 0
 
 const XP_ORB_COLOR := Color(0.55, 0.8, 1.0)
+const MATERIAL_CHANCE := 0.14
 const RoomType := DungeonLayout.RoomType
 
 var combat_rooms: Dictionary[int, CombatRoom] = {}
@@ -265,12 +266,17 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
 		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)), "정예")
 		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
-	elif _loot_rng.randf() < enemy.data.item_chance:
+	elif enemy.data.rank < EnemyData.Rank.ELITE and _loot_rng.randf() < MATERIAL_CHANCE:
+		_drop_material(1, enemy.global_position)
+	if enemy.data.rank in [EnemyData.Rank.ELITE, EnemyData.Rank.MINIBOSS] or enemy.affix:
+		_drop_material(2, enemy.global_position)
+	if not enemy.affix and _loot_rng.randf() < enemy.data.item_chance:
 		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
 	if enemy.data.rank >= EnemyData.Rank.BOSS:
 		if is_equal_approx(Run.stats.damage_taken, _hurt_before_boss):
 			Run.stats.flawless += 1
 		_drop_relic(enemy.global_position)
+		_drop_material(_loot_rng.randi_range(4, 6), enemy.global_position)
 	elif enemy.data.rank == EnemyData.Rank.ELITE and _loot_rng.randf() < 0.5:
 		_drop_page(enemy.global_position * Vector3(1, 0, 1), self)
 
@@ -278,10 +284,21 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
 	Run.add_gold(_loot_rng.randi_range(25, 45) + room.depth * 5, "상자")
 	cleared[room.id] = true
+	_drop_material(2 if room.type == RoomType.TREASURE else 4, pos)
 	var hidden := room.type == RoomType.SECRET
 	_scatter(3 if hidden else 2, pos, 0.25 + room.depth * 0.08 + region.luck, 2 if hidden else 1)
 	if hidden and _loot_rng.randf() < 0.45:
 		_drop_relic(pos)
+
+
+## 이 지역의 재료. 땅에서 빛이 솟아 몸으로 들어온다.
+func _drop_material(amount: int, pos: Vector3) -> void:
+	var kind := MaterialData.of_region(_loot_region())
+	if kind == null:
+		return
+	Run.add_material(kind.id, amount)
+	Events.toast.emit("%s  +%d" % [kind.display_name, amount], kind.icon, kind.color)
+	Vfx.hit(pos + Vector3.UP * 0.6, Vector3.UP, false, kind.color)
 
 
 ## 전리품을 고를 지역.
@@ -311,8 +328,12 @@ func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), _open_floor(pos, start + TAU * i / count, 2.0))
 
 
+## 등급, 주요 옵션, 지금 장비와의 차이를 줍는 순간 보여준다.
 func _on_loot(item: Dictionary) -> void:
-	Events.toast.emit("%s  %s" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.title(item)], ItemFactory.data(item).icon, ItemFactory.color(item))
+	var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
+	var change := ItemFactory.power(item) - (ItemFactory.power(worn) if worn else 0)
+	var better := Profile.can_equip(item) and change > 0 and worn != item
+	Events.toast.emit("%s  %s   %s%s" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.title(item), ItemFactory.summary(item), "   ▲%d" % change if better else ""], ItemFactory.data(item).icon, ItemFactory.color(item))
 
 
 func _on_leveled_up(level: int) -> void:

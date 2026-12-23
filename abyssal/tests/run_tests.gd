@@ -200,6 +200,19 @@ func test_save() -> void:
 	file.store_string("{ 깨진 파일")
 	file.close()
 	check("손상된 저장은 백업으로 복구", Profile.load_from_disk() and Profile.gold == 321)
+	check("손상된 원본을 따로 남김", FileAccess.file_exists(Profile.path + ".broken"))
+	Profile.save()
+	check("복구 뒤 저장해도 예비본이 멀쩡", Profile._read(Profile.path + ".bak").get("gold") == 321 and Profile._read(Profile.path).get("gold") == 321)
+	# 형식이 뒤섞인 저장본: 읽을 수 있는 것은 모두 살린다.
+	file = FileAccess.open(Profile.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 2, "class": "mage", "gold": 55, "bag": [null, 3, {"base": "없는장비"}, {"base": "mail"}], "loadouts": {"mage": [1, 2], "knight": {"weapon": 7}}, "history": ["x"], "looks": {"mage": 4}, "codex": [], "endless": {"mage": 1}, "materials": null}))
+	file.close()
+	check("형식이 어긋난 저장본도 읽음", Profile.load_from_disk() and Profile.gold == 55 and Profile.class_id == &"mage" and Profile.bag.size() == 1, [Profile.gold, Profile.bag])
+	check("어긋난 뒤에도 장비가 있음", Profile.save() and not ItemFactory.describe(Profile.bag[0]).is_empty())
+	_test_materials(rng)
+	Profile.reset()
+	Profile.add_item(sword)
+	Profile.equip(sword)
 	Profile.gold = 1000
 	var before := ItemFactory.power(Profile.equipped.weapon)
 	check("강화가 금화를 쓰고 전투력을 올림", Profile.upgrade(Profile.equipped.weapon) and Profile.gold < 1000 and ItemFactory.power(Profile.equipped.weapon) > before)
@@ -210,6 +223,35 @@ func test_save() -> void:
 	check("가방이 가득 차면 획득 거부", not Profile.add_item(ItemFactory.create(&"mail", 0, rng)))
 	check("가득 찬 가방에서도 장비 교체 가능", _swap_when_full())
 	Profile.reset()
+
+
+func _test_materials(rng: RandomNumberGenerator) -> void:
+	Profile.reset()
+	var blade := ItemFactory.create(&"raider_axe", 1, rng)
+	Profile.add_item(blade)
+	check("재료 없이는 승급 불가", not Profile.promote(blade))
+	Profile.gold = 9000
+	for kind in MaterialData.ordered():
+		Profile.add_material(kind.id, 40)
+	check("재료 여덟 종", MaterialData.ordered().size() == 8 and RegionData.ordered().all(func(r: RegionData) -> bool: return MaterialData.of_region(r.id) != null))
+	var first: Dictionary = blade.affixes.duplicate()
+	var power := ItemFactory.power(blade)
+	check("승급하면 등급과 전투력이 오름", Profile.promote(blade) and blade.rarity == 2 and ItemFactory.power(blade) > power)
+	check("있던 옵션은 남고 하나 늘어남", blade.affixes.size() == 2 and first.keys().all(func(k: String) -> bool: return blade.affixes[k] >= first[k]))
+	check("재료가 줄어듦", Profile.materials.bone_ash == 40 - ItemFactory.PROMOTE_MATERIAL[1], Profile.materials.bone_ash)
+	Profile.promote(blade)
+	Profile.promote(blade)
+	check("전설이 되면 고유 효과가 생김", blade.rarity == 4 and blade.effect != "")
+	Profile.add_material(&"bone_ash", 40)
+	check("신화에는 심연의 핵이 듦", Profile.promote(blade) and blade.rarity == 5 and Profile.materials.abyss_core == 40 - ItemFactory.PROMOTE_CORES)
+	check("신화 위는 없음", not Profile.promote(blade))
+	var ember: MaterialData = Database.table("materials")[&"sun_ember"]
+	check("각인이 능력치를 더함", Profile.imprint(blade, ember) and ItemFactory.mods(blade).get(&"attack_pct", 0.0) > 0.03)
+	check("같은 각인은 거절", not Profile.imprint(blade, ember))
+	check("각인한 장비는 정리 대상이 아님", Profile.junk(5).is_empty())
+	Profile.save()
+	Profile.load_from_disk()
+	check("각인과 재료가 저장됨", Profile.bag[0].imprint == "sun_ember" and Profile.materials.sun_ember == 32 and Profile.bag[0].rarity == 5)
 
 
 func _swap_when_full() -> bool:

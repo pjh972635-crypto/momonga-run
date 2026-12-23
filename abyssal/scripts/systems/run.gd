@@ -23,6 +23,8 @@ var boons: Dictionary[StringName, int] = {}
 var loot: Array[Dictionary] = []
 ## 사건에서 얻은 축복과 저주: {name, mods}
 var pacts: Array[Dictionary] = []
+## 이번에 모은 재료: id -> 개수
+var materials := {}
 var stats := {}
 ## 금화가 어디서 왔는지: 이름 -> 합계
 var income := {}
@@ -48,6 +50,7 @@ func begin(new_seed := 0) -> void:
 	loot.clear()
 	pacts.clear()
 	income = {}
+	materials = {}
 	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0}
 	best_before = Profile.best_wave(Profile.class_id)
 	_open_before = CosmeticData.unlocked_ids()
@@ -133,6 +136,12 @@ func add_item(item: Dictionary) -> bool:
 	return true
 
 
+## 재료는 줍는 즉시 보관함에 들어간다.
+func add_material(id: StringName, amount: int) -> void:
+	materials[String(id)] = materials.get(String(id), 0) + amount
+	Profile.add_material(id, amount)
+
+
 func _scrap(item: Dictionary) -> bool:
 	if item.rarity >= Settings.values.auto_dismantle or ItemFactory.data(item).slot == "relic" or Profile.is_better(item):
 		return false
@@ -167,4 +176,4 @@ func finish(victory: bool) -> Dictionary:
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record}
+	return {"looks": looks, "goals": goals, "region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record}

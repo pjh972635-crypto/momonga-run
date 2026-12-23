@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/crystal-growth.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rift_shard"
+display_name = "균열 조각"
+lore = "한쪽 면만 있는 조각."
+icon = ExtResource("i")
+color = Color(0.78,0.5,1.0, 1)
+region = &"void"
+order = 4
+mods = Dictionary[StringName, float]({&"crit_dmg": 0.08})

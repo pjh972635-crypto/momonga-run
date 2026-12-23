@@ -44,6 +44,14 @@ func _fill() -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
 	column.add_child(grid)
+	if result.get("materials"):
+		var stock := UiStyle.row(column, 24)
+		stock.alignment = BoxContainer.ALIGNMENT_CENTER
+		for id: String in result.materials:
+			var kind: MaterialData = Database.table("materials")[StringName(id)]
+			var cell := UiStyle.row(stock, 6)
+			cell.add_child(UiStyle.icon(kind.icon, 28, kind.color))
+			cell.add_child(UiStyle.label("%s +%d" % [kind.display_name, result.materials[id]], UiStyle.BODY_FONT, 19, kind.color.lightened(0.3)))
 	if result.loot:
 		column.add_child(UiStyle.gap(8))
 		var items := HFlowContainer.new()

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bone-knife.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"bone_ash"
+display_name = "식지 않는 뼛가루"
+lore = "왕의 묘에서 쓸어 담은 가루. 아직 미지근하다."
+icon = ExtResource("i")
+color = Color(0.88,0.85,0.72, 1)
+region = &"crypt"
+order = 1
+mods = Dictionary[StringName, float]({&"max_health": 18.0})

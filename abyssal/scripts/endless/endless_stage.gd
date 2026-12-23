@@ -159,6 +159,10 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	rest_left = BOSS_REST if boss else REST
 	if boss:
 		_scatter(2, Vector3(0, 0, 1), 0.6 + region.luck + wave * 0.03, 2 if wave < 15 else 3)
+		var core := MaterialData.of_region(Run.ENDLESS)
+		var cores := 1 + wave / 20
+		Run.add_material(core.id, cores)
+		Events.toast.emit("%s  +%d" % [core.display_name, cores], core.icon, core.color)
 		_add_law()
 		_open_portal()
 	else:

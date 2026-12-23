@@ -5,7 +5,7 @@ signal changed()
 
 ## 1: 지역과 유물이 없던 저장본. _apply가 빈 값을 채워 읽는다.
 const VERSION := 2
-const BAG_SIZE := 40
+const BAG_SIZE := 48
 const MASTERY_STEP := 150
 const HISTORY_SIZE := 12
 
@@ -39,6 +39,8 @@ var history: Array[Dictionary] = []
 var endless: Dictionary = {}
 ## 장비를 분해해 얻는 조각.
 var shards := 0
+## 재료 id -> 개수
+var materials: Dictionary = {}
 
 
 func _ready() -> void:
@@ -65,6 +67,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	history.clear()
 	endless = {}
 	shards = 0
+	materials = {}
 	save()
 	changed.emit()
 
@@ -89,33 +92,69 @@ func _open_loadout() -> void:
 	equipped = loadouts[String(class_id)]
 
 
-## 임시 파일에 쓴 뒤 교체하고 직전 저장본을 .bak으로 남긴다.
+## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials}
 	var temp := path + ".tmp"
+	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
-		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
-		return false
-	file.store_string(JSON.stringify(data, "\t"))
+		return _save_failed(FileAccess.get_open_error())
+	file.store_string(text)
+	file.flush()
+	var trouble := file.get_error()
 	file.close()
-	if FileAccess.file_exists(path):
+	# 저장 공간이 모자라면 잘린 파일이 남는다. 그대로 바꾸면 기록을 잃는다.
+	if trouble != OK or FileAccess.get_file_as_string(temp) != text:
+		return _save_failed(trouble if trouble != OK else ERR_FILE_CORRUPT)
+	# 지금 파일이 멀쩡할 때만 예비본을 새로 쓴다.
+	if FileAccess.file_exists(path) and _read(path):
 		DirAccess.copy_absolute(path, path + ".bak")
 	return DirAccess.rename_absolute(temp, path) == OK
 
 
+func _save_failed(error: Error) -> bool:
+	push_error("저장 실패: %s" % error_string(error))
+	Events.toast.emit("저장하지 못했다. 저장 공간을 확인해 달라", null, Color(1.0, 0.5, 0.4))
+	return false
+
+
+func _read(file_path: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file_path)) == OK and json.data is Dictionary:
+		return json.data
+	return {}
+
+
 func load_from_disk() -> bool:
 	exists = false
-	for candidate in [path, path + ".bak"]:
+	for candidate: String in [path, path + ".bak"]:
 		if not FileAccess.file_exists(candidate):
 			continue
-		var json := JSON.new()
-		if json.parse(FileAccess.get_file_as_string(candidate)) == OK and json.data is Dictionary and _apply(json.data):
+		var data := _read(candidate)
+		if data and _apply(data):
 			exists = true
 			changed.emit()
 			return true
 		push_warning("저장 파일을 읽을 수 없음: %s" % candidate)
+		# 새 게임이 덮어쓰기 전에 원본을 따로 남겨 되살릴 수 있게 한다.
+		DirAccess.copy_absolute(candidate, candidate + ".broken")
 	return false
+
+
+## 앱이 내려가거나 창이 닫힐 때 거점에서 바꾼 것을 잃지 않는다.
+func _notification(what: int) -> void:
+	if exists and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]:
+		save()
+
+
+## 손상된 저장본에서 형식이 다른 값이 나와도 멈추지 않게 한다.
+func _map(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+func _list(value: Variant) -> Array:
+	return value if value is Array else []
 
 
 func _apply(data: Dictionary) -> bool:
@@ -128,49 +167,53 @@ func _apply(data: Dictionary) -> bool:
 	gold = int(data.get("gold", 0))
 	runs = int(data.get("runs", 0))
 	wins = int(data.get("wins", 0))
-	mastery = _ints(data.get("mastery", {}))
-	codex = _ints(data.get("codex", {}))
-	region_clears = _ints(data.get("region_clears", {}))
+	mastery = _ints(_map(data.get("mastery")))
+	codex = _ints(_map(data.get("codex")))
+	region_clears = _ints(_map(data.get("region_clears")))
 	# 지역이 하나뿐이던 때의 승리는 모두 지하묘지 돌파다.
 	if version == 1 and wins > 0:
 		region_clears = {"crypt": wins}
 	shards = int(data.get("shards", 0))
+	materials = _ints(_map(data.get("materials")))
 	pages.clear()
-	for page: Variant in data.get("pages", []):
+	for page: Variant in _list(data.get("pages")):
 		pages.append(String(page))
-	totals = _ints(data.get("totals", {}))
+	totals = _ints(_map(data.get("totals")))
 	relics_found.clear()
-	for relic: Variant in data.get("relics", []):
+	for relic: Variant in _list(data.get("relics")):
 		relics_found.append(String(relic))
 	claimed.clear()
-	for done: Variant in data.get("claimed", []):
+	for done: Variant in _list(data.get("claimed")):
 		claimed.append(String(done))
 	history.clear()
-	for entry: Dictionary in data.get("history", []):
+	for raw_entry: Variant in _list(data.get("history")):
+		var entry := _map(raw_entry)
 		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0))})
 	endless = {}
-	var records: Dictionary = data.get("endless", {})
+	var records: Dictionary = _map(data.get("endless"))
 	for owner_class: String in records:
-		endless[owner_class] = _ints(records[owner_class])
+		endless[owner_class] = _ints(_map(records[owner_class]))
 	looks = {}
-	var saved_looks: Dictionary = data.get("looks", {})
+	var saved_looks: Dictionary = _map(data.get("looks"))
 	for owner_class: String in saved_looks:
 		looks[owner_class] = {}
-		for slot: String in saved_looks[owner_class]:
-			if Database.table("cosmetics").has(StringName(saved_looks[owner_class][slot])):
-				looks[owner_class][slot] = String(saved_looks[owner_class][slot])
+		var picks := _map(saved_looks[owner_class])
+		for slot: String in picks:
+			if Database.table("cosmetics").has(StringName(str(picks[slot]))):
+				looks[owner_class][slot] = str(picks[slot])
 	bag.clear()
-	for raw: Dictionary in data.get("bag", []):
-		var item := _clean_item(raw)
+	for raw: Variant in _list(data.get("bag")):
+		var item := _clean_item(_map(raw))
 		if item:
 			bag.append(item)
 	loadouts = {}
 	# 직업이 하나뿐이던 저장본은 equipped만 가지고 있다.
-	var saved: Dictionary = data.get("loadouts", {String(class_id): data.get("equipped", {})})
+	var saved: Dictionary = _map(data.get("loadouts", {String(class_id): _map(data.get("equipped"))}))
 	for owner_class: String in saved:
 		loadouts[owner_class] = {}
-		for slot: String in saved[owner_class]:
-			var item := _clean_item(saved[owner_class][slot])
+		var kit := _map(saved[owner_class])
+		for slot: String in kit:
+			var item := _clean_item(_map(kit[slot]))
 			if item and ItemFactory.SLOTS.has(slot):
 				loadouts[owner_class][slot] = item
 	_open_loadout()
@@ -179,14 +222,17 @@ func _apply(data: Dictionary) -> bool:
 
 ## JSON은 정수를 실수로 바꾸므로 되돌리고, 사라진 아이템은 버린다.
 func _clean_item(raw: Dictionary) -> Dictionary:
-	if Database.item(raw.get("base", "")) == null:
+	if Database.item(StringName(str(raw.get("base", "")))) == null:
 		return {}
 	var effect: String = raw.get("effect", "")
 	# 실수 파싱 오차를 없애기 위해 생성할 때와 같은 단위로 맞춘다.
 	var affixes := {}
-	for stat: String in raw.get("affixes", {}):
-		affixes[stat] = snappedf(raw.affixes[stat], 0.001)
-	return {"uid": raw.uid, "base": raw.base, "rarity": clampi(int(raw.rarity), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": affixes, "effect": effect if Database.boon(effect) else "", "fav": bool(raw.get("fav", false))}
+	var saved := _map(raw.get("affixes"))
+	for stat: String in saved:
+		if Stats.INFO.has(StringName(stat)):
+			affixes[stat] = snappedf(float(saved[stat]), 0.001)
+	var imprint := str(raw.get("imprint", ""))
+	return {"uid": str(raw.get("uid", "%x" % randi())), "base": raw.base, "rarity": clampi(int(raw.get("rarity", 0)), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": affixes, "effect": effect if Database.boon(effect) else "", "fav": bool(raw.get("fav", false)), "imprint": imprint if Database.table("materials").has(StringName(imprint)) else ""}
 
 
 func _ints(raw: Dictionary) -> Dictionary:
@@ -310,12 +356,50 @@ func reroll(item: Dictionary) -> bool:
 	return true
 
 
+func add_material(id: StringName, amount: int) -> void:
+	materials[String(id)] = materials.get(String(id), 0) + amount
+	changed.emit()
+
+
+func can_pay(cost: Dictionary) -> bool:
+	return cost and gold >= cost.gold and cost.materials.keys().all(func(id: String) -> bool: return materials.get(id, 0) >= cost.materials[id])
+
+
+func _pay(cost: Dictionary) -> void:
+	gold -= cost.gold
+	for id: String in cost.materials:
+		materials[id] -= cost.materials[id]
+
+
+func promote(item: Dictionary) -> bool:
+	var cost := ItemFactory.promote_cost(item)
+	if not can_pay(cost):
+		return false
+	_pay(cost)
+	ItemFactory.promote(item, RandomNumberGenerator.new())
+	tally("promotions")
+	changed.emit()
+	return true
+
+
+func imprint(item: Dictionary, material: MaterialData) -> bool:
+	var cost := ItemFactory.imprint_cost(item, material)
+	if ItemFactory.data(item).slot == "relic" or item.get("imprint", "") == String(material.id) or not can_pay(cost):
+		return false
+	_pay(cost)
+	item.imprint = String(material.id)
+	tally("imprints")
+	changed.emit()
+	return true
+
+
 func sell(item: Dictionary) -> bool:
 	var index := bag.find(item)
 	if index < 0 or item.get("fav", false):
 		return false
 	bag.remove_at(index)
 	gold += ItemFactory.sell_price(item)
+	tally("sold")
 	changed.emit()
 	return true
 
@@ -339,7 +423,7 @@ func is_better(item: Dictionary) -> bool:
 ## 한꺼번에 분해해도 되는 장비.
 func junk(max_rarity: int) -> Array[Dictionary]:
 	return bag.filter(func(item: Dictionary) -> bool:
-		return item.rarity <= max_rarity and not item.get("fav", false) and item.upgrade == 0 and ItemFactory.data(item).slot != "relic" and not is_better(item))
+		return item.rarity <= max_rarity and not item.get("fav", false) and item.upgrade == 0 and not item.get("imprint", "") and ItemFactory.data(item).slot != "relic" and not is_better(item))
 
 
 ## mode: rarity, score, slot. 같은 값이면 전투력이 높은 것이 앞에 온다.
