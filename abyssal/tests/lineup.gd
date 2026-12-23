@@ -50,6 +50,11 @@ func _ready() -> void:
 				for slot: String in ["head", "back", "weapon", "aura"]:
 					var list := CosmeticData.options(slot, data.id)
 					looks[slot] = String(list[(i + shift) % list.size()].id)
+			if OS.has_environment("TIER"):
+				worn.necklace = {"base": "jade_pendant" if Database.item(&"jade_pendant") else String(Database.table("items").values().filter(func(d: ItemData) -> bool: return d.slot == "necklace")[0].id)}
+				worn.relic = {"base": String(Database.table("items").values().filter(func(d: ItemData) -> bool: return d.slot == "relic")[i].id)}
+				for slot: String in worn:
+					worn[slot].rarity = int(OS.get_environment("TIER"))
 			PlayerLook.new(visual, data).refresh(worn, looks)
 			visual.loop(data.idle_anim)
 	await get_tree().create_timer(1.0).timeout

@@ -57,8 +57,12 @@ func forward() -> Vector3:
 func face_direction(dir: Vector3, max_step := TAU) -> void:
 	if dir.length_squared() < 0.0001:
 		return
+	var before := _facing
 	_facing = rotate_toward(_facing, atan2(dir.x, dir.z), max_step)
 	visual.rotation.y = _facing
+	# 판정은 바로 돌고, 모델만 짧게 따라 돈다.
+	if max_step >= TAU:
+		visual.absorb_turn(angle_difference(before, _facing))
 
 
 func receive_hit(info: DamageInfo) -> int:

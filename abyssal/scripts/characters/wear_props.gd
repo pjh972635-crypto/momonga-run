@@ -59,6 +59,60 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 		"greave":
 			b.box(Vector3(0, 0.09, 0.03), Vector3(0.3, 0.2, 0.34), base)
 			b.box(Vector3(0, 0.01, 0.03), Vector3(0.33, 0.05, 0.37), trim)
+		"quiver":
+			b.shaft(Vector3(-0.2, -0.22, -0.34), Vector3(0.2, 0.36, -0.4), 0.1, 0.13, 8, base.darkened(0.2), base)
+			b.shaft(Vector3(0.17, 0.32, -0.395), Vector3(0.21, 0.39, -0.402), 0.145, 0.145, 8, trim, trim)
+			for i in 5:
+				var foot := Vector3(0.15 + (i % 3) * 0.05, 0.34, -0.45 + (i % 2) * 0.09)
+				var tip := foot + Vector3(0.16 + i * 0.012, 0.3 - (i % 2) * 0.05, -0.02)
+				b.shaft(foot, tip, 0.012, 0.012, 4, LEATHER, LEATHER)
+				b.tri(tip + Vector3(-0.05, 0.02, 0), tip + Vector3(0.05, 0.1, 0), tip + Vector3(0.0, -0.09, 0), trim, trim, trim)
+		"sheaths":
+			for side in [-1.0, 1.0]:
+				b.shaft(Vector3(side * 0.3, -0.26, -0.33), Vector3(side * -0.24, 0.32, -0.37), 0.035, 0.06, 5, base, base.lightened(0.1))
+				b.shaft(Vector3(side * -0.24, 0.32, -0.37), Vector3(side * -0.36, 0.45, -0.38), 0.03, 0.036, 5, LEATHER, LEATHER)
+				b.crystal(Vector3(side * -0.36, 0.45, -0.38), Vector3(side * -0.6, 0.7, 0), 0.07, 0.045, trim, trim)
+		"sunburst":
+			for i in 16:
+				var a := TAU * i / 16.0
+				var c := TAU * (i + 1) / 16.0
+				var mid := Vector3(0, 0.62, -0.42)
+				var out := Vector3(sin(a), cos(a), 0)
+				b.shaft(mid + out * 0.44, mid + Vector3(sin(c), cos(c), 0) * 0.44, 0.028, 0.028, 5, base, base)
+				if i % 2 == 0:
+					b.shaft(mid + out * 0.47, mid + out * (0.72 if i % 4 == 0 else 0.6), 0.035, 0.0, 4, trim, trim)
+		"mantle":
+			for i in 6:
+				var x := -0.34 + i * 0.136
+				var top_a := Vector3(x * 0.8, 0.36, -0.27)
+				var top_b := Vector3((x + 0.136) * 0.8, 0.36, -0.27)
+				var low_a := Vector3(x * 1.25, -0.34, -0.46 - 0.05 * (i % 2))
+				var low_b := Vector3((x + 0.136) * 1.25, -0.34, -0.46 - 0.05 * ((i + 1) % 2))
+				b.tri(top_a, low_a, top_b, base, base.darkened(0.3), base)
+				b.tri(top_b, low_a, low_b, base, base.darkened(0.3), base.darkened(0.3))
+				b.shaft(low_a, low_b, 0.022, 0.022, 4, trim, trim)
+			b.shaft(Vector3(-0.3, 0.36, -0.26), Vector3(0.3, 0.36, -0.26), 0.035, 0.035, 5, trim, trim)
+		"fangs":
+			for i in 9:
+				var angle := lerpf(-1.25, 1.25, i / 8.0)
+				var out := Vector3(sin(angle), 0, cos(angle))
+				b.shaft(out * 0.33 + Vector3.UP * 0.3, out * 0.4 + Vector3.UP * (0.08 if i % 2 == 0 else 0.15), 0.045, 0.0, 4, base, base.lightened(0.15))
+			_ring(b, Vector3(0, 0.31, 0), 0.32, 0.03, 10, trim)
+		"tome":
+			b.float_amount = 0.07
+			var turn := Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.35)
+			b.box(Vector3(-0.62, 0.42, -0.34), Vector3(0.36, 0.44, 0.11), base, turn)
+			b.box(Vector3(-0.62, 0.42, -0.34), Vector3(0.33, 0.47, 0.07), BONE, turn)
+			b.box(Vector3(-0.62, 0.42, -0.34), Vector3(0.13, 0.13, 0.14), trim, turn * Basis(Vector3.BACK, PI * 0.25))
+		"amulet":
+			b.shaft(Vector3(-0.17, 0.33, 0.24), Vector3(0, 0.17, 0.33), 0.014, 0.014, 4, GOLD, GOLD)
+			b.shaft(Vector3(0.17, 0.33, 0.24), Vector3(0, 0.17, 0.33), 0.014, 0.014, 4, GOLD, GOLD)
+			b.crystal(Vector3(0, 0.17, 0.345), Vector3.DOWN, 0.13, 0.055, trim, trim)
+			b.crystal(Vector3(0, 0.17, 0.345), Vector3.UP, 0.05, 0.055, trim, trim)
+		"charm":
+			b.float_amount = 0.05
+			b.ball(Vector3(0.62, 0.5, -0.1), Vector3.ONE * 0.085, trim, trim.lightened(0.3), 8, 6)
+			_ring(b, Vector3(0.62, 0.5, -0.1), 0.15, 0.014, 12, GOLD)
 		"scarf":
 			for x in [-0.09, 0.09]:
 				b.blade(Vector3(x, 0.36, -0.3), -0.85 - absf(x), 0.11, Vector3(x * 0.8, 0, -0.34), base, base.darkened(0.25), 0.11)

@@ -73,6 +73,7 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 	_dye(picks.get("outfit"))
 	var weapon: ItemData = null
 	var pieces := {}
+	var tiers := {}
 	for slot: String in equipped:
 		var item := ItemFactory.data(equipped[slot])
 		if slot == "weapon":
@@ -80,19 +81,85 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 		for part in item.show_nodes:
 			visual.set_part_visible(part, true)
 			shown_parts.append(part)
-		pieces.merge(GEAR.get(item.look if item.look else item.id, {}))
+		tiers[slot] = int(equipped[slot].get("rarity", 0))
+		var made: Dictionary = GEAR.get(item.look if item.look else item.id, {})
+		for part: String in made:
+			pieces[part] = _dignify(made[part], tiers[slot])
 	_accent(pieces.has("shoulder"))
 	_gear(pieces, picks.has("head"))
 	if picks.has("head"):
 		_head(picks.head)
 	if picks.has("back"):
 		_back(picks.back)
+	else:
+		_signature()
+	_trinkets(equipped, tiers)
+	var best: int = tiers.values().max() if tiers else 0
 	if picks.has("aura"):
 		_aura(picks.aura)
+	elif best >= 4:
+		_motes(ItemFactory.RARITY_COLORS[best], tiers.values().filter(func(t: int) -> bool: return t >= 4).size())
 	visual.hold_weapon(weapon)
 	if picks.has("weapon"):
 		visual.enchant(weapon, picks.weapon.base, picks.weapon.glow)
+	elif weapon and tiers.get("weapon", 0) >= 2:
+		# 고른 무기 외형이 없으면 등급이 높을수록 날이 빛난다.
+		var tier: int = tiers.weapon
+		visual.enchant(weapon, weapon.tint.lerp(ItemFactory.RARITY_COLORS[tier], 0.16 + 0.06 * (tier - 2)), weapon.glow + [0.12, 0.24, 0.4, 0.6][tier - 2])
 	visual.refresh_overlay()
+
+
+## 등급이 높을수록 테두리가 등급 색으로 빛나고 조금 커진다.
+func _dignify(piece: Array, tier: int) -> Array:
+	if tier < 2:
+		return piece
+	var out := piece.duplicate()
+	out[2] = (out[2] as Color).lerp(ItemFactory.RARITY_COLORS[tier], 0.45 + 0.1 * (tier - 2))
+	out[3] = maxf(out[3], [0.5, 0.9, 1.4, 2.0][tier - 2])
+	out[4] *= 1.0 + 0.04 * (tier - 1)
+	return out
+
+
+## 뒷모습만 봐도 직업을 알 수 있게 하는 등 장식. 등 외형을 고르면 자리를 내준다.
+func _signature() -> void:
+	match data.id:
+		&"knight": _wear("chest", "mantle", Vector3.ZERO, Color(0.16, 0.3, 0.62), WearProps.GOLD, 0.2)
+		&"mage": _wear("chest", "tome", Vector3.ZERO, Color(0.24, 0.16, 0.5), Color(0.6, 0.55, 1.0), 1.4)
+		&"rogue": _wear("chest", "sheaths", Vector3.ZERO, Color(0.2, 0.16, 0.26), Color(0.86, 0.34, 1.0), 0.9)
+		&"ranger": _wear("chest", "quiver", Vector3.ZERO, WearProps.LEATHER, Color(0.5, 0.85, 0.4), 0.1)
+		&"cleric": _wear("chest", "sunburst", Vector3.ZERO, WearProps.GOLD, Color(1.0, 0.86, 0.45), 1.1)
+		&"berserker": _wear("chest", "fangs", Vector3.ZERO, WearProps.BONE, Color(0.7, 0.16, 0.12), 0.2, 1.1)
+
+
+## 목걸이와 유물도 몸에 보인다.
+func _trinkets(equipped: Dictionary, tiers: Dictionary) -> void:
+	if equipped.has("necklace"):
+		_wear("chest", "amulet", Vector3.ZERO, WearProps.GOLD, ItemFactory.RARITY_COLORS[tiers.necklace], 0.6 + 0.3 * tiers.necklace)
+	if equipped.has("relic"):
+		var tint := ItemFactory.data(equipped.relic).tint
+		_wear("chest", "charm", Vector3.ZERO, WearProps.GOLD, tint if tint != Color.WHITE else ItemFactory.RARITY_COLORS[tiers.relic], 1.3)
+
+
+## 전설 이상을 입으면 등급 색 빛이 오른다. 많이 갖출수록 짙다.
+func _motes(color: Color, count: int) -> void:
+	var motes := CPUParticles3D.new()
+	motes.mesh = Vfx.sized_soft_mesh()
+	motes.amount = 3 + count * 2
+	motes.lifetime = 1.5
+	motes.preprocess = 1.5
+	motes.local_coords = false
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 0.45
+	motes.position.y = 0.5
+	motes.direction = Vector3.UP
+	motes.gravity = Vector3(0, 0.6, 0)
+	motes.initial_velocity_max = 0.5
+	motes.scale_amount_min = 0.08
+	motes.scale_amount_max = 0.18
+	motes.color = Color(color, 0.85)
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(motes)
+	_worn.append(motes)
 
 
 func _dye(pick: CosmeticData) -> void:
@@ -158,6 +225,13 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 		_wear("head", look[0], Vector3(0, HEAD_TOP[data.id], 0), look[1], look[2], look[3], look[4])
 	elif data.id == &"knight" and pieces.has("head") and not crowned and String(pieces.head[0]).begins_with(RegionProps.PREFIX):
 		_wear("head", pieces.head[0], Vector3(0, 0.84, 0), Color.WHITE, Color.WHITE, 0.0, 0.7)
+	if pieces.has("head") and not crowned and data.id == &"knight" and not String(pieces.head[0]).begins_with(RegionProps.PREFIX):
+		_wear("head", "plume", Vector3(0, 0.88, 0.02), (pieces.head[2] as Color).darkened(0.1), pieces.head[2], pieces.head[3] * 0.5, 1.15)
+	elif pieces.has("head") and not crowned and data.id == &"mage":
+		# 고깔모자의 챙 위에 두른다.
+		var look: Array = pieces.head
+		var made := String(look[0]).begins_with(RegionProps.PREFIX)
+		_wear("head", look[0], Vector3(0, 0.6, 0), look[1], look[2], look[3], 0.78 if made else 0.86)
 	for hat in _parts:
 		if _parts[hat] or shown_parts.has(hat):
 			visual.set_part_visible(hat, not crowned)

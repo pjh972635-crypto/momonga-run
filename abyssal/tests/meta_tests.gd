@@ -228,7 +228,7 @@ func test_comforts() -> void:
 	check("지도 키", stage.ui.modal is MapMenu and get_tree().paused)
 	_press(&"map")
 	await _ticks(2)
-	check("지도 키로 닫기", not stage.ui.is_open() and not get_tree().paused, [stage.ui.modal.get_script().resource_path, stage.ui.modal.is_queued_for_deletion(), get_tree().paused])
+	check("지도 키로 닫기", not stage.ui.is_open() and not get_tree().paused)
 	stage.ui.open_pause()
 	await _ticks(2)
 	(stage.ui.modal as PauseMenu)._confirm(Router.HUB)

@@ -21,6 +21,10 @@ extends Resource
 ## 1칸씩 쌓이는 자원이면 true. 막대 대신 칸으로 표시한다.
 @export var power_pips := false
 @export var power_color := Color(0.4, 0.6, 1.0)
+## 기술 문양, 회피 자취, 기술 입자에 쓰는 직업 색.
+@export var fx_color := Color(0.6, 0.82, 1.0)
+## 기술 문양의 꼭짓점 수.
+@export var sigil_sides := 6.0
 ## 우클릭이 방어인가. 아니면 secondary 공격을 쓴다.
 @export var guards := false
 @export var secondary_note := ""

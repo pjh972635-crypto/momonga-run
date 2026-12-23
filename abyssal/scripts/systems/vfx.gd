@@ -146,7 +146,7 @@ func dust(pos: Vector3, amount := 8, color := Color(0.42, 0.4, 0.42, 0.35)) -> v
 	_start(p)
 
 
-func slash(owner_visual: Node3D, attack: AttackData, reach: float) -> void:
+func slash(owner_visual: Node3D, attack: AttackData, reach: float, tone := Color.TRANSPARENT) -> void:
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * reach * 2.0
@@ -156,7 +156,7 @@ func slash(owner_visual: Node3D, attack: AttackData, reach: float) -> void:
 	material.shader = SLASH
 	material.set_shader_parameter(&"arc", deg_to_rad(attack.arc_deg))
 	material.set_shader_parameter(&"flip", -1.0 if attack.trail_flip else 1.0)
-	material.set_shader_parameter(&"color", attack.trail_color)
+	material.set_shader_parameter(&"color", tone if tone.a > 0.0 else attack.trail_color)
 	mesh.material_override = material
 	mesh.position.y = 0.95
 	mesh.rotation.z = deg_to_rad(attack.trail_tilt)
@@ -354,3 +354,111 @@ func _fade_ramp() -> Gradient:
 	gradient.set_color(0, Color.WHITE)
 	gradient.set_color(1, Color(1, 1, 1, 0))
 	return gradient
+
+
+# --- 직업 효과 ---
+
+const SIGIL := preload("res://shaders/sigil.gdshader")
+var _disc: PlaneMesh
+
+
+## 기술을 준비하는 동안 발밑에 직업 문양이 돈다.
+func sigil(pos: Vector3, data: ClassData, seconds: float) -> void:
+	if _disc == null:
+		_disc = PlaneMesh.new()
+		_disc.size = Vector2.ONE * 4.4
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _disc
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SIGIL
+	material.set_shader_parameter(&"color", data.fx_color)
+	material.set_shader_parameter(&"sides", data.sigil_sides)
+	mesh.material_override = material
+	_host().add_child(mesh)
+	mesh.global_position = pos * Vector3(1, 0, 1) + Vector3.UP * 0.06
+	mesh.reset_physics_interpolation()
+	var tween := mesh.create_tween().set_parallel()
+	tween_param(tween, material, &"grow", 0.0, 1.0, seconds)
+	tween_param(tween.chain(), material, &"fade", 1.0, 0.0, 0.22)
+	tween.chain().tween_callback(mesh.queue_free)
+
+
+## 기술이 나가는 순간 튀는 입자. 직업마다 움직임이 다르다.
+func class_burst(pos: Vector3, data: ClassData) -> void:
+	var p := _burst(pos + Vector3.UP * 0.5, 16, 0.6)
+	p.mesh = sized_soft_mesh()
+	p.color = Color(data.fx_color, 0.95)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.7
+	p.scale_amount_min = 0.14
+	p.scale_amount_max = 0.36
+	p.scale_amount_curve = _shrink()
+	p.direction = Vector3.UP
+	p.gravity = Vector3.ZERO
+	match data.id:
+		&"knight":
+			# 방패가 땅을 치듯 낮게 퍼진다.
+			p.spread = 180.0
+			p.flatness = 0.9
+			p.initial_velocity_min = 4.0
+			p.initial_velocity_max = 6.5
+		&"mage":
+			# 안쪽으로 감기며 떠오른다.
+			p.spread = 60.0
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 2.6
+			p.orbit_velocity_min = 0.6
+			p.orbit_velocity_max = 1.1
+		&"rogue":
+			# 연기처럼 남는다.
+			p.spread = 180.0
+			p.initial_velocity_min = 0.3
+			p.initial_velocity_max = 1.4
+			p.lifetime = 0.9
+			p.scale_amount_max = 0.7
+			p.color = Color(data.fx_color, 0.5)
+		&"ranger":
+			# 바람에 날린 잎처럼 흩어진다.
+			p.spread = 90.0
+			p.initial_velocity_min = 2.0
+			p.initial_velocity_max = 4.0
+			p.gravity = Vector3(1.5, -5.0, 0.0)
+		&"cleric":
+			# 빛이 곧게 오른다.
+			p.spread = 4.0
+			p.initial_velocity_min = 2.4
+			p.initial_velocity_max = 4.6
+			p.emission_sphere_radius = 1.0
+		&"berserker":
+			# 불똥이 튀어 떨어진다.
+			p.spread = 65.0
+			p.initial_velocity_min = 4.5
+			p.initial_velocity_max = 8.0
+			p.gravity = Vector3(0, -16.0, 0)
+	_start(p)
+
+
+## 회피하는 동안 뒤로 남는 자취.
+func dash_trail(who: Node3D, color: Color, seconds: float) -> void:
+	var p := CPUParticles3D.new()
+	p.mesh = sized_soft_mesh()
+	p.amount = 18
+	p.lifetime = 0.34
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.22, 0.5, 0.22)
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_max = 0.3
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.55
+	p.scale_amount_curve = _shrink()
+	p.color = Color(color, 0.55)
+	p.position.y = 0.8
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	who.add_child(p)
+	var tween := p.create_tween()
+	tween.tween_interval(seconds * 0.85)
+	tween.tween_callback(func() -> void: p.emitting = false)
+	tween.tween_interval(0.4)
+	tween.tween_callback(p.queue_free)

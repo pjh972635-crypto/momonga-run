@@ -33,10 +33,22 @@ var _hit_at := -1.0
 static var _dyed := {}
 var _follow_speed := 1.0
 
+const TURN_RATE := 24.0
+const LEAN_RATE := 11.0
+## 몸이 아직 따라 돌지 못한 각도.
+var _yaw_lag := 0.0
+var _lean := Vector2.ZERO
+var _lean_goal := Vector2.ZERO
+## 눌리고 늘어나는 탄성: 값과 속도.
+var _squash := 0.0
+var _squash_speed := 0.0
+var _base_scale := 1.0
+
 
 func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedScene, left_hand: PackedScene, rim: Color, model_scale := 1.0) -> void:
 	root = model.instantiate() as Node3D
 	root.scale = Vector3.ONE * model_scale
+	_base_scale = model_scale
 	add_child(root)
 	for node_name in hidden_nodes:
 		set_part_visible(node_name, false)
@@ -139,7 +151,39 @@ func refresh_overlay() -> void:
 	_apply_overlay(root)
 
 
-func _physics_process(_delta: float) -> void:
+func absorb_turn(angle: float) -> void:
+	if absf(angle) > 0.12:
+		_yaw_lag = clampf(_yaw_lag - angle, -2.4, 2.4)
+
+
+## 몸을 기울인다. x는 앞(+), y는 왼쪽(+).
+func lean(goal: Vector2) -> void:
+	_lean_goal = goal
+
+
+## 양수는 위로 늘어나고 음수는 눌린다. 큰 몸은 덜 출렁인다.
+func pulse(amount: float) -> void:
+	_squash_speed += amount * 26.0 / maxf(_base_scale, 1.0)
+
+
+func _spring(dt: float) -> void:
+	if _yaw_lag != 0.0:
+		_yaw_lag = 0.0 if absf(_yaw_lag) < 0.004 else _yaw_lag * exp(-TURN_RATE * dt)
+	_lean = _lean.lerp(_lean_goal, 1.0 - exp(-LEAN_RATE * dt))
+	root.rotation = Vector3(_lean.x, _yaw_lag, _lean.y)
+	if _squash != 0.0 or _squash_speed != 0.0:
+		_squash_speed += (-_squash * 420.0 - _squash_speed * 24.0) * dt
+		_squash = clampf(_squash + _squash_speed * dt, -0.22, 0.22)
+		if absf(_squash) < 0.001 and absf(_squash_speed) < 0.02:
+			_squash = 0.0
+			_squash_speed = 0.0
+		root.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5) * _base_scale
+
+
+func _physics_process(delta: float) -> void:
+	# 코드로 만든 몸은 스스로 움직이므로 root가 없다.
+	if root and not _frozen:
+		_spring(minf(delta, 0.034))
 	if hover > 0.0:
 		root.position.y = hover + sin(Time.get_ticks_msec() * 0.0024 + get_instance_id() % 7) * 0.1
 	if _hit_at >= 0.0 and _anim.current_animation_position >= _hit_at:
@@ -151,7 +195,7 @@ func _resolve(anim: StringName) -> StringName:
 	return anim if _anim.has_animation(anim) else FALLBACK.get(anim, &"Idle")
 
 
-func loop(anim: StringName, speed := 1.0, blend := 0.14) -> void:
+func loop(anim: StringName, speed := 1.0, blend := 0.18) -> void:
 	anim = _resolve(anim)
 	_hit_at = -1.0
 	if _anim.current_animation != anim:
@@ -270,6 +314,7 @@ func flash(color := Color.WHITE, strength := 0.6) -> void:
 		_flash_tween.kill()
 	_overlay.set_shader_parameter(&"flash_color", color)
 	_overlay.set_shader_parameter(&"flash", strength)
+	pulse(-0.1)
 	_flash_tween = create_tween()
 	_flash_tween.tween_interval(0.05)
 	Vfx.tween_param(_flash_tween, _overlay, &"flash", strength, 0.0, 0.14)

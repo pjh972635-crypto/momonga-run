@@ -104,6 +104,9 @@ var _hurt_time := 0.0
 var _last_guard := -10.0
 var _parry_armed := false
 var _clock := 0.0
+var _last_velocity := Vector3.ZERO
+## 무기 등급의 색. 영웅 등급부터 휘두른 자국에 겹친다.
+var _edge := Color.TRANSPARENT
 var _step_distance := 0.0
 var _refreshing_buffs := false
 
@@ -196,6 +199,8 @@ func _refresh_equipment() -> void:
 		return
 	_worn_state = hash(outfit)
 	look.refresh(Profile.equipped, outfit[1])
+	var weapon: Dictionary = Profile.equipped.get("weapon", {})
+	_edge = Color(ItemFactory.color(weapon), 0.5) if weapon and weapon.rarity >= 3 else Color.TRANSPARENT
 
 
 func stat(key: StringName) -> float:
@@ -316,6 +321,29 @@ func _physics_process(delta: float) -> void:
 		State.HURT: _process_hurt(dt)
 		State.DEAD: move_with(Vector3.ZERO, dt)
 		State.LOCKED: move_with(Vector3.ZERO, dt)
+	_sway(dt)
+
+
+## 속도가 바뀌는 쪽으로 몸을 기울인다. 출발하면 숙이고, 멈추면 젖히고, 꺾으면 안쪽으로 기운다.
+func _sway(dt: float) -> void:
+	var flat := velocity * Vector3(1, 0, 1)
+	var push := (flat - _last_velocity) / dt
+	_last_velocity = flat
+	var lean := Vector2.ZERO
+	if state in [State.MOVE, State.GUARD]:
+		var ahead := forward()
+		var side := ahead.cross(Vector3.DOWN)
+		lean.x = clampf(flat.dot(ahead) * 0.016 + push.dot(ahead) * 0.0035, -0.16, 0.26)
+		lean.y = clampf(-push.dot(side) * 0.0045, -0.2, 0.2)
+	visual.lean(lean)
+
+
+## 막고 걸을 때 바라보는 쪽에 맞는 걸음.
+func _guard_walk() -> StringName:
+	var way := input.move.normalized()
+	if way.dot(forward()) < -0.35:
+		return &"Walking_Backwards"
+	return &"Walking_B"
 
 
 ## 연출/메뉴 동안 조작을 잠근다.
@@ -392,7 +420,9 @@ func _try_dodge() -> bool:
 	_combo_index = 0
 	_evaded = false
 	visual.once(&"Dodge_Forward", class_data.dodge_time, 0.03)
+	visual.pulse(0.09)
 	Vfx.dust(global_position)
+	Vfx.dash_trail(self, class_data.fx_color, class_data.dodge_time)
 	Sfx.play(&"dodge", -6.0)
 	dodged.emit(global_position)
 	kit.on_dodge(global_position)
@@ -481,6 +511,9 @@ func _start_attack(attack: AttackData, skill: SkillData = null) -> void:
 	if skill and skill.pass_through:
 		collision_mask &= ~MeleeQuery.ENEMY
 	visual.attack(attack, haste())
+	visual.pulse(-0.09 if skill else -0.045)
+	if skill:
+		Vfx.sigil(global_position, class_data, attack.windup + 0.35)
 
 
 ## 조준 방향 근처에 적이 있으면 살짝 보정한다.
@@ -583,6 +616,9 @@ func _end_attack() -> void:
 
 ## 타격 시점에 한 번 실행된다.
 func _release() -> void:
+	visual.pulse(0.12 if _skill else 0.06)
+	if _skill:
+		Vfx.class_burst(global_position, class_data)
 	Sfx.play(_attack.swing_sound, -5.0)
 	Sfx.play(_attack.release_sound, -4.0)
 	if _skill:
@@ -596,6 +632,8 @@ func _release() -> void:
 			SkillRunner.slam(self, _attack)
 		_:
 			Vfx.slash(visual, _attack, _attack.reach + 0.2)
+			if _edge.a > 0.0:
+				Vfx.slash(visual, _attack, _attack.reach + 0.55, _edge)
 	if class_data.combo.has(_attack):
 		kit.on_swing(_attack, finisher)
 		swung.emit(_attack, finisher)
@@ -638,7 +676,7 @@ func _process_guard(dt: float) -> void:
 	_move_velocity = _move_velocity.lerp(velocity_goal, 1.0 - exp(-ACCELERATION * dt))
 	move_with(_move_velocity, dt)
 	if _time > PARRY_WINDOW + 0.1:
-		visual.loop(&"Walking_B" if input.move.length() > 0.1 else &"Blocking", 0.8)
+		visual.loop(_guard_walk() if input.move.length() > 0.1 else &"Blocking", 0.8)
 	if _dodge_buffer > 0.0 and _try_dodge():
 		return
 	if _skill_buffer > 0.0 and _try_skill():
@@ -740,6 +778,7 @@ func _filter_hit(info: DamageInfo) -> int:
 	stamina_changed.emit(stamina, max_stamina)
 	_knock = info.direction * info.knockback * 0.5
 	visual.once(&"Block_Hit", 0.3, 0.02)
+	visual.pulse(-0.12)
 	apply_hitstop(0.04)
 	kit.on_guarded(info, false)
 	return DamageInfo.Result.BLOCKED
@@ -760,6 +799,7 @@ func _on_hurt(info: DamageInfo) -> void:
 				kit.value = minf(kit.maximum, kit.value + _skill.resource_cost)
 		_enter(State.HURT)
 		_hurt_time = 0.75 if info.poise_damage >= 900.0 else 0.32
+		visual.pulse(-0.14)
 		visual.once(&"Hit_B" if info.poise_damage >= 900.0 else &"Hit_A", _hurt_time)
 
 
