@@ -6,6 +6,7 @@ const PICKUP := 1.2
 ## 자동 줍기가 켜져 있을 때 이 거리 안의 장비가 날아온다.
 const PULL := 16.0
 const PULL_WAIT := 0.8
+const NAME_RANGE := 5.0
 
 var item: Dictionary
 
@@ -14,6 +15,8 @@ var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _full_warned := false
 var _pull := 0.0
+## 가까이 가면 뜨는 이름과 주요 옵션.
+var _name: Label3D
 
 
 static func drop(host: Node, data: Dictionary, from: Vector3, to: Vector3) -> ItemDrop:
@@ -63,6 +66,20 @@ func _ready() -> void:
 	light.omni_range = 3.0
 	light.position.y = 0.8
 	add_child(light)
+	add_to_group(&"drops")
+	set_meta(&"map_color", color)
+	_name = Label3D.new()
+	_name.text = "%s %s\n%s" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.title(item), ItemFactory.summary(item)]
+	_name.font = UiStyle.HEAD_FONT
+	_name.font_size = 40
+	_name.pixel_size = 0.0066
+	_name.outline_size = 12
+	_name.modulate = color
+	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name.no_depth_test = true
+	_name.position.y = 1.75
+	_name.hide()
+	add_child(_name)
 	reset_physics_interpolation()
 
 
@@ -74,6 +91,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_fly(delta)
 	var player: Player = get_tree().get_first_node_in_group(&"player")
+	_name.visible = player != null and player.global_position.distance_to(global_position) < NAME_RANGE
 	if player == null or player.is_dead or player.global_position.distance_to(global_position) > PICKUP:
 		_full_warned = false
 		return

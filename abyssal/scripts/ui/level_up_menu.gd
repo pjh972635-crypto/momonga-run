@@ -21,7 +21,8 @@ func _fill() -> void:
 		Run.pending_choices = 0
 		close.call_deferred()
 		return
-	column.add_child(UiStyle.label("심연이 힘을 건넨다", UiStyle.HEAD_FONT, 50, UiStyle.GOLD))
+	column.add_child(UiStyle.label("심연이 힘을 건넨다", UiStyle.HEAD_FONT, 46, UiStyle.GOLD))
+	column.add_child(UiStyle.rule())
 	column.add_child(UiStyle.label("하나를 선택하라" if Run.pending_choices <= 1 else "하나를 선택하라  (남은 선택 %d)" % Run.pending_choices, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.gap(18))
 	var row := HBoxContainer.new()
@@ -34,21 +35,26 @@ func _fill() -> void:
 
 func _card(boon: BoonData, index: int) -> Button:
 	var card := UiStyle.button("", choose.bind(index))
-	card.custom_minimum_size = Vector2(330, 420)
+	card.custom_minimum_size = Vector2(350, 470)
 	var special := boon.effect != &""
 	var accent := Color(0.6, 0.95, 0.75) if boon.skill else Color(1.0, 0.68, 0.32) if special else Color(0.72, 0.8, 0.95)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 26)
-	box.add_theme_constant_override(&"separation", 14)
+	UiStyle.paint(card, Color(accent.r * 0.12, accent.g * 0.12, accent.b * 0.14, 0.97), accent.darkened(0.35), 16.0)
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		var frame: OrnateBox = card.get_theme_stylebox(state)
+		frame.inner = true
+		frame.studs = true
+		frame.line = 2.2
+	var box := UiStyle.column(card, 0, 8)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(box)
-	box.add_child(UiStyle.icon(boon.icon, 112, accent))
-	box.add_child(UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, 30, accent))
 	var stack: int = Run.boons.get(boon.id, 0)
 	var kind := "스킬 강화" if boon.skill else "특수 효과" if special else "능력치"
-	box.add_child(UiStyle.label(kind if boon.max_stacks == 1 else "%s   %d / %d" % [kind, stack + 1, boon.max_stacks], UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
-	var builds := _builds_of(boon)
-	box.add_child(UiStyle.label(builds, UiStyle.BODY_FONT, 16, _class_data.power_color if builds else UiStyle.TEXT_DIM))
+	box.add_child(UiStyle.label(kind, UiStyle.BODY_FONT, 17, accent.lerp(UiStyle.TEXT_DIM, 0.4)))
+	box.add_child(UiStyle.icon(boon.icon, 116, accent))
+	box.add_child(UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, 29, accent.lightened(0.15)))
+	if boon.max_stacks > 1:
+		box.add_child(_pips(stack, boon.max_stacks, accent))
+	box.add_child(UiStyle.rule(0.0, accent.darkened(0.4)))
 	var text := boon.description
 	for stat in boon.mods:
 		text += ("\n" if text else "") + Stats.describe(stat, boon.mods[stat])
@@ -57,8 +63,32 @@ func _card(boon: BoonData, index: int) -> Button:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(body)
-	box.add_child(UiStyle.label(str(index + 1), UiStyle.TITLE_FONT, 22, UiStyle.GOLD_DIM))
+	var builds := _builds_of(boon)
+	if builds:
+		box.add_child(UiStyle.label("빌드  " + builds, UiStyle.BODY_FONT, 17, _class_data.power_color.lightened(0.15)))
+	if not Controls.touch:
+		box.add_child(UiStyle.label(str(index + 1), UiStyle.TITLE_FONT, 20, UiStyle.GOLD_DIM))
+	# 하나씩 떠오른다.
+	card.modulate.a = 0.0
+	var rise := card.create_tween()
+	rise.tween_interval(0.06 * index)
+	rise.tween_property(card, "modulate:a", 1.0, 0.18)
 	return card
+
+
+## 모은 단계. 이번에 고르면 채워질 칸은 밝게 깜박이지 않고 테두리로 보인다.
+func _pips(have: int, top: int, color: Color) -> Control:
+	var node := Control.new()
+	node.custom_minimum_size = Vector2(top * 24, 18)
+	node.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.draw.connect(func() -> void:
+		for i in top:
+			var at := Vector2(12 + i * 24, 9)
+			OrnateBox._diamond(node.get_canvas_item(), at, 8.0, color if i <= have else color.darkened(0.6))
+			if i >= have:
+				OrnateBox._diamond(node.get_canvas_item(), at, 5.0, Color(0.08, 0.07, 0.1)))
+	return node
 
 
 ## "빌드 이름 (모은 수/필요 수)". 고르면 채워질 수를 보여준다.

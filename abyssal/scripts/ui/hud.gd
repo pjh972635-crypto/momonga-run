@@ -2,9 +2,10 @@ class_name Hud
 extends Control
 ## 인게임 HUD: 체력/기력, 웨이브 안내, 몬스터 체력바, 데미지 숫자.
 
-const BAR_POS := Vector2(56, -142)
-const HEALTH_SIZE := Vector2(430, 26)
-const STAMINA_SIZE := Vector2(330, 10)
+const BAR_POS := Vector2(154, -130)
+const HEALTH_SIZE := Vector2(360, 26)
+const STAMINA_SIZE := Vector2(290, 10)
+const XP_COLOR := Color(0.42, 0.66, 1.0)
 const NUMBER_LIFE := 0.75
 const TOTAL_ENEMY_BAR_TIME := 4.0
 const BANNER_TIME := 2.8
@@ -41,6 +42,16 @@ var _toasts: Array[Dictionary] = []
 var _bosses: Array[Dictionary] = []
 var _xp := 0.0
 var _place := ""
+## 스킬이 막 준비된 순간의 번쩍임(0~1).
+var _flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _cooling: Array[bool] = [false, false, false, false]
+## 지금 가장 가까운 의뢰.
+var _quest: AchievementData
+var _quest_wait := 0.0
+var _told: Array[StringName] = []
+var _slot_on := OrnateBox.make(Color(0.12, 0.09, 0.06, 0.92), UiStyle.GOLD, 11.0)
+var _slot_off := OrnateBox.make(Color(0.045, 0.045, 0.06, 0.9), Color(UiStyle.GOLD_DIM, 0.7), 11.0)
+var _pill := OrnateBox.make(Color(0.12, 0.09, 0.06, 0.94), UiStyle.GOLD, 12.0)
 ## 환경 장치 예고: {title, advice, left, total, color}
 var _warning := {}
 ## 화면 아래 중앙에 띄울 상호작용 안내.
@@ -180,6 +191,8 @@ func _process(delta: float) -> void:
 		toast.age += delta
 	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.age < TOAST_TIME)
 	_stamina = _player.stamina / _player.max_stamina
+	_watch_skills(delta)
+	_watch_quest(delta)
 	_deny = maxf(0.0, _deny - delta * 3.0)
 	_hurt = maxf(0.0, _hurt - delta * 2.0)
 	_banner_time = maxf(0.0, _banner_time - delta)
@@ -202,6 +215,38 @@ func _process(delta: float) -> void:
 	var danger := clampf(1.0 - _health / 0.3, 0.0, 1.0) * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006))
 	_vignette.set_shader_parameter(&"danger", maxf(danger * 0.7, _hurt * 0.8))
 	queue_redraw()
+
+
+func _watch_skills(delta: float) -> void:
+	for i in mini(_player.cooldowns.size(), _flash.size()):
+		var cooling := _player.cooldowns[i] > 0.0
+		if _cooling[i] and not cooling and _player.skill_unlocked(i):
+			_flash[i] = 1.0
+		_cooling[i] = cooling
+		_flash[i] = maxf(0.0, _flash[i] - delta * 2.2)
+
+
+## 스킬이 준비된 순간의 번쩍임. 터치 버튼도 같은 값을 쓴다.
+func skill_flash(index: int) -> float:
+	return _flash[index]
+
+
+## 끝이 가장 가까운 의뢰를 골라 보여주고, 채우는 순간 알린다.
+func _watch_quest(delta: float) -> void:
+	_quest_wait -= delta
+	if _quest_wait > 0.0:
+		return
+	_quest_wait = 1.5
+	if _quest and _quest.is_done() and not _quest.is_claimed() and not _told.has(_quest.id):
+		_told.append(_quest.id)
+		Events.toast.emit("의뢰 완료: %s   도감에서 보상을 받는다" % _quest.display_name, preload("res://assets/icons/star-medal.svg"), UiStyle.GOLD_BRIGHT)
+	_quest = null
+	var best := 0.0
+	for goal in AchievementData.all():
+		var ratio := float(goal.current()) / maxi(goal.goal_amount, 1)
+		if ratio < 1.0 and ratio > best and goal.goal_amount > 1:
+			best = ratio
+			_quest = goal
 
 
 func _draw() -> void:
@@ -248,27 +293,37 @@ func _slant(pos: Vector2, bar: Vector2, ratio: float, color: Color) -> void:
 
 func _draw_vitals() -> void:
 	# 터치에서는 왼쪽 아래가 이동 스틱 자리라 왼쪽 위로 옮긴다.
-	var origin := Vector2(24, 46) if Controls.touch else Vector2(BAR_POS.x, size.y + BAR_POS.y)
-	var health_size := Vector2(300, HEALTH_SIZE.y) if Controls.touch else HEALTH_SIZE
-	var stamina_size := Vector2(240, STAMINA_SIZE.y) if Controls.touch else STAMINA_SIZE
-	_text(UiStyle.HEAD_FONT, origin + Vector2(2, -14), "%s   Lv.%d" % [_player.class_data.display_name, Run.level] if Run.active else _player.class_data.display_name, 24, UiStyle.GOLD)
-	_slant(origin - Vector2(4, 4), health_size + Vector2(12, 8), 1.0, UiStyle.GOLD_DIM)
-	_slant(origin - Vector2(2, 2), health_size + Vector2(7, 4), 1.0, Color(0.03, 0.02, 0.03))
-	_slant(origin, health_size, _health_ghost, Color(0.95, 0.78, 0.55))
-	_slant(origin, health_size, _health, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt))
-	_slant(origin, Vector2(health_size.x, 7), _health, Color(1, 0.45, 0.4, 0.3))
-	_text(UiStyle.BODY_FONT, origin + Vector2(12, 20), "%d / %d" % [ceili(_player.health), ceili(_player.max_health)], 17, UiStyle.TEXT)
-	var low := origin + Vector2(0, health_size.y + 9)
-	_slant(low - Vector2(2, 2), stamina_size + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
-	_slant(low, stamina_size, _stamina, UiStyle.STAMINA)
-	_draw_power(low + Vector2(0, stamina_size.y + 9))
+	var origin := Vector2(118, 40) if Controls.touch else Vector2(BAR_POS.x, size.y + BAR_POS.y)
+	var health_size := Vector2(236, 24) if Controls.touch else HEALTH_SIZE
+	var stamina_size := Vector2(196, STAMINA_SIZE.y) if Controls.touch else STAMINA_SIZE
+	_draw_medal(Vector2(62, 62) if Controls.touch else Vector2(94, size.y - 90), 38.0 if Controls.touch else 45.0)
+	_text(UiStyle.HEAD_FONT, origin + Vector2(2, -11), _player.class_data.display_name, 20 if Controls.touch else 23, UiStyle.GOLD)
+	_gauge(origin, health_size, _health, _health_ghost, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt), UiStyle.GOLD_DIM.lerp(Color(1, 0.35, 0.3), _hurt))
 	if _player.shield > 0.0:
-		_slant(origin, Vector2(health_size.x, 9), _player.shield / _player.max_health, Color(0.55, 0.85, 1.0, 0.9))
-	if Run.active:
-		var bar := Rect2(0, size.y - 5, size.x, 5)
-		draw_rect(bar, Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(bar.position, Vector2(size.x * _xp, 5)), Color(0.42, 0.62, 0.95))
-		_text(UiStyle.BODY_FONT, Vector2(origin.x, 136.0 if Controls.touch else size.y - 24), "경험치  %d / %d" % [Run.xp, Run.xp_needed()], 16, UiStyle.TEXT_DIM)
+		_slant(origin, Vector2(health_size.x, 8), _player.shield / _player.max_health, Color(0.55, 0.85, 1.0, 0.9))
+	_text(UiStyle.BODY_FONT, origin + Vector2(12, 19), "%d / %d" % [ceili(_player.health), ceili(_player.max_health)], 17, UiStyle.TEXT)
+	var low := origin + Vector2(0, health_size.y + 9)
+	_gauge(low, stamina_size, _stamina, 0.0, UiStyle.STAMINA, UiStyle.GOLD_DIM.lerp(Color(1.0, 0.2, 0.2), _deny))
+	_draw_power(low + Vector2(0, stamina_size.y + 7))
+
+
+## 레벨 메달. 둘레의 푸른 고리가 다음 레벨까지의 경험치다. 거점에서는 숙련도를 보여준다.
+func _draw_medal(center: Vector2, radius: float) -> void:
+	var rank := Run.level if Run.active else Profile.mastery_level()
+	var ratio := _xp
+	if not Run.active:
+		var span := Profile.mastery_progress()
+		ratio = float(span.x) / maxi(span.y, 1)
+	draw_circle(center, radius + 5.0, Color(0, 0, 0, 0.6), true, -1.0, true)
+	draw_circle(center, radius, Color(0.075, 0.065, 0.09, 0.97), true, -1.0, true)
+	draw_arc(center, radius - 3.0, 0, TAU, 48, Color(XP_COLOR, 0.16), 6.0, true)
+	if ratio > 0.005:
+		draw_arc(center, radius - 3.0, -PI * 0.5, -PI * 0.5 + TAU * minf(ratio, 1.0), 48, XP_COLOR if Run.active else _player.class_data.power_color, 6.0, true)
+	draw_arc(center, radius + 2.0, 0, TAU, 56, UiStyle.GOLD, 2.0, true)
+	for i in 4:
+		OrnateBox._diamond(get_canvas_item(), center + Vector2.UP.rotated(i * PI * 0.5) * (radius + 2.0), 6.0, UiStyle.GOLD)
+	_text(UiStyle.BODY_FONT, center + Vector2(0, -radius * 0.3), "Lv" if Run.active else "숙련", 14, UiStyle.TEXT_DIM, true)
+	_text(UiStyle.HEAD_FONT, center + Vector2(0, radius * 0.4), str(rank), int(radius * 0.78), UiStyle.TEXT, true)
 
 
 ## 직업 고유 자원. 칸으로 쌓이는 자원과 막대를 구분해 그린다.
@@ -288,10 +343,9 @@ func _draw_power(pos: Vector2) -> void:
 			draw_polyline(shape, color if filled else UiStyle.GOLD_DIM, 1.5)
 		pos.x += 12 + int(kit.maximum) * 28
 	else:
-		var bar := Vector2(240.0 if Controls.touch else STAMINA_SIZE.x, 14)
-		_slant(pos - Vector2(2, 0), bar + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
-		_slant(pos + Vector2(0, 2), bar, kit.value / kit.maximum, color)
-		pos.x += bar.x + 8
+		var bar := Vector2(150.0 if Controls.touch else 210.0, 11)
+		_gauge(pos + Vector2(0, 5), bar, kit.value / kit.maximum, 0.0, color, color.darkened(0.35).lerp(Color(1.0, 0.2, 0.2), _deny))
+		pos.x += bar.x + 10
 	var status := Controls.hint(kit.status_text())
 	_text(UiStyle.BODY_FONT, pos + Vector2(4, 17), data.power_name + ("  " + status if status else ""), 16, color.lerp(UiStyle.TEXT, 0.35))
 
@@ -358,28 +412,71 @@ func _draw_numbers() -> void:
 
 
 func _draw_skills() -> void:
-	var skills := _player.class_data.skills
-	var x := size.x * 0.5 - skills.size() * (SLOT + 12) * 0.5
-	var y := size.y - SLOT - 34
+	const GAP := 14.0
+	const SMALL := 48.0
+	var data := _player.class_data
+	var skills := data.skills
+	var x := size.x * 0.5 - skills.size() * (SLOT + GAP) * 0.5
+	var y := size.y - SLOT - 30
+	# 왼쪽에 회피와 보조 행동을 작게 둔다.
+	var second_ready := data.guards or _player.kit.can_secondary()
+	_small_slot(Rect2(x - (SMALL + 12) * 2 - 8, y + SLOT - SMALL, SMALL, SMALL), TouchControls.DASH, _player.stamina >= data.dodge_cost * _player.kit.dodge_cost_multiplier(), Controls.key_text(&"dodge"))
+	_small_slot(Rect2(x - (SMALL + 12) - 8, y + SLOT - SMALL, SMALL, SMALL), data.secondary_icon, second_ready, "우클릭")
 	for i in skills.size():
-		var rect := Rect2(x + i * (SLOT + 12), y, SLOT, SLOT)
+		var rect := Rect2(x + i * (SLOT + GAP), y, SLOT, SLOT)
+		var center := rect.get_center()
 		var unlocked := _player.skill_unlocked(i)
 		var left := _player.cooldowns[i]
 		var ready := unlocked and left <= 0.0 and _player.can_afford(i)
-		draw_rect(rect, Color(0.04, 0.04, 0.06, 0.88))
-		draw_texture_rect(skills[i].icon, rect.grow(-9), false, Color(1, 0.9, 0.7) if ready else Color(0.45, 0.45, 0.5, 0.8 if unlocked else 0.25))
+		draw_style_box(_slot_on if ready else _slot_off, rect)
+		draw_texture_rect(skills[i].icon, rect.grow(-10), false, data.power_color.lerp(Color(1, 0.94, 0.8), 0.6) if ready else Color(0.45, 0.45, 0.5, 0.8 if unlocked else 0.25))
 		if not unlocked:
-			draw_texture_rect(LOCK, Rect2(rect.get_center() - Vector2(12, 16), Vector2(24, 24)), false, UiStyle.TEXT_DIM)
-			_text(UiStyle.BODY_FONT, rect.get_center() + Vector2(0, 26), "Lv.%d" % skills[i].unlock_level, 15, UiStyle.TEXT_DIM, true)
+			draw_texture_rect(LOCK, Rect2(center - Vector2(12, 16), Vector2(24, 24)), false, UiStyle.TEXT_DIM)
+			_text(UiStyle.BODY_FONT, center + Vector2(0, 26), "Lv.%d" % skills[i].unlock_level, 15, UiStyle.TEXT_DIM, true)
 		elif left > 0.0:
-			var ratio := left / _player.skill_cooldown(i)
-			draw_rect(Rect2(rect.position, Vector2(SLOT, SLOT * ratio)), Color(0, 0, 0, 0.62))
-			_text(UiStyle.HEAD_FONT, rect.get_center() + Vector2(0, 10), "%.1f" % left if left < 3.0 else str(ceili(left)), 26, UiStyle.TEXT, true)
-		draw_rect(rect, UiStyle.GOLD if ready else UiStyle.GOLD_DIM * Color(1, 1, 1, 0.6), false, 2.0)
+			_square_pie(center, SLOT * 0.5 - 3.0, left / _player.skill_cooldown(i), Color(0, 0, 0, 0.66))
+			_text(UiStyle.HEAD_FONT, center + Vector2(0, 10), "%.1f" % left if left < 3.0 else str(ceili(left)), 26, UiStyle.TEXT, true)
+		elif not ready:
+			_text(UiStyle.BODY_FONT, center + Vector2(0, 8), lacking(i), 15, UiStyle.BAD, true)
+		if _flash[i] > 0.0:
+			draw_rect(rect.grow(-3), Color(1.0, 0.95, 0.75, _flash[i] * 0.45))
 		if unlocked:
-			_text(UiStyle.BODY_FONT, rect.position + Vector2(5, SLOT - 6), Controls.key_text(StringName("skill_%d" % (i + 1))), 16, UiStyle.TEXT)
+			_key(Vector2(center.x, rect.end.y + 2), Controls.key_text(StringName("skill_%d" % (i + 1))))
 		for rank in _player.skill_ranks.get(skills[i].id, 0):
-			draw_circle(rect.position + Vector2(SLOT - 9 - rank * 10, 9), 3.5, UiStyle.GOLD)
+			OrnateBox._diamond(get_canvas_item(), rect.position + Vector2(SLOT - 12 - rank * 11, 10), 4.5, UiStyle.GOLD_BRIGHT)
+
+
+func _small_slot(rect: Rect2, icon: Texture2D, ready: bool, key: String) -> void:
+	draw_style_box(_slot_on if ready else _slot_off, rect)
+	if icon:
+		draw_texture_rect(icon, rect.grow(-9), false, Color(1, 0.94, 0.8, 0.95) if ready else Color(0.45, 0.45, 0.5, 0.7))
+	_key(Vector2(rect.get_center().x, rect.end.y + 2), key)
+
+
+func _key(center: Vector2, text: String) -> void:
+	var width := UiStyle.BODY_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 14
+	draw_rect(Rect2(center - Vector2(width * 0.5, 9), Vector2(width, 19)), Color(0.02, 0.02, 0.03, 0.92))
+	draw_rect(Rect2(center - Vector2(width * 0.5, 9), Vector2(width, 19)), Color(UiStyle.GOLD_DIM, 0.8), false, 1.0)
+	_text(UiStyle.BODY_FONT, center + Vector2(0, 6), text, 14, UiStyle.TEXT, true)
+
+
+## 스킬을 쓸 수 없는 까닭.
+func lacking(index: int) -> String:
+	var skill := _player.class_data.skills[index]
+	if _player.stamina < skill.stamina_cost:
+		return "기력 부족"
+	return "%s 부족" % _player.class_data.power_name if skill.resource_cost > 0.0 else "지금은 불가"
+
+
+## 네모 칸을 시계 방향으로 비우는 그림자.
+func _square_pie(center: Vector2, half: float, ratio: float, color: Color) -> void:
+	if ratio < 0.01:
+		return
+	var pie := PackedVector2Array([center])
+	for i in 41:
+		var way := Vector2.UP.rotated(-TAU * minf(ratio, 0.999) * i / 40.0)
+		pie.append(center + way / maxf(absf(way.x), absf(way.y)) * half)
+	draw_colored_polygon(pie, color)
 
 
 ## 플레이어에게 걸린 효과: [그림, 색, 남은 시간 또는 -1, 이름]
@@ -440,7 +537,22 @@ func _draw_progress() -> void:
 		return
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
-	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), minimap.objective(), 18, UiStyle.GOLD)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + minimap.objective(), 18, UiStyle.GOLD)
+	_draw_quest(pos + Vector2(0, 84))
+
+
+## 가장 가까운 의뢰의 진행도.
+func _draw_quest(pos: Vector2) -> void:
+	if _quest == null or in_fight():
+		return
+	_draw_right(UiStyle.BODY_FONT, pos, "의뢰  %s   %d / %d" % [_quest.display_name, _quest.current(), _quest.goal_amount], 16, UiStyle.TEXT_DIM)
+	var bar := Rect2(pos + Vector2(-170, 8), Vector2(170, 4))
+	draw_rect(bar, Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(_quest.current()) / _quest.goal_amount, 4)), Color(UiStyle.GOLD, 0.8))
+
+
+func in_fight() -> bool:
+	return minimap.in_fight()
 
 
 ## 물결 번호, 최고 기록, 지금까지 쌓인 심연의 법칙.
@@ -465,9 +577,8 @@ func _draw_endless(pos: Vector2) -> void:
 
 func _draw_gold() -> void:
 	var amount := Run.gold if Run.active else Profile.gold
-	var pos := Vector2(214, 122) if Controls.touch else Vector2(54, 40)
-	if Controls.touch and not Run.active:
-		pos = Vector2(24, 146)
+	var pos := Vector2(24, 116) if Controls.touch else Vector2(48, 36)
+	_plate(pos - Vector2(14, 6), Vector2(170, 40), UiStyle.GOLD, 0.8)
 	draw_texture_rect(COIN, Rect2(pos, Vector2(28, 28)), false, UiStyle.GOLD)
 	_text(UiStyle.HEAD_FONT, pos + Vector2(38, 23), str(amount), 24, UiStyle.TEXT)
 
@@ -497,7 +608,7 @@ func _draw_boss_bar(boss: Boss, ghost: float, top: float) -> void:
 func _gauge(pos: Vector2, box: Vector2, ratio: float, ghost: float, color: Color, edge: Color) -> void:
 	var slant := box.y * 0.5
 	var shape := func(width: float, grow: float) -> PackedVector2Array:
-		return PackedVector2Array([pos + Vector2(-grow, -grow), pos + Vector2(width + grow + slant * 0.5, -grow), pos + Vector2(width + grow - slant * 0.5, box.y + grow), pos + Vector2(-grow + slant * 0.0, box.y + grow)])
+		return PackedVector2Array([pos + Vector2(-grow, -grow), pos + Vector2(width + grow + slant * 0.5, -grow), pos + Vector2(maxf(width + grow - slant * 0.5, 0.6 - grow), box.y + grow), pos + Vector2(-grow, box.y + grow)])
 	draw_colored_polygon(shape.call(box.x, 4.0), Color(0, 0, 0, 0.55))
 	draw_colored_polygon(shape.call(box.x, 1.0), Color(0.05, 0.04, 0.06, 0.95))
 	if ghost > 0.004:
@@ -523,16 +634,28 @@ func _draw_warning() -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _warning.left / _warning.total, bar.size.y)), color)
 
 
+## 오른쪽으로 사라지는 어두운 받침과 왼쪽 색 띠.
+func _plate(pos: Vector2, box: Vector2, color: Color, alpha: float) -> void:
+	var dark := Color(0.02, 0.018, 0.03, 0.78 * alpha)
+	var clear := Color(dark, 0.0)
+	var middle := pos + Vector2(box.x * 0.6, 0)
+	draw_polygon(PackedVector2Array([pos, middle, middle + Vector2(0, box.y), pos + Vector2(0, box.y)]), PackedColorArray([dark, dark, dark, dark]))
+	draw_polygon(PackedVector2Array([middle, pos + Vector2(box.x, 0), pos + box, middle + Vector2(0, box.y)]), PackedColorArray([dark, clear, clear, dark]))
+	draw_rect(Rect2(pos, Vector2(3, box.y)), Color(color, alpha))
+
+
 func _draw_toasts() -> void:
 	for i in _toasts.size():
 		var toast := _toasts[_toasts.size() - 1 - i]
 		var alpha := clampf((TOAST_TIME - toast.age) * 2.0, 0.0, 1.0)
-		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 236 + i * 40 if Controls.touch else size.y - 280 - i * 44)
+		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 246 + i * 42 if Controls.touch else size.y - 290 - i * 46)
 		var color: Color = toast.color
+		var width := UiStyle.HEAD_FONT.get_string_size(toast.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		_plate(pos - Vector2(12, 27), Vector2(width * 1.25 + 90, 39), color, alpha)
 		if toast.icon:
-			draw_texture_rect(toast.icon, Rect2(pos - Vector2(0, 26), Vector2(34, 34)), false, Color(color, alpha))
-			pos.x += 44
-		_text(UiStyle.HEAD_FONT, pos, toast.text, 22, Color(color, alpha))
+			draw_texture_rect(toast.icon, Rect2(pos - Vector2(0, 24), Vector2(32, 32)), false, Color(color, alpha))
+			pos.x += 42
+		_text(UiStyle.HEAD_FONT, pos, toast.text, 20, Color(color, alpha))
 
 
 func _draw_banner() -> void:
@@ -541,8 +664,10 @@ func _draw_banner() -> void:
 	var alpha := minf(_banner_time / 0.6, 1.0) * minf((BANNER_TIME - _banner_time) / 0.25, 1.0)
 	var center := Vector2(size.x * 0.5, size.y * (0.7 if _banner_low else 0.2))
 	_text(UiStyle.HEAD_FONT, center, _banner, 52, Color(UiStyle.TEXT, alpha), true)
-	var half := 210.0 * alpha
-	draw_line(center + Vector2(-half, 20), center + Vector2(half, 20), Color(UiStyle.GOLD, alpha), 1.5)
+	var half := 280.0 * alpha
+	for side: float in [-1.0, 1.0]:
+		draw_polyline_colors(PackedVector2Array([center + Vector2(12 * side, 22), center + Vector2(half * side, 22)]), PackedColorArray([Color(UiStyle.GOLD, alpha), Color(UiStyle.GOLD, 0.0)]), 2.0, true)
+	OrnateBox._diamond(get_canvas_item(), center + Vector2(0, 22), 6.0, Color(UiStyle.GOLD_BRIGHT, alpha))
 	if _banner_sub:
 		_text(UiStyle.BODY_FONT, center + Vector2(0, 54), _banner_sub, 22, Color(UiStyle.TEXT_DIM, alpha), true)
 
@@ -555,18 +680,15 @@ func prompt_rect() -> Rect2:
 
 func _draw_hints() -> void:
 	if prompt:
-		if Controls.touch:
-			var pill := prompt_rect()
-			draw_rect(pill, Color(0.12, 0.09, 0.06, 0.92))
-			draw_rect(pill, UiStyle.GOLD, false, 2.5)
+		draw_style_box(_pill, prompt_rect())
 		_text(UiStyle.HEAD_FONT, Vector2(size.x * 0.5, size.y * 0.72), prompt, 28, Color(1.0, 0.9, 0.66), true)
 	if Settings.values.show_fps:
 		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, 24), "%d FPS · 3D %d%%" % [Engine.get_frames_per_second(), roundi(get_viewport().scaling_3d_scale * 100.0)], 17, Color(0.7, 1.0, 0.75), true)
 	if _hint_time <= 0.0:
 		return
 	if Controls.touch:
-		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동 · 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)
+		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동, 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
-	var y := size.y - SLOT - 62 if Run.active else size.y - 40
+	var y := size.y - SLOT - 52 if Run.active else size.y - 40
 	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map")], 19, Color(UiStyle.TEXT, alpha), true)

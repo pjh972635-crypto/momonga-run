@@ -13,6 +13,8 @@ const ICONS := {
 }
 
 var _stage: DungeonStage
+var _back := OrnateBox.make(Color(0.03, 0.03, 0.05, 0.8), Color.TRANSPARENT, 12.0)
+var _frame := OrnateBox.make(Color.TRANSPARENT, UiStyle.GOLD_DIM, 12.0)
 ## 큰 지도: 플레이어를 따라가지 않고 찾은 곳 전체를 창에 맞춘다.
 var whole := false
 
@@ -52,7 +54,7 @@ func _framing() -> Array:
 func _draw() -> void:
 	if _stage == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.035, 0.72))
+	draw_style_box(_back, Rect2(Vector2.ZERO, size))
 	var framing := _framing()
 	var here: Vector2 = framing[0]
 	var unit: float = framing[1]
@@ -77,13 +79,41 @@ func _draw() -> void:
 		if _stage.discovered.has(room.id) and ICONS.has(room.type):
 			var pos := ((Vector2(room.macro * DungeonLayout.PITCH) - here) * unit).rotated(deg_to_rad(45.0))
 			draw_texture_rect(ICONS[room.type], Rect2(pos - Vector2.ONE * badge, Vector2.ONE * badge * 2.0), false, Color(1, 1, 1, 0.4 if _stage.cleared.has(room.id) else 0.95))
+	var spot := func(pos: Vector3) -> Vector2: return ((Vector2(pos.x, pos.z) / DungeonLayout.CELL - here) * unit).rotated(deg_to_rad(45.0))
+	var grow := 1.7 if whole else 1.0
+	for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not foe.is_dead and foe.is_inside_tree() and _stage.discovered.has(_stage.layout.chunk_at(foe.global_position)):
+			draw_circle(spot.call(foe.global_position), (4.5 if foe.data.rank >= EnemyData.Rank.ELITE else 2.8) * grow, Color(1.0, 0.32, 0.26), true, -1.0, true)
+	for mark: Array in _stage.landmarks():
+		OrnateBox._diamond(get_canvas_item(), spot.call(mark[0]), 5.0 * grow, mark[1])
+	_draw_target(spot, grow)
 	var facing := _stage.player.forward()
 	var dir := Vector2(facing.x, facing.z).rotated(deg_to_rad(45.0))
-	var at := ((Vector2(_stage.player.global_position.x, _stage.player.global_position.z) / DungeonLayout.CELL - here) * unit).rotated(deg_to_rad(45.0))
-	draw_set_transform(size * 0.5 + at, 0.0, Vector2.ONE * (1.7 if whole else 1.0))
-	draw_colored_polygon(PackedVector2Array([dir * 7.0, dir.rotated(2.5) * 5.5, dir.rotated(-2.5) * 5.5]), Color(0.95, 0.9, 0.7))
+	draw_set_transform(size * 0.5 + spot.call(_stage.player.global_position), 0.0, Vector2.ONE * grow)
+	draw_colored_polygon(PackedVector2Array([dir * 8.0, dir.rotated(2.5) * 6.0, dir.rotated(-2.5) * 6.0]), Color(1.0, 0.95, 0.75))
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), UiStyle.GOLD_DIM, false, 2.0)
+	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+
+
+## 다음 목적지. 지도 밖이면 가장자리에 방향을 표시한다.
+func _draw_target(spot: Callable, grow: float) -> void:
+	var goal := _stage.destination()
+	if goal == Vector3.INF:
+		return
+	var at: Vector2 = spot.call(goal)
+	var edge := size * 0.5 - Vector2(14, 14)
+	var outside := absf(at.x) > edge.x or absf(at.y) > edge.y
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+	if outside:
+		var way := at.normalized()
+		at = way * minf(edge.x / maxf(absf(way.x), 0.001), edge.y / maxf(absf(way.y), 0.001))
+		draw_colored_polygon(PackedVector2Array([at + way * 9.0, at + way.rotated(2.4) * 8.0, at + way.rotated(-2.4) * 8.0]), UiStyle.GOLD_BRIGHT)
+		return
+	draw_arc(at, (11.0 + beat * 4.0) * grow, 0, TAU, 32, Color(UiStyle.GOLD_BRIGHT, 1.0 - beat * 0.5), 2.2, true)
+
+
+func in_fight() -> bool:
+	return _stage != null and _stage.in_combat
 
 
 func objective() -> String:

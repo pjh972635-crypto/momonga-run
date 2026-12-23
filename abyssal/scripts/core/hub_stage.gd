@@ -6,6 +6,7 @@ const REACH := 2.4
 
 var stations: Array[Dictionary] = []
 var _near: Dictionary = {}
+var bar: HBoxContainer
 
 
 func _build() -> void:
@@ -47,8 +48,37 @@ func _populate() -> void:
 	_add_station("도감", Vector3(5.5, 0, -5.8), preload("res://assets/icons/book-cover.svg"), func() -> void: ui.show_modal(CodexMenu.new()))
 	_add_station("거울", Vector3(9.0, 0, 0), preload("res://assets/icons/robe.svg"), func() -> void: ui.open_inventory(4))
 	_add_station("직업의 제단", Vector3(1.8, 0, -5.8), preload("res://assets/icons/crossed-swords.svg"), _open_classes)
+	_quick_bar()
 	Sfx.music(&"music_ambient")
 	ui.hud.show_banner("모험가 길드", "돌아온 것을 환영한다" if Profile.runs else "")
+
+
+## 걸어가지 않고도 시설을 바로 여는 줄.
+func _quick_bar() -> void:
+	bar = HBoxContainer.new()
+	bar.add_theme_constant_override(&"separation", 10)
+	ui.hud.add_child(bar)
+	for entry: Array in [["출정", _open_regions], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes]]:
+		var chip := UiStyle.chip(entry[0], func() -> void:
+			if not ui.is_open() and not Router.busy:
+				entry[1].call(), 104)
+		chip.focus_mode = Control.FOCUS_NONE
+		if bar.get_child_count() == 0:
+			UiStyle.primary(chip)
+		bar.add_child(chip)
+	_badge()
+	Profile.changed.connect(_badge)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	if Controls.touch:
+		bar.position.x -= Hud.TOUCH_MAP.x + 180
+
+
+## 받을 의뢰 보상이 있으면 도감 단추에 수를 적는다.
+func _badge() -> void:
+	var count := AchievementData.waiting()
+	var chip: Button = bar.get_child(2)
+	chip.text = "도감  %d" % count if count else "도감"
+	chip.add_theme_color_override(&"font_color", UiStyle.GOOD if count else UiStyle.TEXT)
 
 
 func _open_regions() -> void:
@@ -104,6 +134,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"map") and not ui.is_open() and not Router.busy:
+		get_viewport().set_input_as_handled()
+		_open_regions()
+		return
 	if event.is_action_pressed(&"skill_2") and _near and not ui.is_open() and not Router.busy:
 		get_viewport().set_input_as_handled()
 		Sfx.play(&"ui_click", -8.0)

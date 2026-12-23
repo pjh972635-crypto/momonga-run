@@ -13,12 +13,13 @@ func _init() -> void:
 
 func _fill() -> void:
 	var victory: bool = result.victory
-	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 66, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
+	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 56, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
 	if result.wave > 0 or result.region == Run.ENDLESS:
 		column.add_child(UiStyle.label("물결 %d 돌파" % result.wave + ("   새로운 기록!" if result.record else "   최고 %d" % Profile.best_wave(Profile.class_id)), UiStyle.HEAD_FONT, 34, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
 	var lost: int = result.gold_found - result.gold_kept
 	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
-	column.add_child(UiStyle.gap(12))
+	column.add_child(UiStyle.rule())
+	var board := UiStyle.card(column, Vector2(900, 0), UiStyle.GOLD_DIM if victory else Color(0.45, 0.14, 0.14))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override(&"h_separation", 60)
@@ -43,9 +44,9 @@ func _fill() -> void:
 		var value := UiStyle.label(rows[key], UiStyle.HEAD_FONT, 23)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
-	column.add_child(grid)
+	board.add_child(grid)
 	if result.get("materials"):
-		var stock := UiStyle.row(column, 24)
+		var stock := UiStyle.row(board, 24)
 		stock.alignment = BoxContainer.ALIGNMENT_CENTER
 		for id: String in result.materials:
 			var kind: MaterialData = Database.table("materials")[StringName(id)]
@@ -53,7 +54,7 @@ func _fill() -> void:
 			cell.add_child(UiStyle.icon(kind.icon, 28, kind.color))
 			cell.add_child(UiStyle.label("%s +%d" % [kind.display_name, result.materials[id]], UiStyle.BODY_FONT, 19, kind.color.lightened(0.3)))
 	if result.loot:
-		column.add_child(UiStyle.gap(8))
+		board.add_child(UiStyle.rule())
 		var items := HFlowContainer.new()
 		items.custom_minimum_size.x = 640
 		items.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -61,9 +62,8 @@ func _fill() -> void:
 			var button := ItemButton.create(item)
 			button.tooltip_text = "%s (%s)\n%s" % [ItemFactory.title(item), ItemFactory.RARITY_NAMES[item.rarity], "\n".join(ItemFactory.describe(item))]
 			items.add_child(button)
-		column.add_child(items)
+		board.add_child(items)
 	_news()
-	column.add_child(UiStyle.gap(20))
 	_guide()
 	var buttons := UiStyle.row(column, 18)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -270,6 +270,7 @@ func _draw() -> void:
 
 func _disc(center: Vector2, radius: float, ready: bool, held: bool) -> void:
 	draw_circle(center, radius, Color(0.24, 0.17, 0.1, 0.8) if held else Color(0.03, 0.03, 0.05, 0.55), true, -1.0, true)
+	draw_arc(center, radius - 5.0, 0, TAU, 48, Color(UiStyle.GOLD, 0.25 if ready else 0.1), 1.2, true)
 	draw_arc(center, radius, 0, TAU, 48, Color(UiStyle.GOLD, 0.95) if ready else Color(UiStyle.GOLD_DIM, 0.6), 2.5, true)
 
 
@@ -280,6 +281,10 @@ func _draw_skill(center: Vector2, radius: float, index: int, held: bool) -> void
 	var ready := unlocked and left <= 0.0 and _player.can_afford(index)
 	_disc(center, radius, ready, held)
 	draw_texture_rect(skill.icon, Rect2(center, Vector2.ZERO).grow(radius * 0.62), false, Color(1, 0.9, 0.7) if ready else Color(0.5, 0.5, 0.55, 0.8 if unlocked else 0.25))
+	if _hud.skill_flash(index) > 0.0:
+		draw_circle(center, radius, Color(1.0, 0.95, 0.75, _hud.skill_flash(index) * 0.45), true, -1.0, true)
+	if unlocked and left <= 0.0 and not ready:
+		_hud.text_on(self, UiStyle.BODY_FONT, center + Vector2(0, 6), _hud.lacking(index), 15, UiStyle.BAD)
 	if not unlocked:
 		draw_texture_rect(LOCK, Rect2(center - Vector2(12, 18), Vector2(24, 24)), false, UiStyle.TEXT_DIM)
 		_hud.text_on(self, UiStyle.BODY_FONT, center + Vector2(0, 24), "Lv.%d" % skill.unlock_level, 16, UiStyle.TEXT)

@@ -128,6 +128,10 @@ func _rain_stars(delta: float) -> void:
 	RoomGimmick.KINDS[&"rift_burst"].line(self, here, ahead, 2 + power, 0.1, 1.05, Color(1.0, 0.8, 0.4))
 
 
+func destination() -> Vector3:
+	return portal.global_position if is_instance_valid(portal) else Vector3.INF
+
+
 func objective() -> String:
 	if in_combat:
 		var left := arena.enemies_left()

@@ -64,15 +64,15 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "abyss,classes,gear,bulk,stats,skills,builds,looks,quests,regions,enemies,relics,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,regions,enemies,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,level,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
 				if shot == "gear":
 					(ui.modal as InventoryMenu).show_detail(Profile.bag[4], false)
-			"quests", "regions", "enemies", "relics", "pages", "history":
+			"quests", "regions", "enemies", "relics", "materials", "pages", "history":
 				var codex := CodexMenu.new()
-				codex.page = ["quests", "regions", "enemies", "relics", "pages", "history"].find(shot)
+				codex.page = ["quests", "regions", "enemies", "relics", "materials", "pages", "history"].find(shot)
 				ui.show_modal(codex)
 			"abyss":
 				ui.show_modal(RegionMenu.new())
@@ -87,6 +87,12 @@ func _run(stage: Stage) -> void:
 				var settings := SettingsMenu.new()
 				settings.page = int(shot.right(1))
 				ui.show_modal(settings)
+			"level":
+				Run.pending_choices = 1
+				ui.open_level_up()
+			"event":
+				Run.pending_choices = 0
+				(stage as DungeonStage)._open_event()
 			"map":
 				ui.open_map()
 			"pause":

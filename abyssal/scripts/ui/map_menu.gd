@@ -14,7 +14,8 @@ func _init() -> void:
 func _fill() -> void:
 	var region := stage.region
 	column.add_child(UiStyle.label(region.display_name, UiStyle.HEAD_FONT, UiStyle.SIZE_TITLE, UiStyle.GOLD))
-	column.add_child(UiStyle.label("할 일:  " + stage.objective(), UiStyle.BODY_FONT, 21))
+	column.add_child(UiStyle.label("◆ " + stage.objective(), UiStyle.BODY_FONT, 21))
+	column.add_child(UiStyle.rule())
 	var row := UiStyle.row(column, 20)
 	var frame := UiStyle.card(row, Vector2(960, 680))
 	var map := Minimap.new()
@@ -33,7 +34,7 @@ func _fill() -> void:
 		var cell := UiStyle.row(grid, 6)
 		cell.add_child(UiStyle.icon(Minimap.ICONS[LEGEND[text]], 24))
 		cell.add_child(UiStyle.label(text, UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, UiStyle.TEXT_DIM))
-	side.add_child(UiStyle.text("붉은 방은 적이 남은 방, 초록 방은 정리한 방, 흐린 그림은 이미 들른 곳이다.", UiStyle.TEXT_DIM, UiStyle.SIZE_NOTE))
+	side.add_child(UiStyle.text("붉은 방은 적이 남은 방, 초록 방은 정리한 방, 흐린 그림은 이미 들른 곳이다. 금빛 고리는 다음 목적지, 마름모는 떨어진 장비와 장치다.", UiStyle.TEXT_DIM, UiStyle.SIZE_NOTE))
 	side.add_child(UiStyle.heading("이번 탐험"))
 	side.add_child(UiStyle.text("돌파한 방 %d / %d    처치 %d\n숨겨진 방 %d    사건 %d" % [Run.stats.rooms, Run.stats.rooms_total, Run.stats.kills, Run.stats.secrets, Run.stats.events], UiStyle.TEXT, 18))
 	side.add_child(UiStyle.heading("금화  %d" % Run.gold))
@@ -42,7 +43,7 @@ func _fill() -> void:
 		parts.append("%s %+d" % [source, Run.income[source]])
 	side.add_child(UiStyle.text("    ".join(parts) if parts else "아직 얻지 못했다.", UiStyle.TEXT_DIM, 17))
 	side.add_child(UiStyle.heading("획득한 장비  %d" % Run.loot.size()))
-	var list := UiStyle.scroll(side, Vector2(440, 230))
+	var list := UiStyle.scroll(side, Vector2(440, 190))
 	for i in range(Run.loot.size() - 1, -1, -1):
 		var item := Run.loot[i]
 		var line := UiStyle.row(list, 10)

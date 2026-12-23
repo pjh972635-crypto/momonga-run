@@ -23,6 +23,8 @@ var valve: SluiceValve
 var gimmicks: Dictionary[int, Array] = {}
 var event: EventData
 var altar: EventAltar
+## 보스를 쓰러뜨린 뒤 열리는 귀환의 문.
+var way_out: ExitPortal
 
 var _hurt_before_boss := 0.0
 
@@ -154,6 +156,38 @@ func objective() -> String:
 	if left == 0:
 		return "이곳의 주인에게 가기"
 	return "적이 남은 방 %d곳 정리하기" % left
+
+
+## 다음에 갈 곳. 싸우는 중이거나 갈 곳이 없으면 Vector3.INF.
+func destination() -> Vector3:
+	if in_combat:
+		return Vector3.INF
+	if way_out:
+		return way_out.global_position
+	var boss := layout.room_of_type(RoomType.BOSS)
+	var best := Vector3.INF
+	var nearest := INF
+	for id in combat_rooms:
+		if id == boss.id or cleared.has(id):
+			continue
+		# 이미 찾은 방을 먼저 가리킨다.
+		var away := layout.rooms[id].center().distance_to(player.global_position) + (0.0 if discovered.has(id) else 1000.0)
+		if away < nearest:
+			nearest = away
+			best = layout.rooms[id].center()
+	return best if nearest < INF else boss.center()
+
+
+## 지도에 찍을 상호작용 대상: [위치, 색]
+func landmarks() -> Array:
+	var list := []
+	if way_out:
+		list.append([way_out.global_position, Color(0.55, 0.8, 1.0)])
+	if valve and discovered.has(valve.room.id):
+		list.append([valve.global_position, Color(0.4, 1.0, 0.85)])
+	for drop: Node3D in get_tree().get_nodes_in_group(&"drops"):
+		list.append([drop.global_position, drop.get_meta(&"map_color", Color.WHITE)])
+	return list
 
 
 # --- 숨겨진 방과 사건 ---
@@ -358,6 +392,7 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	portal.on_enter = _complete
 	add_child(portal)
 	portal.activate()
+	way_out = portal
 
 
 func _complete() -> void:

@@ -7,20 +7,60 @@ var ui: GameUi
 
 func _fill() -> void:
 	clear_column()
-	column.add_child(UiStyle.label("일시정지", UiStyle.HEAD_FONT, 56))
-	column.add_child(UiStyle.gap(16))
-	add_button("계속하기", close, true)
+	column.add_child(UiStyle.label("일시정지", UiStyle.HEAD_FONT, 46, UiStyle.GOLD))
+	column.add_child(UiStyle.rule())
+	var row := UiStyle.row(column, 26)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var list := UiStyle.column(row, 0, 12)
+	var add := func(text: String, action: Callable) -> Button:
+		var node := UiStyle.button(text, action)
+		list.add_child(node)
+		return node
+	UiStyle.primary(add.call("계속하기", close)).grab_focus.call_deferred()
 	if ui:
 		if Run.active:
-			add_button("지도", ui.open_map)
-		add_button("모험가", ui.open_inventory)
-	add_button("설정", func() -> void:
+			add.call("지도", ui.open_map)
+		add.call("모험가", ui.open_inventory)
+	add.call("설정", func() -> void:
 		var settings := SettingsMenu.new()
 		settings.pauses = false
 		add_child(settings))
 	if Run.active:
-		add_button("탐험 포기", _confirm.bind(Router.HUB))
-	add_button("메인 메뉴", _confirm.bind(Router.MENU) if Run.active else _leave.bind(Router.MENU))
+		add.call("탐험 포기", _confirm.bind(Router.HUB))
+	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active else _leave.bind(Router.MENU))
+	var stage := get_tree().current_scene as DungeonStage
+	if Run.active and stage:
+		_run_card(row, stage)
+
+
+## 지금 탐험의 상황: 할 일, 모은 것, 심연의 법칙.
+func _run_card(row: Control, stage: DungeonStage) -> void:
+	var box := UiStyle.card(row, Vector2(500, 0), stage.region.accent.darkened(0.35))
+	box.add_child(UiStyle.heading(stage.region.display_name, stage.region.accent.lightened(0.25)))
+	box.add_child(UiStyle.text("할 일   " + stage.objective(), UiStyle.TEXT, 19))
+	var time := int(Run.stats.time)
+	box.add_child(UiStyle.text("%d분 %02d초    처치 %d    금화 %d    장비 %d개" % [time / 60, time % 60, Run.stats.kills, Run.gold, Run.loot.size()], UiStyle.TEXT_DIM.lightened(0.15), 17))
+	for id: String in Run.materials:
+		var kind: MaterialData = Database.table("materials")[StringName(id)]
+		var line := UiStyle.row(box, 8)
+		line.add_child(UiStyle.icon(kind.icon, 26, kind.color))
+		line.add_child(UiStyle.text("%s  %d" % [kind.display_name, Run.materials[id]], kind.color.lightened(0.3), 17))
+	var player: Player = get_tree().get_first_node_in_group(&"player")
+	box.add_child(UiStyle.rule())
+	for build in player.class_data.builds:
+		var have := build.count(Run.boons)
+		var line := UiStyle.row(box, 10)
+		line.add_child(UiStyle.icon(build.icon, 28, player.class_data.power_color if have else UiStyle.TEXT_DIM))
+		line.add_child(UiStyle.text(build.display_name, UiStyle.TEXT if have else UiStyle.TEXT_DIM, 18))
+		line.add_child(UiStyle.label("발동 중" if have >= BuildData.THRESHOLD else "%d / %d" % [have, BuildData.THRESHOLD], UiStyle.BODY_FONT, 17, UiStyle.GOOD if have >= BuildData.THRESHOLD else UiStyle.TEXT_DIM))
+	var endless := stage as EndlessStage
+	if endless and endless.laws:
+		box.add_child(UiStyle.rule())
+		for id in endless.laws:
+			var law: Dictionary = AbyssLaw.TABLE[id]
+			var line := UiStyle.row(box, 10)
+			line.add_child(UiStyle.icon(law.icon, 28, law.color))
+			line.add_child(UiStyle.text("%s%s   %s" % [law.name, " %d" % endless.laws[id] if endless.laws[id] > 1 else "", law.text], UiStyle.TEXT, 16))
 
 
 ## 탐험을 버리기 전에 무엇을 잃는지 알려준다.

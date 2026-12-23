@@ -4,7 +4,7 @@ extends Modal
 
 signal chosen(id: StringName)
 
-const PREVIEW := Vector2i(520, 700)
+const PREVIEW := Vector2i(460, 700)
 const STARS := "●●●○○○"
 
 ## 확정 버튼 문구. 거점에서는 "이 직업으로 바꾼다"가 된다.
@@ -32,15 +32,24 @@ func _init() -> void:
 
 func _fill() -> void:
 	if not Controls.touch:
-		column.add_child(UiStyle.label("직업 선택", UiStyle.HEAD_FONT, 40, UiStyle.GOLD))
+		column.add_child(UiStyle.label("직업 선택", UiStyle.HEAD_FONT, 38, UiStyle.GOLD))
+		column.add_child(UiStyle.rule())
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 10)
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(tabs)
 	for data in ordered():
 		var tab := UiStyle.button(data.display_name, show_class.bind(data.id))
-		tab.custom_minimum_size = Vector2(180 if Controls.touch else 200, 54)
+		tab.custom_minimum_size = Vector2(180 if Controls.touch else 216, 58)
+		tab.icon = data.skills[0].icon
+		tab.expand_icon = true
+		tab.add_theme_constant_override(&"icon_max_width", 34)
+		for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color", &"icon_hover_pressed_color"]:
+			tab.add_theme_color_override(state, data.power_color)
 		tab.toggle_mode = true
+		for state: StringName in [&"normal", &"hover", &"pressed", &"focus", &"hover_pressed"]:
+			tab.get_theme_stylebox(state).content_margin_left = 14
+			tab.get_theme_stylebox(state).content_margin_right = 14
 		tab.set_meta(&"id", data.id)
 		tabs.add_child(tab)
 		_tabs.append(tab)
@@ -51,15 +60,16 @@ func _fill() -> void:
 		row.add_child(_preview())
 		_paged(row)
 	else:
-		_left_box = _column_box(row, 470)
+		_left_box = UiStyle.card(row, Vector2(500, 700))
 		row.add_child(_preview())
-		_info = _column_box(row, 560)
+		_info = UiStyle.card(row, Vector2(600, 700))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override(&"separation", 20)
 	column.add_child(buttons)
 	var confirm := UiStyle.button(confirm_text, _confirm)
 	confirm.name = "Confirm"
+	UiStyle.primary(confirm)
 	buttons.add_child(confirm)
 	buttons.add_child(UiStyle.button("돌아가기", close))
 	confirm.grab_focus.call_deferred()

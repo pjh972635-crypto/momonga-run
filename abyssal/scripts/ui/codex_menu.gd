@@ -7,6 +7,11 @@ const RANKS := {EnemyData.Rank.ELITE: "정예", EnemyData.Rank.MINIBOSS: "중간
 const GROUP_ICONS := {"journey": preload("res://assets/icons/boot-prints.svg"), "battle": preload("res://assets/icons/crossed-swords.svg"), "collect": preload("res://assets/icons/gems.svg"), "region": preload("res://assets/icons/magic-gate.svg"), "endless": preload("res://assets/icons/infinity.svg")}
 ## 이만큼 잡으면 몬스터의 자세한 정보가 열린다.
 const STUDY := 10
+const SIDE := 330.0
+
+## 보고 있던 지역과 의뢰 갈래는 창을 닫아도 남는다.
+static var place := &"crypt"
+static var group := "journey"
 
 
 func _init() -> void:
@@ -16,35 +21,101 @@ func _init() -> void:
 
 func _tabs() -> Array:
 	var ready_count := AchievementData.waiting()
-	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["지역", _regions], ["몬스터", _enemies], ["유물", _relics], ["기록 조각", _pages], ["탐험 기록", _history]]
+	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["지역", _regions], ["몬스터", _enemies], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
+
+
+## 왼쪽 목록에서 하나를 고르고 오른쪽에서 자세히 보는 틀. 오른쪽 칸을 돌려준다.
+func _side_list(entries: Array, accent := UiStyle.GOLD_DIM) -> VBoxContainer:
+	var row := columns(18)
+	var side := UiStyle.card(row, Vector2(SIDE, 0))
+	side.get_parent().size_flags_horizontal = Control.SIZE_FILL
+	side.add_theme_constant_override(&"separation", 10)
+	for one: Dictionary in entries:
+		var button := UiStyle.chip("", func() -> void:
+			one.pick.call()
+			refresh.call_deferred(), SIDE - 40)
+		button.custom_minimum_size.y = 84
+		UiStyle.select(button, one.on)
+		side.add_child(button)
+		var line := UiStyle.row(button, 12)
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(UiStyle.icon(one.icon, 42, one.color))
+		var names := UiStyle.column(line, 0, 2)
+		names.alignment = BoxContainer.ALIGNMENT_CENTER
+		names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		names.add_child(UiStyle.text(one.name, UiStyle.GOLD_BRIGHT if one.on else UiStyle.TEXT, 19, UiStyle.HEAD_FONT))
+		names.add_child(UiStyle.text(one.note, UiStyle.GOOD if one.get("hot", false) else UiStyle.TEXT_DIM, 15))
+	return UiStyle.card(row, Vector2(BODY.x - SIDE - 18, 0), accent)
+
+
+func _region_list(note: Callable) -> VBoxContainer:
+	var entries := []
+	for region in RegionData.ordered():
+		var open := region.is_open()
+		entries.append({"name": region.display_name if open else "???", "icon": region.icon if open else UNKNOWN, "color": region.accent if open else UiStyle.TEXT_DIM, "on": region.id == place,
+			"note": note.call(region) if open else "아직 닫혀 있다", "pick": func() -> void: place = region.id})
+	return _side_list(entries, _here().accent.darkened(0.4))
+
+
+func _here() -> RegionData:
+	return Database.region(place)
 
 
 func _quests(_host: Control) -> void:
-	var row := columns(14)
-	for group: String in AchievementData.GROUPS:
-		var goals := AchievementData.all().filter(func(a: AchievementData) -> bool: return a.group == group)
-		var done := goals.filter(func(a: AchievementData) -> bool: return a.is_claimed()).size()
-		var box := UiStyle.card(row, Vector2(379, 0))
-		box.add_child(UiStyle.heading("%s   %d / %d" % [AchievementData.GROUPS[group], done, goals.size()]))
-		var list := UiStyle.scroll(box, Vector2(339, 670))
-		# 받을 보상, 진행 중, 끝난 것 순서로 보여준다.
-		var rank := func(a: AchievementData) -> int: return 2 if a.is_claimed() else 0 if a.is_done() else 1
-		goals.sort_custom(func(a: AchievementData, b: AchievementData) -> bool: return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else a.order < b.order)
-		for goal: AchievementData in goals:
-			_quest(list, goal)
+	var entries := []
+	for key: String in AchievementData.GROUPS:
+		var mine := AchievementData.all().filter(func(a: AchievementData) -> bool: return a.group == key)
+		var done := mine.filter(func(a: AchievementData) -> bool: return a.is_claimed()).size()
+		var ready_count := mine.filter(func(a: AchievementData) -> bool: return a.is_done() and not a.is_claimed()).size()
+		entries.append({"name": AchievementData.GROUPS[key], "icon": GROUP_ICONS[key], "color": UiStyle.GOLD, "on": key == group, "hot": ready_count > 0,
+			"note": "받을 보상 %d" % ready_count if ready_count else "%d / %d 완료" % [done, mine.size()], "pick": func() -> void: group = key})
+	var box := _side_list(entries)
+	var head := UiStyle.row(box, 16)
+	head.add_child(UiStyle.heading(AchievementData.GROUPS[group]))
+	var waiting := AchievementData.all().filter(func(a: AchievementData) -> bool: return a.is_done() and not a.is_claimed())
+	var all := UiStyle.chip("모두 받기  %d" % waiting.size(), func() -> void:
+		for goal: AchievementData in waiting:
+			Profile.claim(goal)
+		Sfx.play(&"upgrade", -3.0)
+		_buttons[0].text = _tabs()[0][0]
+		refresh.call_deferred(), 200)
+	all.name = "ClaimAll"
+	all.disabled = waiting.is_empty()
+	if waiting:
+		UiStyle.primary(all)
+	head.add_child(all)
+	var goals := AchievementData.all().filter(func(a: AchievementData) -> bool: return a.group == group)
+	# 받을 보상, 진행 중, 끝난 것 순서로 보여준다.
+	var rank := func(a: AchievementData) -> int: return 2 if a.is_claimed() else 0 if a.is_done() else 1
+	goals.sort_custom(func(a: AchievementData, b: AchievementData) -> bool: return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else a.order < b.order)
+	var grid := _grid(box, 640)
+	for goal: AchievementData in goals:
+		_quest(UiStyle.column(grid, 590), goal)
+
+
+## 두 줄로 늘어놓는 굴림 목록.
+func _grid(box: Control, height: float) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 36)
+	grid.add_theme_constant_override(&"v_separation", 20)
+	UiStyle.scroll(box, Vector2(BODY.x - SIDE - 58, height)).add_child(grid)
+	return grid
 
 
 func _quest(list: Control, goal: AchievementData) -> void:
 	var claimed := goal.is_claimed()
 	var ready_now := goal.is_done() and not claimed
-	var box := entry(list, GROUP_ICONS[goal.group], UiStyle.GOLD if goal.is_done() else UiStyle.TEXT_DIM, goal.display_name, "완료" if claimed else "", goal.condition(), 38)
+	var box := entry(list, GROUP_ICONS[goal.group], UiStyle.GOLD if goal.is_done() else UiStyle.TEXT_DIM, goal.display_name, "완료" if claimed else "", goal.condition(), 46)
 	if claimed:
 		box.get_parent().modulate = Color(1, 1, 1, 0.5)
 		return
 	var line := UiStyle.row(box, 7)
-	line.add_child(UiStyle.bar(goal.current(), goal.goal_amount, UiStyle.GOLD, Vector2(76, 8)))
-	line.add_child(UiStyle.label("%d/%d" % [mini(goal.current(), goal.goal_amount), goal.goal_amount], UiStyle.BODY_FONT, 14, UiStyle.TEXT_DIM))
-	line.add_child(UiStyle.label(goal.reward_text(), UiStyle.BODY_FONT, 14, Color(0.6, 0.85, 1.0)))
+	line.add_child(UiStyle.bar(goal.current(), goal.goal_amount, UiStyle.GOLD, Vector2(200, 9)))
+	line.add_child(UiStyle.label("%d/%d" % [mini(goal.current(), goal.goal_amount), goal.goal_amount], UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM))
+	line.add_child(UiStyle.label(goal.reward_text(), UiStyle.BODY_FONT, 16, Color(0.6, 0.85, 1.0)))
 	if ready_now:
 		box.add_child(UiStyle.chip("보상 받기", func() -> void:
 			if Profile.claim(goal):
@@ -54,28 +125,47 @@ func _quest(list: Control, goal: AchievementData) -> void:
 
 
 func _regions(_host: Control) -> void:
-	var row := columns(14)
-	for region in RegionData.ordered():
-		var open := region.is_open()
-		var box := UiStyle.card(row, Vector2(379, 0), region.accent.darkened(0.4) if open else UiStyle.GOLD_DIM)
-		box.add_child(UiStyle.icon(region.icon if open else UNKNOWN, 96, region.accent if open else UiStyle.TEXT_DIM))
-		box.add_child(UiStyle.label(region.display_name if open else "???", UiStyle.HEAD_FONT, 28, region.accent.lightened(0.25) if open else UiStyle.TEXT_DIM))
-		if not open:
-			box.add_child(UiStyle.text("%s의 주인을 쓰러뜨리면 길이 열린다." % Database.region(region.unlock_after).display_name, UiStyle.TEXT_DIM))
-			continue
-		box.add_child(UiStyle.text(region.description, UiStyle.TEXT, 18))
-		var clears: int = Profile.region_clears.get(String(region.id), 0)
-		var natives := _natives(region.id)
-		var pages := PageData.of_region(region.id)
-		var relics := _region_relics(region.id)
-		_progress(box, "돌파", clears, 5, region.accent)
-		_progress(box, "몬스터", natives.filter(func(e: EnemyData) -> bool: return Profile.codex.has(String(e.id))).size(), natives.size(), region.accent)
-		_progress(box, "유물", relics.filter(func(i: ItemData) -> bool: return Profile.relics_found.has(String(i.id))).size(), relics.size(), region.accent)
-		_progress(box, "기록 조각", pages.filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size(), pages.size(), region.accent)
-		var gear := Database.table("items").values().filter(func(i: ItemData) -> bool: return i.region == region.id and i.slot != "relic")
-		if gear:
-			box.add_child(UiStyle.text("이곳에서만 나오는 장비 %d종" % gear.size(), Color(0.65, 0.8, 1.0), 17))
-		box.add_child(UiStyle.text("금화 ×%.1f    좋은 장비 ×%.1f" % [region.gold_mult, 1.0 + region.luck], UiStyle.TEXT_DIM, UiStyle.SIZE_NOTE))
+	var box := _region_list(func(r: RegionData) -> String:
+		var clears: int = Profile.region_clears.get(String(r.id), 0)
+		return "돌파 %d회" % clears if clears else "아직 돌파하지 못했다")
+	var region := _here()
+	if not region.is_open():
+		box.add_child(UiStyle.heading("???"))
+		box.add_child(UiStyle.text("%s의 주인을 쓰러뜨리면 길이 열린다." % Database.region(region.unlock_after).display_name, UiStyle.TEXT_DIM))
+		return
+	var head := UiStyle.row(box, 20)
+	head.add_child(UiStyle.icon(region.icon, 92, region.accent))
+	var names := UiStyle.column(head, 0, 4)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(UiStyle.text(region.display_name, region.accent.lightened(0.25), 32, UiStyle.HEAD_FONT))
+	names.add_child(UiStyle.text(region.description, UiStyle.TEXT, 18))
+	box.add_child(UiStyle.rule(0.0, region.accent.darkened(0.3)))
+	var row := UiStyle.row(box, 40)
+	var left := UiStyle.column(row, 560, 12)
+	var right := UiStyle.column(row, 600, 10)
+	var natives := _natives(region.id)
+	var pages := PageData.of_region(region.id)
+	var relics := _region_relics(region.id)
+	left.add_child(UiStyle.heading("탐사"))
+	_progress(left, "돌파", Profile.region_clears.get(String(region.id), 0), 5, region.accent)
+	_progress(left, "몬스터", natives.filter(func(e: EnemyData) -> bool: return Profile.codex.has(String(e.id))).size(), natives.size(), region.accent)
+	_progress(left, "유물", relics.filter(func(i: ItemData) -> bool: return Profile.relics_found.has(String(i.id))).size(), relics.size(), region.accent)
+	_progress(left, "기록 조각", pages.filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size(), pages.size(), region.accent)
+	left.add_child(UiStyle.text("금화 ×%.1f    경험치 ×%.1f    좋은 장비 ×%.1f" % [region.gold_mult, region.xp_mult, 1.0 + region.luck], UiStyle.GOLD, 18))
+	var stuff := MaterialData.of_region(region.id)
+	if stuff:
+		entry(left, stuff.icon, stuff.color, stuff.display_name, "%d개 있음" % Profile.materials.get(String(stuff.id), 0), "각인: " + stuff.imprint_text(), 44)
+	right.add_child(UiStyle.heading("이곳에서만 나오는 장비"))
+	if not Database.table("items").values().any(func(i: ItemData) -> bool: return i.region == region.id and i.slot != "relic"):
+		right.add_child(UiStyle.text("모든 지역에서 나오는 장비만 있다.", UiStyle.TEXT_DIM))
+	var view := UiStyle.scroll(right, Vector2(600, 470))
+	for item: ItemData in Database.table("items").values():
+		if item.region == region.id and item.slot != "relic":
+			var parts: PackedStringArray = []
+			for stat in item.mods:
+				parts.append(Stats.describe(stat, item.mods[stat]))
+			var users := "모든 직업" if item.classes.is_empty() else ", ".join(item.classes.map(func(c: StringName) -> String: return Database.player_class(c).display_name))
+			entry(view, item.icon, region.accent, item.display_name, users, ", ".join(parts), 42)
 
 
 func _progress(box: Control, text: String, have: int, all: int, color: Color) -> void:
@@ -105,20 +195,20 @@ func _region_relics(region: StringName) -> Array[ItemData]:
 
 
 func _enemies(_host: Control) -> void:
-	var row := columns(14)
-	for region in RegionData.ordered():
-		var box := UiStyle.card(row, Vector2(379, 0))
-		box.add_child(UiStyle.heading(region.display_name, region.accent.lightened(0.2)))
-		var list := UiStyle.scroll(box, Vector2(339, 670))
-		for data in _natives(region.id):
-			var kills: int = Profile.codex.get(String(data.id), 0)
-			var note := data.lore if kills else "아직 만나지 못했다."
-			var inner := entry(list, preload("res://assets/icons/horned-skull.svg") if kills else UNKNOWN, region.accent if kills else UiStyle.TEXT_DIM, data.display_name if kills else "???", "%d 처치" % kills if kills else "", note, 38)
-			if kills >= STUDY or (kills and data.rank >= EnemyData.Rank.ELITE):
-				var facts := "%s체력 %d   공격 %d   방어 %d" % [RANKS[data.rank] + "   " if RANKS.has(data.rank) else "", data.max_health * region.enemy_health, data.attack_power * region.enemy_attack, data.defense]
-				inner.add_child(UiStyle.text(facts + ("   신성에 약함" if data.undead else ""), Color(0.65, 0.8, 1.0), 15))
-			elif kills:
-				inner.add_child(UiStyle.text("%d마리 더 잡으면 능력치를 알 수 있다." % (STUDY - kills), UiStyle.TEXT_DIM, 14))
+	var box := _region_list(func(r: RegionData) -> String:
+		var natives := _natives(r.id)
+		return "만난 몬스터 %d / %d" % [natives.filter(func(e: EnemyData) -> bool: return Profile.codex.has(String(e.id))).size(), natives.size()])
+	var region := _here()
+	box.add_child(UiStyle.heading(region.display_name if region.is_open() else "???", region.accent.lightened(0.2)))
+	var grid := _grid(box, 660)
+	for data in _natives(region.id):
+		var kills: int = Profile.codex.get(String(data.id), 0)
+		var inner := entry(UiStyle.column(grid, 590), preload("res://assets/icons/horned-skull.svg") if kills else UNKNOWN, region.accent if kills else UiStyle.TEXT_DIM, data.display_name if kills else "???",
+			("%s   " % RANKS[data.rank] if RANKS.has(data.rank) else "") + "%d 처치" % kills if kills else "", data.lore if kills else "아직 만나지 못했다.", 46)
+		if kills >= STUDY or (kills and data.rank >= EnemyData.Rank.ELITE):
+			inner.add_child(UiStyle.text("체력 %d   공격 %d   방어 %d%s" % [data.max_health * region.enemy_health, data.attack_power * region.enemy_attack, data.defense, "   신성에 약함" if data.undead else ""], Color(0.65, 0.8, 1.0), 16))
+		elif kills:
+			inner.add_child(UiStyle.text("%d마리 더 잡으면 능력치를 알 수 있다." % (STUDY - kills), UiStyle.TEXT_DIM, 15))
 
 
 func _relics(host: Control) -> void:
@@ -128,7 +218,7 @@ func _relics(host: Control) -> void:
 	grid.add_theme_constant_override(&"h_separation", 24)
 	grid.add_theme_constant_override(&"v_separation", 18)
 	UiStyle.scroll(box, BODY - Vector2(40, 40)).add_child(grid)
-	for region in RegionData.ordered():
+	for region: RegionData in RegionData.ordered():
 		for item in _region_relics(region.id):
 			var known := Profile.relics_found.has(String(item.id)) or Profile.owns(item.id)
 			var cell := UiStyle.column(grid, 480)
@@ -136,17 +226,33 @@ func _relics(host: Control) -> void:
 				region.display_name, Database.boon(item.effect).description if known else "보스나 숨겨진 방의 상자에서 나온다.")
 
 
+func _materials(host: Control) -> void:
+	var box := UiStyle.card(host, BODY)
+	box.add_child(UiStyle.text("재료는 그 지역의 적과 상자에서 나온다. 대장간에서 장비의 등급을 올리거나 각인을 새길 때 쓴다.", UiStyle.TEXT_DIM.lightened(0.15), 19))
+	box.add_child(UiStyle.rule())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 40)
+	grid.add_theme_constant_override(&"v_separation", 26)
+	box.add_child(grid)
+	for kind in MaterialData.ordered():
+		var inner := entry(UiStyle.column(grid, 760), kind.icon, kind.color, kind.display_name, "%d개" % Profile.materials.get(String(kind.id), 0), kind.lore, 64)
+		var region := Database.region(kind.region)
+		inner.add_child(UiStyle.text("%s    각인: %s" % [region.display_name if region.is_open() else "???", kind.imprint_text()], kind.color.lightened(0.2), 17))
+
+
 func _pages(_host: Control) -> void:
-	var row := columns(14)
-	for region in RegionData.ordered():
-		var box := UiStyle.card(row, Vector2(379, 0))
-		box.add_child(UiStyle.heading(region.display_name, region.accent.lightened(0.2)))
-		var list := UiStyle.scroll(box, Vector2(339, 670))
-		for page_data in PageData.of_region(region.id):
-			var found := Profile.pages.has(String(page_data.id))
-			list.add_child(UiStyle.text(page_data.title if found else "찾지 못한 조각", UiStyle.TEXT if found else UiStyle.TEXT_DIM, 21, UiStyle.HEAD_FONT))
-			list.add_child(UiStyle.text(page_data.text if found else "숨겨진 방, 정예, 사건에서 찾을 수 있다.", UiStyle.TEXT_DIM.lightened(0.15 if found else 0.0), 17))
-			list.add_child(UiStyle.gap(8))
+	var box := _region_list(func(r: RegionData) -> String:
+		var pages := PageData.of_region(r.id)
+		return "찾은 조각 %d / %d" % [pages.filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size(), pages.size()])
+	box.add_child(UiStyle.heading(_here().display_name if _here().is_open() else "???", _here().accent.lightened(0.2)))
+	var list := UiStyle.scroll(box, Vector2(BODY.x - SIDE - 58, 660))
+	list.add_theme_constant_override(&"separation", 12)
+	for page_data in PageData.of_region(place):
+		var found := Profile.pages.has(String(page_data.id))
+		list.add_child(UiStyle.text(page_data.title if found else "찾지 못한 조각", UiStyle.GOLD if found else UiStyle.TEXT_DIM, 24, UiStyle.HEAD_FONT))
+		list.add_child(UiStyle.text(page_data.text if found else "숨겨진 방, 정예, 사건에서 찾을 수 있다.", UiStyle.TEXT if found else UiStyle.TEXT_DIM, 20))
+		list.add_child(UiStyle.rule())
 
 
 func _history(_host: Control) -> void:
@@ -157,7 +263,7 @@ func _history(_host: Control) -> void:
 	var right := UiStyle.card(row, Vector2(640, 0))
 	right.add_child(UiStyle.heading("모든 기록"))
 	for line: Array in [["탐험", Profile.runs], ["돌파", Profile.wins], ["처치", Goals.progress(&"kills")], ["특수 정예 처치", Goals.progress(&"specials")], ["완벽 방어·회피", Goals.progress(&"parries")],
-			["숨겨진 방", Goals.progress(&"secrets")], ["겪은 사건", Goals.progress(&"events")], ["피해 없이 이긴 보스전", Goals.progress(&"flawless")], ["장비 강화", Goals.progress(&"upgrades")], ["장비 분해", Goals.progress(&"dismantled")]]:
+			["숨겨진 방", Goals.progress(&"secrets")], ["겪은 사건", Goals.progress(&"events")], ["피해 없이 이긴 보스전", Goals.progress(&"flawless")], ["장비 강화", Goals.progress(&"upgrades")], ["장비 분해", Goals.progress(&"dismantled")], ["장비 승급", Goals.progress(&"promotions")], ["각인", Goals.progress(&"imprints")], ["최고 물결", Profile.best_wave()]]:
 		var entry_row := UiStyle.row(right)
 		entry_row.add_child(UiStyle.text(line[0], UiStyle.TEXT_DIM))
 		entry_row.add_child(UiStyle.label(str(line[1]), UiStyle.HEAD_FONT, 22))

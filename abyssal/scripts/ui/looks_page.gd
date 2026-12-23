@@ -40,8 +40,7 @@ func _ready() -> void:
 		var chip := UiStyle.chip("%s  %d/%d" % [CosmeticData.SLOTS[key], open, options.size()], func() -> void:
 			slot = key
 			_menu.refresh(), 170)
-		if key == slot:
-			chip.add_theme_color_override(&"font_color", UiStyle.GOLD)
+		UiStyle.select(chip, key == slot)
 		tabs.add_child(chip)
 	var grid := GridContainer.new()
 	grid.columns = 5

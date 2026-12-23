@@ -108,7 +108,7 @@ func _input(event: InputEvent) -> void:
 				open_inventory()
 		elif modal is InventoryMenu:
 			modal.close()
-	elif event.is_action_pressed(&"map"):
+	elif event.is_action_pressed(&"map") and get_parent() is DungeonStage:
 		get_viewport().set_input_as_handled()
 		if not is_open():
 			if not player.is_dead:

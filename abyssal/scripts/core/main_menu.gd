@@ -83,18 +83,40 @@ func _left(node: Label) -> Label:
 func _add_button(column: VBoxContainer, text: String, action: Callable, focus := false) -> Button:
 	var node := UiStyle.button(text, action)
 	node.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	node.custom_minimum_size = Vector2(420, 66 if focus else 56)
 	column.add_child(node)
 	if focus:
+		UiStyle.primary(node)
 		node.grab_focus.call_deferred()
 	return node
+
+
+## 어디까지 왔는지 한눈에: 직업, 숙련도, 열린 지역, 최고 물결.
+func _progress(column: VBoxContainer) -> void:
+	var data := Database.player_class(Profile.class_id)
+	var box := UiStyle.card(column, Vector2(420, 0), data.power_color.darkened(0.45), Color(0.05, 0.045, 0.065, 0.82))
+	box.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var head := UiStyle.row(box, 14)
+	head.add_child(UiStyle.icon(data.skills[0].icon, 48, data.power_color))
+	var names := UiStyle.column(head, 0, 0)
+	names.add_child(_left(UiStyle.label("%s   숙련도 %d" % [data.display_name, Profile.mastery_level()], UiStyle.HEAD_FONT, 22, UiStyle.GOLD)))
+	var open := RegionData.ordered().filter(func(r: RegionData) -> bool: return Profile.region_clears.get(String(r.id), 0) > 0).size()
+	var note := "돌파한 지역 %d / %d" % [open, RegionData.ordered().size()]
+	if Profile.best_wave():
+		note += "    최고 물결 %d" % Profile.best_wave()
+	names.add_child(_left(UiStyle.label(note, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM.lightened(0.2))))
 
 
 func show_main() -> void:
 	var column := _column()
 	column.add_child(_left(UiStyle.label("ABYSSAL", UiStyle.TITLE_FONT, 128, UiStyle.GOLD)))
 	column.add_child(_left(UiStyle.label("THE LOST DEPTHS", UiStyle.TITLE_FONT, 31)))
-	column.add_child(UiStyle.gap(56))
+	var line := UiStyle.rule(420, UiStyle.GOLD)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(line)
+	column.add_child(UiStyle.gap(18))
 	if Profile.exists:
+		_progress(column)
 		_add_button(column, "이어하기", Router.go.bind(Router.HUB), true)
 	_add_button(column, "새 게임", _confirm_new if Profile.exists else show_classes, not Profile.exists)
 	_add_button(column, "설정", func() -> void:
@@ -104,8 +126,8 @@ func show_main() -> void:
 	_add_button(column, "제작 정보", func() -> void: $UI.add_child(CreditsMenu.new()))
 	if not OS.has_feature("web"):
 		_add_button(column, "종료", get_tree().quit)
-	column.add_child(UiStyle.gap(24))
-	column.add_child(_left(UiStyle.label("v%s 개발 빌드" % ProjectSettings.get_setting("application/config/version"), UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM)))
+	column.add_child(UiStyle.gap(8))
+	column.add_child(_left(UiStyle.label("v%s" % ProjectSettings.get_setting("application/config/version"), UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM)))
 
 
 func _confirm_new() -> void:

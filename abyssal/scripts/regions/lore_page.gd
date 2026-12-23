@@ -8,6 +8,8 @@ var data: PageData
 
 
 func _ready() -> void:
+	add_to_group(&"drops")
+	set_meta(&"map_color", Color(1.0, 0.92, 0.65))
 	var sprite := Sprite3D.new()
 	sprite.texture = preload("res://assets/icons/book-cover.svg")
 	sprite.pixel_size = 0.006

@@ -30,7 +30,7 @@ func _ready() -> void:
 	if pauses:
 		get_tree().paused = true
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
 	_fill()
 	_fit()
 	if Controls.touch:

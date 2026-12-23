@@ -53,7 +53,9 @@ func glow() -> void:
 func compare(change: int) -> void:
 	var note := UiStyle.label("%+d" % change, UiStyle.BODY_FONT, 14, UiStyle.GOOD if change > 0 else UiStyle.BAD if change < 0 else UiStyle.TEXT_DIM)
 	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	note.position = Vector2(6, SIZE - 23)
+	note.offset_left = 6
+	note.offset_top = -24
+	note.offset_bottom = -3
 	add_child(note)
 
 
