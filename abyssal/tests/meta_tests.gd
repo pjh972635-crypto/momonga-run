@@ -35,6 +35,7 @@ func _run() -> void:
 	test_old_save()
 	test_run_summary()
 	test_bag_tools()
+	await test_full_bag()
 	await test_comforts()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -178,6 +179,32 @@ func test_bag_tools() -> void:
 		for line in ItemFactory.describe(item):
 			bad = bad or line.contains("+-")
 	check("음수 능력치 표기", not bad and Stats.describe(&"move", -0.05) == "이동 속도 -5%", Stats.describe(&"move", -0.05))
+
+
+## 가방이 차면 장비가 사라지지 않고 바닥에 남으며, 거점에서 미리 알린다.
+func test_full_bag() -> void:
+	Profile.reset()
+	while Profile.bag.size() < Profile.BAG_SIZE:
+		Profile.add_item(_item(&"mail", 1))
+	var said: PackedStringArray = []
+	var hear := func(text: String, _icon: Texture2D, _color: Color) -> void: said.append(text)
+	Events.toast.connect(hear)
+	get_tree().change_scene_to_file(Router.HUB)
+	await get_tree().scene_changed
+	await _ticks(100)
+	check("거점에서 가득 찬 가방을 알린다", Array(said).any(func(t: String) -> bool: return t.contains("가방 48 / 48")), said)
+	get_tree().change_scene_to_file(Router.DUNGEON)
+	await get_tree().scene_changed
+	await _ticks(5)
+	var stage: DungeonStage = get_tree().current_scene
+	var there := stage.player.global_position + Vector3(1.5, 0, 0)
+	var drop := ItemDrop.drop(stage, _item(&"plate", 4), there, there)
+	await _ticks(150)
+	check("가득 차면 장비가 바닥에 남는다", is_instance_valid(drop) and Profile.bag.size() == Profile.BAG_SIZE)
+	Profile.dismantle(Profile.bag[0])
+	await _ticks(150)
+	check("자리를 비우면 다시 주워진다", not is_instance_valid(drop) and Run.loot.back().rarity == 4)
+	Events.toast.disconnect(hear)
 
 
 func test_comforts() -> void:

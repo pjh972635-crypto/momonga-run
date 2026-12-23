@@ -37,6 +37,8 @@ func _start_position() -> Vector3:
 
 func _populate() -> void:
 	player.skills_enabled = false
+	if Profile.bag.size() >= Profile.BAG_SIZE - 6:
+		_warn_full_bag.call_deferred()
 	camera_rig.zoom = 1.2
 	var portal := ExitPortal.new()
 	portal.position = Vector3(-2, 0, -5.4)
@@ -142,3 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		Sfx.play(&"ui_click", -8.0)
 		_near.action.call()
+
+
+## 가방이 거의 차면 다음 탐험에서 장비를 못 줍는다. 떠나기 전에 알린다.
+func _warn_full_bag() -> void:
+	await get_tree().create_timer(1.2).timeout
+	Events.toast.emit("가방 %d / %d  모험가 창의 일괄 정리로 비워라" % [Profile.bag.size(), Profile.BAG_SIZE], null, Color(1.0, 0.7, 0.4))

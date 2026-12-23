@@ -199,7 +199,7 @@ func _play_run() -> void:
 		var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 		if worn.is_empty() or ItemFactory.power(item) > ItemFactory.power(worn):
 			Profile.equip(item)
-	for item in Profile.junk(3):
+	for item in Profile.junk(5 if Profile.bag.size() > 30 else 3):
 		Profile.dismantle(item)
 	# 모은 재료로 승급하고 각인한다.
 	for slot: String in Profile.equipped:
