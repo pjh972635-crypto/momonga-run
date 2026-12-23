@@ -11,7 +11,9 @@ func _ready() -> void:
 	$Dungeon.build(layout, 3)
 	RenderingServer.global_shader_parameter_set(&"cutout_player", Vector3(0, -50, 0))
 	RenderingServer.global_shader_parameter_set(&"cutout_camera", $Camera3D.global_position)
+	$KeyLight.shadow_enabled = Settings.can_point_shadow()
 	$Environment.environment.ssao_enabled = Settings.can_ssao()
+	Settings.match_brightness($Environment.environment, 0.62)
 	var data := Database.player_class(Profile.class_id)
 	_visual = CharacterVisual.new()
 	_visual.position = Vector3(1.6, 0, -2.2)
@@ -62,7 +64,7 @@ func _input(event: InputEvent) -> void:
 		if child is Modal and not child.is_queued_for_deletion():
 			child.close()
 			return
-	if Controls.touch:
+	if Controls.touch and not OS.has_feature("web"):
 		get_tree().quit()
 
 
@@ -100,7 +102,8 @@ func show_main() -> void:
 		menu.pauses = false
 		$UI.add_child(menu))
 	_add_button(column, "제작 정보", func() -> void: $UI.add_child(CreditsMenu.new()))
-	_add_button(column, "종료", get_tree().quit)
+	if not OS.has_feature("web"):
+		_add_button(column, "종료", get_tree().quit)
 	column.add_child(UiStyle.gap(24))
 	column.add_child(_left(UiStyle.label("v%s 개발 빌드" % ProjectSettings.get_setting("application/config/version"), UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM)))
 

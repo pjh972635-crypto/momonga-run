@@ -14,22 +14,22 @@ void fragment() {
 	if (shape == 2) {
 		float edge = smoothstep(0.55, 1.0, abs(p.x));
 		float len = 1.0 - UV.y;
-		a = (0.14 + 0.4 * edge + 0.35 * step(1.0 - UV.y, progress)) * smoothstep(1.0, 0.7, len) * step(abs(p.x), 1.0);
+		a = (0.14 + 0.4 * edge + 0.35 * step(1.0 - UV.y, progress)) * (1.0 - smoothstep(0.7, 1.0, len)) * step(abs(p.x), 1.0);
 	} else {
 		float ang = abs(atan(p.x, p.y));
 		float inside = step(r, 0.985);
 		float border = smoothstep(0.90, 0.97, r);
 		if (shape == 0) {
 			inside *= step(ang, arc * 0.5);
-			border = max(border, smoothstep(0.05, 0.0, (arc * 0.5 - ang) * r));
+			border = max(border, (1.0 - smoothstep(0.0, 0.05, (arc * 0.5 - ang) * r)));
 		}
 		float fill = step(r, progress);
-		float front = smoothstep(0.10, 0.0, abs(r - progress));
+		float front = (1.0 - smoothstep(0.0, 0.10, abs(r - progress)));
 		a = inside * (0.13 + 0.62 * border + 0.24 * fill + 0.35 * front);
 		if (shape == 3) {
-			float runes = step(0.5, fract(atan(p.x, p.y) * 6.0 / PI + TIME * 0.6)) * smoothstep(0.08, 0.02, abs(r - 0.78));
-			float ring = smoothstep(0.03, 0.0, abs(r - 0.92)) + smoothstep(0.03, 0.0, abs(r - 0.62));
-			a = inside * (ring * 0.8 + runes * 0.9 + 0.35 * smoothstep(0.7, 0.0, r));
+			float runes = step(0.5, fract(atan(p.x, p.y) * 6.0 / PI + TIME * 0.6)) * (1.0 - smoothstep(0.02, 0.08, abs(r - 0.78)));
+			float ring = (1.0 - smoothstep(0.0, 0.03, abs(r - 0.92))) + (1.0 - smoothstep(0.0, 0.03, abs(r - 0.62)));
+			a = inside * (ring * 0.8 + runes * 0.9 + 0.35 * (1.0 - smoothstep(0.0, 0.7, r)));
 		}
 	}
 	ALBEDO = color.rgb * 1.7;

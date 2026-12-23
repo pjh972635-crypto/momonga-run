@@ -29,6 +29,7 @@ const LABELS := {
 
 
 ## 휴대폰·태블릿에서 켜진다. PC에서는 실행 인자 "-- --touch"로 시험할 수 있다.
+## 웹에서는 페이지가 휴대폰인지 판단해 같은 인자를 넘긴다.
 var touch := OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--touch")
 ## 지금 화면에 떠 있는 터치 조작판.
 var pad: TouchControls

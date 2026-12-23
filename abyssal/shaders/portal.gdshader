@@ -8,7 +8,7 @@ void fragment() {
 	float a = atan(p.y, p.x);
 	float swirl = 0.5 + 0.5 * sin(a * 3.0 + 9.0 * r - TIME * 2.2);
 	float swirl2 = 0.5 + 0.5 * sin(a * 5.0 - 13.0 * r + TIME * 1.6);
-	float ring = smoothstep(0.12, 0.0, abs(r - 0.85));
+	float ring = (1.0 - smoothstep(0.0, 0.12, abs(r - 0.85)));
 	ALBEDO = color.rgb * (0.6 + 1.8 * ring + swirl * swirl2);
-	ALPHA = smoothstep(1.0, 0.82, r) * (0.25 + 0.5 * swirl * swirl2 + ring) * power;
+	ALPHA = (1.0 - smoothstep(0.82, 1.0, r)) * (0.25 + 0.5 * swirl * swirl2 + ring) * power;
 }

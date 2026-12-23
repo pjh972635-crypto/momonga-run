@@ -20,8 +20,10 @@ var _slow_time := 0.0
 
 
 func _ready() -> void:
-	if Controls.touch:
+	if OS.has_feature("web"):
 		values.quality = 1
+	if Controls.touch:
+		values.quality = 0 if OS.has_feature("web") else 1
 		get_window().content_scale_factor = TOUCH_UI_SCALE
 	for bus in ["Music", "Sfx"]:
 		if AudioServer.get_bus_index(bus) < 0:
@@ -83,7 +85,8 @@ func apply() -> void:
 	_volume("Music", values.music)
 	_volume("Sfx", values.sfx)
 	if Controls.touch:
-		Engine.max_fps = values.fps_cap
+		if not OS.has_feature("web"):
+			Engine.max_fps = values.fps_cap
 	elif DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if values.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != values.fullscreen:
@@ -116,6 +119,17 @@ func _process(delta: float) -> void:
 ## 모바일 렌더러에는 SSAO가 없다.
 func can_ssao() -> bool:
 	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+## 웹의 호환 렌더러는 같은 조명을 더 밝게 그리고, 그림자 조명이 있으면 차이가 커진다. 다른 렌더러와 어둡기를 맞춘다.
+func match_brightness(environment: Environment, exposure: float) -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		environment.tonemap_exposure = exposure
+
+
+## 호환 렌더러는 그림자 있는 점광원마다 불꽃 같은 가산 효과를 한 번 더 그려 네모난 얼룩이 생긴다.
+func can_point_shadow() -> bool:
+	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 
 func vibrate(milliseconds: int) -> void:

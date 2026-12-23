@@ -14,11 +14,11 @@ void fragment() {
 	float ang = atan(p.x, p.y) * flip;
 	float pos = (arc * 0.5 - ang) / arc; // 시작 0 -> 끝 1
 	float behind = sweep * 1.15 - pos;
-	float trail = step(0.0, behind) * smoothstep(0.85, 0.0, behind) * step(0.0, pos) * step(pos, 1.0);
+	float trail = step(0.0, behind) * (1.0 - smoothstep(0.0, 0.85, behind)) * step(0.0, pos) * step(pos, 1.0);
 	float mid = mix(inner, 1.0, 0.72);
-	float body = smoothstep(inner, mid, r) * smoothstep(1.0, 0.94, r);
-	float taper = smoothstep(0.0, 0.2, pos) * smoothstep(1.0, 0.85, pos);
-	float core = smoothstep(0.80, 0.93, r) * smoothstep(1.0, 0.95, r);
+	float body = smoothstep(inner, mid, r) * (1.0 - smoothstep(0.94, 1.0, r));
+	float taper = smoothstep(0.0, 0.2, pos) * (1.0 - smoothstep(0.85, 1.0, pos));
+	float core = smoothstep(0.80, 0.93, r) * (1.0 - smoothstep(0.95, 1.0, r));
 	ALBEDO = color.rgb * (0.7 + 2.2 * core);
 	ALPHA = trail * body * mix(0.4, 1.0, taper) * fade * color.a;
 }

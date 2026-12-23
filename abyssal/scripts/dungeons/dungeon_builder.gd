@@ -230,7 +230,7 @@ func _light(pos: Vector3, energy: float, reach: float) -> void:
 	light.distance_fade_begin = 34.0
 	light.distance_fade_shadow = 24.0
 	light.distance_fade_length = 8.0
-	light.shadow_enabled = reach > 8.0 and Settings.values.quality == 2
+	light.shadow_enabled = reach > 8.0 and Settings.values.quality == 2 and Settings.can_point_shadow()
 	light.shadow_bias = 0.05
 	_chunk.add_child(light)
 	_lights.append(light)

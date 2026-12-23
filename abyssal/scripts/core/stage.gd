@@ -24,6 +24,7 @@ func _ready() -> void:
 	ui.bind(player)
 	Events.hit_landed.connect(_on_hit)
 	Settings.changed.connect(_apply_quality)
+	Settings.match_brightness($Environment.environment, 0.92)
 	_apply_quality()
 	_populate()
 

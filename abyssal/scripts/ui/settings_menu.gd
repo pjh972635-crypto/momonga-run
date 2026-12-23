@@ -27,7 +27,8 @@ func _fill() -> void:
 		_touch_options(left, body)
 		return
 	_toggle(left, "전체 화면", "fullscreen")
-	_toggle(left, "수직 동기화", "vsync")
+	if not OS.has_feature("web"):
+		_toggle(left, "수직 동기화", "vsync")
 	_quality(left)
 	var right := GridContainer.new()
 	right.columns = 2
@@ -57,7 +58,9 @@ func _touch_options(left: VBoxContainer, body: HBoxContainer) -> void:
 	right.add_theme_constant_override(&"separation", 12)
 	body.add_child(right)
 	_quality(right)
-	_cycle(right, "프레임 제한", "fps_cap", Settings.FPS_CAPS)
+	# 웹의 화면 갱신은 브라우저가 정한다.
+	if not OS.has_feature("web"):
+		_cycle(right, "프레임 제한", "fps_cap", Settings.FPS_CAPS)
 	_toggle(right, "자동 해상도", "auto_scale")
 	_toggle(right, "진동", "vibrate")
 	_toggle(right, "성능 표시", "show_fps")
