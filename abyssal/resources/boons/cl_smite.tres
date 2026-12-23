@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/barbed-star.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_smite"
+display_name = "강타의 빛"
+description = "세 번째 기본 공격이 신성한 폭발을 일으킨다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"judgement"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_smite"

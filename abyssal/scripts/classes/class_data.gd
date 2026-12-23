@@ -1,14 +1,41 @@
 class_name ClassData
 extends Resource
-## 플레이어블 직업 정의. 새 직업은 이 리소스와 AttackData만으로 추가한다.
+## 플레이어블 직업 정의. 새 직업은 이 리소스, AttackData/SkillData, ClassKit 모듈 하나로 추가한다.
 
 @export var id: StringName
 @export var display_name := ""
 @export_multiline var description := ""
+## 직업 선택 화면의 정렬 순서.
+@export var order := 0
+@export var playstyle := ""
+@export var strength := ""
+@export var weakness := ""
+@export_range(1, 3) var difficulty := 1
+
+@export_group("Kit")
+## 고유 자원과 빌드 효과를 담당하는 ClassKit 스크립트.
+@export var kit: Script
+@export var power_name := ""
+@export_multiline var power_note := ""
+@export var power_max := 100.0
+## 1칸씩 쌓이는 자원이면 true. 막대 대신 칸으로 표시한다.
+@export var power_pips := false
+@export var power_color := Color(0.4, 0.6, 1.0)
+## 우클릭이 방어인가. 아니면 secondary 공격을 쓴다.
+@export var guards := false
+@export var secondary_note := ""
+@export var start_items: Array[StringName] = []
+@export var builds: Array[BuildData] = []
 
 @export_group("Model")
 @export var model: PackedScene
 @export var hidden_nodes: Array[String] = []
+## 같은 몸체의 색을 바꿀 때 쓰는 텍스처.
+@export var texture: Texture2D
+## 모델 부위 -> 크기 배율. 위에서 내려다볼 때 몸을 가리는 모자를 줄인다.
+@export var part_scale: Dictionary[String, float] = {}
+## 뼈대 이름 -> 항상 붙어 있는 장식.
+@export var attachments: Dictionary[String, PackedScene] = {}
 @export var right_hand: PackedScene
 @export var left_hand: PackedScene
 @export var rim_color := Color(0.35, 0.5, 0.8)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/flame-spin.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_combust"
+display_name = "연소"
+description = "불타는 적을 화염으로 맞히면 남은 화상이 한꺼번에 터진다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_combust"

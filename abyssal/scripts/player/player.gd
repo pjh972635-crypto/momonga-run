@@ -1,6 +1,6 @@
 class_name Player
 extends Combatant
-## 플레이어 캐릭터: 이동, 콤보 공격, 회피, 방어.
+## 플레이어 캐릭터: 이동, 콤보 공격, 회피, 방어. 직업 고유 규칙은 kit(ClassKit)에 맡긴다.
 
 signal stamina_changed(current: float, maximum: float)
 signal stamina_denied()
@@ -27,6 +27,17 @@ const AIM_ASSIST_DEG := 26.0
 const SKILL_BUFFER := 0.25
 const WARCRY_POWER := 0.35
 const WARCRY_HEAL := 0.15
+const SHIELD_MAX := 0.5
+## 보호막은 이 시간이 지나면 서서히 사라진다.
+const SHIELD_HOLD := 6.0
+const SECONDARY_COOLDOWN := 0.35
+const RANGED_ASSIST_DEG := 13.0
+## 도약 강타의 최고 높이.
+const LEAP_HEIGHT := 1.3
+const INTERRUPT_COOLDOWN := 1.0
+const LEECH_CAP := 0.035
+const MELT := 1.5
+const OVERCHARGE := 1.3
 
 @export var class_data: ClassData
 
@@ -40,6 +51,23 @@ var cooldowns: Array[float] = []
 var skills_enabled := true
 var warcry_left := 0.0
 var boon_effects: BoonEffects
+var kit: ClassKit
+var shield := 0.0
+## 스킬 id -> 강화 단계
+var skill_ranks: Dictionary[StringName, int] = {}
+## id -> {name, left, mods, regen}
+var buffs: Dictionary[StringName, Dictionary] = {}
+## 장비로 보이게 된 모델 부위.
+var shown_parts: Array[String] = []
+## 활성화된 빌드.
+var active_builds: Array[StringName] = []
+
+var _mods := {}
+var _shield_age := 0.0
+var _secondary_wait := 0.0
+var _evaded := false
+var _lunge := 0.0
+var _regen_tick := 0.0
 
 var _stamina_regen := 30.0
 var _haste := 1.0
@@ -67,6 +95,7 @@ var _last_guard := -10.0
 var _parry_armed := false
 var _clock := 0.0
 var _step_distance := 0.0
+var _refreshing_buffs := false
 
 
 func _ready() -> void:
@@ -77,6 +106,10 @@ func _ready() -> void:
 	cooldowns.fill(0.0)
 	visual = $Visual
 	visual.setup(class_data.model, class_data.hidden_nodes, class_data.right_hand, class_data.left_hand, class_data.rim_color)
+	visual.decorate(class_data)
+	kit = class_data.kit.new()
+	add_child(kit)
+	kit.setup(self)
 	visual.loop(class_data.idle_anim)
 	face_direction(Vector3(-1, 0, -1))
 	boon_effects = BoonEffects.new()
@@ -95,6 +128,8 @@ func _ready() -> void:
 func refresh_stats() -> void:
 	var mods := Profile.permanent_mods()
 	effects.clear()
+	skill_ranks.clear()
+	active_builds.clear()
 	for slot: String in Profile.equipped:
 		var effect: String = Profile.equipped[slot].effect
 		if effect:
@@ -107,6 +142,15 @@ func refresh_stats() -> void:
 			Stats.merge(mods, boon.mods, Run.boons[id])
 			if boon.effect:
 				effects[boon.effect] = effects.get(boon.effect, 0) + Run.boons[id]
+			if boon.skill:
+				skill_ranks[boon.skill] = Run.boons[id]
+		for build in class_data.builds:
+			if build.count(Run.boons) >= BuildData.THRESHOLD:
+				active_builds.append(build.id)
+				Stats.merge(mods, build.bonus)
+	for buff: Dictionary in buffs.values():
+		Stats.merge(mods, buff.mods)
+	_mods = mods
 	var old_max := max_health
 	max_health = class_data.max_health + mods.get(&"max_health", 0.0)
 	# 최대 체력이 늘면 늘어난 만큼 회복한다.
@@ -121,7 +165,8 @@ func refresh_stats() -> void:
 	_move_speed = class_data.move_speed * (1.0 + mods.get(&"move", 0.0))
 	_stamina_regen = class_data.stamina_regen * (1.0 + mods.get(&"stamina_regen", 0.0))
 	_cooldown_mult = 1.0 - minf(mods.get(&"cdr", 0.0), 0.6)
-	_refresh_equipment()
+	if not _refreshing_buffs:
+		_refresh_equipment()
 	health_changed.emit(health, max_health)
 	stats_refreshed.emit()
 
@@ -130,6 +175,7 @@ func refresh_stats() -> void:
 func _refresh_equipment() -> void:
 	for part in class_data.hidden_nodes:
 		visual.set_part_visible(part, false)
+	shown_parts.clear()
 	var weapon: ItemData = null
 	for slot: String in Profile.equipped:
 		var item := ItemFactory.data(Profile.equipped[slot])
@@ -137,14 +183,91 @@ func _refresh_equipment() -> void:
 			weapon = item
 		for part in item.show_nodes:
 			visual.set_part_visible(part, true)
-	visual.set_hand_item(weapon.hand_model if weapon else null)
+			shown_parts.append(part)
+	visual.set_hand_item(weapon.hand_model if weapon else null, weapon.hand_bone if weapon else "handslot.r")
+
+
+func stat(key: StringName) -> float:
+	return _mods.get(key, 0.0)
+
+
+func haste() -> float:
+	return _haste + kit.haste_bonus()
+
+
+func add_buff(id: StringName, title: String, seconds: float, mods: Dictionary, regen := 0.0) -> void:
+	buffs[id] = {"name": title, "left": seconds, "mods": mods, "regen": regen}
+	_refresh_buffs()
+
+
+func _refresh_buffs() -> void:
+	_refreshing_buffs = true
+	refresh_stats()
+	_refreshing_buffs = false
+
+
+func _tick_buffs(dt: float) -> void:
+	var expired := false
+	_regen_tick += dt
+	var pulse := _regen_tick >= 1.0
+	if pulse:
+		_regen_tick -= 1.0
+	for id: StringName in buffs.keys():
+		buffs[id].left -= dt
+		if pulse and buffs[id].regen > 0.0:
+			heal(max_health * buffs[id].regen)
+		if buffs[id].left <= 0.0:
+			buffs.erase(id)
+			expired = true
+	if expired:
+		_refresh_buffs()
+
+
+func add_shield(amount: float) -> void:
+	shield = minf(shield + amount, max_health * SHIELD_MAX)
+	_shield_age = 0.0
+
+
+func _tick_shield(dt: float) -> void:
+	_shield_age += dt
+	if shield > 0.0 and _shield_age > SHIELD_HOLD:
+		shield = maxf(0.0, shield - max_health * 0.08 * dt)
+
+
+## 스킬 대가로 체력을 낸다. 죽지는 않는다.
+func pay_health(amount: float) -> void:
+	health = maxf(1.0, health - amount)
+	health_changed.emit(health, max_health)
+
+
+## 죽음을 버티고 잠시 무적이 된다.
+func endure(seconds: float) -> void:
+	health = 1.0
+	_iframes = maxf(_iframes, seconds)
+	visual.flash(Color(1.0, 0.2, 0.1), 1.0)
+	Vfx.explosion(global_position, 3.0, Color(1.0, 0.25, 0.1))
+	Sfx.play(&"roar", -4.0)
+	Events.toast.emit("불굴", null, Color(1.0, 0.4, 0.3))
+
+
+func heal(amount: float) -> void:
+	if is_dead or amount <= 0.0:
+		return
+	var before := health
+	super(amount)
+	var healed := health - before
+	if healed >= 1.0:
+		Events.player_healed.emit(healed)
+	kit.on_heal(amount)
+	if amount - healed > 0.01:
+		kit.on_overheal(amount - healed)
 
 
 func stat_lines() -> PackedStringArray:
 	return [
 		"최대 체력  %d" % roundi(max_health), "공격력  %d" % roundi(attack_power), "방어력  %d" % roundi(defense),
 		"치명타 확률  %d%%" % roundi(crit_chance * 100), "치명타 피해  %d%%" % roundi(crit_mult * 100),
-		"공격 속도  %d%%" % roundi(_haste * 100), "이동 속도  %d%%" % roundi(_move_speed / class_data.move_speed * 100),
+		"공격 속도  %d%%" % roundi(haste() * 100), "이동 속도  %d%%" % roundi(_move_speed / class_data.move_speed * 100),
 		"최대 기력  %d" % roundi(max_stamina),
 	]
 
@@ -165,6 +288,10 @@ func _physics_process(delta: float) -> void:
 	_regen_stamina(dt)
 	_tick_status(dt)
 	warcry_left = maxf(0.0, warcry_left - dt)
+	_secondary_wait = maxf(0.0, _secondary_wait - dt)
+	_tick_buffs(dt)
+	_tick_shield(dt)
+	kit.tick(dt)
 	for i in cooldowns.size():
 		cooldowns[i] = maxf(0.0, cooldowns[i] - dt)
 	match state:
@@ -195,8 +322,9 @@ func play_victory() -> void:
 
 
 func _enter(next: State) -> void:
-	if state == State.DODGE:
-		collision_mask |= MeleeQuery.ENEMY
+	# 회피와 통과 돌진이 끄는 충돌을 되돌린다.
+	collision_mask |= MeleeQuery.ENEMY
+	visual.position.y = 0.0
 	state = next
 	_time = 0.0
 
@@ -226,9 +354,12 @@ func _try_actions() -> bool:
 		return true
 	if _skill_buffer > 0.0 and _try_skill():
 		return true
-	if input.guard_held and stamina > 1.0:
-		_start_guard()
-		return true
+	if input.guard_held:
+		if class_data.guards and stamina > 1.0:
+			_start_guard()
+			return true
+		if not class_data.guards and _try_secondary():
+			return true
 	if _attack_buffer > 0.0:
 		_start_combo()
 		return true
@@ -237,7 +368,7 @@ func _try_actions() -> bool:
 
 func _try_dodge() -> bool:
 	_dodge_buffer = 0.0
-	if not _spend_stamina(class_data.dodge_cost):
+	if not _spend_stamina(class_data.dodge_cost * kit.dodge_cost_multiplier()):
 		return false
 	_dodge_dir = input.move.normalized() if input.move.length() > 0.1 else forward()
 	face_direction(_dodge_dir)
@@ -245,19 +376,44 @@ func _try_dodge() -> bool:
 	collision_mask &= ~MeleeQuery.ENEMY
 	_iframes = maxf(_iframes, class_data.dodge_iframes)
 	_combo_index = 0
+	_evaded = false
 	visual.once(&"Dodge_Forward", class_data.dodge_time, 0.03)
 	Vfx.dust(global_position)
 	Sfx.play(&"dodge", -6.0)
 	dodged.emit(global_position)
+	kit.on_dodge(global_position)
+	return true
+
+
+## 방어가 없는 직업의 우클릭. 자원이 모자라면 조용히 넘어간다(누르고 있을 수 있으므로).
+func _try_secondary() -> bool:
+	if _secondary_wait > 0.0 or not class_data.secondary:
+		return false
+	if not kit.can_secondary():
+		if input.guard_pressed:
+			stamina_denied.emit()
+		return false
+	_combo_index = 0
+	_start_attack(kit.begin_secondary())
+	_secondary_wait = SECONDARY_COOLDOWN
 	return true
 
 
 func skill_unlocked(index: int) -> bool:
-	return skills_enabled and index < class_data.skills.size() and Run.level >= class_data.skills[index].unlock_level
+	if not skills_enabled or index >= class_data.skills.size():
+		return false
+	var skill := class_data.skills[index]
+	return Run.level >= skill.unlock_level or kit.unlocks(skill)
+
+
+func can_afford(index: int) -> bool:
+	var skill := class_data.skills[index]
+	return stamina >= skill.stamina_cost and (skill.resource_cost <= 0.0 or kit.can_pay(skill.resource_cost))
 
 
 func skill_cooldown(index: int) -> float:
-	return class_data.skills[index].cooldown * _cooldown_mult
+	var skill := class_data.skills[index]
+	return skill.scaled_cooldown(skill_ranks.get(skill.id, 0)) * _cooldown_mult
 
 
 func reduce_cooldowns(seconds: float) -> void:
@@ -270,12 +426,20 @@ func _try_skill() -> bool:
 	if not skill_unlocked(_skill_index) or cooldowns[_skill_index] > 0.0:
 		return false
 	var skill := class_data.skills[_skill_index]
+	if skill.resource_cost > 0.0 and not kit.can_pay(skill.resource_cost):
+		stamina_denied.emit()
+		return false
 	if not _spend_stamina(skill.stamina_cost):
 		return false
+	if skill.resource_cost > 0.0:
+		kit.spend(skill.resource_cost)
 	cooldowns[_skill_index] = skill_cooldown(_skill_index)
 	_combo_index = 0
-	_start_attack(skill.attack)
-	_skill = skill
+	var attack: AttackData = skill.scaled_attack(skill_ranks.get(skill.id, 0)).duplicate()
+	attack.damage_mult *= 1.0 + stat(&"skill")
+	kit.tune_skill(skill, attack)
+	_start_attack(attack, skill)
+	kit.on_skill(skill)
 	return true
 
 
@@ -286,24 +450,32 @@ func _start_combo() -> void:
 	_combo_index += 1
 
 
-func _start_attack(attack: AttackData) -> void:
+func _start_attack(attack: AttackData, skill: SkillData = null) -> void:
 	_attack_buffer = 0.0
 	_attack = attack
-	_skill = null
+	_skill = skill
+	_lunge = attack.lunge
 	_hits_done = 0
 	_swung = false
 	_hit_targets.clear()
 	face_direction(_assisted_aim(attack))
 	_enter(State.ATTACK)
-	visual.attack(attack, _haste)
+	if skill and skill.kind == SkillData.Kind.SLAM and attack.lunge > 2.0:
+		# 도약은 조준한 곳까지만 뛴다.
+		_lunge = clampf((input.aim_point - global_position).length() - 1.2, 0.5, attack.lunge)
+	if skill and skill.pass_through:
+		collision_mask &= ~MeleeQuery.ENEMY
+	visual.attack(attack, haste())
 
 
 ## 조준 방향 근처에 적이 있으면 살짝 보정한다.
 func _assisted_aim(attack: AttackData) -> Vector3:
 	var aim := _aim_direction()
 	var best := aim
-	var best_angle := deg_to_rad(AIM_ASSIST_DEG)
-	for enemy in MeleeQuery.targets_in_circle(get_world_3d(), global_position, attack.reach + attack.lunge + 0.8, MeleeQuery.ENEMY):
+	var ranged := attack.kind == AttackData.Kind.PROJECTILE
+	var best_angle := deg_to_rad(RANGED_ASSIST_DEG if ranged else AIM_ASSIST_DEG)
+	var assist := attack.max_range if ranged else attack.reach + attack.lunge + 0.8
+	for enemy in MeleeQuery.targets_in_circle(get_world_3d(), global_position, assist, MeleeQuery.ENEMY):
 		var dir := ((enemy.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 		var angle := aim.angle_to(dir)
 		if angle < best_angle:
@@ -350,13 +522,17 @@ func _footsteps(dt: float) -> void:
 
 func _process_attack(dt: float) -> void:
 	# 공격 속도는 이 동작의 시간만 빠르게 한다.
-	_time += dt * (_haste - 1.0)
-	var lunge := Vector3.ZERO
+	var speed := haste()
+	_time += dt * (speed - 1.0)
+	var lunge := input.move.limit_length(1.0) * _move_speed * _attack.move_factor
 	var lunge_start := _attack.windup * 0.35
 	if _time >= lunge_start and _time < _attack.windup:
-		lunge = forward() * _attack.lunge / (_attack.windup - lunge_start)
+		lunge += forward() * _lunge / (_attack.windup - lunge_start) * speed
+		if _skill and _skill.kind == SkillData.Kind.SLAM and _lunge > 2.0:
+			var air := (_time - lunge_start) / (_attack.windup - lunge_start)
+			visual.position.y = LEAP_HEIGHT * 4.0 * air * (1.0 - air)
 	elif _skill and _skill.kind == SkillData.Kind.CHARGE and _time >= _attack.windup and _time < _attack.windup + _attack.active:
-		lunge = forward() * _skill.magnitude / _attack.active * _haste
+		lunge = forward() * _skill.magnitude / _attack.active * speed
 		_iframes = maxf(_iframes, 0.1)
 	move_with(lunge, dt)
 	if _time < _attack.windup:
@@ -366,9 +542,10 @@ func _process_attack(dt: float) -> void:
 		return
 	if not _swung:
 		_swung = true
+		visual.position.y = 0.0
 		_release()
 	if _time < _attack.windup + _attack.active:
-		if _skill == null or _skill.kind in [SkillData.Kind.STRIKE, SkillData.Kind.CHARGE]:
+		if _attack.kind == AttackData.Kind.MELEE and (_skill == null or _skill.kind in [SkillData.Kind.STRIKE, SkillData.Kind.CHARGE]):
 			_strike()
 		return
 	var since_hit := _time - _attack.windup
@@ -392,25 +569,22 @@ func _end_attack() -> void:
 func _release() -> void:
 	Sfx.play(_attack.swing_sound, -5.0)
 	Sfx.play(_attack.release_sound, -4.0)
-	if _skill and _skill.kind == SkillData.Kind.SLAM:
-		_slam()
+	if _skill:
+		SkillRunner.release(self, _skill, _attack)
 		return
-	if _skill and _skill.kind == SkillData.Kind.WARCRY:
-		warcry_left = _skill.magnitude
-		heal(max_health * WARCRY_HEAL)
-		visual.flash(Color(1.0, 0.7, 0.3), 0.9)
-		Vfx.explosion(global_position, 2.0, Color(1.0, 0.65, 0.25))
-		return
-	Vfx.slash(visual, _attack, _attack.reach + 0.2)
-	swung.emit(_attack, _skill == null and _attack == class_data.combo.back())
-
-
-func _slam() -> void:
-	var center := global_position + forward() * 1.4
-	Vfx.explosion(center, _attack.aoe_radius, Color(1.0, 0.8, 0.45))
-	Events.camera_shake.emit(0.5)
-	for target in MeleeQuery.targets_in_circle(get_world_3d(), center, _attack.aoe_radius, MeleeQuery.ENEMY):
-		target.receive_hit(DamageInfo.from_attack(_attack, self, target.global_position))
+	var finisher: bool = class_data.combo.back() == _attack
+	match _attack.kind:
+		AttackData.Kind.PROJECTILE:
+			SkillRunner.shoot(self, kit.shape_shot(_attack))
+		AttackData.Kind.GROUND_AOE:
+			SkillRunner.slam(self, _attack)
+		_:
+			Vfx.slash(visual, _attack, _attack.reach + 0.2)
+	if class_data.combo.has(_attack):
+		kit.on_swing(_attack, finisher)
+		swung.emit(_attack, finisher)
+	else:
+		kit.on_secondary(_attack)
 
 
 func _strike() -> void:
@@ -456,7 +630,7 @@ func _process_guard(dt: float) -> void:
 	if (input.attack_pressed or _attack_buffer > 0.0) and class_data.secondary:
 		_attack_buffer = 0.0
 		if _spend_stamina(class_data.secondary.stamina_cost):
-			_start_attack(class_data.secondary)
+			_start_attack(kit.begin_secondary())
 			return
 	if not input.guard_held:
 		_enter(State.MOVE)
@@ -472,12 +646,50 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
+
+
+func taken_multiplier() -> float:
+	return kit.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
+
+
+func prepare_hit(info: DamageInfo, target: Combatant) -> void:
+	# 원소 반응
+	if info.element == AttackData.Element.FIRE and target.statuses.chill > 0.2:
+		info.amount *= MELT
+		info.label = "융해"
+		target.statuses.clear_chill()
+	elif info.element == AttackData.Element.LIGHTNING and target.statuses.is_burning():
+		info.amount *= OVERCHARGE
+		info.label = "과전"
+	kit.modify_hit(info, target)
+
+
+func _absorb(dealt: float, info: DamageInfo) -> float:
+	if shield <= 0.0:
+		return dealt
+	var blocked := minf(shield, dealt)
+	shield -= blocked
+	if blocked >= dealt:
+		info.poise_damage = 0.0
+	if shield <= 0.0:
+		kit.on_shield_broken()
+	return dealt - blocked
+
+
+func _cheat_death() -> bool:
+	return kit.cheat_death()
 
 
 func _filter_hit(info: DamageInfo) -> int:
 	if _iframes > 0.0 or state == State.LOCKED:
+		if state == State.DODGE and not _evaded:
+			_evaded = true
+			# 방어가 없는 직업은 회피로 흘려낸 횟수를 같은 칸에 기록한다.
+			if Run.active and not class_data.guards:
+				Run.stats.parries += 1
+			kit.on_evade(info)
 		return DamageInfo.Result.EVADED
 	if state != State.GUARD or not info.blockable:
 		return DamageInfo.Result.HIT
@@ -491,8 +703,9 @@ func _filter_hit(info: DamageInfo) -> int:
 		apply_hitstop(0.09)
 		_gain_stamina(20.0)
 		parried.emit(info)
+		kit.on_guarded(info, true)
 		return DamageInfo.Result.PARRIED
-	var cost := info.amount * GUARD_COST_RATIO
+	var cost := info.amount * GUARD_COST_RATIO * kit.guard_cost_multiplier()
 	if stamina < cost:
 		# 방어 붕괴
 		stamina = 0.0
@@ -507,14 +720,22 @@ func _filter_hit(info: DamageInfo) -> int:
 	_knock = info.direction * info.knockback * 0.5
 	visual.once(&"Block_Hit", 0.3, 0.02)
 	apply_hitstop(0.04)
+	kit.on_guarded(info, false)
 	return DamageInfo.Result.BLOCKED
 
 
 func _on_hurt(info: DamageInfo) -> void:
-	_iframes = HURT_IFRAMES
+	_iframes = maxf(_iframes, HURT_IFRAMES)
+	kit.on_hurt(info)
 	_combo_index = 0
 	Sfx.play(&"player_hurt", -4.0)
 	if info.poise_damage >= class_data.poise:
+		# 나가기도 전에 끊긴 스킬은 곧 다시 쓸 수 있게 한다.
+		if state == State.ATTACK and _skill and not _swung:
+			var index := class_data.skills.find(_skill)
+			cooldowns[index] = minf(cooldowns[index], INTERRUPT_COOLDOWN)
+			if _skill.resource_cost > 0.0:
+				kit.value = minf(kit.maximum, kit.value + _skill.resource_cost)
 		_enter(State.HURT)
 		_hurt_time = 0.75 if info.poise_damage >= 900.0 else 0.32
 		visual.once(&"Hit_B" if info.poise_damage >= 900.0 else &"Hit_A", _hurt_time)
@@ -553,7 +774,11 @@ func _regen_stamina(dt: float) -> void:
 
 # --- 기록 ---
 
-func _on_any_hit(info: DamageInfo, target: Combatant, _result: int, dealt: float) -> void:
+func _on_any_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> void:
+	if info.source == self and target != self and result == DamageInfo.Result.HIT:
+		if stat(&"lifesteal") > 0.0:
+			heal(minf(dealt * stat(&"lifesteal") * kit.leech_multiplier(), max_health * LEECH_CAP))
+		kit.on_hit(info, target, dealt)
 	if not Run.active:
 		return
 	if target == self:
@@ -562,6 +787,8 @@ func _on_any_hit(info: DamageInfo, target: Combatant, _result: int, dealt: float
 		Run.stats.best_hit = maxf(Run.stats.best_hit, dealt)
 
 
-func _on_any_death(who: Combatant, _info: DamageInfo) -> void:
+func _on_any_death(who: Combatant, info: DamageInfo) -> void:
+	if who is Enemy and info.source == self:
+		kit.on_kill(who, info)
 	if who is Enemy and Run.active:
 		Run.stats.kills += 1

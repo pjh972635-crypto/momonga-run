@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/rosa-shield.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_fortress"
+display_name = "요새"
+description = "보호막이 있는 동안 받는 피해가 25% 줄고 주는 피해가 20% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bulwark"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"knight"])
+effect = &"kn_fortress"
+requires = &"kn_aegis"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/warhammer.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_judge"
+display_name = "응징"
+description = "반격력 3 이상을 실은 반격이 주위를 내리찍는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"counter"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"knight"])
+effect = &"kn_judge"
+requires = &"riposte"

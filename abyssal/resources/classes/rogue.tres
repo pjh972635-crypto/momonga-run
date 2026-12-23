@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/Rogue_Hooded.glb" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/rogue_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/rogue_cut_1.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/rogue_cut_2.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/attacks/rogue_cross.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/attacks/rogue_finish.tres" id="c3"]
+[ext_resource type="Resource" path="res://resources/attacks/rogue_vital.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/shadow_strike.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/blade_fan.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/phantom.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/death_dance.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/assassin.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/rogue_bleed.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/phantom.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Assassin_texture.png" id="tx"]
+
+[resource]
+script = ExtResource("s")
+id = &"rogue"
+model = ExtResource("m")
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+texture = ExtResource("tx")
+display_name = "도적"
+order = 2
+description = "그림자처럼 파고들어 급소를 찌르는 암살자. 멈추지 않고 때리고 흘려낸다."
+playstyle = "속공 · 치명타 · 회피"
+strength = "단일 대상에게 가장 빠른 피해"
+weakness = "맞으면 크게 아프고 막을 수 없다"
+difficulty = 3
+power_name = "연계"
+power_note = "타격마다 1, 공격을 회피로 흘려내면 2가 쌓인다. 쌓일수록 공격 속도와 치명타가 오른다. 4초 쉬면 흩어진다."
+power_max = 5.0
+power_pips = true
+power_color = Color(0.78, 0.45, 1, 1)
+secondary_note = "우클릭 급소 찌르기: 연계를 모두 써서 찌른다"
+start_items = Array[StringName]([&"twin_daggers"])
+hidden_nodes = Array[String](["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable", "Rogue_Cape"])
+rim_color = Color(0.6, 0.35, 0.9, 1)
+max_health = 95.0
+attack_power = 16.0
+defense = 5.0
+crit_chance = 0.24
+crit_mult = 1.8
+move_speed = 6.7
+poise = 14.0
+dodge_distance = 5.0
+dodge_time = 0.36
+dodge_cost = 18.0
+per_level = Dictionary[StringName, float]({&"max_health": 5.0, &"attack": 1.1, &"crit": 0.005})

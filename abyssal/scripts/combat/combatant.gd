@@ -5,7 +5,6 @@ extends CharacterBody3D
 signal health_changed(current: float, maximum: float)
 
 const KNOCKBACK_DAMPING := 9.0
-const BURN_INTERVAL := 0.5
 
 var max_health := 100.0
 var health := 100.0
@@ -16,11 +15,8 @@ var crit_mult := 1.5
 var body_radius := 0.45
 var is_dead := false
 var visual: CharacterVisual
+var statuses := StatusEffects.new(self)
 
-var _burn_dps := 0.0
-var _burn_left := 0.0
-var _burn_tick := 0.0
-var _burn_source: Combatant
 var _facing := 0.0
 var _hitstop := 0.0
 var _knock := Vector3.ZERO
@@ -60,21 +56,24 @@ func face_direction(dir: Vector3, max_step := TAU) -> void:
 func receive_hit(info: DamageInfo) -> int:
 	if is_dead:
 		return DamageInfo.Result.EVADED
+	if is_instance_valid(info.source):
+		info.source.prepare_hit(info, self)
 	var result := _filter_hit(info)
 	var dealt := 0.0
 	if result == DamageInfo.Result.HIT:
-		dealt = DamageInfo.mitigate(info.amount, defense)
+		dealt = _absorb(DamageInfo.mitigate(info.amount, defense) * taken_multiplier(), info)
 		health = maxf(0.0, health - dealt)
 		health_changed.emit(health, max_health)
 		_knock = info.direction * info.knockback
 		visual.flash()
 		apply_hitstop(info.hitstop)
-		if health <= 0.0:
+		if health <= 0.0 and not _cheat_death():
 			is_dead = true
 			_on_death(info)
 			Events.combatant_died.emit(self, info)
 		else:
 			_on_hurt(info)
+			statuses.apply(info)
 	Events.hit_landed.emit(info, self, result, dealt)
 	return result
 
@@ -90,40 +89,24 @@ func outgoing_multiplier() -> float:
 	return 1.0
 
 
-# --- 화상 ---
-
-func apply_burn(source: Combatant, dps: float, seconds: float) -> void:
-	_burn_source = source
-	_burn_dps = maxf(_burn_dps if _burn_left > 0.0 else 0.0, dps)
-	_burn_left = seconds
-	visual.set_burning(true)
-
-
-func is_burning() -> bool:
-	return _burn_left > 0.0
-
+# --- 상태이상 ---
 
 func _tick_status(delta: float) -> void:
-	if _burn_left <= 0.0 or is_dead:
+	if is_dead:
 		return
-	_burn_left -= delta
-	_burn_tick += delta
-	if _burn_tick >= BURN_INTERVAL:
-		_burn_tick -= BURN_INTERVAL
-		var amount := minf(_burn_dps * BURN_INTERVAL, health)
-		health -= amount
-		health_changed.emit(health, max_health)
-		Events.status_damage.emit(self, amount)
-		if health <= 0.0:
-			var info := DamageInfo.new()
-			info.source = _burn_source if is_instance_valid(_burn_source) else null
-			info.is_proc = true
-			is_dead = true
-			_on_death(info)
-			Events.combatant_died.emit(self, info)
-			return
-	if _burn_left <= 0.0:
-		visual.set_burning(false)
+	var amount := minf(statuses.advance(delta) * taken_multiplier(), health)
+	if amount <= 0.0:
+		return
+	health -= amount
+	health_changed.emit(health, max_health)
+	Events.status_damage.emit(self, amount)
+	if health <= 0.0 and not _cheat_death():
+		var info := DamageInfo.new()
+		info.source = statuses.source()
+		info.is_proc = true
+		is_dead = true
+		_on_death(info)
+		Events.combatant_died.emit(self, info)
 
 
 ## 이동과 넉백을 합쳐 실제로 움직인다.
@@ -135,6 +118,29 @@ func move_with(desired: Vector3, dt: float) -> void:
 
 
 # --- 하위 클래스가 재정의 ---
+
+## 내가 때린 타격이 상대에게 닿기 직전. 직업 효과가 피해를 바꾼다.
+func prepare_hit(_info: DamageInfo, _target: Combatant) -> void:
+	pass
+
+
+func taken_multiplier() -> float:
+	return 1.0
+
+
+## 보호막이 있으면 일부를 막고 남은 피해를 돌려준다.
+func _absorb(dealt: float, _info: DamageInfo) -> float:
+	return dealt
+
+
+func _cheat_death() -> bool:
+	return false
+
+
+## 빙결/속박으로 멈췄을 때.
+func on_held() -> void:
+	pass
+
 
 func _filter_hit(_info: DamageInfo) -> int:
 	return DamageInfo.Result.HIT

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/cluster-bomb.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_cluster"
+display_name = "확산탄"
+description = "화살이 폭발하면 작은 폭발 셋이 뒤따른다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"blast"])
+max_stacks = 1
+weight = 1.3
+classes = Array[StringName]([&"ranger"])
+effect = &"ra_cluster"

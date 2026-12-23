@@ -4,12 +4,23 @@ extends Node3D
 
 const LIFETIME := 3.0
 
+signal exploded(pos: Vector3)
+
 var _attack: AttackData
 var _shooter: Combatant
 var _direction := Vector3.FORWARD
 var _mask := MeleeQuery.PLAYER
 var _age := 0.0
 var _pierce := false
+var _pierce_left := 0
+## 0이면 가는 선(적의 화살), 크면 굵은 탄(플레이어).
+var _radius := 0.0
+var _life := LIFETIME
+## 다른 효과를 부르지 않는 부가 탄.
+var is_proc := false
+## 관통할 때마다 곱해지는 피해.
+var pierce_gain := 1.0
+var _power := 1.0
 var _struck: Array[Combatant] = []
 
 
@@ -25,6 +36,10 @@ static func launch(host: Node, shooter: Combatant, attack: AttackData, model: Pa
 	light.omni_range = 2.5
 	light.light_energy = 1.2
 	projectile.add_child(light)
+	if mask == MeleeQuery.ENEMY:
+		projectile._radius = attack.projectile_radius
+		projectile._pierce_left = attack.pierce
+		projectile._life = attack.max_range / attack.projectile_speed
 	host.add_child(projectile)
 	projectile.global_position = shooter.global_position + Vector3.UP * 1.0 + direction * 0.7
 	projectile._aim(direction)
@@ -81,6 +96,49 @@ func _sweep_pierce() -> void:
 		target.receive_hit(info)
 
 
+## 굵은 탄의 명중 검사. 사라졌으면 true.
+func _sweep_body() -> bool:
+	if not is_instance_valid(_shooter):
+		queue_free()
+		return true
+	for target in MeleeQuery.targets_in_circle(get_world_3d(), global_position, _radius, _mask):
+		if _struck.has(target):
+			continue
+		_struck.append(target)
+		if _attack.explode_radius > 0.0:
+			_explode()
+			queue_free()
+			return true
+		var info := DamageInfo.from_attack(_attack, _shooter, target.global_position)
+		info.kind = DamageInfo.Kind.PROJECTILE
+		info.direction = _direction
+		info.amount *= _power
+		info.is_proc = is_proc
+		info.hit_position = global_position
+		if target.receive_hit(info) == DamageInfo.Result.EVADED:
+			continue
+		if _pierce_left <= 0:
+			queue_free()
+			return true
+		_pierce_left -= 1
+		_power *= pierce_gain
+	return false
+
+
+func _explode() -> void:
+	if not is_instance_valid(_shooter):
+		return
+	Vfx.explosion(global_position * Vector3(1, 0, 1), _attack.explode_radius, _attack.trail_color)
+	Sfx.play(&"explosion", -9.0)
+	for target in MeleeQuery.targets_in_circle(get_world_3d(), global_position, _attack.explode_radius, _mask):
+		var info := DamageInfo.from_attack(_attack, _shooter, target.global_position)
+		info.kind = DamageInfo.Kind.AREA
+		info.is_proc = is_proc
+		info.direction = ((target.global_position - global_position) * Vector3(1, 0, 1)).normalized()
+		target.receive_hit(info)
+	exploded.emit(global_position)
+
+
 func _aim(direction: Vector3) -> void:
 	_direction = direction
 	rotation.y = atan2(direction.x, direction.z)
@@ -88,14 +146,18 @@ func _aim(direction: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age > LIFETIME:
+	if _age > _life:
+		if _attack.explode_radius > 0.0:
+			_explode()
 		queue_free()
 		return
 	if _pierce:
 		_sweep_pierce()
+	elif _radius > 0.0 and _sweep_body():
+		return
 	var from := global_position
 	var to := from + _direction * _attack.projectile_speed * delta
-	var query := PhysicsRayQueryParameters3D.create(from - _direction * 0.3, to, MeleeQuery.WORLD if _pierce else MeleeQuery.WORLD | _mask)
+	var query := PhysicsRayQueryParameters3D.create(from - _direction * 0.3, to, MeleeQuery.WORLD if _pierce or _radius > 0.0 else MeleeQuery.WORLD | _mask)
 	query.hit_from_inside = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
@@ -105,6 +167,8 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		Vfx.hit(hit.position, -_direction, false, Color(0.7, 0.7, 0.75))
 		Sfx.play(&"arrow_wall", -12.0)
+		if _attack.explode_radius > 0.0:
+			_explode()
 		queue_free()
 		return
 	if not is_instance_valid(_shooter):

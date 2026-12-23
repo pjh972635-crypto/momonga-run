@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sun-radiations.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_divine_wrath.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"divine_wrath"
+display_name = "천벌"
+description = "조준한 곳부터 주위의 적에게 빛기둥 여섯 줄기를 내린다."
+icon = ExtResource("i")
+kind = 6
+cooldown = 17.0
+stamina_cost = 0
+resource_cost = 40.0
+unlock_level = 5
+attack = ExtResource("a")
+magnitude = 0.45

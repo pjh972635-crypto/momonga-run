@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/heart-drop.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_bloodshield"
+display_name = "피의 갑옷"
+description = "넘치는 회복이 보호막이 된다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"leech"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"berserker"])
+effect = &"be_bloodshield"
+requires = &"be_leech"

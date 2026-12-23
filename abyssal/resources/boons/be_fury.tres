@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/screaming.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_fury"
+display_name = "폭주"
+description = "분노가 40% 빨리 쌓이고, 최고 단계에서 공격 속도가 20% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"rampage"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"berserker"])
+effect = &"be_fury"

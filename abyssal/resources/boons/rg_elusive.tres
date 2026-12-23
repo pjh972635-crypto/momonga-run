@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/running-ninja.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_elusive"
+display_name = "무영"
+description = "회피에 드는 기력이 30% 줄고 이동 속도가 5% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"phantom"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"rogue"])
+mods = Dictionary[StringName, float]({&"move": 0.05})
+effect = &"rg_elusive"

@@ -6,6 +6,7 @@ extends Resource
 ## 밸런스를 바꿔도 모션과 판정이 어긋나지 않는다.
 
 enum Kind { MELEE, PROJECTILE, GROUND_AOE }
+enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED }
 
 @export var id: StringName
 @export var kind := Kind.MELEE
@@ -33,6 +34,9 @@ enum Kind { MELEE, PROJECTILE, GROUND_AOE }
 @export var breaks_armor := false
 @export var blockable := true
 @export var stamina_cost := 0.0
+@export var element := Element.NONE
+## 상태이상의 세기. 화상/냉기는 1.0이 기준, 출혈은 중첩 수.
+@export var status_power := 0.0
 
 @export_group("Shape")
 @export var reach := 2.4
@@ -41,6 +45,15 @@ enum Kind { MELEE, PROJECTILE, GROUND_AOE }
 @export var projectile_speed := 13.0
 @export var projectile_count := 1
 @export var spread_deg := 0.0
+## 투사체 모델. 없으면 trail_color의 빛나는 구체.
+@export var projectile_model: PackedScene
+@export var projectile_radius := 0.35
+## 이만큼의 적을 더 뚫고 지나간다.
+@export var pierce := 0
+## 0보다 크면 명중 지점에서 폭발한다.
+@export var explode_radius := 0.0
+## 공격 중 이동할 수 있는 속도 비율.
+@export var move_factor := 0.0
 @export var aoe_radius := 2.0
 @export var aoe_count := 1
 ## 두 번째 장판부터 대상 주변 이 반경 안에 흩어진다.

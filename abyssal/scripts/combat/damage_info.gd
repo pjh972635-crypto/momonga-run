@@ -20,6 +20,11 @@ var blockable := true
 var is_proc := false
 var hitstop := 0.0
 var shake := 0.0
+var attack: AttackData
+var element := AttackData.Element.NONE
+var status_power := 0.0
+## 특수 반응 이름. 피해 숫자 옆에 표시된다.
+var label := ""
 
 
 static func from_attack(attack: AttackData, attacker: Combatant, target_pos: Vector3) -> DamageInfo:
@@ -39,7 +44,16 @@ static func from_attack(attack: AttackData, attacker: Combatant, target_pos: Vec
 	info.blockable = attack.blockable
 	info.hitstop = attack.hitstop * (1.5 if info.is_crit else 1.0)
 	info.shake = attack.shake
+	info.attack = attack
+	info.element = attack.element
+	info.status_power = attack.status_power
 	return info
+
+
+func make_crit(multiplier: float) -> void:
+	if not is_crit:
+		is_crit = true
+		amount *= multiplier
 
 
 static func mitigate(raw: float, defense: float) -> float:

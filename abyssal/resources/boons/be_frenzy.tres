@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bloody-sword.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_frenzy"
+display_name = "피의 연타"
+description = "출혈 중첩마다 피해가 6% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bleed"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"berserker"])
+effect = &"be_frenzy"

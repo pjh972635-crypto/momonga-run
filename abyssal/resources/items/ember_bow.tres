@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bow-arrow.svg" id="i"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/bow_ember.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"ember_bow"
+display_name = "잉걸불 활"
+slot = "weapon"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"attack": 4.0, &"crit_dmg": 0.08})
+classes = Array[StringName]([&"ranger"])
+hand_model = ExtResource("h")
+hand_bone = "handslot.l"

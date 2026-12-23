@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/power-lightning.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_overload"
+display_name = "과부하"
+description = "번개가 맞을 때마다 마나를 3 회복하고 4초간 공격 속도가 20% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"mage"])
+effect = &"mg_overload"
+requires = &"mg_static"

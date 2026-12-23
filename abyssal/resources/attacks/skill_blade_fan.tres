@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+[ext_resource type="PackedScene" path="res://assets/weapons/dagger.gltf" id="pm"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_blade_fan"
+kind = 1
+anim = &"Throw"
+anim_hit_time = 0.73
+windup = 0.16
+active = 0.03
+recovery = 0.28
+cancel_after = 0.08
+damage_mult = 0.8
+max_range = 9.0
+projectile_speed = 22.0
+projectile_count = 9
+spread_deg = 110.0
+projectile_radius = 0.35
+pierce = 1
+status_power = 1.0
+knockback = 1.5
+poise_damage = 9.0
+lunge = 0.0
+hitstop = 0.0
+shake = 0.1
+swing_sound = &"swing"
+trail_color = Color(0.8, 0.75, 0.95, 1)
+element = 5
+projectile_model = ExtResource("pm")

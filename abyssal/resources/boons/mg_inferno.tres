@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-wave.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_inferno"
+display_name = "업화"
+description = "화염구가 세 갈래로 나간다. 한 발의 피해는 60%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"mage"])
+effect = &"mg_inferno"
+requires = &"mg_blast"

@@ -61,6 +61,14 @@ func _equipment_panel() -> Control:
 		var text := UiStyle.label(line, UiStyle.BODY_FONT, 19)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(text)
+	if Run.active:
+		for build in player.class_data.builds:
+			var have := build.count(Run.boons)
+			var on := player.active_builds.has(build.id)
+			var note := UiStyle.label("%s  %d/%d%s" % [build.display_name, have, BuildData.THRESHOLD, "  발동: " + build.bonus_text() if on else ""], UiStyle.BODY_FONT, 17, player.class_data.power_color if on else UiStyle.TEXT_DIM)
+			note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(note)
 	if Run.active and Run.boons:
 		var icons := HFlowContainer.new()
 		icons.custom_minimum_size.x = 320
@@ -94,6 +102,8 @@ func _bag_panel() -> Control:
 			continue
 		var item := Profile.bag[i]
 		var button := ItemButton.create(item)
+		if not Profile.can_equip(item):
+			button.modulate = Color(1, 1, 1, 0.4)
 		button.mouse_entered.connect(_show_detail.bind(item, false))
 		button.gui_input.connect(func(event: InputEvent) -> void: _on_bag_input(event, item))
 		grid.add_child(button)
@@ -106,6 +116,9 @@ func _on_bag_input(event: InputEvent, item: Dictionary) -> void:
 	if event is not InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
+		if not Profile.can_equip(item):
+			Sfx.play(&"deny", -10.0)
+			return
 		Profile.equip(item)
 		_changed()
 	elif event.button_index == MOUSE_BUTTON_RIGHT and not Run.active:
@@ -139,6 +152,10 @@ func _show_detail(item: Dictionary, worn: bool) -> void:
 func _describe(item: Dictionary) -> void:
 	_detail.add_child(UiStyle.label(ItemFactory.title(item), UiStyle.HEAD_FONT, 27, ItemFactory.color(item)))
 	_detail.add_child(UiStyle.label("%s  전투력 %d" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.power(item)], UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
+	var classes := ItemFactory.data(item).classes
+	if classes:
+		var owners := classes.map(func(id: StringName) -> String: return Database.player_class(id).display_name)
+		_detail.add_child(UiStyle.label(", ".join(owners) + " 전용", UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM if Profile.can_equip(item) else Color(1.0, 0.45, 0.4)))
 	for line in ItemFactory.describe(item):
 		var text := UiStyle.label(line, UiStyle.BODY_FONT, 19, Color(1.0, 0.72, 0.38) if line.begins_with("고유") else UiStyle.TEXT)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

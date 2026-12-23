@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/skull-shield.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_undying"
+display_name = "불굴"
+description = "죽을 피해를 받으면 분노를 모두 써서 버티고 2.5초간 무적이 된다. 60초마다 한 번."
+icon = ExtResource("i")
+tags = Array[StringName]([&"rampage", &"leech"])
+max_stacks = 1
+weight = 0.8
+classes = Array[StringName]([&"berserker"])
+effect = &"be_undying"

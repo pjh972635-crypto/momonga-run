@@ -45,6 +45,7 @@ func _detach() -> void:
 	await test_effects()
 	await test_skills()
 	await test_equipment()
+	await test_loot_reachable()
 	await test_room_flow()
 	await test_death_and_restart()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
@@ -473,7 +474,7 @@ func test_effects() -> void:
 		target.receive_hit(info)
 	Run.add_boon(&"burn")
 	strike.call(a, false)
-	check("화상 부여", a.is_burning() and not b.is_burning())
+	check("화상 부여", a.statuses.is_burning() and not b.statuses.is_burning())
 	var health := a.health
 	for i in 60:
 		a._tick_status(1.0 / 60.0)
@@ -566,6 +567,26 @@ func test_equipment() -> void:
 	var had := Profile.bag.size()
 	await ticks(40)
 	check("바닥 아이템 줍기", Profile.bag.size() == had + 1 and not is_instance_valid(drop))
+
+
+## 방 가장자리와 소품 옆에서 떨어진 전리품도 모두 주울 수 있는 자리에 놓여야 한다.
+func test_loot_reachable() -> void:
+	print("[전리품 위치]")
+	var map := _stage.get_world_3d().navigation_map
+	var buried := 0
+	var total := 0
+	for room in _stage.layout.rooms:
+		for cell in _stage.layout.cells_of(room):
+			_stage._scatter(3, DungeonLayout.to_world(cell) + Vector3(1.2, 0, 1.2), 0.0, 0)
+	await ticks(2)
+	for node in _stage.get_children():
+		if node is ItemDrop:
+			total += 1
+			if node._to.distance_to(NavigationServer3D.map_get_closest_point(map, node._to) * Vector3(1, 0, 1)) > 0.3:
+				buried += 1
+			node.queue_free()
+	await ticks(1)
+	check("전리품 %d개가 모두 걸을 수 있는 바닥에" % total, total > 100 and buried == 0, buried)
 
 
 func test_room_flow() -> void:

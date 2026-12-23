@@ -10,4 +10,4 @@ display_name = "판금 갑옷"
 slot = "armor"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"defense": 11.0})
-show_nodes = Array[String](["Knight_Cape"])
+show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])

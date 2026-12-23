@@ -2,6 +2,9 @@ class_name BoonData
 extends Resource
 ## 레벨업 능력. mods는 능력치, effect는 BoonEffects가 해석하는 특수 효과다.
 
+## 직업 전용 능력은 공용 능력보다 자주 나온다.
+const CLASS_WEIGHT := 1.7
+
 @export var id: StringName
 @export var display_name := ""
 @export_multiline var description := ""
@@ -15,13 +18,15 @@ extends Resource
 @export var classes: Array[StringName] = []
 @export var mods: Dictionary[StringName, float] = {}
 @export var effect: StringName
+## 지정하면 이 스킬의 단계를 올린다.
+@export var skill: StringName
 
 
 static func standalone_effects() -> Array[StringName]:
 	var found: Array[StringName] = []
 	for id: StringName in Database.table("boons"):
 		var boon := Database.boon(id)
-		if boon.effect and not boon.requires:
+		if boon.effect and not boon.requires and not boon.classes:
 			found.append(id)
 	found.sort()
 	return found
@@ -52,6 +57,8 @@ static func offer(owned: Dictionary, effects: Dictionary, player_class: StringNa
 		var weights: PackedFloat32Array = []
 		for boon in candidates:
 			var affinity := 2.2 if boon.tags.any(func(t: StringName) -> bool: return tags.has(t)) else 1.0
+			if boon.classes:
+				affinity *= CLASS_WEIGHT
 			weights.append(boon.weight * affinity)
 		var chosen := candidates[rng.rand_weighted(weights)]
 		picks.append(chosen)

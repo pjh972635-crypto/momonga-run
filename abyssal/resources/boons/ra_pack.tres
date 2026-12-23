@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/paw-print.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_pack"
+display_name = "무리의 유대"
+description = "영혼 늑대를 바로 부를 수 있다. 늑대의 피해가 50%, 지속시간이 30% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"beast"])
+max_stacks = 2
+weight = 1.2
+classes = Array[StringName]([&"ranger"])
+effect = &"ra_pack"

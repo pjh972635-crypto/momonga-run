@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+[ext_resource type="PackedScene" path="res://assets/weapons/arrow.gltf" id="pm"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_arrow_rain"
+kind = 2
+anim = &"2H_Ranged_Shoot"
+anim_hit_time = 0.2
+anim_end_time = 0.9
+windup = 0.32
+active = 0.03
+recovery = 0.3
+cancel_after = 0.1
+damage_mult = 0.72
+max_range = 13.0
+aoe_radius = 3.8
+lunge = 0.0
+knockback = 0.5
+poise_damage = 7.0
+hitstop = 0.0
+shake = 0.0
+release_sound = &"arrow"
+swing_sound = &""
+trail_color = Color(0.55, 0.95, 0.6, 1)
+projectile_model = ExtResource("pm")

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/charging-bull.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"charge"
+display_name = "돌격 기사"
+description = "돌진과 넉백으로 적진을 헤집는다."
+icon = ExtResource("i")
+bonus = Dictionary[StringName, float]({&"move": 0.08, &"cdr": 0.12})

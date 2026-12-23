@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sun-priest.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_wrath"
+display_name = "천벌의 고리"
+description = "신성 피해로 처치하면 신성력 12를 얻고 천벌의 대기시간이 2.5초 줄어든다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"judgement"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_wrath"

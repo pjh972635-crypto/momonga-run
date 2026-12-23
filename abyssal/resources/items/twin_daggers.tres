@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/daggers.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"twin_daggers"
+display_name = "쌍단검"
+slot = "weapon"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"attack": 3.0})
+classes = Array[StringName]([&"rogue"])
+show_nodes = Array[String](["Knife", "Knife_Offhand"])

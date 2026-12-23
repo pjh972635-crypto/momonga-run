@@ -56,7 +56,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 			var color := Color(1.0, 0.8, 0.45) if by_player else Color(1.0, 0.25, 0.2)
 			Vfx.hit(info.hit_position, info.direction, info.is_crit, color)
 			Sfx.play(&"hit_heavy" if info.is_crit or info.poise_damage >= 30.0 else &"hit", -3.0)
-			Events.camera_shake.emit(info.shake if by_player else maxf(0.35, info.shake))
+			Events.camera_shake.emit(info.shake if by_player else maxf(0.35, info.shake) if target == player else 0.0)
 		DamageInfo.Result.BLOCKED:
 			Vfx.hit(info.hit_position - info.direction * 0.6, -info.direction, false, Color(0.75, 0.8, 0.9))
 			Sfx.play(&"block", -3.0)

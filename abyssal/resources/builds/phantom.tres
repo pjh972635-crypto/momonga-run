@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/evasion.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"phantom"
+display_name = "환영 회피"
+description = "흘려내고 분신으로 홀린다."
+icon = ExtResource("i")
+bonus = Dictionary[StringName, float]({&"move": 0.08, &"stamina_regen": 0.35})

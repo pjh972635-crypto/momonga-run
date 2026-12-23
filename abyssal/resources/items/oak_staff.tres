@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wizard-staff.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"oak_staff"
+display_name = "견습 지팡이"
+slot = "weapon"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"attack": 3.0})
+classes = Array[StringName]([&"mage"])
+show_nodes = Array[String](["2H_Staff"])

@@ -116,6 +116,8 @@ func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 		var to := pos + Vector3.FORWARD.rotated(Vector3.UP, start + TAU * i / count) * 2.0
 		if not MeleeQuery.has_line_of_sight(get_world_3d(), pos, to) or layout.chunk_at(to) != layout.chunk_at(pos):
 			to = pos
+		# 소품이나 벽 속에 떨어지면 주울 수 없으므로 걸을 수 있는 바닥으로 옮긴다.
+		to = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, to)
 		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), to * Vector3(1, 0, 1))
 
 

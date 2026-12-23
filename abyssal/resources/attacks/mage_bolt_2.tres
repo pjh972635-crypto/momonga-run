@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"mage_bolt_2"
+kind = 1
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+anim_end_time = 0.8
+windup = 0.17
+active = 0.03
+recovery = 0.26
+cancel_after = 0.1
+damage_mult = 0.95
+max_range = 12.0
+projectile_speed = 19.0
+projectile_radius = 0.32
+knockback = 2.0
+poise_damage = 9.0
+lunge = 0.0
+hitstop = 0.0
+shake = 0.08
+release_sound = &"cast"
+swing_sound = &""
+trail_color = Color(0.65, 0.5, 1, 1)

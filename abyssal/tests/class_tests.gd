@@ -1,0 +1,863 @@
+extends "res://tests/run_tests.gd"
+## 직업별 검증. CLASS 환경변수로 직업을 고른다.
+## 실행: CLASS=mage godot --headless --fixed-fps 60 res://tests/class_tests.tscn
+
+var _foes: Array[Enemy] = []
+
+
+func _ready() -> void:
+	seed(7)
+	var id := StringName(OS.get_environment("CLASS"))
+	Profile.path = "user://test_class_%s.json" % id
+	Profile.reset(id)
+	_detach.call_deferred()
+
+
+func _detach() -> void:
+	get_tree().current_scene = null
+	reparent(get_tree().root)
+	test_data()
+	test_loadouts()
+	await _open_stage()
+	_use_stub()
+	await test_basic_combo()
+	await test_animations()
+	await test_every_skill()
+	await test_cooldowns()
+	await test_interrupt()
+	await test_ranks()
+	await test_builds()
+	await test_stats_shown()
+	await call(StringName("test_" + _player.class_data.id))
+	await test_hub_switch()
+	print("%s TESTS passed=%d failed=%d" % [OS.get_environment("CLASS"), _passed, _failed])
+	get_tree().quit(1 if _failed else 0)
+
+
+# --- 도구 ---
+
+## 움직이지 않는 튼튼한 표적. 처음부터 전투 상태다.
+func _dummies(spots: Array, health := 5000.0, id := &"skeleton_warrior") -> void:
+	await _clear_enemies()
+	for node in get_tree().get_nodes_in_group(&"companions") + get_tree().get_nodes_in_group(&"decoys"):
+		node.queue_free()
+	for node in _stage.get_children():
+		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile:
+			node.queue_free()
+	_reset_player()
+	_player.kit.value = _player.kit.start_value()
+	_player.shield = 0.0
+	_player.buffs.clear()
+	_player.warcry_left = 0.0
+	_player.refresh_stats()
+	_player.health = _player.max_health
+	_player.cooldowns.fill(0.0)
+	_player._combo_index = 0
+	_player._secondary_wait = 0.0
+	_foes.clear()
+	for spot: Vector3 in spots:
+		_foes.append(_spawn(id, spot))
+	await ticks(70)
+	for i in spots.size():
+		var foe := _foes[i]
+		foe.set_physics_process(false)
+		foe.max_health = health
+		foe.health = health
+		foe.defense = 0.0
+		foe.global_position = _player.global_position + spots[i]
+	await ticks(1)
+
+
+func _boons(list: Dictionary) -> void:
+	Run.boons.clear()
+	for id: StringName in list:
+		if not Database.boon(id):
+			check("능력 존재 " + id, false)
+			continue
+		Run.boons[id] = list[id]
+	Run.boons_changed.emit()
+
+
+func _tap_attack(count := 1) -> void:
+	for i in count:
+		_player.input.attack_pressed = true
+		await ticks(1)
+		_player.input.attack_pressed = false
+		for wait in 90:
+			if _player.state == Player.State.MOVE or _player._time > _player._attack.windup + _player._attack.active + _player._attack.cancel_after:
+				break
+			await ticks(1)
+
+
+func _cast(index: int, wait := 80) -> void:
+	_player.input.skill_pressed = index
+	await ticks(1)
+	_player.input.skill_pressed = -1
+	await ticks(wait)
+
+
+func _secondary(wait := 60) -> void:
+	_player.input.guard_held = true
+	await ticks(1)
+	_player.input.guard_held = false
+	await ticks(wait)
+
+
+func _index(id: StringName) -> int:
+	for i in _player.class_data.skills.size():
+		if _player.class_data.skills[i].id == id:
+			return i
+	return -1
+
+
+func _lost(foe: Enemy) -> float:
+	return foe.max_health - foe.health
+
+
+## 같은 난수로 두 번 재서 치명타 운을 없앤다.
+func _measure(action: Callable, boons: Dictionary, spots: Array, crit := false) -> float:
+	_boons(boons)
+	await _dummies(spots)
+	if not crit:
+		_player.crit_chance = 0.0
+	await action.call()
+	var total := 0.0
+	for foe in _foes:
+		total += _lost(foe)
+	return total
+
+
+func _hit(foe: Enemy, attack: AttackData, crit := false) -> float:
+	var before := foe.health
+	var info := DamageInfo.from_attack(attack, _player, foe.global_position)
+	info.is_crit = crit
+	info.hitstop = 0.0
+	foe.receive_hit(info)
+	return before - foe.health
+
+
+func _incoming(amount: float, kind := DamageInfo.Kind.MELEE) -> DamageInfo:
+	var info := _enemy_hit(kind, amount, -_player.forward())
+	info.source = _foes[0]
+	return info
+
+
+# --- 공통 ---
+
+func test_data() -> void:
+	print("[데이터]")
+	var data := Database.player_class(Profile.class_id)
+	check("선택 정보가 모두 채워짐", data.description != "" and data.playstyle != "" and data.strength != "" and data.weakness != "" and data.power_note != "" and data.builds.size() == 3 and data.skills.size() == 4)
+	for build in data.builds:
+		var own := Database.table("boons").values().filter(func(b: BoonData) -> bool: return b.tags.has(build.id) and b.classes.has(data.id))
+		check("%s: 전용 능력 %d개" % [build.display_name, own.size()], own.size() >= 3)
+	var sources := FileAccess.get_file_as_string((data.kit as Script).resource_path) + FileAccess.get_file_as_string("res://scripts/skills/skill_runner.gd") + FileAccess.get_file_as_string("res://scripts/units/decoy.gd")
+	for boon: BoonData in Database.table("boons").values():
+		if boon.classes.has(data.id) and boon.effect and boon.mods.is_empty() and not boon.effect in [&"combo_wave", &"parry_nova", &"riposte"]:
+			check("효과 구현 있음: " + boon.display_name, sources.contains('&"%s"' % boon.effect))
+		if boon.skill and boon.classes.has(data.id):
+			check("강화 대상 스킬 있음: " + boon.display_name, data.skills.any(func(s: SkillData) -> bool: return s.id == boon.skill))
+
+
+func test_loadouts() -> void:
+	print("[직업별 장비]")
+	var mine := Profile.class_id
+	var weapon: String = Profile.equipped.weapon.base
+	var other := &"knight" if mine != &"knight" else &"mage"
+	Profile.select_class(other)
+	check("직업마다 장비를 따로 보관", Profile.equipped.weapon.base != weapon)
+	var foreign := ItemFactory.create(StringName(weapon), 1, RandomNumberGenerator.new())
+	Profile.bag.append(foreign)
+	Profile.equip(foreign)
+	check("다른 직업 무기는 장착 불가", Profile.equipped.weapon.base != weapon and Profile.bag.has(foreign))
+	Profile.bag.erase(foreign)
+	Profile.select_class(mine)
+	Profile.save()
+	Profile.load_from_disk()
+	check("저장 후 불러와도 직업과 장비 유지", Profile.class_id == mine and Profile.equipped.weapon.base == weapon)
+	var rolls := range(60).map(func(i: int) -> Dictionary:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		return ItemFactory.roll(rng, 0.0))
+	check("전리품은 쓸 수 있는 것만", rolls.all(func(item: Dictionary) -> bool: return Profile.can_equip(item)))
+
+
+func test_basic_combo() -> void:
+	print("[기본 공격]")
+	await _dummies([Vector3(0, 0, 1.7)])
+	var combo := _player.class_data.combo
+	for i in combo.size():
+		var before := _foes[0].health
+		_foes[0].global_position = _player.global_position + Vector3(0, 0, 1.7)
+		await _tap_attack()
+		await ticks(6)
+		check("%d타 명중 (%s)" % [i + 1, combo[i].id], _foes[0].health < before)
+	var info := DamageInfo.from_attack(combo[0], _player, _foes[0].global_position)
+	check("피해 공식 = 공격력 × 배율", absf(info.amount / (_player.attack_power * combo[0].damage_mult * _player.outgoing_multiplier()) - 1.0) <= 0.11 or info.is_crit, info.amount)
+
+
+func test_animations() -> void:
+	print("[애니메이션]")
+	var anim := _player.visual._anim
+	var data := _player.class_data
+	var need: Array[StringName] = [data.idle_anim, data.walk_anim, data.run_anim, &"Dodge_Forward", &"Hit_A", &"Hit_B", &"Death_A"]
+	for attack in data.combo:
+		need.append(attack.anim)
+	need.append(data.secondary.anim)
+	for skill in data.skills:
+		need.append(skill.attack.anim)
+	var missing := need.filter(func(id: StringName) -> bool: return not anim.has_animation(id))
+	check("모든 동작이 실제 골격 애니메이션 (%d개)" % need.size(), missing.is_empty(), missing)
+	await _dummies([Vector3(0, 0, 9)])
+	_player.input.move = Vector3.RIGHT
+	await ticks(12)
+	check("이동 중 달리기", anim.current_animation == data.run_anim)
+	_player.input.move = Vector3.ZERO
+	await ticks(12)
+	check("멈추면 대기", anim.current_animation == data.idle_anim)
+	_player.input.dodge_pressed = true
+	await ticks(1)
+	_player.input.dodge_pressed = false
+	await ticks(1)
+	check("회피 동작", _player.state == Player.State.DODGE and anim.current_animation == &"Dodge_Forward")
+	await ticks(40)
+	var blow := _incoming(5.0)
+	blow.poise_damage = 60.0
+	_player.receive_hit(blow)
+	await ticks(1)
+	check("피격 동작", _player.state == Player.State.HURT and anim.current_animation == &"Hit_A")
+	await ticks(40)
+
+
+func test_every_skill() -> void:
+	print("[스킬 발동]")
+	Run.level = 5
+	for i in 4:
+		var skill := _player.class_data.skills[i]
+		_boons({})
+		await _dummies([Vector3(0, 0, 2.2), Vector3(1.4, 0, 2.6)])
+		_player.kit.value = _player.kit.maximum
+		_player.health = _player.max_health * 0.5
+		var hp := _player.health
+		var power := _player.kit.value
+		_player.input.skill_pressed = i
+		await ticks(1)
+		_player.input.skill_pressed = -1
+		check("%s: 비용과 대기시간" % skill.display_name, _player._skill == skill and _player.cooldowns[i] > 0.0 and (skill.resource_cost == 0.0 or _player.kit.value < power - skill.resource_cost + 2.0))
+		await ticks(150)
+		var hurt := _lost(_foes[0]) + _lost(_foes[1])
+		match skill.kind:
+			SkillData.Kind.WARCRY:
+				check("  회복", _player.health > hp)
+			SkillData.Kind.HEAL:
+				check("  회복 %d" % roundi(_player.health - hp), _player.health > hp + _player.max_health * 0.14)
+			SkillData.Kind.BUFF:
+				check("  강화 상태와 체력 대가", _player.buffs.has(skill.id) and _player.haste() > 1.2)
+			SkillData.Kind.DECOY:
+				check("  분신 생성과 강화", not get_tree().get_nodes_in_group(&"decoys").is_empty() and _player.buffs.has(skill.id))
+			_:
+				check("  피해 %d" % roundi(hurt), hurt > 0.0)
+	Run.level = 1
+	_player.refresh_stats()
+	await _dummies([Vector3(0, 0, 2.2)])
+	_player.kit.value = _player.kit.maximum
+	await _cast(3, 2)
+	check("레벨 1에서 4번째 스킬은 잠김", _player.cooldowns[3] == 0.0)
+	var costly := -1
+	for i in 2:
+		if _player.class_data.skills[i].resource_cost > 0.0:
+			costly = i
+	if costly >= 0:
+		await _dummies([Vector3(0, 0, 2.2)])
+		_player.kit.value = 0.0
+		_player.kit.set_process(false)
+		await _cast(costly, 2)
+		check("자원이 없으면 발동하지 않음", _player.cooldowns[costly] == 0.0)
+
+
+func test_cooldowns() -> void:
+	print("[재사용 대기시간]")
+	_boons({})
+	await _dummies([Vector3(0, 0, 9)])
+	_player.kit.value = _player.kit.maximum
+	var skill := _player.class_data.skills[0]
+	_player.input.skill_pressed = 0
+	await ticks(1)
+	_player.input.skill_pressed = -1
+	var frames := 0
+	while _player.cooldowns[0] > 0.0 and frames < 2000:
+		await ticks(1)
+		frames += 1
+	check("%s %.1f초 = 실측 %.2f초" % [skill.display_name, skill.cooldown, frames / 60.0], absf(frames / 60.0 - _player.skill_cooldown(0)) < 0.1)
+
+
+func test_interrupt() -> void:
+	print("[시전 끊김]")
+	await _dummies([Vector3(0, 0, 9)])
+	_player.kit.value = _player.kit.maximum
+	var skill := _player.class_data.skills[1]
+	await _cast(1, 2)
+	var blow := _incoming(5.0)
+	blow.poise_damage = 60.0
+	_player._iframes = 0.0
+	_player.receive_hit(blow)
+	check("%s 시전이 끊기면 대기시간 1초" % skill.display_name, _player.state == Player.State.HURT and _player.cooldowns[1] <= Player.INTERRUPT_COOLDOWN)
+	await ticks(40)
+
+
+func test_ranks() -> void:
+	print("[스킬 강화]")
+	for boon: BoonData in Database.table("boons").values():
+		if not boon.skill or not boon.classes.has(_player.class_data.id):
+			continue
+		var i := _index(boon.skill)
+		_boons({})
+		var skill := _player.class_data.skills[i]
+		var base := _player.skill_cooldown(i)
+		_boons({boon.id: 2})
+		check("%s 2단계: 피해 +50%%, 대기 -16%%" % skill.display_name, is_equal_approx(skill.scaled_attack(_player.skill_ranks[skill.id]).damage_mult, skill.attack.damage_mult * 1.5) and is_equal_approx(_player.skill_cooldown(i), base * 0.84))
+	_boons({})
+
+
+func test_builds() -> void:
+	print("[빌드 완성]")
+	for build in _player.class_data.builds:
+		var picks := {}
+		for boon: BoonData in Database.table("boons").values():
+			if boon.tags.has(build.id) and boon.classes.has(_player.class_data.id) and boon.effect and picks.size() < 3:
+				picks[boon.id] = 1
+		var two := picks.duplicate()
+		two.erase(two.keys()[0])
+		_boons(two)
+		var before := _player.active_builds.has(build.id)
+		_boons(picks)
+		check("%s: 3개째에 발동 (%s)" % [build.display_name, build.bonus_text()], not before and _player.active_builds.has(build.id))
+		for key: StringName in build.bonus:
+			check("  보너스가 능력치에 반영: " + key, _player.stat(key) >= build.bonus[key] - 0.001)
+	_boons({})
+	# 선택지는 직업 전용이 많되, 공용도 섞인다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var own := 0
+	var total := 0
+	for i in 200:
+		for boon in BoonData.offer({}, {}, _player.class_data.id, rng):
+			total += 1
+			own += 1 if boon.classes else 0
+			if boon.classes and not boon.classes.has(_player.class_data.id):
+				check("다른 직업 능력이 나옴", false)
+	check("선택지 중 직업 전용 %d%%" % (own * 100 / total), own > total * 0.35 and own < total * 0.9)
+
+
+## 화면에 적힌 능력치와 실제 계산에 쓰는 값이 같은지.
+func test_stats_shown() -> void:
+	print("[UI 능력치]")
+	_boons({&"might": 1})
+	var data := _player.class_data
+	var lines := "\n".join(_player.stat_lines())
+	check("체력/공격력/방어력 표시 일치", lines.contains("최대 체력  %d" % roundi(_player.max_health)) and lines.contains("공격력  %d" % roundi(_player.attack_power)) and lines.contains("방어력  %d" % roundi(_player.defense)))
+	var expected: float = (data.attack_power + ItemFactory.mods(Profile.equipped.weapon).get(&"attack", 0.0)) * (1.0 + Database.boon(&"might").mods[&"attack_pct"])
+	check("공격력 = (기본 + 장비) × 능력", absf(_player.attack_power - expected) < 0.01, [_player.attack_power, expected])
+	_boons({})
+
+
+## 거점의 직업의 제단: 실제 버튼을 눌러 다른 직업으로 바꾼다.
+func test_hub_switch() -> void:
+	print("[거점에서 직업 변경]")
+	var target := &"mage" if Profile.class_id == &"knight" else &"knight"
+	Router.go(Router.HUB)
+	var hub := await _hub()
+	hub._open_classes()
+	await ticks(5)
+	var menu: ClassMenu = hub.ui.modal
+	check("여섯 직업이 모두 보임", menu._tabs.size() == 6)
+	for tab in menu._tabs:
+		tab.pressed.emit()
+		await ticks(1)
+	for tab in menu._tabs:
+		if tab.get_meta(&"id") == target:
+			tab.pressed.emit()
+	(menu.find_child("Confirm", true, false) as Button).pressed.emit()
+	await ticks(5)
+	hub = await _hub()
+	check("바꾼 직업으로 거점에 선다", hub.player.class_data.id == target and Profile.class_id == target)
+
+
+func _hub() -> HubStage:
+	for i in 600:
+		if get_tree().current_scene is HubStage and not Router.busy:
+			break
+		await get_tree().process_frame
+	return get_tree().current_scene
+
+
+# --- 직업별 ---
+
+func test_knight() -> void:
+	print("[기사]")
+	var foe := [Vector3(0, 0, 1.9)]
+	var counter := func(charges: float) -> Callable:
+		return func() -> void:
+			_player.kit.value = charges
+			_player.input.guard_held = true
+			await ticks(2)
+			_player.input.attack_pressed = true
+			await ticks(1)
+			_player.input.attack_pressed = false
+			_player.input.guard_held = false
+			await ticks(50)
+	var weak: float = await _measure(counter.call(0.0), {}, foe)
+	var strong: float = await _measure(counter.call(3.0), {}, foe)
+	check("반격력 3 = 피해 %.1f배" % (strong / weak), strong > weak * 2.4)
+	await _dummies(foe)
+	_player.input.guard_held = true
+	await ticks(30)
+	_player.receive_hit(_incoming(8.0))
+	check("방어하면 반격력 1", _player.kit.value == 1.0)
+	_player.input.guard_held = false
+	await ticks(40)
+	_player.input.guard_held = true
+	await ticks(3)
+	_player.receive_hit(_incoming(8.0))
+	check("완벽 방어하면 2 더", _player.kit.value == 3.0, _player.kit.value)
+	_player.input.guard_held = false
+	_boons({&"kn_aegis": 1, &"kn_fortress": 1, &"kn_counter": 1, &"kn_bastion": 1})
+	await _dummies(foe)
+	_player.input.guard_held = true
+	await ticks(30)
+	var stamina := _player.stamina
+	_player.receive_hit(_incoming(10.0))
+	check("철벽: 방어 기력 30%% 감소 (%.1f)" % (stamina - _player.stamina), absf(stamina - _player.stamina - 10.0 * Player.GUARD_COST_RATIO * 0.7) < 1.0)
+	check("수호 방패: 보호막 %d" % _player.shield, _player.shield > _player.max_health * 0.07)
+	check("요새: 보호막 중 공방 상승", is_equal_approx(_player.kit.damage_multiplier(), 1.2) and is_equal_approx(_player.kit.taken_multiplier(), 0.75))
+	_player.input.guard_held = false
+	await ticks(40)
+	_player.input.guard_held = true
+	await ticks(3)
+	_player.receive_hit(_incoming(8.0))
+	check("되받아치기: 최대 4, 완벽 방어로 가득", _player.kit.value == 4.0, _player.kit.value)
+	_player.input.guard_held = false
+	var wide := [Vector3(0, 0, 1.9), Vector3(0, 0, -2.2)]
+	var plain: float = await _measure(counter.call(3.0), {}, wide)
+	var judged: float = await _measure(counter.call(3.0), {&"kn_judge": 1}, wide)
+	check("응징: 등 뒤까지 내리찍음", judged > plain * 1.2, [plain, judged])
+	var charge := func() -> void: await _cast(0, 70)
+	var bare: float = await _measure(charge, {}, foe)
+	var shock: float = await _measure(charge, {&"kn_shock": 1}, foe)
+	check("충격파 %d → %d" % [bare, shock], shock > bare)
+	_boons({&"kn_breakthrough": 2})
+	await _dummies(foe)
+	await _cast(0, 1)
+	var full := _player.cooldowns[0]
+	await ticks(40)
+	check("돌파: 맞히면 대기시간 추가 감소", _player.cooldowns[0] < full - 40 / 60.0 - 2.0, [full, _player.cooldowns[0]])
+	_boons({&"kn_momentum": 1})
+	await _dummies(foe)
+	_player.input.dodge_pressed = true
+	await ticks(1)
+	_player.input.dodge_pressed = false
+	check("기세: 회피 뒤 피해 +25%", is_equal_approx(_player.kit.damage_multiplier(), 1.25))
+
+
+func test_mage() -> void:
+	print("[마도사]")
+	await _dummies([Vector3(0, 0, 4)])
+	var kit := _player.kit
+	kit.value = 20.0
+	await ticks(60)
+	check("마나 초당 7 회복", absf(kit.value - 27.0) < 0.3, kit.value)
+	kit.value = 20.0
+	await _tap_attack()
+	await ticks(20)
+	check("기본 공격이 맞으면 마나 추가", kit.value > 28.0 and _lost(_foes[0]) > 0.0, kit.value)
+	kit.value = 50.0
+	await _dummies([Vector3(0, 0, 2.4)])
+	await _secondary()
+	check("비전 파동이 밀쳐내고 마나를 쓴다", _lost(_foes[0]) > 0.0 and kit.value < 100.0)
+	await _dummies([Vector3(0, 0, 4)])
+	await _cast(0, 60)
+	check("화염구가 불을 붙인다", _foes[0].statuses.is_burning())
+	var storm := _player.class_data.skills[2]
+	Run.level = 5
+	await _dummies([Vector3(0, 0, 3), Vector3(1.5, 0, 3), Vector3(3, 0, 3), Vector3(-1.5, 0, 3), Vector3(-3, 0, 3)])
+	await _cast(2, 40)
+	check("%s가 다섯 모두에게" % storm.display_name, _foes.all(func(f: Enemy) -> bool: return _lost(f) > 0.0))
+	# 빙결과 반응
+	await _dummies([Vector3(0, 0, 2)])
+	var foe := _foes[0]
+	foe.statuses.add_chill(0.5)
+	check("냉기 = 느려짐", foe.statuses.time_scale() < 0.8)
+	foe.statuses.add_chill(0.6)
+	check("가득 차면 빙결", foe.statuses.frozen and foe.statuses.time_scale() == 0.0)
+	var fire := _player.class_data.skills[0].attack
+	_player.crit_chance = 0.0
+	var melted := _hit(foe, fire)
+	var normal := _hit(foe, fire)
+	check("융해: 언 적에게 화염 %.2f배" % (melted / normal), melted > normal * 1.3 and not foe.statuses.frozen)
+	foe.statuses.resists_control = true
+	foe.statuses.add_chill(1.0)
+	check("보스는 얼지 않음", not foe.statuses.frozen and foe.statuses.time_scale() > 0.7)
+	# 능력
+	var ball := func() -> void: await _cast(0, 60)
+	var row := [Vector3(0, 0, 4), Vector3(2.9, 0, 4.4)]
+	var a: float = await _measure(ball, {}, row)
+	var b: float = await _measure(ball, {&"mg_blast": 2}, row)
+	check("폭렬 %d → %d" % [a, b], b > a * 1.3)
+	var fan := [Vector3(0, 0, 4), Vector3(3.3, 0, 3), Vector3(-3.3, 0, 3)]
+	a = await _measure(ball, {}, fan)
+	b = await _measure(ball, {&"mg_inferno": 1}, fan)
+	check("업화 세 갈래 %d → %d" % [a, b], b > a)
+	_boons({&"mg_combust": 1})
+	await _dummies([Vector3(0, 0, 2)])
+	_player.crit_chance = 0.0
+	var first := _hit(_foes[0], fire)
+	var second := _hit(_foes[0], fire)
+	check("연소: 두 번째 화염이 더 아픔 %d → %d" % [first, second], second > first * 1.2)
+	_boons({&"mg_frost": 1})
+	await _dummies([Vector3(0, 0, 2)])
+	_hit(_foes[0], _player.class_data.combo[0])
+	check("서리 손길: 기본 공격이 냉기", _foes[0].statuses.chill > 0.1)
+	_boons({&"mg_shatter": 1})
+	await _dummies([Vector3(0, 0, 2), Vector3(1.5, 0, 2)])
+	_foes[0].statuses.add_chill(1.0)
+	_foes[0].health = 1.0
+	_hit(_foes[0], _player.class_data.combo[0])
+	await ticks(4)
+	check("분쇄: 언 적이 죽으며 터짐", _lost(_foes[1]) > 0.0)
+	_boons({&"mg_icearmor": 1})
+	await _dummies([Vector3(0, 0, 2)])
+	await _cast(1, 5)
+	check("얼음 갑옷 보호막 %d" % _player.shield, _player.shield > _player.max_health * 0.15)
+	_boons({&"mg_static": 1, &"mg_overload": 1})
+	await _dummies([Vector3(0, 0, 2), Vector3(1.5, 0, 2)])
+	for i in 4:
+		_hit(_foes[0], _player.class_data.combo[0])
+	check("정전기: 네 번째에 번개", _lost(_foes[1]) > 0.0)
+	check("과부하: 공격 속도 상승", _player.haste() >= 1.19, _player.haste())
+	_boons({&"mg_conduct": 1})
+	check("전도체: 두 명 더", _player.kit.call(&"chain_bonus") == 2)
+
+
+func test_rogue() -> void:
+	print("[도적]")
+	var near := [Vector3(0, 0, 1.6)]
+	await _dummies(near)
+	var kit := _player.kit
+	await _tap_attack(2)
+	await ticks(4)
+	check("타격마다 연계", kit.value >= 2.0, kit.value)
+	check("연계만큼 공격 속도", _player.haste() > 1.07)
+	kit.value = 5.0
+	var stab := func(points: float) -> Callable:
+		return func() -> void:
+			_player.kit.value = points
+			await _secondary()
+	var light: float = await _measure(stab.call(1.0), {}, near, false)
+	var heavy: float = await _measure(stab.call(5.0), {}, near, false)
+	check("급소 찌르기: 연계 5가 1보다 %.1f배" % (heavy / light), heavy > light * 2.0 and kit.value == 0.0)
+	await _dummies(near)
+	kit.value = 3.0
+	await ticks(320)
+	check("쉬면 흩어짐", kit.value < 3.0)
+	await _dummies([Vector3(0, 0, 4)])
+	_player.input.dodge_pressed = true
+	await ticks(1)
+	_player.input.dodge_pressed = false
+	await ticks(2)
+	_player.receive_hit(_incoming(20.0))
+	_player.receive_hit(_incoming(20.0))
+	check("흘려내면 연계 2 (한 번만)", kit.value == 2.0 and _player.health == _player.max_health, kit.value)
+	await _dummies([Vector3(0, 0, 3)])
+	var from := _player.global_position.z
+	await _cast(0, 40)
+	check("그림자 습격이 적을 지나쳐 벤다", _player.global_position.z > _foes[0].global_position.z and _lost(_foes[0]) > 0.0, _player.global_position.z - from)
+	await _dummies([Vector3(0, 0, 3), Vector3(2, 0, 2.4)])
+	await _cast(1, 50)
+	check("칼날 부채가 출혈", _foes[0].statuses.bleed_stacks > 0 and _foes[1].statuses.bleed_stacks > 0)
+	Run.level = 3
+	await _dummies([Vector3(0, 0, 3)])
+	await _cast(2, 20)
+	_foes[0].set_physics_process(true)
+	_player.input.move = Vector3.BACK * -1.0
+	await ticks(50)
+	_player.input.move = Vector3.ZERO
+	check("적이 분신을 노린다", _foes[0]._target is Decoy)
+	Run.level = 1
+	var cut := _player.class_data.combo[0]
+	_boons({&"rg_assassin": 1})
+	await _dummies(near)
+	_player.crit_chance = 0.0
+	var opener := _hit(_foes[0], cut)
+	_foes[0].health = _foes[0].max_health * 0.5
+	_foes[0].face_direction(-_player.forward())
+	kit.value = 0.0
+	var later := _hit(_foes[0], cut)
+	check("암살: 멀쩡한 적에게 %.1f배" % (opener / later), opener > later * 1.7)
+	_foes[0].face_direction(_player.forward())
+	kit.value = 0.0
+	check("암살: 등 뒤도", _hit(_foes[0], cut) > later * 1.7)
+	_boons({&"rg_execute": 1})
+	await _dummies(near)
+	_foes[0].health = 1.0
+	kit.value = 5.0
+	await _secondary()
+	check("처형: 연계 3 돌려받음", kit.value >= 3.0, kit.value)
+	_boons({&"rg_assassin": 1, &"rg_shadow": 1})
+	await _dummies(near)
+	_player.cooldowns[0] = 5.0
+	_foes[0].health = 1.0
+	_hit(_foes[0], cut)
+	check("그림자 사냥: 처치하면 초기화", _player.cooldowns[0] == 0.0)
+	_boons({&"rg_serrate": 1, &"rg_scent": 1})
+	await _dummies(near)
+	_player.health = 40.0
+	_hit(_foes[0], cut)
+	_hit(_foes[0], cut)
+	check("톱니 칼날 출혈 2, 피 냄새 회복", _foes[0].statuses.bleed_stacks == 2 and _player.health > 40.0)
+	var before := _foes[0].health
+	for i in 60:
+		_foes[0]._tick_status(1.0 / 60.0)
+	check("출혈 지속 피해", _foes[0].health < before)
+	_boons({&"rg_serrate": 1, &"rg_hemorrhage": 1})
+	await _dummies([Vector3(0, 0, 1.6), Vector3(1.4, 0, 1.6)])
+	for i in 6:
+		_hit(_foes[0], cut)
+	await ticks(3)
+	check("과다출혈: 옆까지 터짐", _lost(_foes[1]) > 0.0)
+	_boons({&"rg_afterimage": 1, &"rg_blade": 1, &"rg_elusive": 1})
+	await _dummies([Vector3(0, 0, 1.6)])
+	check("무영: 회피 비용 감소", is_equal_approx(kit.dodge_cost_multiplier(), 0.7))
+	kit.on_evade(null)
+	await ticks(1)
+	check("잔상: 분신", get_tree().get_nodes_in_group(&"decoys").size() == 1)
+	(get_tree().get_first_node_in_group(&"decoys") as Decoy)._vanish()
+	await ticks(4)
+	check("환영 칼날: 사라지며 폭발", _lost(_foes[0]) > 0.0 and _foes[0].statuses.bleed_stacks > 0)
+
+
+func test_ranger() -> void:
+	print("[사냥꾼]")
+	var kit := _player.kit
+	await _dummies([Vector3(0, 0, 8)])
+	await ticks(60)
+	check("거리를 지키면 집중", kit.value > 6.0, kit.value)
+	kit.value = 60.0
+	check("50 이상이면 피해 +15%", is_equal_approx(_player.outgoing_multiplier(), 1.15))
+	_player.receive_hit(_incoming(5.0))
+	check("맞으면 25 잃음", absf(kit.value - 35.0) < 0.5, kit.value)
+	var line := [Vector3(0, 0, 4), Vector3(0, 0, 6), Vector3(0, 0, 8)]
+	await _dummies(line)
+	kit.value = 50.0
+	await _secondary(70)
+	check("조준 사격이 셋을 관통", _foes.all(func(f: Enemy) -> bool: return _lost(f) > 0.0))
+	await _dummies([Vector3(0, 0, 4)])
+	_player.input.aim_point = _player.global_position + Vector3(0, 0, 4)
+	await _cast(1, 70)
+	check("덫이 묶는다", _foes[0].statuses.is_held())
+	_player.crit_chance = 0.0
+	var held := _hit(_foes[0], _player.class_data.secondary)
+	_foes[0].statuses.held_left = 0.0
+	var free := _hit(_foes[0], _player.class_data.secondary)
+	check("묶인 적은 조준 사격이 치명타", held > free * 1.4)
+	Run.level = 3
+	await _dummies([Vector3(0, 0, 5)])
+	await _cast(2, 150)
+	check("늑대가 문다", get_tree().get_nodes_in_group(&"companions").size() == 1 and _lost(_foes[0]) > 0.0)
+	Run.level = 1
+	var shoot := func() -> void:
+		await _tap_attack(3)
+		await ticks(30)
+	var a: float = await _measure(shoot, {}, line)
+	var b: float = await _measure(shoot, {&"ra_pierce": 2}, line)
+	check("관통 화살 %d → %d" % [a, b], b > a * 2.0)
+	var spread := [Vector3(0, 0, 5), Vector3(1.8, 0, 5), Vector3(-1.8, 0, 5)]
+	a = await _measure(shoot, {}, spread)
+	b = await _measure(shoot, {&"ra_multi": 1}, spread)
+	check("다중 사격 %d → %d" % [a, b], b > a * 1.3)
+	b = await _measure(shoot, {&"ra_tip": 1}, spread)
+	var c: float = await _measure(shoot, {&"ra_tip": 1, &"ra_cluster": 1}, spread)
+	check("폭발 촉 %d, 확산탄 %d" % [b, c], b > a * 1.2 and c > b)
+	var boom := func() -> void: await _cast(0, 70)
+	a = await _measure(boom, {}, spread)
+	b = await _measure(boom, {&"ra_powder": 2}, spread)
+	check("화약 전문가 %d → %d" % [a, b], b > a * 1.3)
+	_boons({&"ra_sniper": 1})
+	await _dummies([Vector3(0, 0, 9), Vector3(1.5, 0, 3)])
+	_player.crit_chance = 0.0
+	kit.value = 0.0
+	check("저격수: 멀리 있는 적에게 더 아픔", _hit(_foes[0], _player.class_data.combo[0]) > _hit(_foes[1], _player.class_data.combo[0]) * 1.05)
+	kit.value = 30.0
+	check("저격수: 집중 28로 조준", kit.can_secondary())
+	_boons({&"ra_pack": 1, &"ra_alpha": 1})
+	await _dummies([Vector3(0, 0, 5)])
+	await _cast(2, 30)
+	check("무리의 유대 + 우두머리: 레벨 1에 두 마리", get_tree().get_nodes_in_group(&"companions").size() == 2)
+	_boons({&"ra_mark": 1})
+	await _dummies([Vector3(0, 0, 5)])
+	_player.crit_chance = 0.0
+	kit.value = 0.0
+	var arrow := _player.class_data.combo[0]
+	var plain := _hit(_foes[0], arrow)
+	_hit(_foes[0], _player.class_data.secondary)
+	kit.value = 0.0
+	check("사냥 신호: 표식 뒤 더 아픔", _hit(_foes[0], arrow) > plain * 1.02 and kit.get("marked") == _foes[0])
+
+
+func test_cleric() -> void:
+	print("[성직자]")
+	var near := [Vector3(0, 0, 1.8)]
+	var kit := _player.kit
+	await _dummies(near)
+	await _tap_attack()
+	await ticks(5)
+	check("타격마다 신성력 6", kit.value == 6.0, kit.value)
+	_player.crit_chance = 0.0
+	var swing := _player.class_data.combo[0]
+	var holy := _hit(_foes[0], swing)
+	_foes[0].data = _foes[0].data.duplicate()
+	_foes[0].data.undead = false
+	var mortal := _hit(_foes[0], swing)
+	check("언데드에게 %.2f배" % (holy / mortal), holy > mortal * 1.05)
+	await _dummies([Vector3(0, 0, 2), Vector3(0, 0, -2)])
+	kit.value = 40.0
+	_player.health = 50.0
+	await _secondary()
+	check("심판의 고리: 앞뒤 피해 + 회복", _lost(_foes[0]) > 0.0 and _lost(_foes[1]) > 0.0 and _player.health > 55.0)
+	await _dummies([Vector3(0, 0, 3), Vector3(0, 0, 5)])
+	await _cast(0, 70)
+	check("심판의 창 관통", _lost(_foes[0]) > 0.0 and _lost(_foes[1]) > 0.0)
+	Run.level = 3
+	await _dummies(near)
+	_player.health = 50.0
+	await _cast(2, 120)
+	check("성역: 회복, 받는 피해 -30%, 장판 피해", _player.health > 51.0 and is_equal_approx(kit.taken_multiplier(), 0.7) and _lost(_foes[0]) > 0.0)
+	_player.global_position += Vector3(0, 0, -8)
+	check("벗어나면 효과 없음", is_equal_approx(kit.taken_multiplier(), 1.0))
+	Run.level = 1
+	_boons({&"cl_smite": 1})
+	await _dummies([Vector3(0, 0, 1.8), Vector3(1.8, 0, 1.0)])
+	_foes[1].global_position = _player.global_position + Vector3(2.2, 0, 2.2)
+	await ticks(1)
+	_hit(_foes[0], _player.class_data.combo.back())
+	await ticks(3)
+	check("강타의 빛: 옆까지", _lost(_foes[1]) > 0.0)
+	_boons({&"cl_wrath": 1})
+	await _dummies(near)
+	_player.cooldowns[3] = 10.0
+	_foes[0].health = 1.0
+	_hit(_foes[0], swing)
+	check("천벌의 고리: 신성력과 대기시간", kit.value >= 12.0 and _player.cooldowns[3] <= 7.6)
+	_player.cooldowns.fill(0.0)
+	_boons({&"cl_purge": 2})
+	await _dummies(near)
+	_player.crit_chance = 0.0
+	check("정화: 언데드 피해 추가", _hit(_foes[0], swing) > holy * 1.1)
+	_boons({&"cl_veil": 1, &"cl_martyr": 1})
+	await _dummies(near)
+	kit.value = 40.0
+	await _secondary()
+	check("빛의 장막 보호막 %d" % _player.shield, _player.shield > _player.max_health * 0.1)
+	var before := _foes[0].health
+	_player._iframes = 0.0
+	_player.receive_hit(_incoming(40.0))
+	await ticks(3)
+	check("순교자의 방패: 깨지며 폭발", _player.shield == 0.0 and _foes[0].health < before)
+	_boons({&"cl_spring": 1, &"cl_mercy": 1, &"cl_brim": 1})
+	await _dummies(near)
+	_player.health = 50.0
+	await ticks(200)
+	check("생명의 샘 회복 + 자비의 심판 피해", _player.health > 51.0 and _lost(_foes[0]) > 0.0)
+	_player.health = _player.max_health
+	_player.heal(20.0)
+	check("충만: 넘친 회복이 보호막", _player.shield >= 19.0)
+	_boons({&"cl_consecrate": 1})
+	Run.level = 3
+	await _dummies(near)
+	await _cast(2, 40)
+	var zone: SkillZone = kit.get("zone")
+	check("축성: 성역이 넓어짐", is_instance_valid(zone) and zone._attack.aoe_radius > 4.7)
+	Run.level = 1
+
+
+func test_berserker() -> void:
+	print("[광전사]")
+	var near := [Vector3(0, 0, 2.0)]
+	var kit := _player.kit
+	await _dummies(near)
+	await _tap_attack()
+	await ticks(5)
+	check("때리면 분노", kit.value >= 7.0, kit.value)
+	var had := kit.value
+	_player.receive_hit(_incoming(20.0))
+	check("맞으면 분노", kit.value > had + 5.0)
+	_player.health = _player.max_health
+	kit.value = 100.0
+	var mad := kit.damage_multiplier()
+	kit.value = 0.0
+	check("분노 100이면 피해 +38%", is_equal_approx(mad, 1.38) and is_equal_approx(kit.damage_multiplier(), 1.0))
+	_player.health = _player.max_health * 0.25
+	check("체력 25%면 피해 +30%", absf(kit.damage_multiplier() - 1.3) < 0.01, kit.damage_multiplier())
+	await _dummies([Vector3(0, 0, 2.5), Vector3(0, 0, -2.5)])
+	kit.value = 100.0
+	await _secondary()
+	check("분노 폭발: 주위를 치고 분노를 비움", _lost(_foes[0]) > 0.0 and _lost(_foes[1]) > 0.0 and kit.value == 0.0, kit.value)
+	kit.value = 20.0
+	check("분노 35 미만이면 못 씀", not kit.can_secondary())
+	await _dummies([Vector3(0, 0, 6)])
+	_player.input.aim_point = _foes[0].global_position
+	await _cast(0, 60)
+	check("도약 강타가 멀리 뛴다", _lost(_foes[0]) > 0.0)
+	await _dummies(near)
+	await _cast(1, 50)
+	check("살점 찢기: 출혈 3", _foes[0].statuses.bleed_stacks == 3)
+	Run.level = 3
+	await _dummies(near)
+	await _cast(2, 30)
+	check("피의 갈증: 체력 10%를 낸다", absf(_player.health / _player.max_health - 0.9) < 0.02 and _player.haste() > 1.2)
+	_player.health = 60.0
+	var hew := _player.class_data.combo[0]
+	_hit(_foes[0], hew)
+	check("흡혈", _player.health > 60.5)
+	Run.level = 1
+	_boons({&"be_rip": 1, &"be_slaughter": 1})
+	await _dummies([Vector3(0, 0, 2), Vector3(2, 0, 2)])
+	_hit(_foes[0], hew)
+	_hit(_foes[0], hew)
+	_foes[0].health = 1.0
+	_hit(_foes[0], hew)
+	await ticks(1)
+	check("찢어진 상처 + 학살: 출혈이 옮겨감", _foes[1].statuses.bleed_stacks >= 2)
+	_boons({})
+	await _dummies(near)
+	_player.crit_chance = 0.0
+	_foes[0].statuses.bleed(_player, 5)
+	var base := _hit(_foes[0], hew)
+	_boons({&"be_frenzy": 1})
+	await _dummies(near)
+	_player.crit_chance = 0.0
+	_foes[0].statuses.bleed(_player, 5)
+	check("피의 연타: 5중첩에 +30%", _hit(_foes[0], hew) > base * 1.05)
+	_boons({&"be_fury": 1})
+	await _dummies(near)
+	_hit(_foes[0], hew)
+	check("폭주: 분노 획득 +40%", kit.value > 9.5, kit.value)
+	kit.value = 100.0
+	check("폭주: 최고 단계 공격 속도", _player.haste() > 1.19)
+	_boons({&"be_eruption": 1})
+	await _dummies([Vector3(0, 0, 5.4)])
+	kit.value = 100.0
+	await _secondary()
+	check("분노 분출: 넓어지고 40 남음", _lost(_foes[0]) > 0.0 and kit.value >= 38.0, kit.value)
+	_boons({&"be_undying": 1})
+	await _dummies(near)
+	kit.value = 50.0
+	_player.health = 5.0
+	_player.receive_hit(_incoming(200.0))
+	check("불굴: 죽지 않고 무적", not _player.is_dead and _player._iframes > 2.0 and kit.value == 0.0)
+	_boons({&"be_leech": 3, &"be_bloodshield": 1})
+	await _dummies(near)
+	_hit(_foes[0], hew)
+	check("피의 갑옷: 넘친 흡혈이 보호막", _player.shield > 0.5)
+	_boons({&"be_hunger": 1})
+	_player.health = _player.max_health * 0.4
+	check("굶주림: 흡혈 두 배", is_equal_approx(kit.leech_multiplier(), 2.0))

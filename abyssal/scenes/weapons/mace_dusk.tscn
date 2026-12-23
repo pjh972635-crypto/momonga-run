@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://scenes/weapons/mace.gd" id="1"]
+[node name="W" type="Node3D"]
+script = ExtResource("1")
+metal = Color(0.55, 0.6, 0.72, 1)
+gem = Color(0.55, 0.8, 1, 1)

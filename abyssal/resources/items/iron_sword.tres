@@ -11,3 +11,4 @@ slot = "weapon"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"attack": 3.0})
 show_nodes = Array[String](["1H_Sword", "Round_Shield"])
+classes = Array[StringName]([&"knight"])

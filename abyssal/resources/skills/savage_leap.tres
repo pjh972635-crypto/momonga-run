@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/quake-stomp.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_savage_leap.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"savage_leap"
+display_name = "도약 강타"
+description = "조준한 곳으로 뛰어들어 내려찍는다."
+icon = ExtResource("i")
+kind = 2
+cooldown = 7.0
+stamina_cost = 18.0
+resource_cost = 0.0
+unlock_level = 1
+attack = ExtResource("a")
+magnitude = 0.0
+pass_through = true

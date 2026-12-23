@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/holy-symbol.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_sanctuary.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"sanctuary"
+display_name = "성역"
+description = "7초간 성역을 펼친다. 안에서는 받는 피해가 30% 줄고 체력이 차며, 신성 스킬이 25% 강해진다."
+icon = ExtResource("i")
+kind = 7
+cooldown = 18.0
+stamina_cost = 20.0
+resource_cost = 0
+unlock_level = 3
+attack = ExtResource("a")
+magnitude = 7.0
+heal_ratio = 0.015

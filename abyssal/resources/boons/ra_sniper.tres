@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/targeting.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_sniper"
+display_name = "저격수"
+description = "7m 밖의 적에게 피해가 25% 늘고, 조준 사격의 집중 소모가 12 줄어든다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"pierce"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"ranger"])
+effect = &"ra_sniper"

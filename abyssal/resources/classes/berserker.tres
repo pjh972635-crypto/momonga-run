@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/Barbarian.glb" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/berserker_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/berserker_hew_1.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/berserker_hew_2.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/attacks/berserker_execute.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/attacks/berserker_burst.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/savage_leap.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/rend.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/bloodlust.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/rampage.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/berserker_bleed.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/rampage.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/leech.tres" id="b2"]
+
+[resource]
+script = ExtResource("s")
+id = &"berserker"
+model = ExtResource("m")
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+display_name = "광전사"
+order = 5
+description = "맞을수록 강해지는 싸움꾼. 거대한 도끼로 한 번에 쓸어버린다."
+playstyle = "고위험 · 고화력 · 근접"
+strength = "체력이 낮을수록 강하다 (최대 +40%)"
+weakness = "방어력이 낮고 공격이 느리다"
+difficulty = 2
+power_name = "분노"
+power_note = "때리고 맞으면 쌓이고 쉬면 식는다. 35 / 70 / 100에서 피해가 10 / 22 / 38% 늘어난다."
+power_max = 100.0
+power_color = Color(1, 0.32, 0.2, 1)
+secondary_note = "우클릭 분노 폭발: 분노를 모두 터뜨린다 (35 이상)"
+start_items = Array[StringName]([&"great_axe"])
+hidden_nodes = Array[String](["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Cape"])
+rim_color = Color(0.9, 0.35, 0.2, 1)
+idle_anim = &"2H_Melee_Idle"
+max_health = 145.0
+attack_power = 19.0
+defense = 3.0
+crit_chance = 0.1
+move_speed = 5.8
+poise = 32.0
+dodge_cost = 28.0
+per_level = Dictionary[StringName, float]({&"max_health": 7.0, &"attack": 1.2})

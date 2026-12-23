@@ -31,9 +31,13 @@ static func roll_rarity(rng: RandomNumberGenerator, luck := 0.0, minimum := 0) -
 
 
 static func roll(rng: RandomNumberGenerator, luck := 0.0, minimum := 0) -> Dictionary:
-	var bases := Database.table("items").keys()
+	var bases := Database.table("items").keys().filter(func(id: StringName) -> bool: return usable_by(Database.item(id), Profile.class_id))
 	bases.sort()
 	return create(bases[rng.randi() % bases.size()], roll_rarity(rng, luck, minimum), rng)
+
+
+static func usable_by(item: ItemData, player_class: StringName) -> bool:
+	return item.classes.is_empty() or item.classes.has(player_class)
 
 
 static func create(base: StringName, rarity: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -87,7 +91,7 @@ static func power(item: Dictionary) -> int:
 
 
 static func score(item: Dictionary) -> float:
-	const WORTH := {&"max_health": 0.5, &"attack": 5.0, &"attack_pct": 100.0, &"defense": 0.9, &"crit": 130.0, &"crit_dmg": 45.0, &"haste": 110.0, &"move": 80.0, &"stamina": 0.4, &"stamina_regen": 30.0, &"cdr": 100.0}
+	const WORTH := {&"max_health": 0.5, &"attack": 5.0, &"attack_pct": 100.0, &"defense": 0.9, &"crit": 130.0, &"crit_dmg": 45.0, &"haste": 110.0, &"move": 80.0, &"stamina": 0.4, &"stamina_regen": 30.0, &"cdr": 100.0, &"lifesteal": 200.0, &"resource": 40.0, &"skill": 60.0}
 	var total := 25.0 if item.effect else 0.0
 	var all := mods(item)
 	for stat: StringName in all:

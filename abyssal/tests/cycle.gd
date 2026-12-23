@@ -8,6 +8,7 @@ var _shots := OS.get_environment("SHOTS")
 var _log: PackedStringArray = []
 var _shot_index := 0
 var _runs := 0
+var _share := {}
 var _entered := false
 
 
@@ -15,19 +16,64 @@ func _env(key: String, fallback: float) -> float:
 	return float(OS.get_environment(key)) if OS.has_environment(key) else fallback
 
 
+func _class() -> String:
+	return OS.get_environment("CLASS") if OS.has_environment("CLASS") else "knight"
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(int(_env("SEED", 1)))
 	DungeonStage.forced_seed = int(_env("SEED", 1))
-	Profile.path = "user://test_%s_%s.json" % [OS.get_environment("SKILL"), OS.get_environment("SEED")]
+	Profile.path = "user://test_%s_%s_%s.json" % [_class(), OS.get_environment("SKILL"), OS.get_environment("SEED")]
 	Profile.exists = false
 	Events.room_cleared.connect(func(room: DungeonLayout.Room) -> void:
 		var player: Player = get_tree().get_first_node_in_group(&"player")
 		_log.append("%s@%.0f lv%d hp%.0f/%.0f" % [["S", "C", "E", "T", "R", "B"][room.type], Run.stats.time, Run.level, player.health, player.max_health]))
 	Events.boss_phase.connect(func(_b: Boss, p: int) -> void: _log.append("phase%d@%.0f" % [p, Run.stats.time]))
 	Events.boss_engaged.connect(func(_b: Boss) -> void: _log.append("boss@%.0f lv%d" % [Run.stats.time, Run.level]))
+	Events.hit_landed.connect(_count)
+	Events.status_damage.connect(func(target: Combatant, amount: float) -> void:
+		if target is Enemy:
+			_share["지속"] = _share.get("지속", 0.0) + amount)
 	# 씬 전환에도 남도록 루트로 옮긴다.
 	_detach.call_deferred()
+
+
+## 피해가 어디서 나오는지 직업별로 비교하기 위한 기록.
+func _count(info: DamageInfo, target: Combatant, _result: int, dealt: float) -> void:
+	if target is not Enemy or info.source is not Player:
+		return
+	var data: ClassData = info.source.class_data
+	var kind := "부가"
+	if info.attack and not info.is_proc:
+		kind = "기본" if data.combo.any(func(a: AttackData) -> bool: return a.id == info.attack.id) else "우클릭" if info.attack.id == data.secondary.id else "스킬"
+	elif info.attack:
+		kind = "스킬"
+	elif info.element == AttackData.Element.LIGHTNING and data.id == &"mage":
+		kind = "스킬"
+	_share[kind] = _share.get(kind, 0.0) + dealt
+
+
+func _shares() -> String:
+	var total := 0.0
+	for kind: String in _share:
+		total += _share[kind]
+	var parts: PackedStringArray = []
+	for kind: String in _share:
+		parts.append("%s %d%%" % [kind, roundi(_share[kind] * 100.0 / total)])
+	return " ".join(parts)
+
+
+## 진행이 막혔을 때 원인을 볼 수 있도록 남은 적과 목표를 적는다.
+func _stuck_report(stage: DungeonStage, bot: BotInput) -> String:
+	var lines: PackedStringArray = ["combat=%s modal=%s goal=%s move=%s" % [stage.in_combat, stage.ui.is_open(), bot._next_goal(stage.player), bot.move]]
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy.is_dead:
+			lines.append("%s@%s %s" % [enemy.data.id, enemy.global_position, Enemy.State.keys()[enemy.state]])
+	for drop in stage.get_children():
+		if drop is ItemDrop:
+			lines.append("drop@%s" % drop.global_position)
+	return "; ".join(lines)
 
 
 func _detach() -> void:
@@ -78,6 +124,7 @@ func _drive() -> void:
 	await _press("새 게임")
 	await get_tree().create_timer(0.6).timeout
 	await snap("_class")
+	await _press(Database.player_class(StringName(_class())).display_name)
 	await _press("이 직업으로 시작")
 	for i in int(_env("RUNS", 1)):
 		await _play_run()
@@ -104,11 +151,11 @@ func _play_run() -> void:
 				_log.append(stage.ui.modal.choices[0].id if stage.ui.modal.choices else "none")
 				stage.ui.modal.choose(0)
 		if _clock > limit:
-			outcome.value = "TIMEOUT@%s chunk %d state %d" % [stage.player.global_position, stage.chunk, stage.player.state]
+			outcome.value = "TIMEOUT@%s chunk %d state %d {%s}" % [stage.player.global_position, stage.chunk, stage.player.state, _stuck_report(stage, bot)]
 		await get_tree().process_frame
 	_runs += 1
 	var stats := Run.stats
-	print("RESULT %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f parry=%d rooms=%d/%d gold=%d loot=%d | %s" % [outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), ", ".join(_log)])
+	print("RESULT %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
 	_log.clear()
 	if outcome.value.begins_with("TIMEOUT"):
 		get_tree().quit(1)

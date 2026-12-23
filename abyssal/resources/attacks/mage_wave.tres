@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"mage_wave"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.32
+anim_end_time = 1.0
+windup = 0.16
+active = 0.08
+recovery = 0.3
+cancel_after = 0.1
+damage_mult = 1.2
+reach = 4.0
+arc_deg = 140.0
+lunge = 0.0
+knockback = 17.0
+poise_damage = 55.0
+breaks_armor = true
+hitstop = 0.04
+shake = 0.3
+swing_sound = &"swing_heavy"
+release_sound = &"cast"
+trail_color = Color(0.65, 0.5, 1, 1)

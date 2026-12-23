@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/meat-cleaver.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_slaughter"
+display_name = "학살"
+description = "출혈 중인 적을 처치하면 주위로 출혈이 옮겨 간다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bleed"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"berserker"])
+effect = &"be_slaughter"
+requires = &"be_rip"

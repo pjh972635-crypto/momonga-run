@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/death-zone.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_execute"
+display_name = "처형"
+description = "연계 5단계의 급소 찌르기는 반드시 치명타다. 이걸로 처치하면 연계 3을 돌려받는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"assassin"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"rogue"])
+effect = &"rg_execute"

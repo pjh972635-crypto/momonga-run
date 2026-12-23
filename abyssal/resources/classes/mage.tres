@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/Mage.glb" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/mage_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/mage_bolt_1.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/mage_bolt_2.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/attacks/mage_bolt_3.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/attacks/mage_wave.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/fireball.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/frost_nova.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/chain_lightning.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/meteor.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/fire.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/frost.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/storm.tres" id="b2"]
+
+[resource]
+script = ExtResource("s")
+id = &"mage"
+model = ExtResource("m")
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+display_name = "마도사"
+order = 1
+description = "불, 얼음, 번개를 다루는 원소술사. 한 번에 여럿을 쓸어버리지만 몸이 약하다."
+playstyle = "원거리 · 광역 · 상태이상"
+strength = "가장 넓은 공격 범위와 원소 반응"
+weakness = "체력과 방어력이 가장 낮다"
+difficulty = 3
+power_name = "마나"
+power_note = "스킬에 쓴다. 저절로 차고 기본 공격이 맞으면 4 더 찬다."
+power_max = 100.0
+power_color = Color(0.42, 0.58, 1, 1)
+secondary_note = "우클릭 비전 파동: 마나 18로 앞의 적을 밀쳐낸다"
+start_items = Array[StringName]([&"oak_staff"])
+hidden_nodes = Array[String](["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff", "Mage_Cape"])
+rim_color = Color(0.6, 0.4, 1, 1)
+part_scale = Dictionary[String, float]({"Mage_Hat": 0.82})
+max_health = 82.0
+attack_power = 20.0
+defense = 2.0
+crit_chance = 0.1
+move_speed = 5.9
+poise = 12.0
+per_level = Dictionary[StringName, float]({&"max_health": 4.0, &"attack": 1.5})

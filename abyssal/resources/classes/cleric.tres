@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/Mage.glb" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/cleric_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/cleric_swing_1.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/cleric_swing_2.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/attacks/cleric_crush.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/attacks/cleric_ring.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/judgement_spear.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/heal_prayer.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/sanctuary.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/divine_wrath.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/judgement.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/sanctuary.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/life.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/characters/Cleric_texture.png" id="tx"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/halo.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"cleric"
+model = ExtResource("m")
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+texture = ExtResource("tx")
+attachments = Dictionary[String, PackedScene]({"head": ExtResource("h")})
+display_name = "성직자"
+order = 4
+description = "철퇴와 기도로 싸우는 심판자. 회복하며 버티고 언데드를 태운다."
+playstyle = "신성 · 회복 · 생존"
+strength = "스스로 회복하고 언데드에게 25% 더 강하다"
+weakness = "순간 화력이 낮다"
+difficulty = 1
+power_name = "신성력"
+power_note = "기본 공격이 맞을 때마다 6이 쌓인다. 심판의 고리, 치유의 기도, 천벌에 쓴다."
+power_max = 100.0
+power_color = Color(1, 0.88, 0.5, 1)
+secondary_note = "우클릭 심판의 고리: 신성력 35로 주위를 태우고 7% 회복한다"
+start_items = Array[StringName]([&"oath_mace"])
+hidden_nodes = Array[String](["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff", "Mage_Hat", "Mage_Cape"])
+rim_color = Color(0.9, 0.75, 0.4, 1)
+max_health = 110.0
+attack_power = 17.0
+defense = 9.0
+crit_chance = 0.08
+move_speed = 5.9
+poise = 20.0
+per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.0})

@@ -12,6 +12,8 @@ var _guard_time := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck := 0.0
 var _escape := 0.0
+var _retreat := 0.0
+var _retreat_wait := 0.0
 var _escape_dir := Vector3.ZERO
 
 
@@ -41,16 +43,93 @@ func poll(player: Player) -> void:
 	if skill > 0 and _react(player, foes, delta):
 		return
 	var distance := target.global_position.distance_to(player.global_position) - target.body_radius
+	var clear := MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, target.global_position)
+	if target.is_targetable() and not player.is_busy():
+		if _use_kit(player, foes, target, distance, clear):
+			return
+	if player.class_data.combo[0].kind == AttackData.Kind.PROJECTILE:
+		_kite(player, target, distance, clear, delta)
+		return
 	if distance > 1.8:
 		_walk(player, target.global_position)
 		_unstick(player, delta)
 	elif target.is_targetable():
 		attack_held = true
-	if distance < 3.0 and target.is_targetable() and not player.is_busy():
-		for i in player.cooldowns.size():
-			if player.skill_unlocked(i) and player.cooldowns[i] <= 0.0 and player.stamina > 55.0:
-				skill_pressed = i
-				break
+
+
+## 직업 스킬과 우클릭. 사람처럼 화면에 보이는 정보(거리, 자원, 체력)만 보고 고른다.
+func _use_kit(player: Player, foes: Array[Enemy], target: Enemy, distance: float, clear: bool) -> bool:
+	var data := player.class_data
+	var close := foes.filter(func(e: Enemy) -> bool: return e.global_position.distance_to(player.global_position) < 3.4).size()
+	var tough := target.data.max_health > 300.0
+	for i in player.cooldowns.size():
+		var skill := data.skills[i]
+		if not player.skill_unlocked(i) or player.cooldowns[i] > 0.0 or not player.can_afford(i) or player.stamina - skill.stamina_cost < 26.0:
+			continue
+		var attack := skill.attack
+		var use := false
+		match skill.kind:
+			SkillData.Kind.HEAL:
+				use = player.health < player.max_health * 0.7
+			SkillData.Kind.BUFF:
+				use = distance < 4.0 and player.health > player.max_health * 0.4
+			SkillData.Kind.DECOY, SkillData.Kind.SUMMON:
+				use = distance < 9.0
+			SkillData.Kind.CHARGE:
+				use = distance < skill.magnitude and clear
+			SkillData.Kind.SLAM, SkillData.Kind.WARCRY:
+				use = distance < maxf(attack.aoe_radius - 0.8, attack.lunge * 0.8)
+			SkillData.Kind.STRIKE:
+				use = distance < attack.reach - 0.6
+			SkillData.Kind.ZONE, SkillData.Kind.GROUND, SkillData.Kind.TRAP:
+				use = distance < 3.0 if attack.aoe_on_self else distance < attack.max_range - 1.0 and clear
+				use = use and (foes.size() > 1 or tough)
+			_:
+				use = distance < attack.max_range - 1.5 and clear
+		if use:
+			skill_pressed = i
+			return true
+	if data.guards or not player.kit.can_secondary():
+		return false
+	var fire := false
+	match data.id:
+		&"mage": fire = close > 0 and distance < 2.6
+		&"rogue": fire = distance < 2.2 and player.kit.value >= player.kit.maximum
+		&"ranger": fire = clear and distance < 14.0 and target.health > player.attack_power * 1.5
+		&"cleric": fire = close > 0 and player.kit.value > (45.0 if player.health < player.max_health * 0.7 else 65.0)
+		&"berserker": fire = close > 0 and player.kit.value >= 95.0
+	guard_held = fire
+	return fire
+
+
+## 원거리 직업: 붙으면 물러나고, 멀면 다가가고, 그 사이에서는 쏜다.
+func _kite(player: Player, target: Enemy, distance: float, clear: bool, delta: float) -> void:
+	_retreat = maxf(0.0, _retreat - delta)
+	_retreat_wait = maxf(0.0, _retreat_wait - delta)
+	if distance < 3.2 and _retreat_wait <= 0.0 and skill > 0:
+		_retreat = 0.7
+		_retreat_wait = 1.7
+	if _retreat > 0.0:
+		var away := ((player.global_position - target.global_position) * Vector3(1, 0, 1)).normalized()
+		var room := _room_center(player)
+		move = (away + (room - player.global_position).limit_length(1.0) * 0.6).normalized()
+		_unstick(player, delta)
+	elif not clear or distance > player.class_data.combo[0].max_range - 3.0:
+		_walk(player, target.global_position)
+		_unstick(player, delta)
+	elif target.is_targetable():
+		attack_held = true
+
+
+func _room_center(player: Player) -> Vector3:
+	var best := player.global_position
+	var gap := INF
+	for room in stage.layout.rooms:
+		var d := room.center().distance_to(player.global_position)
+		if d < gap:
+			gap = d
+			best = room.center()
+	return best
 
 
 ## 다음 목적지: 가까운 미탐험 방 -> 체력이 부족하면 휴식 -> 보스 -> 귀환문
@@ -83,7 +162,7 @@ func _next_goal(player: Player) -> Vector3:
 func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:
 	var here := player.global_position
 	for node in player.get_parent().get_children() + _room_children():
-		if node is GroundBlast:
+		if node is GroundBlast and node.mask == MeleeQuery.PLAYER:
 			var away: Vector3 = (here - node.global_position) * Vector3(1, 0, 1)
 			if away.length() < node.attack.aoe_radius + 0.5 and node.time_left() < (0.55 if skill == 1 else 0.8):
 				move = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
@@ -93,7 +172,7 @@ func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:
 			var to: Vector3 = (here - node.global_position) * Vector3(1, 0, 1)
 			var eta: float = to.length() / node._attack.projectile_speed
 			if eta < 0.14 and node._direction.angle_to(to) < 0.4:
-				if skill == 2 and player.stamina > 25.0:
+				if skill == 2 and player.class_data.guards and player.stamina > 25.0:
 					aim_point = node.global_position
 					guard_held = true
 					_guard_time = 0.2
@@ -114,7 +193,7 @@ func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:
 		var remaining := attack.windup - enemy._time
 		if offset.length() > attack.reach + attack.lunge + 0.6 or remaining > 0.13:
 			continue
-		if skill == 2 and player.stamina > 45.0:
+		if skill == 2 and player.class_data.guards and player.stamina > 45.0:
 			aim_point = enemy.global_position
 			guard_held = true
 			_guard_time = 0.2

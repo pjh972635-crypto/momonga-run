@@ -45,8 +45,19 @@ func _populate() -> void:
 	_add_station("잊힌 지하묘지로 내려가기", portal.position, null, func() -> void: Router.go(Router.DUNGEON))
 	_add_station("대장간", Vector3(-9.0, 0, 0), preload("res://assets/icons/anvil.svg"), func() -> void: ui.show_modal(SmithMenu.new()))
 	_add_station("도감", Vector3(5.5, 0, -5.8), preload("res://assets/icons/book-cover.svg"), func() -> void: ui.show_modal(CodexMenu.new()))
+	_add_station("직업의 제단", Vector3(1.8, 0, -5.8), preload("res://assets/icons/crossed-swords.svg"), _open_classes)
 	Sfx.music(&"music_ambient")
 	ui.hud.show_banner("모험가 길드", "돌아온 것을 환영한다" if Profile.runs else "")
+
+
+func _open_classes() -> void:
+	var menu := ClassMenu.new()
+	menu.confirm_text = "이 직업으로 바꾼다"
+	menu.chosen.connect(func(id: StringName) -> void:
+		if id != Profile.class_id:
+			Profile.select_class(id)
+			Router.go(Router.HUB))
+	ui.show_modal(menu)
 
 
 func _add_station(title: String, pos: Vector3, icon: Texture2D, action: Callable) -> void:

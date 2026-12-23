@@ -9,8 +9,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(5)
 	DungeonStage.forced_seed = 2
-	Profile.path = "user://gallery_%s.json" % OS.get_environment("SHOT")
-	Profile.reset()
+	Profile.path = "user://gallery_%s%s.json" % [OS.get_environment("SHOT"), OS.get_environment("CLASS")]
+	Profile.reset(StringName(OS.get_environment("CLASS")) if OS.has_environment("CLASS") else &"knight")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for i in 26:
@@ -39,6 +39,8 @@ func _go() -> void:
 	else:
 		if shot != "level":
 			for item in Profile.bag.duplicate():
+				if not Profile.can_equip(item):
+					continue
 				var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 				if worn.is_empty() or ItemFactory.power(item) > ItemFactory.power(worn):
 					Profile.equip(item)
@@ -92,7 +94,7 @@ func _setup(shot: String, stage: Stage) -> void:
 			stage.ui.show_modal(SmithMenu.new())
 			await _wait(0.5)
 		"codex":
-			Profile.record_kill(&"minion")
+			Profile.record_kill(&"skeleton_minion")
 			Profile.record_kill(&"crypt_king")
 			stage.ui.show_modal(CodexMenu.new())
 			await _wait(0.5)

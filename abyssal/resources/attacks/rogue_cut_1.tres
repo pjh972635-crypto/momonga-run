@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"rogue_cut_1"
+anim = &"1H_Melee_Attack_Slice_Horizontal"
+anim_hit_time = 0.27
+anim_end_time = 0.8
+windup = 0.09
+active = 0.05
+recovery = 0.18
+cancel_after = 0.03
+damage_mult = 0.75
+reach = 2.1
+arc_deg = 110.0
+knockback = 1.2
+poise_damage = 7.0
+hitstop = 0.025
+lunge = 0.75
+shake = 0.1
+swing_sound = &"swing"
+trail_color = Color(0.65, 0.4, 1, 1)

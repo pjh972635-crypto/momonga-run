@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bleeding-wound.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_hemorrhage"
+display_name = "과다출혈"
+description = "출혈이 5중첩인 적을 때리면 피가 터져 주위까지 피해를 준다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bleed"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"rogue"])
+effect = &"rg_hemorrhage"
+requires = &"rg_serrate"

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/lightning-storm.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"storm"
+display_name = "번개 연쇄"
+description = "빠르게 쏘아 여러 적을 잇는다."
+icon = ExtResource("i")
+bonus = Dictionary[StringName, float]({&"haste": 0.12, &"resource": 0.25})

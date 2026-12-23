@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_chain_lightning"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+anim_end_time = 0.9
+windup = 0.2
+active = 0.03
+recovery = 0.3
+cancel_after = 0.1
+damage_mult = 1.7
+max_range = 12.0
+lunge = 0.0
+swing_sound = &""
+trail_color = Color(0.6, 0.85, 1, 1)
+element = 3

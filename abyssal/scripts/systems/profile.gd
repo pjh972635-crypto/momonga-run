@@ -12,7 +12,9 @@ var exists := false
 var class_id: StringName = &"knight"
 var gold := 0
 var bag: Array[Dictionary] = []
+## 현재 직업의 장비. loadouts[class_id]와 같은 사전을 가리킨다.
 var equipped: Dictionary = {}
+var loadouts: Dictionary = {}
 var mastery: Dictionary = {}
 var codex: Dictionary = {}
 var runs := 0
@@ -23,12 +25,13 @@ func _ready() -> void:
 	load_from_disk()
 
 
-func reset() -> void:
+func reset(first_class: StringName = &"knight") -> void:
 	exists = true
-	class_id = &"knight"
+	class_id = first_class
 	gold = 0
 	bag.clear()
-	equipped = {"weapon": ItemFactory.create(&"iron_sword", 0, RandomNumberGenerator.new())}
+	loadouts = {}
+	_open_loadout()
 	mastery = {}
 	codex = {}
 	runs = 0
@@ -37,15 +40,35 @@ func reset() -> void:
 	changed.emit()
 
 
+## 직업을 바꾼다. 가방과 금화는 공유하고, 장비와 숙련도는 직업마다 따로 둔다.
+func select_class(id: StringName) -> void:
+	if id == class_id or Database.player_class(id) == null:
+		return
+	class_id = id
+	_open_loadout()
+	save()
+	changed.emit()
+
+
+## 처음 고른 직업에는 시작 장비를 준다.
+func _open_loadout() -> void:
+	if not loadouts.has(String(class_id)):
+		var kit := {}
+		for base in Database.player_class(class_id).start_items:
+			kit[Database.item(base).slot] = ItemFactory.create(base, 0, RandomNumberGenerator.new())
+		loadouts[String(class_id)] = kit
+	equipped = loadouts[String(class_id)]
+
+
 ## 임시 파일에 쓴 뒤 교체하고 직전 저장본을 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "equipped": equipped, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins}
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	file.store_string(JSON.stringify(data, "\t", true, true))
+	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
 	if FileAccess.file_exists(path):
 		DirAccess.copy_absolute(path, path + ".bak")
@@ -70,6 +93,8 @@ func _apply(data: Dictionary) -> bool:
 	if int(data.get("version", 0)) != VERSION:
 		return false
 	class_id = StringName(data.get("class", "knight"))
+	if Database.player_class(class_id) == null:
+		class_id = &"knight"
 	gold = int(data.get("gold", 0))
 	runs = int(data.get("runs", 0))
 	wins = int(data.get("wins", 0))
@@ -80,12 +105,16 @@ func _apply(data: Dictionary) -> bool:
 		var item := _clean_item(raw)
 		if item:
 			bag.append(item)
-	equipped = {}
-	var worn: Dictionary = data.get("equipped", {})
-	for slot: String in worn:
-		var item := _clean_item(worn[slot])
-		if item and ItemFactory.SLOTS.has(slot):
-			equipped[slot] = item
+	loadouts = {}
+	# 직업이 하나뿐이던 저장본은 equipped만 가지고 있다.
+	var saved: Dictionary = data.get("loadouts", {String(class_id): data.get("equipped", {})})
+	for owner_class: String in saved:
+		loadouts[owner_class] = {}
+		for slot: String in saved[owner_class]:
+			var item := _clean_item(saved[owner_class][slot])
+			if item and ItemFactory.SLOTS.has(slot):
+				loadouts[owner_class][slot] = item
+	_open_loadout()
 	return true
 
 
@@ -94,7 +123,11 @@ func _clean_item(raw: Dictionary) -> Dictionary:
 	if Database.item(raw.get("base", "")) == null:
 		return {}
 	var effect: String = raw.get("effect", "")
-	return {"uid": raw.uid, "base": raw.base, "rarity": clampi(int(raw.rarity), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": raw.get("affixes", {}), "effect": effect if Database.boon(effect) else ""}
+	# 실수 파싱 오차를 없애기 위해 생성할 때와 같은 단위로 맞춘다.
+	var affixes := {}
+	for stat: String in raw.get("affixes", {}):
+		affixes[stat] = snappedf(raw.affixes[stat], 0.001)
+	return {"uid": raw.uid, "base": raw.base, "rarity": clampi(int(raw.rarity), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": affixes, "effect": effect if Database.boon(effect) else ""}
 
 
 func _ints(raw: Dictionary) -> Dictionary:
@@ -121,9 +154,13 @@ func slot_for(item: Dictionary) -> String:
 	return "ring_2" if equipped.has("ring_1") and not equipped.has("ring_2") else "ring_1"
 
 
+func can_equip(item: Dictionary) -> bool:
+	return ItemFactory.usable_by(ItemFactory.data(item), class_id)
+
+
 func equip(item: Dictionary) -> void:
 	var index := bag.find(item)
-	if index < 0:
+	if index < 0 or not can_equip(item):
 		return
 	var slot := slot_for(item)
 	bag.remove_at(index)

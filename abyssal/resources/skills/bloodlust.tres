@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bleeding-eye.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_bloodlust.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"bloodlust"
+display_name = "피의 갈증"
+description = "체력 10%를 바쳐 8초간 공격 속도 25%와 흡혈 8%를 얻는다."
+icon = ExtResource("i")
+kind = 8
+cooldown = 18.0
+stamina_cost = 0
+resource_cost = 0
+unlock_level = 3
+attack = ExtResource("a")
+magnitude = 8.0
+health_cost = 0.1
+buff_mods = Dictionary[StringName, float]({&"haste": 0.25, &"lifesteal": 0.08})

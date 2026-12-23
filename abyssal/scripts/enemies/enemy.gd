@@ -11,12 +11,13 @@ const PARRY_STAGGER_TIME := 1.5
 const POISE_REGEN_DELAY := 2.0
 const PATH_INTERVAL := 0.25
 const SEPARATION := 1.5
+const DECOY_RANGE := 11.0
 
 var data: EnemyData
 var state := State.SPAWN
 var director: CombatDirector
 
-var _target: Player
+var _target: Combatant
 var _time := 0.0
 var _poise := 0.0
 var _poise_timer := 0.0
@@ -59,6 +60,7 @@ func _ready() -> void:
 	attack_power = data.attack_power * _depth_scale
 	defense = data.defense
 	body_radius = data.body_radius
+	statuses.resists_control = data.rank >= EnemyData.Rank.BOSS
 	_poise = data.poise
 	var shape := CapsuleShape3D.new()
 	shape.radius = body_radius
@@ -90,6 +92,12 @@ func _physics_process(delta: float) -> void:
 	if dt <= 0.0:
 		return
 	_tick_status(dt)
+	var pace := 1.0 if is_dead else statuses.time_scale()
+	visual.set_time_scale(pace)
+	if pace <= 0.0:
+		move_with(Vector3.ZERO, dt)
+		return
+	dt *= pace
 	_time += dt
 	_pause = maxf(0.0, _pause - dt)
 	for key in _cooldowns:
@@ -182,7 +190,19 @@ func _on_alerted() -> void:
 
 # --- 이동 ---
 
+## 가까이에 분신이 있으면 그쪽에 속는다. 보스는 속지 않는다.
+func _pick_target() -> Combatant:
+	var best: Combatant = get_tree().get_first_node_in_group(&"player")
+	if data.rank >= EnemyData.Rank.BOSS:
+		return best
+	for decoy: Combatant in get_tree().get_nodes_in_group(&"decoys"):
+		if not decoy.is_dead and global_position.distance_to(decoy.global_position) < DECOY_RANGE:
+			best = decoy
+	return best
+
+
 func _process_engage(dt: float) -> void:
+	_target = _pick_target()
 	if not is_instance_valid(_target) or _target.is_dead:
 		_steer(Vector3.ZERO, dt)
 		visual.loop(data.idle_anim)
@@ -393,6 +413,14 @@ func _stagger(seconds: float) -> void:
 	_pause = maxf(_pause, 0.3)
 	_enter(State.STAGGER)
 	visual.once(&"Hit_B" if seconds > 1.0 else &"Hit_A", seconds, 0.03)
+
+
+func on_held() -> void:
+	if state in [State.WINDUP, State.STRIKE, State.RECOVER]:
+		_cancel_attack()
+		_enter(State.ENGAGE)
+		_pause = maxf(_pause, 0.4)
+		visual.loop(data.idle_anim)
 
 
 func _cancel_attack() -> void:

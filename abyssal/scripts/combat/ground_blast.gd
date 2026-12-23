@@ -9,16 +9,21 @@ var attack: AttackData
 var _source: Combatant
 var _left := 1.0
 var _telegraph: MeshInstance3D
+var _color := COLOR
+## 맞는 쪽. 기본은 플레이어(적의 장판).
+var mask := MeleeQuery.PLAYER
 
 
-static func place(host: Node, source: Combatant, data: AttackData, pos: Vector3, delay: float) -> GroundBlast:
+static func place(host: Node, source: Combatant, data: AttackData, pos: Vector3, delay: float, target_mask := MeleeQuery.PLAYER, color := COLOR) -> GroundBlast:
 	var blast := GroundBlast.new()
 	blast.attack = data
 	blast._source = source
 	blast._left = delay
+	blast.mask = target_mask
+	blast._color = color
 	host.add_child(blast)
 	blast.global_position = pos
-	blast._telegraph = Vfx.telegraph(null, pos, Vfx.GroundShape.CIRCLE, Vector2.ONE * data.aoe_radius * 2.0, 360, delay, COLOR)
+	blast._telegraph = Vfx.telegraph(null, pos, Vfx.GroundShape.CIRCLE, Vector2.ONE * data.aoe_radius * 2.0, 360, delay, color)
 	return blast
 
 
@@ -39,10 +44,10 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_source) or _source.is_dead:
 		cancel()
 		return
-	Vfx.explosion(global_position, attack.aoe_radius, COLOR)
+	Vfx.explosion(global_position, attack.aoe_radius, _color)
 	Sfx.play(attack.release_sound, -5.0)
 	Events.camera_shake.emit(attack.shake)
-	for target in MeleeQuery.targets_in_circle(get_world_3d(), global_position, attack.aoe_radius, MeleeQuery.PLAYER):
+	for target in MeleeQuery.targets_in_circle(get_world_3d(), global_position, attack.aoe_radius, mask):
 		var info := DamageInfo.from_attack(attack, _source, target.global_position)
 		info.kind = DamageInfo.Kind.AREA
 		var away := (target.global_position - global_position) * Vector3(1, 0, 1)

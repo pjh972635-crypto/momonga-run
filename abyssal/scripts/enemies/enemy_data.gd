@@ -8,6 +8,8 @@ enum Rank { NORMAL, ENHANCED, ELITE, MINIBOSS, BOSS, FINAL_BOSS }
 @export var display_name := ""
 @export var rank := Rank.NORMAL
 @export var lore := ""
+## 신성 속성에 약하다.
+@export var undead := true
 
 @export_group("Model")
 @export var model: PackedScene

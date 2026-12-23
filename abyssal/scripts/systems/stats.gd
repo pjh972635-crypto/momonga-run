@@ -13,6 +13,10 @@ const INFO := {
 	&"stamina": ["최대 기력", false],
 	&"stamina_regen": ["기력 회복", true],
 	&"cdr": ["재사용 대기시간 감소", true],
+	&"lifesteal": ["피해량 흡혈", true],
+	&"resist": ["받는 피해 감소", true],
+	&"resource": ["고유 자원 획득", true],
+	&"skill": ["스킬 피해", true],
 }
 
 

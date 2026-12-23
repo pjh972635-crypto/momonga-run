@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_spirit_wolf"
+anim = &"Cheer"
+anim_hit_time = 0.45
+anim_end_time = 1.0
+windup = 0.22
+active = 0.03
+recovery = 0.25
+cancel_after = 0.04
+damage_mult = 0.85
+lunge = 0.0
+knockback = 1.5
+poise_damage = 8.0
+hitstop = 0.02
+shake = 0.0
+swing_sound = &""
+release_sound = &"roar"
+trail_color = Color(0.35, 0.85, 0.8, 1)

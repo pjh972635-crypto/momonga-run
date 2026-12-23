@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/templar-shield.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_bastion"
+display_name = "철벽"
+description = "방어할 때 드는 기력이 30% 줄어든다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bulwark"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"knight"])
+effect = &"kn_bastion"

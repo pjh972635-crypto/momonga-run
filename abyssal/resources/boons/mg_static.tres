@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/electric.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_static"
+display_name = "정전기"
+description = "기본 공격이 네 번째마다 번개를 일으킨다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_static"
