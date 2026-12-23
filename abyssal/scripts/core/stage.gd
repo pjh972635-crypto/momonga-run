@@ -26,7 +26,7 @@ func _ready() -> void:
 	Events.hit_landed.connect(_on_hit)
 	Settings.changed.connect(_apply_quality)
 	_apply_region()
-	Settings.match_brightness($Environment.environment, 0.92)
+	Settings.match_brightness($Environment.environment, dungeon.region.web_exposure)
 	_apply_quality()
 	_populate()
 

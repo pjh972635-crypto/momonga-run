@@ -330,10 +330,13 @@ func _flush() -> void:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_custom_data = true
+		# 웹의 호환 렌더러는 개체 색을 쓰지 않으면 꼭짓점 색에 검은색을 곱한다.
+		multi.use_colors = true
 		multi.mesh = _load_mesh(piece)
 		multi.instance_count = items.size()
 		for i in items.size():
 			multi.set_instance_transform(i, items[i][0])
+			multi.set_instance_color(i, Color.WHITE)
 			multi.set_instance_custom_data(i, Color(1.0 if items[i][1] else 0.0, 0, 0, 0))
 		var node := MultiMeshInstance3D.new()
 		node.name = piece
