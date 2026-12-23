@@ -101,7 +101,7 @@ func _setup(shot: String, stage: Stage) -> void:
 			menu.player = stage.player
 			stage.ui.show_modal(menu)
 			await _wait(0.4)
-			menu._show_detail(Profile.bag[0], false)
+			menu.show_detail(Profile.bag[0], false)
 			await _wait(0.3)
 		"smith":
 			stage.ui.show_modal(SmithMenu.new())

@@ -16,10 +16,10 @@ func _fill() -> void:
 	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 66, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
 	var lost: int = result.gold_found - result.gold_kept
 	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
-	column.add_child(UiStyle.gap(18))
+	column.add_child(UiStyle.gap(12))
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override(&"h_separation", 80)
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 60)
 	grid.add_theme_constant_override(&"v_separation", 6)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var stats: Dictionary = result.stats
@@ -29,6 +29,7 @@ func _fill() -> void:
 		"돌파한 방": "%d / %d" % [stats.rooms, stats.rooms_total],
 		"처치": str(stats.kills),
 		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),
+		"숨겨진 방 · 사건": "%d · %d" % [stats.secrets, stats.events],
 		"최고 피해": str(roundi(stats.best_hit)),
 		"획득 금화": "+%d" % result.gold_kept,
 		"숙련도": "+%d" % result.mastery,
@@ -59,6 +60,7 @@ func _fill() -> void:
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.
 func _news() -> void:
+	result.merge({"looks": [], "goals": []})
 	var lines: PackedStringArray = []
 	if result.looks:
 		lines.append("새 외형:  " + ", ".join(result.looks.map(func(id: StringName) -> String: return Database.table("cosmetics")[id].display_name)))

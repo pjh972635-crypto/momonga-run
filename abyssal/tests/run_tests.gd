@@ -563,6 +563,7 @@ func test_equipment() -> void:
 	check("무기 교체 시 손의 모델이 바뀜", not part.call("1H_Sword") and _player.visual._hand_item != null)
 	Profile.unequip("helmet")
 	check("해제하면 외형도 원래대로", not part.call("Knight_Helmet"))
+	Settings.values.auto_equip = 0
 	var drop := ItemDrop.drop(_stage, ItemFactory.create(&"gem_ring", 3, rng), _player.global_position, _player.global_position)
 	var had := Profile.bag.size()
 	await ticks(40)

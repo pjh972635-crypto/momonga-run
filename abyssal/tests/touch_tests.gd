@@ -311,7 +311,7 @@ func _test_menus(stage: DungeonStage) -> void:
 	check("창을 닫으면 밀고 있던 방향으로 이어짐", _pad.move.y < -0.8)
 	_touch(5, Vector2(220, 450), false)
 	await _ticks(2)
-	stage.ui.open_result({"victory": true, "gold_found": 120, "gold_kept": 120, "stats": Run.stats, "level": 5, "mastery": 3, "loot": Run.loot})
+	stage.ui.open_result(Run.finish(true))
 	await _modal_shot(stage.ui.modal, "result")
 
 
@@ -336,13 +336,13 @@ func _test_hub(hub: HubStage) -> void:
 	await _tap(_spot(&"inventory"))
 	await get_tree().create_timer(0.5).timeout
 	var menu: InventoryMenu = hub.ui.modal
-	var first: Button = menu.column.get_node("Row").get_child(0).find_children("*", "ItemButton", true, false).filter(func(b: Button) -> bool: return b.get_child_count() > 0)[0]
+	var first: Button = menu.body.get_node("Row").get_child(0).find_children("*", "ItemButton", true, false).filter(func(b: Button) -> bool: return b.get_child_count() > 0)[0]
 	await _tap(first.get_global_transform_with_canvas() * (first.size * 0.5))
 	check("장비를 눌러도 바로 해제되지 않음", Profile.equipped.size() == worn)
 	await _snap("inventory_detail")
 	await _tap_button("해제")
 	check("해제 버튼", Profile.equipped.size() == worn - 1)
-	var bag: Button = menu.column.get_node("Row").get_child(1).find_children("*", "ItemButton", true, false)[Profile.bag.size() - 1]
+	var bag: Button = menu.body.get_node("Row").get_child(1).find_children("*", "ItemButton", true, false)[Profile.bag.size() - 1]
 	await _tap(bag.get_global_transform_with_canvas() * (bag.size * 0.5))
 	await _tap_button("장착")
 	check("장착 버튼", Profile.equipped.size() == worn)

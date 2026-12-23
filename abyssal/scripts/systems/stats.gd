@@ -27,6 +27,8 @@ static func merge(into: Dictionary, mods: Dictionary, scale := 1.0) -> void:
 
 
 static func describe(stat: StringName, value: float) -> String:
-	var info: Array = INFO[stat]
-	var amount := "%d%%" % roundi(value * 100.0) if info[1] else str(roundi(value))
-	return "%s +%s" % [info[0], amount]
+	return "%s %s" % [INFO[stat][0], signed(stat, value)]
+
+
+static func signed(stat: StringName, value: float) -> String:
+	return "%+d%%" % roundi(value * 100.0) if INFO[stat][1] else "%+d" % roundi(value)

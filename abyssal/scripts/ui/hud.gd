@@ -32,6 +32,8 @@ var _enemies: Dictionary[int, Dictionary] = {}
 var _banner := ""
 var _banner_sub := ""
 var _banner_time := 0.0
+## 보스 소개는 보스 얼굴을 가리지 않게 아래쪽에 띄운다.
+var _banner_low := false
 var _hint_time := 16.0
 var _toasts: Array[Dictionary] = []
 var _boss: Boss
@@ -88,6 +90,7 @@ func show_banner(title: String, sub := "") -> void:
 	_banner = title
 	_banner_sub = sub
 	_banner_time = BANNER_TIME
+	_banner_low = false
 
 
 func clear_banner() -> void:
@@ -111,9 +114,12 @@ func _on_boss(boss: Boss) -> void:
 	_boss = boss
 	_boss_ghost = 1.0
 	show_banner(boss.data.display_name, Run.region().boss_title)
+	_banner_low = true
 
 
 func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> void:
+	if result == DamageInfo.Result.HIT and _enemies.has(target.get_instance_id()):
+		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
 	var on_player := target == _player
 	var number := {"pos": target.global_position + Vector3.UP * 2.1, "age": 0.0, "drift": randf_range(-34, 34), "size": 30, "color": Color.WHITE, "text": ""}
 	match result:
@@ -126,8 +132,6 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 			elif info.is_crit:
 				number.color = Color(1.0, 0.78, 0.25)
 				number.size = 46
-			if _enemies.has(target.get_instance_id()):
-				_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
 			if info.is_proc:
 				number.size = 25
 				number.color = Color(0.65, 0.85, 1.0)
@@ -150,11 +154,14 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 			number.text = "회피"
 			number.color = Color(0.7, 0.9, 0.75)
 			number.size = 26
-	_numbers.append(number)
+	# 받은 피해와 방어 결과는 설정과 상관없이 늘 보인다.
+	if on_player or Settings.values.numbers == 0 or (Settings.values.numbers == 1 and info.is_crit):
+		_numbers.append(number)
 
 
 func _on_status_damage(target: Combatant, amount: float) -> void:
-	_numbers.append({"pos": target.global_position + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
+	if Settings.values.numbers == 0 or target == _player:
+		_numbers.append({"pos": target.global_position + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
 	if _enemies.has(target.get_instance_id()):
 		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
 
@@ -202,9 +209,8 @@ func _draw() -> void:
 	_draw_numbers()
 	_draw_vitals()
 	if Run.active:
-		if Controls.touch:
-			_draw_buffs(size.y - 26)
-		else:
+		_draw_statuses(Vector2(24, 152) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
+		if not Controls.touch:
 			_draw_skills()
 		_draw_progress()
 	_draw_gold()
@@ -298,7 +304,7 @@ func _draw_enemy_bars() -> void:
 			continue
 		var entry := _enemies[id]
 		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL or enemy.affix != &""
-		if enemy == _boss or (entry.shown <= 0.0 and not elite):
+		if enemy == _boss or (not elite and (Settings.values.enemy_bars == 2 or (Settings.values.enemy_bars == 0 and entry.shown <= 0.0))):
 			continue
 		var head: Vector3 = enemy.get_global_transform_interpolated().origin + Vector3.UP * (2.75 * enemy.data.model_scale)
 		if camera.is_position_behind(head):
@@ -368,17 +374,45 @@ func _draw_skills() -> void:
 			_text(UiStyle.BODY_FONT, rect.position + Vector2(5, SLOT - 6), Controls.key_text(StringName("skill_%d" % (i + 1))), 16, UiStyle.TEXT)
 		for rank in _player.skill_ranks.get(skills[i].id, 0):
 			draw_circle(rect.position + Vector2(SLOT - 9 - rank * 10, 9), 3.5, UiStyle.GOLD)
-	_draw_buffs(y - (52 if _hint_time > 0.0 else 16))
 
 
-func _draw_buffs(y: float) -> void:
-	var active: PackedStringArray = []
+## 플레이어에게 걸린 효과: [그림, 색, 남은 시간 또는 -1, 이름]
+func status_list() -> Array:
+	var list := []
 	if _player.warcry_left > 0.0:
-		active.append("전투의 함성  %.0f초" % ceilf(_player.warcry_left))
-	for buff: Dictionary in _player.buffs.values():
-		active.append("%s  %.0f초" % [buff.name, ceilf(buff.left)])
-	if active:
-		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "      ".join(active), 19, Color(1.0, 0.75, 0.4), true)
+		list.append([preload("res://assets/icons/shouting.svg"), Color(1.0, 0.75, 0.4), _player.warcry_left, "전투의 함성"])
+	for id: StringName in _player.buffs:
+		var buff := _player.buffs[id]
+		var picture: Texture2D = preload("res://assets/icons/enrage.svg")
+		for skill in _player.class_data.skills:
+			if skill.id == id:
+				picture = skill.icon
+		list.append([picture, Color(1.0, 0.75, 0.4), buff.left, buff.name])
+	var state := _player.statuses
+	if state.is_burning():
+		list.append([preload("res://assets/icons/flame.svg"), Color(1.0, 0.5, 0.2), state.burn_left, "화상"])
+	if state.frozen:
+		list.append([preload("res://assets/icons/frozen-block.svg"), Color(0.6, 0.9, 1.0), state.held_left, "빙결"])
+	elif state.chill > 0.05:
+		list.append([preload("res://assets/icons/snowflake-2.svg"), Color(0.5, 0.8, 1.0), -1.0, "냉기 %d%%" % roundi(state.chill * 100.0)])
+	if state.bleed_stacks > 0:
+		list.append([preload("res://assets/icons/bleeding-wound.svg"), Color(1.0, 0.3, 0.3), -1.0, "출혈 %d" % state.bleed_stacks])
+	for pact in Run.pacts:
+		var bad: bool = pact.mods.values().any(func(v: float) -> bool: return v < 0.0)
+		list.append([preload("res://assets/icons/uncertainty.svg"), Color(0.85, 0.55, 1.0) if bad else Color(0.6, 1.0, 0.75), -1.0, pact.name])
+	return list
+
+
+## 상태를 그림 칸으로 늘어놓는다. 남은 시간은 칸 아래에 쓴다.
+func _draw_statuses(pos: Vector2) -> void:
+	const CELL := 36.0
+	for entry: Array in status_list():
+		var cell := Rect2(pos, Vector2(CELL, CELL))
+		draw_rect(cell, Color(0.04, 0.04, 0.06, 0.85))
+		draw_texture_rect(entry[0], cell.grow(-5), false, entry[1])
+		draw_rect(cell, Color(entry[1], 0.7), false, 1.5)
+		_text(UiStyle.BODY_FONT, pos + Vector2(CELL * 0.5, CELL + 15), "%d초" % ceili(entry[2]) if entry[2] >= 0.0 else entry[3], 13, entry[1], true)
+		pos.x += CELL + 28
 
 
 func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
@@ -389,6 +423,7 @@ func _draw_progress() -> void:
 	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), minimap.objective(), 18, UiStyle.GOLD)
 
 
 func _draw_gold() -> void:
@@ -433,7 +468,7 @@ func _draw_toasts() -> void:
 	for i in _toasts.size():
 		var toast := _toasts[_toasts.size() - 1 - i]
 		var alpha := clampf((TOAST_TIME - toast.age) * 2.0, 0.0, 1.0)
-		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 200 + i * 40 if Controls.touch else size.y - 236 - i * 44)
+		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 236 + i * 40 if Controls.touch else size.y - 280 - i * 44)
 		var color: Color = toast.color
 		if toast.icon:
 			draw_texture_rect(toast.icon, Rect2(pos - Vector2(0, 26), Vector2(34, 34)), false, Color(color, alpha))
@@ -445,7 +480,7 @@ func _draw_banner() -> void:
 	if _banner_time <= 0.0:
 		return
 	var alpha := minf(_banner_time / 0.6, 1.0) * minf((BANNER_TIME - _banner_time) / 0.25, 1.0)
-	var center := Vector2(size.x * 0.5, size.y * 0.2)
+	var center := Vector2(size.x * 0.5, size.y * (0.7 if _banner_low else 0.2))
 	_text(UiStyle.HEAD_FONT, center, _banner, 52, Color(UiStyle.TEXT, alpha), true)
 	var half := 210.0 * alpha
 	draw_line(center + Vector2(-half, 20), center + Vector2(half, 20), Color(UiStyle.GOLD, alpha), 1.5)
@@ -475,4 +510,4 @@ func _draw_hints() -> void:
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
 	var y := size.y - SLOT - 62 if Run.active else size.y - 40
-	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 장비" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory")], 19, Color(UiStyle.TEXT, alpha), true)
+	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map")], 19, Color(UiStyle.TEXT, alpha), true)

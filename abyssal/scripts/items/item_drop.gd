@@ -3,6 +3,9 @@ extends Node3D
 ## 바닥에 떨어진 장비. 등급 색 빛기둥이 솟고, 가까이 가면 줍는다.
 
 const PICKUP := 1.2
+## 자동 줍기가 켜져 있을 때 이 거리 안의 장비가 날아온다.
+const PULL := 16.0
+const PULL_WAIT := 0.8
 
 var item: Dictionary
 
@@ -10,6 +13,7 @@ var _age := 0.0
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _full_warned := false
+var _pull := 0.0
 
 
 static func drop(host: Node, data: Dictionary, from: Vector3, to: Vector3) -> ItemDrop:
@@ -68,6 +72,7 @@ func _physics_process(delta: float) -> void:
 	position = _from.lerp(_to, t) + Vector3.UP * sin(t * PI) * 1.6
 	if t < 1.0:
 		return
+	_fly(delta)
 	var player: Player = get_tree().get_first_node_in_group(&"player")
 	if player == null or player.is_dead or player.global_position.distance_to(global_position) > PICKUP:
 		_full_warned = false
@@ -78,3 +83,17 @@ func _physics_process(delta: float) -> void:
 	elif not _full_warned:
 		_full_warned = true
 		Events.toast.emit("가방이 가득 찼다", null, Color(1.0, 0.5, 0.45))
+
+
+## 자동 줍기: 전투가 끝나면 점점 빨라지며 플레이어에게 날아온다. 가방이 차면 제자리에 남는다.
+func _fly(delta: float) -> void:
+	var stage := get_tree().current_scene as DungeonStage
+	if stage == null or not Settings.values.auto_pickup or stage.in_combat or _age < PULL_WAIT or Profile.bag.size() >= Profile.BAG_SIZE:
+		_pull = 0.0
+		return
+	var target := stage.player.global_position
+	if stage.player.is_dead or target.distance_to(global_position) > PULL:
+		return
+	_pull = minf(_pull + delta * 22.0, 20.0)
+	_to = _to.move_toward(target, _pull * delta)
+	position = _to

@@ -10,12 +10,10 @@ const STARS := "●●●○○○"
 ## 확정 버튼 문구. 거점에서는 "이 직업으로 바꾼다"가 된다.
 var confirm_text := "이 직업으로 시작"
 var _data: ClassData
-var _visual: CharacterVisual
-var _stage: Node3D
+var _model: ModelPreview
 var _tabs: Array[Button] = []
 var _info: VBoxContainer
 var _left_box: VBoxContainer
-var _swing := 0
 ## 터치 화면은 글자를 크게 보이려고 설명을 세 쪽으로 나눈다.
 var _page := 0
 var _pages: Array[Button] = []
@@ -103,38 +101,8 @@ func _column_box(parent: Control, width: float) -> VBoxContainer:
 
 
 func _preview() -> Control:
-	var holder := SubViewportContainer.new()
-	holder.custom_minimum_size = Vector2(330, 500) if Controls.touch else Vector2(PREVIEW)
-	holder.stretch = true
-	var viewport := SubViewport.new()
-	viewport.own_world_3d = true
-	viewport.transparent_bg = true
-	viewport.msaa_3d = Viewport.MSAA_2X if Controls.touch else Viewport.MSAA_4X
-	holder.add_child(viewport)
-	_stage = Node3D.new()
-	viewport.add_child(_stage)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.75, 6.2)
-	camera.rotation_degrees.x = -5.0
-	camera.fov = 34.0
-	_stage.add_child(camera)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-38, 32, 0)
-	key.light_color = Color(1.0, 0.9, 0.76)
-	key.light_energy = 1.5
-	_stage.add_child(key)
-	var back := DirectionalLight3D.new()
-	back.rotation_degrees = Vector3(-20, -150, 0)
-	back.light_color = Color(0.5, 0.62, 1.0)
-	back.light_energy = 1.2
-	_stage.add_child(back)
-	var world := WorldEnvironment.new()
-	world.environment = Environment.new()
-	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color(0.55, 0.58, 0.72)
-	world.environment.ambient_light_energy = 0.55
-	_stage.add_child(world)
-	return holder
+	_model = ModelPreview.create(Vector2(330, 500) if Controls.touch else Vector2(PREVIEW))
+	return _model
 
 
 func show_class(id: StringName) -> void:
@@ -151,19 +119,8 @@ func show_class(id: StringName) -> void:
 
 
 func _show_model() -> void:
-	if _visual:
-		_visual.queue_free()
-	_visual = CharacterVisual.new()
-	_stage.add_child(_visual)
-	_visual.rotation.y = deg_to_rad(18)
-	_visual.dress(_data, null)
-	PlayerLook.new(_visual, _data).refresh(_kit(), Profile.looks_of(_data.id))
-	_swing += 1
-	var ticket := _swing
-	_visual.attack(_data.secondary if not _data.guards else _data.combo.back())
-	get_tree().create_timer(1.1).timeout.connect(func() -> void:
-		if ticket == _swing and is_instance_valid(_visual):
-			_visual.loop(_data.idle_anim, 1.0, 0.25))
+	_model.present(_data, _kit(), Profile.looks_of(_data.id))
+	_model.swing()
 
 
 ## 이미 키운 직업이면 지금 입은 장비를, 아니면 시작 장비를 보여준다.
@@ -216,19 +173,7 @@ func _stat_bar(box: Control, title: String, value: float, top: float) -> void:
 	label_node.custom_minimum_size.x = 84
 	label_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.add_child(label_node)
-	var bar := ProgressBar.new()
-	bar.max_value = top
-	bar.value = value
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(250, 12)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.1, 0.1, 0.14)
-	var front := StyleBoxFlat.new()
-	front.bg_color = UiStyle.GOLD
-	bar.add_theme_stylebox_override(&"background", back)
-	bar.add_theme_stylebox_override(&"fill", front)
-	row.add_child(bar)
+	row.add_child(UiStyle.bar(value, top, UiStyle.GOLD, Vector2(250, 12)))
 	row.add_child(UiStyle.label("%d%%" % roundi(value) if title == "치명타" else ("%.1f" % value if title == "이동 속도" else str(roundi(value))), UiStyle.BODY_FONT, 17))
 	box.add_child(row)
 

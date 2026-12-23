@@ -274,12 +274,15 @@ func heal(amount: float) -> void:
 		kit.on_overheal(amount - healed)
 
 
-func stat_lines() -> PackedStringArray:
+## 능력 창에 보여 줄 [이름, 값, 장비에서 오는 능력치 열쇠].
+func stat_table() -> Array:
 	return [
-		"최대 체력  %d" % roundi(max_health), "공격력  %d" % roundi(attack_power), "방어력  %d" % roundi(defense),
-		"치명타 확률  %d%%" % roundi(crit_chance * 100), "치명타 피해  %d%%" % roundi(crit_mult * 100),
-		"공격 속도  %d%%" % roundi(haste() * 100), "이동 속도  %d%%" % roundi(_move_speed / class_data.move_speed * 100),
-		"최대 기력  %d" % roundi(max_stamina),
+		["최대 체력", str(roundi(max_health)), &"max_health"], ["공격력", str(roundi(attack_power)), &"attack"], ["방어력", str(roundi(defense)), &"defense"],
+		["치명타 확률", "%d%%" % roundi(crit_chance * 100), &"crit"], ["치명타 피해", "%d%%" % roundi(crit_mult * 100), &"crit_dmg"],
+		["공격 속도", "%d%%" % roundi(haste() * 100), &"haste"], ["이동 속도", "%d%%" % roundi(_move_speed / class_data.move_speed * 100), &"move"],
+		["최대 기력", str(roundi(max_stamina)), &"stamina"], ["기력 회복", "%d%%" % roundi(_stamina_regen / class_data.stamina_regen * 100), &"stamina_regen"],
+		["재사용 감소", "%d%%" % roundi((1.0 - _cooldown_mult) * 100), &"cdr"], ["흡혈", "%.1f%%" % (stat(&"lifesteal") * 100), &"lifesteal"],
+		["받는 피해 감소", "%d%%" % roundi(stat(&"resist") * 100), &"resist"], ["스킬 피해", "%d%%" % roundi((1.0 + stat(&"skill")) * 100), &"skill"],
 	]
 
 

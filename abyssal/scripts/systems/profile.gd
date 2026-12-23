@@ -303,12 +303,49 @@ func reroll(item: Dictionary) -> bool:
 	return true
 
 
-func sell(item: Dictionary) -> void:
+func sell(item: Dictionary) -> bool:
 	var index := bag.find(item)
-	if index >= 0:
-		bag.remove_at(index)
-		gold += ItemFactory.sell_price(item)
-		changed.emit()
+	if index < 0 or item.get("fav", false):
+		return false
+	bag.remove_at(index)
+	gold += ItemFactory.sell_price(item)
+	changed.emit()
+	return true
+
+
+## 입고 있는 장비가 실제로 놓인 자리. 반지는 두 자리라 직접 찾는다.
+func worn_slot(item: Dictionary) -> String:
+	for slot: String in equipped:
+		if equipped[slot].uid == item.uid:
+			return slot
+	return ""
+
+
+## 지금 그 자리의 장비보다 나은가. 비어 있으면 무엇이든 낫다.
+func is_better(item: Dictionary) -> bool:
+	if not can_equip(item):
+		return false
+	var worn: Dictionary = equipped.get(slot_for(item), {})
+	return worn.is_empty() or ItemFactory.score(item) > ItemFactory.score(worn)
+
+
+## 한꺼번에 분해해도 되는 장비.
+func junk(max_rarity: int) -> Array[Dictionary]:
+	return bag.filter(func(item: Dictionary) -> bool:
+		return item.rarity <= max_rarity and not item.get("fav", false) and item.upgrade == 0 and ItemFactory.data(item).slot != "relic" and not is_better(item))
+
+
+## mode: rarity, score, slot. 같은 값이면 전투력이 높은 것이 앞에 온다.
+func sort_bag(mode: String) -> void:
+	var order := ["weapon", "helmet", "armor", "gloves", "boots", "necklace", "ring", "relic"]
+	var key := func(item: Dictionary) -> float:
+		var score := ItemFactory.score(item)
+		match mode:
+			"rarity": return item.rarity * 100000.0 + score
+			"slot": return -order.find(ItemFactory.data(item).slot) * 100000.0 + score
+		return score
+	bag.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return key.call(a) > key.call(b))
+	changed.emit()
 
 
 func upgrade(item: Dictionary) -> bool:
@@ -336,6 +373,13 @@ func mastery_level(id := class_id) -> int:
 		left -= MASTERY_STEP * rank
 		rank += 1
 	return rank
+
+
+## 다음 숙련도까지 (모은 양, 필요한 양).
+func mastery_progress() -> Vector2i:
+	var left: int = mastery.get(String(class_id), 0)
+	var rank := mastery_level()
+	return Vector2i(left - MASTERY_STEP * rank * (rank - 1) / 2, MASTERY_STEP * rank)
 
 
 func record_clear(region: StringName) -> void:

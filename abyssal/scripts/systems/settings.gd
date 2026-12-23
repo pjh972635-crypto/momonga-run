@@ -5,7 +5,9 @@ signal changed()
 
 const PATH := "user://settings.cfg"
 const QUALITY_NAMES: Array[String] = ["낮음", "보통", "높음"]
-const DEFAULT := {"master": 0.8, "music": 0.7, "sfx": 0.9, "fullscreen": false, "vsync": true, "quality": 2, "shake": 1.0, "touch_size": 1.0, "vibrate": true, "fps_cap": 60, "auto_scale": true, "show_fps": false}
+const DEFAULT := {"master": 0.8, "music": 0.7, "sfx": 0.9, "fullscreen": false, "vsync": true, "quality": 2, "shake": 1.0, "touch_size": 1.0, "vibrate": true, "fps_cap": 60, "auto_scale": true, "show_fps": false,
+	"resolution": 1, "ui_scale": 1.0, "effects": 1.0, "numbers": 0, "enemy_bars": 0, "auto_pickup": true, "auto_equip": 1, "auto_dismantle": 0}
+const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const FPS_CAPS: Array[int] = [30, 60, 120]
 ## 휴대폰 화면은 작으므로 UI를 이만큼 키운다.
 const TOUCH_UI_SCALE := 1.5
@@ -24,7 +26,6 @@ func _ready() -> void:
 		values.quality = 1
 	if Controls.touch:
 		values.quality = 0 if OS.has_feature("web") else 1
-		get_window().content_scale_factor = TOUCH_UI_SCALE
 	for bus in ["Music", "Sfx"]:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
@@ -41,12 +42,16 @@ func _ready() -> void:
 				keys[action] = code
 				Controls.rebind(action, code)
 	apply()
+	if values.resolution != DEFAULT.resolution:
+		_resize_window()
 
 
 func put(key: String, value: Variant) -> void:
 	values[key] = value
 	relief = 1.0
 	apply()
+	if key in ["resolution", "fullscreen"]:
+		_resize_window()
 	save()
 
 
@@ -92,10 +97,20 @@ func apply() -> void:
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != values.fullscreen:
 			DisplayServer.window_set_mode(mode)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
+	get_window().content_scale_factor = (TOUCH_UI_SCALE if Controls.touch else 1.0) * values.ui_scale
 	var view := get_viewport()
 	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][values.quality]
 	_apply_scale()
 	changed.emit()
+
+
+func _resize_window() -> void:
+	if values.fullscreen or Controls.touch or OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return
+	var area := DisplayServer.screen_get_usable_rect()
+	var wanted: Vector2i = RESOLUTIONS[clampi(values.resolution, 0, RESOLUTIONS.size() - 1)].min(area.size)
+	DisplayServer.window_set_size(wanted)
+	DisplayServer.window_set_position(area.position + (area.size - wanted) / 2)
 
 
 func _apply_scale() -> void:

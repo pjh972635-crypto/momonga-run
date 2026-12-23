@@ -210,7 +210,7 @@ func _play_run() -> void:
 		hub.ui.show_modal(menu)
 		await get_tree().create_timer(0.5).timeout
 		if Profile.bag:
-			menu._show_detail(Profile.bag[0], false)
+			menu.show_detail(Profile.bag[0], false)
 			await get_tree().process_frame
 		await snap("_inventory")
 		menu.close()

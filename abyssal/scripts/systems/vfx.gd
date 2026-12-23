@@ -72,7 +72,7 @@ func _burst(pos: Vector3, amount: int, life: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = amount
+	p.amount = maxi(1, roundi(amount * Settings.values.effects))
 	p.lifetime = life
 	p.position = pos
 	p.emitting = true
@@ -99,6 +99,8 @@ func hit(pos: Vector3, dir: Vector3, crit: bool, color := Color(1.0, 0.78, 0.4))
 	p.color = color * (1.6 if crit else 1.2)
 	p.scale_amount_curve = _shrink()
 	_start(p)
+	if Settings.values.effects < 0.5:
+		return
 	var light := OmniLight3D.new()
 	light.position = pos
 	light.light_color = color

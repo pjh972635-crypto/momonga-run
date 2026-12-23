@@ -100,9 +100,13 @@ static func describe(item: Dictionary) -> PackedStringArray:
 	for stat: StringName in all:
 		lines.append(Stats.describe(stat, all[stat]))
 	if item.effect:
-		var boon := Database.boon(item.effect)
-		lines.append("%s: %s" % ["유물 효과" if boon.relic else "고유 효과: " + boon.display_name, boon.description])
+		lines.append(effect_text(item))
 	return lines
+
+
+static func effect_text(item: Dictionary) -> String:
+	var boon := Database.boon(item.effect)
+	return "%s: %s" % ["유물 효과" if boon.relic else "고유 효과 " + boon.display_name, boon.description]
 
 
 ## 장비 비교용 대략적인 점수.

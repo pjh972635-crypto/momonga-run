@@ -106,11 +106,37 @@ func _enter_chunk(id: int) -> void:
 	chunk = id
 	for shown in layout.revealed_by(id):
 		if dungeon.reveal(shown):
+			if not discovered.has(shown):
+				_announce_room(shown)
 			discovered[shown] = true
 			if combat_rooms.has(shown):
 				combat_rooms[shown].awaken()
 	if id < DungeonLayout.CORRIDOR:
 		Events.room_entered.emit(layout.rooms[id])
+
+
+const DISCOVERY := {RoomType.TREASURE: "보물방을 찾았다", RoomType.REST: "쉬어 갈 곳을 찾았다", RoomType.EVENT: "수상한 기척이 느껴진다", RoomType.ELITE: "강한 적의 기척이 느껴진다", RoomType.BOSS: "이곳의 주인이 가까이 있다"}
+
+func _announce_room(id: int) -> void:
+	if id < DungeonLayout.CORRIDOR and DISCOVERY.has(layout.rooms[id].type):
+		var type := layout.rooms[id].type
+		Events.toast.emit(DISCOVERY[type], Minimap.ICONS[type], region.accent.lightened(0.35))
+
+
+## 지금 해야 할 일 한 줄.
+func objective() -> String:
+	var boss := layout.room_of_type(RoomType.BOSS)
+	if in_combat:
+		return "%s 쓰러뜨리기" % region.boss_title if chunk == boss.id else "적을 모두 처치하기"
+	if cleared.has(boss.id):
+		return "귀환의 문으로 들어가기"
+	var left := 0
+	for id in combat_rooms:
+		if id != boss.id and not cleared.has(id):
+			left += 1
+	if left == 0:
+		return "이곳의 주인에게 가기"
+	return "적이 남은 방 %d곳 정리하기" % left
 
 
 # --- 숨겨진 방과 사건 ---
@@ -217,11 +243,11 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 		return
 	Profile.record_kill(enemy.data.id)
 	Run.add_xp(enemy.data.xp)
-	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)))
+	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)), "처치")
 	if enemy.affix:
 		Run.stats.specials += 1
 		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
-		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)))
+		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)), "정예")
 		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
 	elif _loot_rng.randf() < enemy.data.item_chance:
 		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
@@ -234,7 +260,7 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 
 
 func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
-	Run.add_gold(_loot_rng.randi_range(25, 45) + room.depth * 5)
+	Run.add_gold(_loot_rng.randi_range(25, 45) + room.depth * 5, "상자")
 	cleared[room.id] = true
 	var hidden := room.type == RoomType.SECRET
 	_scatter(3 if hidden else 2, pos, 0.25 + room.depth * 0.08 + region.luck, 2 if hidden else 1)

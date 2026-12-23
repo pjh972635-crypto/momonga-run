@@ -22,6 +22,8 @@ var loot: Array[Dictionary] = []
 ## 사건에서 얻은 축복과 저주: {name, mods}
 var pacts: Array[Dictionary] = []
 var stats := {}
+## 금화가 어디서 왔는지: 이름 -> 합계
+var income := {}
 var rng := RandomNumberGenerator.new()
 
 ## 탐험을 시작할 때 이미 열려 있던 외형과 끝낸 의뢰.
@@ -40,6 +42,7 @@ func begin(new_seed := 0) -> void:
 	boons.clear()
 	loot.clear()
 	pacts.clear()
+	income = {}
 	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0}
 	_open_before = CosmeticData.unlocked_ids()
 	_done_before = _done_goals()
@@ -78,8 +81,10 @@ func add_xp(amount: int) -> void:
 	xp_changed.emit()
 
 
-func add_gold(amount: int) -> void:
-	gold += roundi(amount * region().gold_mult) if amount > 0 else amount
+func add_gold(amount: int, source := "사건") -> void:
+	var gained := roundi(amount * region().gold_mult) if amount > 0 else amount
+	gold += gained
+	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
 
 
@@ -88,12 +93,28 @@ func add_boon(id: StringName) -> void:
 	boons_changed.emit()
 
 
-## 장비는 줍는 즉시 영구 보관함에 들어간다.
+## 장비는 줍는 즉시 영구 보관함에 들어간다. 설정에 따라 바로 입거나 분해한다.
 func add_item(item: Dictionary) -> bool:
+	if _scrap(item):
+		return true
 	if not Profile.add_item(item):
 		return false
 	loot.append(item)
 	loot_gained.emit(item)
+	var empty := not Profile.equipped.has(Profile.slot_for(item))
+	if (Settings.values.auto_equip >= 1 and empty and Profile.can_equip(item)) or (Settings.values.auto_equip == 2 and ItemFactory.data(item).slot != "relic" and Profile.is_better(item)):
+		Profile.equip(item)
+		Events.toast.emit("바로 장착했다", ItemFactory.data(item).icon, Color(0.6, 0.95, 0.7))
+	return true
+
+
+func _scrap(item: Dictionary) -> bool:
+	if item.rarity >= Settings.values.auto_dismantle or ItemFactory.data(item).slot == "relic" or Profile.is_better(item):
+		return false
+	var gained := ItemFactory.shard_value(item)
+	Profile.shards += gained
+	Profile.tally("dismantled")
+	Events.toast.emit("%s 분해   조각 +%d" % [ItemFactory.title(item), gained], ItemFactory.data(item).icon, Color(0.7, 0.75, 0.85))
 	return true
 
 

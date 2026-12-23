@@ -15,6 +15,13 @@ func check(label: String, ok: bool, detail: Variant = "") -> void:
 
 
 func _ready() -> void:
+	(func() -> void:
+		get_tree().current_scene = null
+		reparent(get_tree().root)
+		_run()).call_deferred()
+
+
+func _run() -> void:
 	Profile.path = "user://test_meta.json"
 	for leftover in [Profile.path, Profile.path + ".bak"]:
 		if FileAccess.file_exists(leftover):
@@ -27,6 +34,8 @@ func _ready() -> void:
 	test_save()
 	test_old_save()
 	test_run_summary()
+	test_bag_tools()
+	await test_comforts()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -132,3 +141,112 @@ func test_run_summary() -> void:
 	check("결과에 새 외형과 의뢰가 나온다", result.looks.has(&"head_ice") and result.goals.has(&"clear_frost") and result.goals.has(&"secret_1"), [result.looks, result.goals])
 	check("탐험 기록이 남는다", Profile.history.size() == 1 and Profile.history[0].victory)
 	Run.region_id = &"crypt"
+
+
+func _item(base: StringName, rarity: int) -> Dictionary:
+	return ItemFactory.create(base, rarity, RandomNumberGenerator.new())
+
+
+func test_bag_tools() -> void:
+	Profile.reset()
+	Profile.equipped.armor = _item(&"plate", 4)
+	Profile.add_item(_item(&"mail", 0))
+	Profile.add_item(_item(&"mail", 1))
+	Profile.add_item(_item(&"mail", 3))
+	var kept := _item(&"mail", 0)
+	kept.fav = true
+	Profile.add_item(kept)
+	var honed := _item(&"mail", 0)
+	honed.upgrade = 2
+	Profile.add_item(honed)
+	check("일괄 분해는 잠근 것과 강화한 것을 남긴다", Profile.junk(0).size() == 1 and Profile.junk(1).size() == 2, Profile.junk(1).size())
+	check("잠근 장비는 팔거나 분해할 수 없다", not Profile.sell(kept) and Profile.dismantle(kept) == 0 and Profile.bag.has(kept))
+	Profile.sort_bag("rarity")
+	var ranks := Profile.bag.map(func(i: Dictionary) -> int: return i.rarity)
+	check("등급순 정렬", ranks == [3, 1, 0, 0, 0], ranks)
+	var before: int = Profile.shards
+	for item in Profile.junk(1):
+		Profile.dismantle(item)
+	check("분해하면 조각이 늘고 누적 횟수가 오른다", Profile.shards == before + 3 and Profile.totals.dismantled == 2, [Profile.shards, Profile.totals])
+	var target: Dictionary = Profile.equipped.armor
+	Profile.shards = 500
+	var power: int = target.rarity
+	var old: String = str(target.affixes)
+	check("다시 굴리면 옵션만 바뀐다", Profile.reroll(target) and str(target.affixes) != old and target.rarity == power and Profile.shards == 500 - ItemFactory.reroll_cost(target))
+	var bad := false
+	for item: Dictionary in Profile.bag:
+		for line in ItemFactory.describe(item):
+			bad = bad or line.contains("+-")
+	check("음수 능력치 표기", not bad and Stats.describe(&"move", -0.05) == "이동 속도 -5%", Stats.describe(&"move", -0.05))
+
+
+func test_comforts() -> void:
+	Profile.reset()
+	DungeonStage.forced_seed = 5
+	get_tree().change_scene_to_file(Router.DUNGEON)
+	await get_tree().scene_changed
+	var stage: DungeonStage = get_tree().current_scene
+	await _ticks(5)
+	var values := Settings.values.duplicate()
+	var player := stage.player
+	Settings.values.auto_equip = 1
+	Run.add_item(_item(&"plate", 1))
+	check("빈 자리는 자동으로 장착", Profile.equipped.get("armor", {}).get("base", "") == "plate")
+	Run.add_item(_item(&"plate", 4))
+	check("빈 자리만 설정에서는 바꿔 입지 않는다", Profile.equipped.armor.rarity == 1)
+	Settings.values.auto_equip = 2
+	Run.add_item(_item(&"plate", 5))
+	check("더 강하면 설정에서는 바꿔 입는다", Profile.equipped.armor.rarity == 5)
+	Settings.values.auto_dismantle = 1
+	var size := Profile.bag.size()
+	var shards: int = Profile.shards
+	Run.add_item(_item(&"mail", 0))
+	check("약한 일반 장비 자동 분해", Profile.bag.size() == size and Profile.shards == shards + 1)
+	Run.add_item(_item(&"mail", 1))
+	check("설정보다 높은 등급은 남긴다", Profile.bag.size() == size + 1)
+	Settings.values.auto_dismantle = 0
+	Settings.values.auto_pickup = false
+	var there := player.global_position + Vector3(4, 0, 0)
+	var drop := ItemDrop.drop(stage, _item(&"mail", 2), there, there)
+	await _ticks(150)
+	check("자동 줍기를 끄면 그대로 있다", is_instance_valid(drop))
+	Settings.values.auto_pickup = true
+	stage.in_combat = true
+	await _ticks(60)
+	check("전투 중에는 날아오지 않는다", is_instance_valid(drop))
+	stage.in_combat = false
+	await _ticks(120)
+	check("전투가 끝나면 날아와 주워진다", not is_instance_valid(drop) and Run.loot.back().rarity == 2)
+	Settings.values = values
+	check("할 일 안내", stage.objective().contains("적이 남은 방"), stage.objective())
+	player.add_buff(&"x", "시험", 5.0, {})
+	player.statuses.add_chill(0.5)
+	var names := stage.ui.hud.status_list().map(func(e: Array) -> String: return e[3])
+	check("상태 표시에 버프와 냉기가 나온다", names.has("시험") and names.any(func(n: String) -> bool: return n.begins_with("냉기")), names)
+	_press(&"map")
+	await _ticks(2)
+	check("지도 키", stage.ui.modal is MapMenu and get_tree().paused)
+	_press(&"map")
+	await _ticks(2)
+	check("지도 키로 닫기", not stage.ui.is_open() and not get_tree().paused)
+	stage.ui.open_pause()
+	await _ticks(2)
+	(stage.ui.modal as PauseMenu)._confirm(Router.HUB)
+	check("포기하기 전에 한 번 더 묻는다", Run.active and stage.ui.modal.column.find_children("*", "Button", true, false).size() == 2)
+	stage.ui.modal.close()
+	Settings.put("ui_scale", 1.2)
+	check("화면 글자 크기", is_equal_approx(get_window().content_scale_factor, 1.2))
+	Settings.put("ui_scale", 1.0)
+
+
+func _press(action: StringName) -> void:
+	for down in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)
+
+
+func _ticks(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame

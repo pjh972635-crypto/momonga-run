@@ -354,7 +354,7 @@ func test_stats_shown() -> void:
 	print("[UI 능력치]")
 	_boons({&"might": 1})
 	var data := _player.class_data
-	var lines := "\n".join(_player.stat_lines())
+	var lines := "\n".join(_player.stat_table().map(func(l: Array) -> String: return "%s  %s" % [l[0], l[1]]))
 	check("체력/공격력/방어력 표시 일치", lines.contains("최대 체력  %d" % roundi(_player.max_health)) and lines.contains("공격력  %d" % roundi(_player.attack_power)) and lines.contains("방어력  %d" % roundi(_player.defense)))
 	var expected: float = (data.attack_power + ItemFactory.mods(Profile.equipped.weapon).get(&"attack", 0.0)) * (1.0 + Database.boon(&"might").mods[&"attack_pct"])
 	check("공격력 = (기본 + 장비) × 능력", absf(_player.attack_power - expected) < 0.01, [_player.attack_power, expected])

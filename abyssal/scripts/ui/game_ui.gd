@@ -42,7 +42,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and pad:
 		pad.clear(true)
 	if what == NOTIFICATION_APPLICATION_PAUSED and player and Run.active and not player.is_dead and not Router.busy and not is_open():
-		show_modal(PauseMenu.new())
+		open_pause()
 
 
 func is_open() -> bool:
@@ -57,6 +57,27 @@ func show_modal(next: Modal) -> void:
 	if pad:
 		pad.clear()
 	add_child(next)
+
+
+func open_inventory(page := 0) -> void:
+	var menu := InventoryMenu.new()
+	menu.player = player
+	menu.page = page
+	show_modal(menu)
+
+
+func open_map() -> void:
+	var stage := get_parent() as DungeonStage
+	if stage:
+		var menu := MapMenu.new()
+		menu.stage = stage
+		show_modal(menu)
+
+
+func open_pause() -> void:
+	var menu := PauseMenu.new()
+	menu.ui = self
+	show_modal(menu)
 
 
 func open_level_up() -> void:
@@ -77,15 +98,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if not is_open():
 			if not player.is_dead:
-				show_modal(PauseMenu.new())
+				open_pause()
 		elif modal.dismissible:
 			modal.close()
 	elif event.is_action_pressed(&"inventory"):
 		get_viewport().set_input_as_handled()
 		if not is_open():
 			if not player.is_dead:
-				var menu := InventoryMenu.new()
-				menu.player = player
-				show_modal(menu)
+				open_inventory()
 		elif modal is InventoryMenu:
+			modal.close()
+	elif event.is_action_pressed(&"map"):
+		get_viewport().set_input_as_handled()
+		if not is_open():
+			if not player.is_dead:
+				open_map()
+		elif modal is MapMenu:
 			modal.close()

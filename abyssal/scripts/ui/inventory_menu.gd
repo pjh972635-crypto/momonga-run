@@ -1,217 +1,177 @@
 class_name InventoryMenu
-extends Modal
-## 장비와 가방. 좌클릭 장착/해제, 우클릭 판매(거점에서만).
-
-const COLUMNS := 8
+extends TabMenu
+## 모험가 창: 장비, 능력, 스킬, 빌드, 외형.
 
 var player: Player
 
-var _detail: VBoxContainer
+
+func _init() -> void:
+	super()
+	title = "모험가"
 
 
-func _fill() -> void:
-	column.add_child(UiStyle.label("장비와 소지품", UiStyle.HEAD_FONT, 42))
-	var row := HBoxContainer.new()
-	row.name = "Row"
-	row.add_theme_constant_override(&"separation", 24)
-	column.add_child(row)
-	_rebuild()
-	if Controls.touch:
-		add_button("닫기", close)
+func _tabs() -> Array:
+	return [["장비", _gear], ["능력", _stats], ["스킬", _skills], ["빌드", _builds], ["외형", _looks]]
 
 
-func _rebuild() -> void:
-	var row := column.get_node("Row")
-	for child in row.get_children():
-		row.remove_child(child)
-		child.queue_free()
-	row.add_child(_equipment_panel())
-	row.add_child(_bag_panel())
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel())
-	panel.custom_minimum_size = Vector2(390, 560)
-	_detail = VBoxContainer.new()
-	_detail.add_theme_constant_override(&"separation", 8)
-	panel.add_child(_detail)
-	row.add_child(panel)
-	_show_detail({}, false)
+func _gear(host: Control) -> void:
+	host.add_child(EquipPage.create(self, player))
 
 
-func _equipment_panel() -> Control:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 12)
-	panel.add_child(box)
-	box.add_child(UiStyle.label("%s   숙련도 %d" % [player.class_data.display_name, Profile.mastery_level()], UiStyle.HEAD_FONT, 24, UiStyle.GOLD))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override(&"h_separation", 8)
-	grid.add_theme_constant_override(&"v_separation", 8)
-	box.add_child(grid)
-	for slot in ItemFactory.SLOTS:
-		var item: Dictionary = Profile.equipped.get(slot, {})
-		var button := ItemButton.create(item, ItemFactory.SLOT_NAMES[slot])
-		if item:
-			if Controls.touch:
-				button.pressed.connect(_show_detail.bind(item, true))
-			else:
-				button.mouse_entered.connect(_show_detail.bind(item, true))
-				button.pressed.connect(_unequip.bind(slot))
-		grid.add_child(button)
-	box.add_child(UiStyle.gap(4))
-	for line in player.stat_lines():
-		var text := UiStyle.label(line, UiStyle.BODY_FONT, 19)
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		box.add_child(text)
+func _looks(host: Control) -> void:
+	host.add_child(LooksPage.create(self, player))
+
+
+func show_detail(item: Dictionary, worn: bool) -> void:
+	(body.get_node("Row") as EquipPage).show_detail(item, worn)
+
+
+# --- 능력 ---
+
+func _stats(_host: Control) -> void:
+	var row := columns()
+	var data := player.class_data
+	var left := UiStyle.card(row, Vector2(430, 0))
+	var model := ModelPreview.create(Vector2(390, 460))
+	left.add_child(model)
+	model.present(data, Profile.equipped, Profile.looks_of(data.id))
+	left.add_child(UiStyle.label(data.display_name, UiStyle.HEAD_FONT, 32, UiStyle.GOLD))
+	left.add_child(UiStyle.label(data.playstyle, UiStyle.BODY_FONT, UiStyle.SIZE_BODY, data.power_color))
+	var rank := Profile.mastery_level()
+	var span := Profile.mastery_progress()
+	left.add_child(UiStyle.label("숙련도 %d    %d / %d" % [rank, span.x, span.y], UiStyle.BODY_FONT, UiStyle.SIZE_BODY))
+	var bar := UiStyle.bar(span.x, span.y, data.power_color, Vector2(380, 10))
+	left.add_child(bar)
+	left.add_child(UiStyle.label("단계마다 최대 체력 +4, 공격력 +0.5", UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, UiStyle.TEXT_DIM))
+	var middle := UiStyle.card(row, Vector2(500, 0))
+	middle.add_child(UiStyle.heading("능력치"))
+	var sources := _sources()
+	for line: Array in player.stat_table():
+		var entry_row := UiStyle.row(middle)
+		entry_row.add_child(UiStyle.text(line[0], UiStyle.TEXT_DIM))
+		var bonus: float = sources.get(line[2], 0.0)
+		if absf(bonus) > 0.004:
+			entry_row.add_child(UiStyle.label("장비 " + Stats.signed(line[2], bonus), UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, Color(0.6, 0.8, 1.0)))
+		var value := UiStyle.label(line[1], UiStyle.HEAD_FONT, 22)
+		value.custom_minimum_size.x = 96
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		entry_row.add_child(value)
+	middle.add_child(UiStyle.gap(4))
+	middle.add_child(UiStyle.heading("고유 자원  " + data.power_name, data.power_color))
+	middle.add_child(UiStyle.text(Controls.hint(data.power_note), UiStyle.TEXT, 17))
+	var right := UiStyle.card(row, Vector2(570, 0))
 	if Run.active:
-		for build in player.class_data.builds:
-			var have := build.count(Run.boons)
-			var on := player.active_builds.has(build.id)
-			var note := UiStyle.label("%s  %d/%d%s" % [build.display_name, have, BuildData.THRESHOLD, "  발동: " + build.bonus_text() if on else ""], UiStyle.BODY_FONT, 17, player.class_data.power_color if on else UiStyle.TEXT_DIM)
-			note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			box.add_child(note)
-	if Run.active and Run.boons:
-		var icons := HFlowContainer.new()
-		icons.custom_minimum_size.x = 320
-		for id in Run.boons:
-			var boon := Database.boon(id)
-			var picture := UiStyle.icon(boon.icon, 36, Color(1.0, 0.68, 0.32) if boon.effect else Color(0.72, 0.8, 0.95))
-			picture.mouse_filter = Control.MOUSE_FILTER_STOP
-			picture.tooltip_text = "%s x%d\n%s" % [boon.display_name, Run.boons[id], boon.description]
-			if Controls.touch:
-				picture.gui_input.connect(func(event: InputEvent) -> void:
-					if event is InputEventMouseButton and event.pressed:
-						_show_boon(boon))
-			icons.add_child(picture)
-		box.add_child(icons)
-	return panel
-
-
-func _bag_panel() -> Control:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel())
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 12)
-	panel.add_child(box)
-	box.add_child(UiStyle.label("가방  %d / %d        금화  %d" % [Profile.bag.size(), Profile.BAG_SIZE, Profile.gold + (Run.gold if Run.active else 0)], UiStyle.HEAD_FONT, 22, UiStyle.GOLD))
-	var grid := GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override(&"h_separation", 6)
-	grid.add_theme_constant_override(&"v_separation", 6)
-	box.add_child(grid)
-	for i in Profile.BAG_SIZE:
-		if i >= Profile.bag.size():
-			var empty := ItemButton.create({})
-			empty.disabled = true
-			grid.add_child(empty)
-			continue
-		var item := Profile.bag[i]
-		var button := ItemButton.create(item)
-		if not Profile.can_equip(item):
-			button.modulate = Color(1, 1, 1, 0.4)
-		if Controls.touch:
-			button.pressed.connect(_show_detail.bind(item, false))
-		else:
-			button.mouse_entered.connect(_show_detail.bind(item, false))
-			button.gui_input.connect(func(event: InputEvent) -> void: _on_bag_input(event, item))
-		grid.add_child(button)
-	var hint := "장비를 누르면 자세히 볼 수 있다" if Controls.touch else "좌클릭 장착" if Run.active else "좌클릭 장착      우클릭 판매"
-	box.add_child(UiStyle.label(hint, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
-	return panel
-
-
-func _on_bag_input(event: InputEvent, item: Dictionary) -> void:
-	if event is not InputEventMouseButton or not event.pressed:
-		return
-	if event.button_index == MOUSE_BUTTON_LEFT:
-		_equip(item)
-	elif event.button_index == MOUSE_BUTTON_RIGHT and not Run.active:
-		_sell(item)
-
-
-func _equip(item: Dictionary) -> void:
-	if not Profile.can_equip(item):
-		Sfx.play(&"deny", -10.0)
-		return
-	Profile.equip(item)
-	_changed()
-
-
-func _unequip(slot: String) -> void:
-	if Profile.unequip(slot):
-		_changed()
-
-
-func _sell(item: Dictionary) -> void:
-	Profile.sell(item)
-	_changed()
-
-
-## 터치에서는 설명을 먼저 보여주고, 실제 동작은 여기 버튼으로 한다.
-func _add_actions(item: Dictionary, worn: bool) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 10)
-	_detail.add_child(row)
-	var actions: Array[Button] = []
-	if worn:
-		actions.append(UiStyle.button("해제", _unequip.bind(Profile.slot_for(item))))
+		right.add_child(UiStyle.heading("이번 탐험"))
+		var inner := UiStyle.scroll(right, Vector2(530, 640))
+		_run_notes(inner)
 	else:
-		if Profile.can_equip(item):
-			actions.append(UiStyle.button("장착", _equip.bind(item)))
-		if not Run.active:
-			actions.append(UiStyle.button("판매", _sell.bind(item)))
-	for button in actions:
-		button.custom_minimum_size = Vector2(165, 58)
-		row.add_child(button)
+		right.add_child(UiStyle.heading("최근 탐험"))
+		history_list(UiStyle.scroll(right, Vector2(530, 640)))
 
 
-func _show_boon(boon: BoonData) -> void:
-	for child in _detail.get_children():
-		child.queue_free()
-	_detail.add_child(UiStyle.label("%s x%d" % [boon.display_name, Run.boons[boon.id]], UiStyle.HEAD_FONT, 27, UiStyle.GOLD))
-	var text := boon.description
+## 장비에서 오는 능력치 합.
+func _sources() -> Dictionary:
+	var total := {}
+	for slot: String in Profile.equipped:
+		Stats.merge(total, ItemFactory.mods(Profile.equipped[slot]))
+	return total
+
+
+func _run_notes(box: VBoxContainer) -> void:
+	for slot: String in Profile.equipped:
+		if Profile.equipped[slot].effect:
+			entry(box, ItemFactory.data(Profile.equipped[slot]).icon, ItemFactory.color(Profile.equipped[slot]), ItemFactory.title(Profile.equipped[slot]), "", ItemFactory.effect_text(Profile.equipped[slot]), 40)
+	for pact in Run.pacts:
+		var parts: PackedStringArray = []
+		for stat: String in pact.mods:
+			parts.append(Stats.describe(stat, pact.mods[stat]))
+		entry(box, preload("res://assets/icons/uncertainty.svg"), Color(0.85, 0.6, 1.0), pact.name, "사건", ", ".join(parts), 40)
+	for id in Run.boons:
+		_boon(box, Database.boon(id))
+	if box.get_child_count() == 0:
+		box.add_child(UiStyle.text("아직 얻은 능력이 없다. 레벨이 오르면 고를 수 있다.", UiStyle.TEXT_DIM))
+
+
+func _boon(box: Node, boon: BoonData) -> void:
+	var parts: PackedStringArray = [boon.description] if boon.description else []
 	for stat in boon.mods:
-		text += ("\n" if text else "") + Stats.describe(stat, boon.mods[stat])
-	var body := UiStyle.label(text, UiStyle.BODY_FONT, 19)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.add_child(body)
+		parts.append(Stats.describe(stat, boon.mods[stat]))
+	var have: int = Run.boons.get(boon.id, 0)
+	entry(box, boon.icon, Color(1.0, 0.68, 0.32) if boon.effect else Color(0.72, 0.8, 0.95), boon.display_name, "×%d" % have if have > 1 else "", ", ".join(parts), 40)
 
 
-func _changed() -> void:
-	Sfx.play(&"equip", -5.0)
-	Profile.save()
-	_rebuild.call_deferred()
+static func history_list(box: VBoxContainer) -> void:
+	if Profile.history.is_empty():
+		box.add_child(UiStyle.text("아직 탐험 기록이 없다.", UiStyle.TEXT_DIM))
+	for run in Profile.history:
+		var region := Database.region(run.region)
+		var data := Database.player_class(run["class"])
+		if region == null or data == null:
+			continue
+		entry(box, region.icon, region.accent if run.victory else UiStyle.TEXT_DIM, "%s  %s" % [region.display_name, "돌파" if run.victory else "실패"], data.display_name,
+			"Lv.%d   %d분 %02d초   처치 %d   금화 +%d" % [run.level, run.time / 60, run.time % 60, run.kills, run.gold], 44)
 
 
-func _show_detail(item: Dictionary, worn: bool) -> void:
-	for child in _detail.get_children():
-		child.queue_free()
-	if item.is_empty():
-		_detail.add_child(UiStyle.label("장비를 누르면\n자세한 정보를 볼 수 있다." if Controls.touch else "장비 위에 마우스를 올리면\n자세한 정보를 볼 수 있다.", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
-		return
-	if Controls.touch:
-		_add_actions(item, worn)
-	_describe(item)
-	if worn:
-		return
-	var current: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
-	if current:
-		var change := ItemFactory.power(item) - ItemFactory.power(current)
-		_detail.add_child(UiStyle.gap(8))
-		_detail.add_child(UiStyle.label("현재 장비보다 전투력 %+d" % change, UiStyle.BODY_FONT, 19, Color(0.5, 0.95, 0.55) if change >= 0 else Color(1.0, 0.45, 0.4)))
-		_describe(current)
+# --- 스킬 ---
+
+func _skills(_host: Control) -> void:
+	var data := player.class_data
+	var row := columns()
+	for i in data.skills.size():
+		var skill := data.skills[i]
+		var open := not Run.active or player.skill_unlocked(i)
+		var rank: int = player.skill_ranks.get(skill.id, 0)
+		var box := UiStyle.card(row, Vector2(375, 0), data.power_color.darkened(0.3) if open else UiStyle.GOLD_DIM)
+		box.add_child(UiStyle.icon(skill.icon, 92, data.power_color if open else UiStyle.TEXT_DIM))
+		box.add_child(UiStyle.label(skill.display_name, UiStyle.HEAD_FONT, 26, UiStyle.GOLD))
+		box.add_child(UiStyle.label("%s    강화 %d단계" % ["Lv.%d에 열린다" % skill.unlock_level if skill.unlock_level > 1 and not (Run.active and open) else "사용 가능", rank], UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, UiStyle.TEXT_DIM))
+		box.add_child(UiStyle.text(skill.description, UiStyle.TEXT, 18))
+		var facts: PackedStringArray = ["재사용  %.1f초" % (player.skill_cooldown(i) if Run.active else skill.cooldown)]
+		if skill.attack:
+			facts.append("피해  공격력의 %d%%" % roundi(skill.scaled_attack(rank).damage_mult * 100.0))
+		if skill.stamina_cost > 0.0:
+			facts.append("기력  %d" % skill.stamina_cost)
+		if skill.resource_cost > 0.0:
+			facts.append("%s  %d" % [data.power_name, skill.resource_cost])
+		if skill.health_cost > 0.0:
+			facts.append("체력  %d%%" % roundi(skill.health_cost * 100.0))
+		box.add_child(UiStyle.text("\n".join(facts), Color(0.65, 0.8, 1.0), 17))
+		box.add_child(UiStyle.text("강화 1단계마다 피해 +%d%%, 재사용 -%d%%" % [SkillData.RANK_POWER * 100, SkillData.RANK_COOLDOWN * 100], UiStyle.TEXT_DIM, UiStyle.SIZE_NOTE))
+		var links := _builds_with(skill)
+		if links:
+			box.add_child(UiStyle.text("어울리는 빌드", UiStyle.GOLD, 18, UiStyle.HEAD_FONT))
+			for build in links:
+				entry(box, build.icon, data.power_color, build.display_name, "%d / %d" % [build.count(Run.boons), BuildData.THRESHOLD] if Run.active else "", "", 34)
 
 
-func _describe(item: Dictionary) -> void:
-	_detail.add_child(UiStyle.label(ItemFactory.title(item), UiStyle.HEAD_FONT, 27, ItemFactory.color(item)))
-	_detail.add_child(UiStyle.label("%s  전투력 %d" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.power(item)], UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
-	var classes := ItemFactory.data(item).classes
-	if classes:
-		var owners := classes.map(func(id: StringName) -> String: return Database.player_class(id).display_name)
-		_detail.add_child(UiStyle.label(", ".join(owners) + " 전용", UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM if Profile.can_equip(item) else Color(1.0, 0.45, 0.4)))
-	for line in ItemFactory.describe(item):
-		var text := UiStyle.label(line, UiStyle.BODY_FONT, 19, Color(1.0, 0.72, 0.38) if line.begins_with("고유") else UiStyle.TEXT)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(text)
+## 이 스킬의 강화 능력이 속한 빌드.
+func _builds_with(skill: SkillData) -> Array[BuildData]:
+	var tags := {}
+	for boon: BoonData in Database.table("boons").values():
+		if boon.skill == skill.id:
+			for tag in boon.tags:
+				tags[tag] = true
+	return player.class_data.builds.filter(func(b: BuildData) -> bool: return tags.has(b.id))
+
+
+# --- 빌드 ---
+
+func _builds(_host: Control) -> void:
+	var data := player.class_data
+	var row := columns()
+	for build in data.builds:
+		var have := build.count(Run.boons) if Run.active else 0
+		var on := have >= BuildData.THRESHOLD
+		var box := UiStyle.card(row, Vector2(506, 0), data.power_color if on else UiStyle.GOLD_DIM)
+		entry(box, build.icon, data.power_color, build.display_name, "발동 중" if on else "%d / %d" % [have, BuildData.THRESHOLD], build.description, 64)
+		box.add_child(UiStyle.bar(have, BuildData.THRESHOLD, data.power_color, Vector2(460, 8)))
+		box.add_child(UiStyle.text("능력 %d개를 모으면  %s" % [BuildData.THRESHOLD, build.bonus_text()], data.power_color if on else UiStyle.TEXT, 18))
+		var list := UiStyle.scroll(box, Vector2(466, 520))
+		var members := Database.table("boons").values().filter(func(b: BoonData) -> bool:
+			return b.tags.has(build.id) and not b.relic and (b.classes.is_empty() or b.classes.has(data.id)))
+		members.sort_custom(func(a: BoonData, b: BoonData) -> bool: return Run.boons.has(a.id) and not Run.boons.has(b.id) if Run.boons.has(a.id) != Run.boons.has(b.id) else a.display_name < b.display_name)
+		for boon: BoonData in members:
+			var owned := Run.active and Run.boons.has(boon.id)
+			var line := UiStyle.column(list)
+			line.modulate = Color.WHITE if owned or not Run.active else Color(1, 1, 1, 0.5)
+			_boon(line, boon)

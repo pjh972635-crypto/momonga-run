@@ -33,3 +33,15 @@ static func create(item: Dictionary, empty_text := "") -> ItemButton:
 		node.add_theme_font_size_override(&"font_size", 15)
 		node.add_theme_color_override(&"font_color", UiStyle.TEXT_DIM * Color(1, 1, 1, 0.7))
 	return node
+
+
+## 잠금 표시와, 지금 장비보다 나을 때의 초록 화살표.
+func mark(item: Dictionary, better: bool) -> void:
+	if item.get("fav", false):
+		var lock := UiStyle.icon(preload("res://assets/icons/padlock.svg"), 20, UiStyle.GOLD)
+		lock.position = Vector2(SIZE - 25, SIZE - 25)
+		add_child(lock)
+	if better:
+		var arrow := UiStyle.label("▲", UiStyle.BODY_FONT, 15, UiStyle.GOOD)
+		arrow.position = Vector2(SIZE - 23, 1)
+		add_child(arrow)
