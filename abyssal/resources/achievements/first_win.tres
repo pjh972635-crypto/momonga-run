@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"first_win"
+display_name = "빛을 본 자"
+group = "journey"
+order = 3
+goal = &"wins"
+goal_amount = 1
+gold = 150
+shards = 5

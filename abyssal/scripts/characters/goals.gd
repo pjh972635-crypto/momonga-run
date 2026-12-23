@@ -1,0 +1,59 @@
+class_name Goals
+## 외형 해금과 업적이 함께 쓰는 조건 계산. 저장 데이터만 보고 진행도를 낸다.
+
+static func progress(kind: StringName, target: StringName = &"", owner_class: StringName = &"") -> int:
+	match kind:
+		&"free": return 1
+		&"clear": return Profile.region_clears.get(String(target), 0)
+		&"clear_all":
+			return RegionData.ordered().filter(func(r: RegionData) -> bool: return Profile.region_clears.has(String(r.id))).size()
+		&"mastery": return Profile.mastery_level(owner_class if owner_class else Profile.class_id)
+		&"mastery_any":
+			var best := 0
+			for id: StringName in Database.table("classes"):
+				best = maxi(best, Profile.mastery_level(id))
+			return best
+		&"classes": return Profile.mastery.size()
+		&"kill": return Profile.codex.get(String(target), 0)
+		&"kills":
+			var total := 0
+			for count: int in Profile.codex.values():
+				total += count
+			return total
+		&"species": return Profile.codex.size()
+		&"pages":
+			return Profile.pages.size() if not target else PageData.of_region(target).filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size()
+		&"relics": return Profile.relics_found.size()
+		&"wins": return Profile.wins
+		&"runs": return Profile.runs
+	return Profile.totals.get(String(kind), 0)
+
+
+static func region_name(id: StringName) -> String:
+	return Database.region(id).display_name
+
+
+## 조건을 한 줄로 설명한다.
+static func describe(kind: StringName, amount: int, target: StringName = &"", owner_class: StringName = &"") -> String:
+	match kind:
+		&"free": return "기본"
+		&"clear": return "%s %d회 돌파" % [region_name(target), amount]
+		&"clear_all": return "지역 %d곳 돌파" % amount
+		&"mastery": return "%s 숙련도 %d" % [Database.player_class(owner_class).display_name if owner_class else "현재 직업", amount]
+		&"mastery_any": return "아무 직업 숙련도 %d" % amount
+		&"classes": return "직업 %d개로 탐험" % amount
+		&"kill": return "%s %d회 처치" % [Database.enemy(target).display_name, amount]
+		&"kills": return "적 %d마리 처치" % amount
+		&"species": return "몬스터 %d종 발견" % amount
+		&"pages": return "%s기록 조각 %d개" % [region_name(target) + " " if target else "", amount]
+		&"relics": return "유물 %d종 발견" % amount
+		&"wins": return "%d회 돌파" % amount
+		&"runs": return "%d회 탐험" % amount
+		&"secrets": return "숨겨진 방 %d곳 발견" % amount
+		&"events": return "사건 %d번 겪기" % amount
+		&"parries": return "완벽 방어·회피 %d번" % amount
+		&"specials": return "특수 정예 %d마리 처치" % amount
+		&"dismantled": return "장비 %d개 분해" % amount
+		&"upgrades": return "장비 강화 %d번" % amount
+		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
+	return ""

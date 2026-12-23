@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/mage_ember.png" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"mage_ember"
+display_name = "잿불 로브"
+note = "옷깃에서 재 냄새가 난다."
+slot = "outfit"
+order = 10
+class_id = &"mage"
+texture = ExtResource("r1")
+rarity = 1
+goal = &"mastery"
+goal_amount = 2

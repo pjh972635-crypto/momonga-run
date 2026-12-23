@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"mastery_8"
+display_name = "일가를 이루다"
+group = "battle"
+order = 21
+goal = &"mastery_any"
+goal_amount = 8
+gold = 1200
+shards = 40

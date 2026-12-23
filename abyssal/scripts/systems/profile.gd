@@ -7,6 +7,7 @@ signal changed()
 const VERSION := 2
 const BAG_SIZE := 40
 const MASTERY_STEP := 150
+const HISTORY_SIZE := 12
 
 var path := "user://profile.json"
 var exists := false
@@ -24,6 +25,16 @@ var wins := 0
 var region_clears: Dictionary = {}
 ## 찾은 기록 조각 id
 var pages: Array[String] = []
+## 직업 id -> {외형 슬롯: 외형 id}
+var looks: Dictionary = {}
+## 한 번이라도 손에 넣은 유물 id
+var relics_found: Array[String] = []
+## 업적용 누적 횟수: secrets, events, parries, specials, dismantled, upgrades, flawless
+var totals: Dictionary = {}
+## 보상을 받은 의뢰 id
+var claimed: Array[String] = []
+## 최근 탐험 기록. 새것이 앞에 온다.
+var history: Array[Dictionary] = []
 ## 장비를 분해해 얻는 조각.
 var shards := 0
 
@@ -45,6 +56,11 @@ func reset(first_class: StringName = &"knight") -> void:
 	wins = 0
 	region_clears = {}
 	pages.clear()
+	looks = {}
+	relics_found.clear()
+	totals = {}
+	claimed.clear()
+	history.clear()
 	shards = 0
 	save()
 	changed.emit()
@@ -72,7 +88,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓴 뒤 교체하고 직전 저장본을 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history}
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -119,6 +135,23 @@ func _apply(data: Dictionary) -> bool:
 	pages.clear()
 	for page: Variant in data.get("pages", []):
 		pages.append(String(page))
+	totals = _ints(data.get("totals", {}))
+	relics_found.clear()
+	for relic: Variant in data.get("relics", []):
+		relics_found.append(String(relic))
+	claimed.clear()
+	for done: Variant in data.get("claimed", []):
+		claimed.append(String(done))
+	history.clear()
+	for entry: Dictionary in data.get("history", []):
+		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1))})
+	looks = {}
+	var saved_looks: Dictionary = data.get("looks", {})
+	for owner_class: String in saved_looks:
+		looks[owner_class] = {}
+		for slot: String in saved_looks[owner_class]:
+			if Database.table("cosmetics").has(StringName(saved_looks[owner_class][slot])):
+				looks[owner_class][slot] = String(saved_looks[owner_class][slot])
 	bag.clear()
 	for raw: Dictionary in data.get("bag", []):
 		var item := _clean_item(raw)
@@ -156,12 +189,54 @@ func _ints(raw: Dictionary) -> Dictionary:
 	return out
 
 
+# --- 외형과 기록 ---
+
+func looks_of(id: StringName) -> Dictionary:
+	return looks.get(String(id), {})
+
+
+## 외형을 고른다. null이면 그 자리를 비운다. 잠긴 외형은 고를 수 없다.
+func set_look(id: StringName, slot: String, pick: CosmeticData) -> bool:
+	if pick and (not pick.is_unlocked() or pick.slot != slot or (pick.class_id and pick.class_id != id)):
+		return false
+	var worn: Dictionary = looks.get_or_add(String(id), {})
+	if pick:
+		worn[slot] = String(pick.id)
+	else:
+		worn.erase(slot)
+	changed.emit()
+	return true
+
+
+func tally(key: String, amount := 1) -> void:
+	totals[key] = totals.get(key, 0) + amount
+
+
+## 끝낸 의뢰의 보상을 받는다.
+func claim(goal: AchievementData) -> bool:
+	if not goal.is_done() or goal.is_claimed():
+		return false
+	claimed.append(String(goal.id))
+	gold += goal.gold
+	shards += goal.shards
+	save()
+	changed.emit()
+	return true
+
+
+func record_run(entry: Dictionary) -> void:
+	history.push_front(entry)
+	history.resize(mini(history.size(), HISTORY_SIZE))
+
+
 # --- 장비 ---
 
 func add_item(item: Dictionary) -> bool:
 	if bag.size() >= BAG_SIZE:
 		return false
 	bag.append(item)
+	if ItemFactory.data(item).slot == "relic" and not relics_found.has(item.base):
+		relics_found.append(item.base)
 	changed.emit()
 	return true
 
@@ -213,6 +288,7 @@ func dismantle(item: Dictionary) -> int:
 	bag.remove_at(index)
 	var gained := ItemFactory.shard_value(item)
 	shards += gained
+	tally("dismantled")
 	changed.emit()
 	return gained
 
@@ -241,6 +317,7 @@ func upgrade(item: Dictionary) -> bool:
 		return false
 	gold -= cost
 	item.upgrade += 1
+	tally("upgrades")
 	changed.emit()
 	return true
 

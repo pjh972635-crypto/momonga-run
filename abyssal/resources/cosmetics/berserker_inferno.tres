@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/berserker_inferno.png" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"berserker_inferno"
+display_name = "불길의 후예"
+note = "피 대신 불이 흐른다."
+slot = "outfit"
+order = 12
+class_id = &"berserker"
+texture = ExtResource("r1")
+rarity = 3
+goal = &"clear"
+goal_amount = 1
+goal_target = &"void"

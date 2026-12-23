@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"page_4"
+display_name = "찢어진 기록"
+group = "collect"
+order = 29
+goal = &"pages"
+goal_amount = 4
+gold = 250
+shards = 8

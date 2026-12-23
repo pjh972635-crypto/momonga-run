@@ -1,0 +1,58 @@
+extends Node3D
+## 6직업을 나란히 세워 외형을 본다. MODE=base|gear|frost|outfit0..2|cos0..N, OUT=파일, BACK=1이면 뒷모습
+func _ready() -> void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(0, 4.2, 9.4)
+	cam.look_at(Vector3(0, 1.1, 0))
+	cam.fov = 47
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, 30, 0)
+	sun.light_energy = 1.3
+	add_child(sun)
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(0.13, 0.13, 0.17)
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color(0.75, 0.8, 1.0)
+	world.environment.ambient_light_energy = 0.5
+	add_child(world)
+	Profile.path = "user://lineup.json"
+	Profile.reset()
+	var modes := OS.get_environment("MODE").split(",")
+	for z in modes.size():
+		for i in 6:
+			var data := ClassMenu.ordered()[i]
+			var visual := CharacterVisual.new()
+			add_child(visual)
+			visual.position = Vector3((i - 2.5) * 2.05, 0, (z - (modes.size() - 1) * 0.5) * 3.4)
+			visual.rotation.y = PI + 0.4 if OS.has_environment("BACK") else 0.3
+			visual.dress(data, null)
+			var worn := {"weapon": {"base": String(data.start_items[0])}}
+			var looks := {}
+			var mode := modes[z]
+			if mode == "gear":
+				for slot in {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}:
+					worn[slot] = {"base": {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}[slot]}
+			elif mode in ["frost", "sunken", "void"]:
+				for slot: String in {"armor": 0, "helm": 0, "gloves": 0, "boots": 0}:
+					var base := "%s_%s" % [mode, slot]
+					if Database.item(base):
+						worn[Database.item(base).slot] = {"base": base}
+				var weapon := "%s_%s" % [mode, data.id]
+				if Database.item(weapon):
+					worn.weapon = {"base": weapon}
+			elif mode.begins_with("outfit"):
+				looks.outfit = String(CosmeticData.options("outfit", data.id)[int(mode.trim_prefix("outfit"))].id)
+			elif mode.begins_with("cos"):
+				var shift := int(mode.trim_prefix("cos"))
+				for slot: String in ["head", "back", "weapon", "aura"]:
+					var list := CosmeticData.options(slot, data.id)
+					looks[slot] = String(list[(i + shift) % list.size()].id)
+			PlayerLook.new(visual, data).refresh(worn, looks)
+			visual.loop(data.idle_anim)
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("OUT"), 0.92)
+	get_tree().quit()

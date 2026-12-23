@@ -21,6 +21,8 @@ var gimmicks: Dictionary[int, Array] = {}
 var event: EventData
 var altar: EventAltar
 
+var _hurt_before_boss := 0.0
+
 var _loot_rng := RandomNumberGenerator.new()
 
 
@@ -78,7 +80,9 @@ func _populate() -> void:
 	Events.room_cleared.connect(_on_room_cleared)
 	Events.combatant_died.connect(_on_combatant_died)
 	Events.player_died.connect(_on_player_died)
-	Events.boss_engaged.connect(func(boss: Boss) -> void: camera_rig.look_at_event(boss, Boss.INTRO_TIME - 0.5))
+	Events.boss_engaged.connect(func(boss: Boss) -> void:
+		_hurt_before_boss = Run.stats.damage_taken
+		camera_rig.look_at_event(boss, Boss.INTRO_TIME - 0.5))
 	Run.leveled_up.connect(_on_leveled_up)
 	Run.loot_gained.connect(_on_loot)
 	Sfx.music(region.music_ambient)
@@ -215,12 +219,15 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	Run.add_xp(enemy.data.xp)
 	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)))
 	if enemy.affix:
+		Run.stats.specials += 1
 		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
 		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)))
 		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
 	elif _loot_rng.randf() < enemy.data.item_chance:
 		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
 	if enemy.data.rank == EnemyData.Rank.BOSS:
+		if is_equal_approx(Run.stats.damage_taken, _hurt_before_boss):
+			Run.stats.flawless += 1
 		_drop_relic(enemy.global_position)
 	elif enemy.data.rank == EnemyData.Rank.ELITE and _loot_rng.randf() < 0.5:
 		_drop_page(enemy.global_position * Vector3(1, 0, 1), self)

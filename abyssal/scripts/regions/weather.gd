@@ -19,10 +19,7 @@ func _setup(kind: RegionData.Weather) -> void:
 	local_coords = false
 	emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# 공용 메시는 입자 크기를 무시하므로 크기를 지키는 사본을 쓴다.
-	var quad := Vfx.soft_mesh().duplicate(true) as QuadMesh
-	(quad.material as BaseMaterial3D).billboard_keep_scale = true
-	mesh = quad
+	mesh = Vfx.sized_soft_mesh()
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1, 1, 1, 0))
 	ramp.set_color(1, Color(1, 1, 1, 0))

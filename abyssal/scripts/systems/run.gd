@@ -24,6 +24,10 @@ var pacts: Array[Dictionary] = []
 var stats := {}
 var rng := RandomNumberGenerator.new()
 
+## 탐험을 시작할 때 이미 열려 있던 외형과 끝낸 의뢰.
+var _open_before: Array[StringName] = []
+var _done_before: Array[StringName] = []
+
 
 func begin(new_seed := 0) -> void:
 	active = true
@@ -36,7 +40,17 @@ func begin(new_seed := 0) -> void:
 	boons.clear()
 	loot.clear()
 	pacts.clear()
-	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0}
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0}
+	_open_before = CosmeticData.unlocked_ids()
+	_done_before = _done_goals()
+
+
+func _done_goals() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for goal in AchievementData.all():
+		if goal.is_done():
+			ids.append(goal.id)
+	return ids
 
 
 func region() -> RegionData:
@@ -96,5 +110,11 @@ func finish(victory: bool) -> Dictionary:
 	if victory:
 		Profile.wins += 1
 		Profile.record_clear(region_id)
+	for key: String in ["secrets", "events", "parries", "specials", "flawless"]:
+		if stats[key]:
+			Profile.tally(key, int(stats[key]))
+	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level})
 	Profile.save()
-	return {"region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate()}
+	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
+	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
+	return {"looks": looks, "goals": goals, "region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate()}

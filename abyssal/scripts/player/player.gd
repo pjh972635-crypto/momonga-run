@@ -64,7 +64,8 @@ var skill_ranks: Dictionary[StringName, int] = {}
 ## id -> {name, left, mods, regen}
 var buffs: Dictionary[StringName, Dictionary] = {}
 ## 장비로 보이게 된 모델 부위.
-var shown_parts: Array[String] = []
+var look: PlayerLook
+var _worn_state := 0
 ## 활성화된 빌드.
 var active_builds: Array[StringName] = []
 var relics: RelicEffects
@@ -118,6 +119,7 @@ func _ready() -> void:
 	visual = $Visual
 	visual.setup(class_data.model, class_data.hidden_nodes, class_data.right_hand, class_data.left_hand, class_data.rim_color)
 	visual.decorate(class_data)
+	look = PlayerLook.new(visual, class_data)
 	kit = class_data.kit.new()
 	add_child(kit)
 	kit.setup(self)
@@ -188,18 +190,12 @@ func refresh_stats() -> void:
 
 ## 장착한 장비를 실제 모델에 반영한다.
 func _refresh_equipment() -> void:
-	for part in class_data.hidden_nodes:
-		visual.set_part_visible(part, false)
-	shown_parts.clear()
-	var weapon: ItemData = null
-	for slot: String in Profile.equipped:
-		var item := ItemFactory.data(Profile.equipped[slot])
-		if slot == "weapon":
-			weapon = item
-		for part in item.show_nodes:
-			visual.set_part_visible(part, true)
-			shown_parts.append(part)
-	visual.hold_weapon(weapon)
+	var outfit := [Profile.equipped, Profile.looks_of(class_data.id)]
+	# 능력치만 바뀐 경우에는 다시 입히지 않는다.
+	if _worn_state == hash(outfit):
+		return
+	_worn_state = hash(outfit)
+	look.refresh(Profile.equipped, outfit[1])
 
 
 func stat(key: StringName) -> float:

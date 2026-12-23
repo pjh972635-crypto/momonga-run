@@ -1,0 +1,127 @@
+class_name WearProps
+## 몸에 걸치는 장식을 코드로 만든다. 뼈의 +Y가 바깥(몸에서 멀어지는 쪽)을 향한다.
+## 색은 부를 때 정하므로 같은 모양을 재질만 바꿔 여러 장비가 쓴다.
+
+const STEEL := Color(0.62, 0.66, 0.72)
+const GOLD := Color(0.95, 0.72, 0.3)
+const LEATHER := Color(0.45, 0.28, 0.18)
+const BONE := Color(0.86, 0.82, 0.7)
+
+static var _cache: Dictionary[String, ArrayMesh] = {}
+
+
+static func node(piece: String, base: Color, trim: Color, glow := 0.0, scale := 1.0) -> MeshInstance3D:
+	if piece.begins_with(RegionProps.PREFIX):
+		return RegionProps.node(piece, scale)
+	var key := "%s|%s|%s|%s" % [piece, base.to_html(), trim.to_html(), glow]
+	if not _cache.has(key):
+		var brush := RegionProps.Brush.new(hash(piece))
+		_draw(brush, piece, Color(base, 0.0), Color(trim, glow))
+		_cache[key] = brush.finish()
+	var instance := MeshInstance3D.new()
+	instance.mesh = _cache[key]
+	instance.material_override = RegionProps.material(0.45)
+	instance.scale = Vector3.ONE * scale
+	return instance
+
+
+static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color) -> void:
+	match piece:
+		"pauldron":
+			b.mound(0.25, 0.19, 8, base.darkened(0.15), base, Vector3(0, -0.02, 0))
+			_ring(b, Vector3(0, 0.0, 0), 0.25, 0.035, 8, trim)
+		"pauldron_heavy":
+			b.mound(0.31, 0.26, 8, base.darkened(0.15), base, Vector3(0, -0.02, 0))
+			b.mound(0.24, 0.2, 8, base, base.lightened(0.12), Vector3(0, 0.08, 0))
+			_ring(b, Vector3(0, 0.0, 0), 0.31, 0.045, 8, trim)
+			b.crystal(Vector3(0, 0.24, 0), Vector3.UP, 0.16, 0.05, trim, trim)
+		"fur":
+			for i in 11:
+				var angle := TAU * i / 11.0
+				var out := Vector3(sin(angle), 0, cos(angle))
+				b.shaft(out * 0.13 + Vector3.UP * 0.05, out * 0.37 + Vector3.UP * b.rng.randf_range(-0.08, 0.06), 0.13, 0.0, 4, base, base.lightened(0.18))
+			b.mound(0.25, 0.17, 8, base, base.lightened(0.1))
+		"skull":
+			b.box(Vector3(0, 0.2, 0.02), Vector3(0.26, 0.2, 0.27), base)
+			b.box(Vector3(0, 0.1, 0.1), Vector3(0.18, 0.1, 0.14), base.darkened(0.1))
+			for x in [-0.065, 0.065]:
+				b.box(Vector3(x, 0.19, 0.155), Vector3(0.07, 0.07, 0.03), trim)
+		"leaves":
+			for i in 8:
+				var angle := TAU * i / 8.0
+				var out := Vector3(sin(angle), 0, cos(angle))
+				var tint := base if i % 2 == 0 else trim
+				b.tri(out.rotated(Vector3.UP, 0.4) * 0.12 + Vector3.UP * 0.14, out * 0.4, out.rotated(Vector3.UP, -0.4) * 0.12 + Vector3.UP * 0.14, tint, tint.lightened(0.2), tint)
+			b.mound(0.17, 0.17, 6, base, trim)
+		"bracer":
+			b.shaft(Vector3(0, 0.02, 0), Vector3(0, 0.24, 0), 0.19, 0.16, 8, base, base.lightened(0.08))
+			_ring(b, Vector3(0, 0.03, 0), 0.19, 0.03, 8, trim)
+		"greave":
+			b.box(Vector3(0, 0.09, 0.03), Vector3(0.3, 0.2, 0.34), base)
+			b.box(Vector3(0, 0.01, 0.03), Vector3(0.33, 0.05, 0.37), trim)
+		"scarf":
+			for x in [-0.09, 0.09]:
+				b.blade(Vector3(x, 0.36, -0.3), -0.85 - absf(x), 0.11, Vector3(x * 0.8, 0, -0.34), base, base.darkened(0.25), 0.11)
+			_ring(b, Vector3(0, 0.36, 0), 0.3, 0.075, 9, base)
+		"stole":
+			for x in [-0.16, 0.16]:
+				b.box(Vector3(x, 0.12, 0.3), Vector3(0.12, 0.62, 0.04), base)
+				b.box(Vector3(x, -0.12, 0.325), Vector3(0.12, 0.05, 0.03), trim)
+				b.box(Vector3(x, 0.12, 0.325), Vector3(0.035, 0.13, 0.02), trim)
+				b.box(Vector3(x, 0.14, 0.325), Vector3(0.09, 0.035, 0.02), trim)
+		"elements":
+			b.float_amount = 0.09
+			for i in 3:
+				var angle := TAU * i / 3.0 + 0.5
+				var tone: Color = [Color(1.0, 0.42, 0.14, 1.6), Color(0.45, 0.8, 1.0, 1.5), Color(1.0, 0.86, 0.32, 1.6)][i]
+				var at := Vector3(sin(angle), 0.1, cos(angle)) * 0.82
+				b.crystal(at, Vector3.UP, 0.2, 0.075, tone, tone)
+				b.crystal(at, Vector3.DOWN, 0.15, 0.075, tone, tone)
+		"circlet":
+			_ring(b, Vector3.ZERO, 0.5, 0.045, 12, base)
+			b.crystal(Vector3(0, -0.02, 0.5), Vector3.UP, 0.2, 0.075, trim, trim)
+		"crown_gold":
+			_ring(b, Vector3.ZERO, 0.42, 0.06, 12, base)
+			for i in 8:
+				var angle := TAU * i / 8.0
+				var out := Vector3(sin(angle), 0, cos(angle))
+				b.shaft(out * 0.42, out * 0.48 + Vector3.UP * (0.3 if i % 2 == 0 else 0.18), 0.08, 0.0, 4, base, base.lightened(0.2))
+				if i % 2 == 0:
+					b.crystal(out * 0.45 - Vector3.UP * 0.05, Vector3.UP, 0.12, 0.05, trim, trim)
+		"horns":
+			for side in [-1.0, 1.0]:
+				var points: Array[Vector3] = [Vector3(side * 0.4, 0, 0), Vector3(side * 0.66, 0.1, 0.02), Vector3(side * 0.78, 0.34, 0.08), Vector3(side * 0.7, 0.58, 0.2)]
+				b.tube(points, 0.13, 0.015, 6, base, trim)
+		"antlers":
+			for side in [-1.0, 1.0]:
+				var points: Array[Vector3] = [Vector3(side * 0.24, 0, 0), Vector3(side * 0.42, 0.28, -0.05), Vector3(side * 0.58, 0.62, -0.1)]
+				b.tube(points, 0.07, 0.03, 5, base, trim)
+				b.shaft(Vector3(side * 0.42, 0.28, -0.05), Vector3(side * 0.36, 0.6, 0.1), 0.045, 0.0, 5, base, trim)
+				b.shaft(Vector3(side * 0.5, 0.45, -0.07), Vector3(side * 0.8, 0.55, 0.0), 0.04, 0.0, 5, base, trim)
+		"halo":
+			_ring(b, Vector3(0, 0.25, -0.1), 0.46, 0.04, 18, trim)
+			for i in 8:
+				var angle := TAU * i / 8.0
+				var out := Vector3(sin(angle), 0, cos(angle))
+				b.shaft(out * 0.5 + Vector3(0, 0.25, -0.1), out * 0.66 + Vector3(0, 0.25, -0.1), 0.045, 0.0, 4, trim, trim)
+		"plume":
+			for i in 5:
+				b.tri(Vector3(0, 0.0, 0.2 - i * 0.12), Vector3(0, 0.36 - i * 0.03, 0.04 - i * 0.17), Vector3(0, 0.02 - i * 0.05, -0.02 - i * 0.12), base, trim, base)
+		"wings":
+			for side in [-1.0, 1.0]:
+				for i in 5:
+					var root := Vector3(side * 0.12, 0.32 - i * 0.05, -0.3)
+					var tip := Vector3(side * (1.15 - i * 0.14), 0.85 - i * 0.32, -0.62 - i * 0.03)
+					b.tri(root, tip, root + Vector3(side * 0.1, -0.24, -0.02), base, trim, base)
+		"banner":
+			b.shaft(Vector3(0.0, -0.1, -0.36), Vector3(0.0, 1.55, -0.42), 0.035, 0.03, 5, LEATHER, LEATHER)
+			b.shaft(Vector3(-0.34, 1.45, -0.42), Vector3(0.34, 1.45, -0.42), 0.03, 0.03, 5, trim, trim)
+			b.box(Vector3(0, 1.08, -0.43), Vector3(0.58, 0.72, 0.03), base)
+			b.box(Vector3(0, 1.1, -0.43), Vector3(0.24, 0.24, 0.05), trim, Basis(Vector3.BACK, PI * 0.25))
+
+
+static func _ring(b: RegionProps.Brush, center: Vector3, radius: float, thick: float, sides: int, color: Color) -> void:
+	for i in sides:
+		var a := TAU * i / sides
+		var c := TAU * (i + 1) / sides
+		b.shaft(center + Vector3(sin(a), 0, cos(a)) * radius, center + Vector3(sin(c), 0, cos(c)) * radius, thick, thick, 5, color, color)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"dismantle_120"
+display_name = "해체의 달인"
+group = "collect"
+order = 25
+goal = &"dismantled"
+goal_amount = 120
+gold = 700
+shards = 30

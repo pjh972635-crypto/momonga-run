@@ -32,11 +32,7 @@ static func spawn(player: Player, pos: Vector3, seconds: float) -> Decoy:
 	var data := player.class_data
 	decoy.visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, COLOR)
 	decoy.visual.decorate(data)
-	var worn: Dictionary = Profile.equipped.get("weapon", {})
-	if worn:
-		decoy.visual.hold_weapon(ItemFactory.data(worn))
-	for part in player.shown_parts:
-		decoy.visual.set_part_visible(part, true)
+	PlayerLook.new(decoy.visual, data).refresh(Profile.equipped, Profile.looks_of(data.id))
 	decoy.visual.make_ghost(COLOR)
 	decoy.visual.loop(data.idle_anim)
 	decoy.face_direction(player.forward())

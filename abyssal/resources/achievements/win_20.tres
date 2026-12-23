@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"win_20"
+display_name = "심연의 단골"
+group = "journey"
+order = 5
+goal = &"wins"
+goal_amount = 20
+gold = 1200
+shards = 40

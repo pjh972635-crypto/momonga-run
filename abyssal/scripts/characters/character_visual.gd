@@ -15,6 +15,8 @@ const FALLBACK := {
 const OVERLAY := preload("res://shaders/character_overlay.gdshader")
 
 var root: Node3D
+## 뼈 이름 -> 직업에 항상 붙는 장식.
+var fixtures := {}
 ## 0보다 크면 그만큼 떠서 천천히 오르내린다.
 var hover := 0.0
 
@@ -76,7 +78,7 @@ func decorate(data: ClassData) -> void:
 	if data.texture:
 		apply_texture(data.texture)
 	for bone in data.attachments:
-		attach(bone, data.attachments[bone])
+		fixtures[bone] = attach(bone, data.attachments[bone])
 	for part in data.part_scale:
 		var ratio: float = data.part_scale[part]
 		var node := root.find_child(part, true, false) as Node3D
@@ -104,6 +106,17 @@ func hold_weapon(weapon: ItemData) -> void:
 	if _hand_item and (weapon.tint != Color.WHITE or weapon.glow > 0.0 or weapon.hand_scale != 1.0):
 		(_hand_item.get_child(0) as Node3D).scale *= weapon.hand_scale
 		_tint(_hand_item, weapon.tint, weapon.glow)
+
+
+## 무기에 빛을 입힌다. 모델에 내장된 무기에도 통한다.
+func enchant(weapon: ItemData, color: Color, glow: float) -> void:
+	if _hand_item:
+		_tint(_hand_item, color, glow)
+	if weapon:
+		for part in weapon.show_nodes:
+			var node := root.find_child(part, true, false)
+			if node and not part.contains("Shield") and not part.contains("book"):
+				_tint(node, color, glow)
 
 
 func attach(bone: String, scene: PackedScene) -> Node3D:
@@ -191,9 +204,15 @@ func set_time_scale(value: float) -> void:
 		_set_speed(_speed)
 
 
-## 같은 모델에 다른 색 옷을 입힌다.
+## 같은 모델에 다른 색 옷을 입힌다. null이면 원래 색으로 돌린다. 나중에 붙인 물건은 건드리지 않는다.
 func apply_texture(texture: Texture2D) -> void:
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.owner != root:
+			continue
+		if texture == null:
+			for i in mesh.mesh.get_surface_count():
+				mesh.set_surface_override_material(i, null)
+			continue
 		for i in mesh.mesh.get_surface_count():
 			var source: BaseMaterial3D = mesh.mesh.surface_get_material(i)
 			var key := [source, texture]
@@ -209,7 +228,10 @@ func tint_skin(color: Color, glow := 0.0) -> void:
 
 
 func _tint(node: Node, color: Color, glow: float) -> void:
-	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+	var meshes := node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for mesh: MeshInstance3D in meshes:
 		for i in mesh.mesh.get_surface_count():
 			var source := mesh.get_active_material(i) as BaseMaterial3D
 			if source == null:

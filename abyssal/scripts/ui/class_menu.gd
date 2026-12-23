@@ -156,7 +156,8 @@ func _show_model() -> void:
 	_visual = CharacterVisual.new()
 	_stage.add_child(_visual)
 	_visual.rotation.y = deg_to_rad(18)
-	_visual.dress(_data, _weapon())
+	_visual.dress(_data, null)
+	PlayerLook.new(_visual, _data).refresh(_kit(), Profile.looks_of(_data.id))
 	_swing += 1
 	var ticket := _swing
 	_visual.attack(_data.secondary if not _data.guards else _data.combo.back())
@@ -165,10 +166,14 @@ func _show_model() -> void:
 			_visual.loop(_data.idle_anim, 1.0, 0.25))
 
 
-## 이미 키운 직업이면 지금 들고 있는 무기를, 아니면 시작 무기를 보여준다.
-func _weapon() -> ItemData:
-	var worn: Dictionary = Profile.loadouts.get(String(_data.id), {}).get("weapon", {})
-	return ItemFactory.data(worn) if worn else Database.item(_data.start_items[0])
+## 이미 키운 직업이면 지금 입은 장비를, 아니면 시작 장비를 보여준다.
+func _kit() -> Dictionary:
+	if Profile.loadouts.has(String(_data.id)):
+		return Profile.loadouts[String(_data.id)]
+	var kit := {}
+	for base in _data.start_items:
+		kit[Database.item(base).slot] = {"base": String(base)}
+	return kit
 
 
 func _clear(box: VBoxContainer) -> void:

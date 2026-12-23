@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"weapon_gold"
+display_name = "황금날"
+note = "장인의 마지막 작품."
+slot = "weapon"
+order = 5
+base = Color(1.4, 1.05, 0.45, 1)
+glow = 0.45
+rarity = 3
+goal = &"upgrades"
+goal_amount = 25

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"upgrade_5"
+display_name = "대장장이의 손님"
+group = "collect"
+order = 22
+goal = &"upgrades"
+goal_amount = 5
+gold = 150
+shards = 5

@@ -8,6 +8,7 @@ enum GroundShape { SECTOR, CIRCLE, LINE, RUNE }
 
 var _spark_mesh: QuadMesh
 var _soft_mesh: QuadMesh
+var _sized_mesh: QuadMesh
 
 
 func _ready() -> void:
@@ -44,6 +45,14 @@ func _particle_mesh(size: Vector2, additive: bool) -> QuadMesh:
 ## 가장자리가 부드러운 점. 날씨 입자가 함께 쓴다.
 func soft_mesh() -> QuadMesh:
 	return _soft_mesh
+
+
+## 공용 메시는 입자 크기를 무시한다. 크기를 지켜야 하는 입자는 이 사본을 쓴다.
+func sized_soft_mesh() -> QuadMesh:
+	if _sized_mesh == null:
+		_sized_mesh = _soft_mesh.duplicate(true)
+		(_sized_mesh.material as BaseMaterial3D).billboard_keep_scale = true
+	return _sized_mesh
 
 
 func _host() -> Node:

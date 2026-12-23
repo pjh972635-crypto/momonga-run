@@ -19,8 +19,8 @@ func _ready() -> void:
 	_visual.position = Vector3(1.6, 0, -2.2)
 	_visual.rotation.y = deg_to_rad(12)
 	add_child(_visual)
-	var worn: Dictionary = Profile.equipped.get("weapon", {})
-	_visual.dress(data, ItemFactory.data(worn) if worn else Database.item(data.start_items[0]))
+	_visual.dress(data, null)
+	PlayerLook.new(_visual, data).refresh(Profile.equipped, Profile.looks_of(data.id))
 	_visual.loop(data.idle_anim)
 	_root = $UI/Root
 	# 글자가 읽히도록 왼쪽을 어둡게 덮는다.

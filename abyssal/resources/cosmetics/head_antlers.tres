@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"head_antlers"
+display_name = "숲지기 뿔관"
+note = "오래된 숲이 준 허락."
+slot = "head"
+order = 4
+piece = "antlers"
+base = Color(0.42, 0.29, 0.19, 1)
+trim = Color(0.8, 0.68, 0.48, 1)
+rarity = 2
+goal = &"kills"
+goal_amount = 300

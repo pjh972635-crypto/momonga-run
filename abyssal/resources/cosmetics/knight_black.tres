@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/knight_black.png" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"knight_black"
+display_name = "검은 근위대"
+note = "왕을 지키지 못한 자들의 갑주."
+slot = "outfit"
+order = 10
+class_id = &"knight"
+texture = ExtResource("r1")
+rarity = 1
+goal = &"mastery"
+goal_amount = 2

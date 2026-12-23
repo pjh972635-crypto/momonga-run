@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/cleric_dawn.png" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"cleric_dawn"
+display_name = "새벽 기도"
+note = "동이 트는 색."
+slot = "outfit"
+order = 10
+class_id = &"cleric"
+texture = ExtResource("r1")
+rarity = 1
+goal = &"mastery"
+goal_amount = 2

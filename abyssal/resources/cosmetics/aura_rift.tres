@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"aura_rift"
+display_name = "균열의 숨"
+note = "공간이 조금씩 새어 나온다."
+slot = "aura"
+order = 4
+base = Color(0.75, 0.35, 1, 1)
+glow = 0.9
+rarity = 3
+goal = &"secrets"
+goal_amount = 8

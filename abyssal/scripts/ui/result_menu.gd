@@ -51,5 +51,21 @@ func _fill() -> void:
 			button.tooltip_text = "%s (%s)\n%s" % [ItemFactory.title(item), ItemFactory.RARITY_NAMES[item.rarity], "\n".join(ItemFactory.describe(item))]
 			items.add_child(button)
 		column.add_child(items)
+	_news()
 	column.add_child(UiStyle.gap(20))
 	add_button("거점으로 귀환", Router.go.bind(Router.HUB), true)
+
+
+
+## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.
+func _news() -> void:
+	var lines: PackedStringArray = []
+	if result.looks:
+		lines.append("새 외형:  " + ", ".join(result.looks.map(func(id: StringName) -> String: return Database.table("cosmetics")[id].display_name)))
+	if result.goals:
+		lines.append("의뢰 완료:  " + ", ".join(result.goals.map(func(id: StringName) -> String: return Database.table("achievements")[id].display_name)))
+	for line in lines:
+		var node := UiStyle.label(line, UiStyle.BODY_FONT, 20, Color(0.6, 0.9, 1.0))
+		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		node.custom_minimum_size.x = 820
+		column.add_child(node)
