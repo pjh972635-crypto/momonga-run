@@ -64,6 +64,25 @@ func enemies_left() -> int:
 func _physics_process(_delta: float) -> void:
 	if state == State.WAITING and _bounds.has_point(Vector2(_player.global_position.x, _player.global_position.z)):
 		_begin()
+	elif state == State.FIGHTING and _gates and Engine.get_physics_frames() % 20 == 0:
+		_keep_inside()
+
+
+## 문이 닫히는 순간 문턱에 있던 적이 밖에 갇히면 방이 끝나지 않는다. 밖으로 나간 이는 안으로 들인다.
+func _keep_inside() -> void:
+	var inner := _bounds.grow(ENTRY_MARGIN)
+	var everyone: Array = [_player]
+	everyone.append_array(_members)
+	for who: Combatant in everyone:
+		if not is_instance_valid(who) or who.is_dead:
+			continue
+		var flat := Vector2(who.global_position.x, who.global_position.z)
+		if inner.has_point(flat):
+			continue
+		var back := flat.clamp(_bounds.position, _bounds.end)
+		who.global_position = Vector3(back.x, 0, back.y)
+		who.reset_physics_interpolation()
+		Vfx.dust(who.global_position, 8)
 
 
 func _begin() -> void:

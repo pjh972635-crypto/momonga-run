@@ -358,6 +358,16 @@ func _mob() -> StringName:
 
 ## 각 공격을 직접 시켜 예고 -> 피해 -> 마무리까지 도는지 본다.
 func _try_attack(foe: Enemy, attack: AttackData) -> void:
+	# 앞 공격이 남긴 장판과 균열이 모두 끝나 1.5초 동안 아프지 않을 때 시작한다.
+	var calm := 0
+	for i in 600:
+		foe._pause = 9.0
+		_hurt = 0.0
+		_player.health = _player.max_health
+		await ticks(1)
+		calm = calm + 1 if _hurt == 0.0 and foe.state == Enemy.State.ENGAGE else 0
+		if calm >= 90:
+			break
 	var here := _player.global_position
 	_hurt = 0.0
 	foe.director.release(foe)
@@ -374,6 +384,8 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 		_player.global_position = here
 		_player.health = _player.max_health
 		_player._iframes = 0.0
+		# 지정한 공격만 재도록, 끝난 뒤 스스로 다음 공격을 시작하지 못하게 한다.
+		foe._pause = 9.0
 		await ticks(1)
 		if i < windup:
 			early = _hurt

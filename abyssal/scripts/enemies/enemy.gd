@@ -376,6 +376,9 @@ func _process_windup(dt: float) -> void:
 
 func _release() -> void:
 	Sfx.play(_attack.release_sound, -4.0)
+	# 예고하는 동안 노리던 분신이 사라졌을 수 있다.
+	if not is_instance_valid(_target):
+		_target = _pick_target()
 	if _attack.special:
 		AttackPowers.release(self, _attack, _target)
 	match _attack.kind:

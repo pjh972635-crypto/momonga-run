@@ -199,6 +199,8 @@ func _play_run() -> void:
 		var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 		if worn.is_empty() or ItemFactory.power(item) > ItemFactory.power(worn):
 			Profile.equip(item)
+	for item in Profile.junk(3):
+		Profile.dismantle(item)
 	for i in 40:
 		for slot: String in ["weapon", "armor", "helmet"]:
 			if Profile.equipped.has(slot):

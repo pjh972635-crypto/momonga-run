@@ -604,6 +604,10 @@ func test_room_flow() -> void:
 	_player.global_position = room.room.center()
 	await ticks(4)
 	check("입장하면 철창이 닫힘", room.state == CombatRoom.State.FIGHTING and room._gates.all(func(g: Gate) -> bool: return g.closed and g.collision_layer == 1))
+	var outsider: Enemy = room._members[0]
+	outsider.global_position = _stage.layout.room_of_type(DungeonLayout.RoomType.START).center()
+	await ticks(25)
+	check("문 밖에 갇힌 적을 방 안으로 들인다", room._bounds.grow(CombatRoom.ENTRY_MARGIN).has_point(Vector2(outsider.global_position.x, outsider.global_position.z)))
 	var waves := 1
 	for i in 1200:
 		if room.state == CombatRoom.State.CLEARED:
@@ -639,16 +643,19 @@ func test_death_and_restart() -> void:
 	check("사망 화면 표시", _stage.ui.is_open() and _stage.ui.modal is ResultMenu)
 	var baseline := 0.0
 	var nodes := 0
-	for i in 6:
+	# 네 지역을 두 바퀴 돈다. 첫 바퀴는 자원을 읽어 두는 몫이다.
+	var regions: Array[StringName] = [&"frost", &"sunken", &"void", &"crypt"]
+	for i in 8:
 		Router.busy = false
+		Run.region_id = regions[i % 4]
 		get_tree().change_scene_to_file(Router.DUNGEON)
 		await get_tree().scene_changed
 		await ticks(20)
-		if i == 1:
+		if i == 3:
 			baseline = Performance.get_monitor(Performance.MEMORY_STATIC)
 			nodes = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var growth := (Performance.get_monitor(Performance.MEMORY_STATIC) - baseline) / 1048576.0
-	check("반복 재시작 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
+	check("네 지역 반복 진입 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
 	check("재시작하면 탐험 상태 초기화", Run.level == 1 and Run.gold == 0 and Run.boons.is_empty())
 	check("고아 노드 없음", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) < 5, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 

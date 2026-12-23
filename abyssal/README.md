@@ -1,12 +1,12 @@
 # ABYSSAL : THE LOST DEPTHS
 
-Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 개발 중인 0.2.0 버전이다.
+Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 개발 중인 0.4.0 버전이다.
 
 ## 실행
 Godot 4.6.3에서 `project.godot`를 열고 F5. 빌드는 `godot --headless --export-release Windows build/windows/Abyssal.exe`.
 
 ## 조작
-WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Space 회피 · Q E R F 스킬 · Tab 장비 · Esc 일시정지
+WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Space 회피 · Q E R F 스킬 · Tab 모험가(장비, 스킬, 외형) · M 지도 · Esc 일시정지
 
 ## 구조
 - `scripts/classes/kits/` 직업별 규칙 (고유 자원, 능력 효과). 공통 틀은 `class_kit.gd`
@@ -14,11 +14,19 @@ WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Spa
 - `scripts/skills/skill_runner.gd` 스킬 종류별 실행
 - 직업 추가: `ClassKit`을 상속한 스크립트 하나와 `resources/classes/`의 `.tres` 하나
 
+- `resources/regions/` 지역 수치, `scripts/regions/` 지역 장치와 소품. 적, 공격, 조우, 장비는 `region` 값으로 지역에 묶인다
+- `resources/cosmetics/`, `resources/achievements/` 외형과 의뢰
+- 업데이트 2.0의 분석과 결과: `docs/update2/`
+
 ## 검증
 ```
 godot --headless --fixed-fps 60 res://tests/run_tests.tscn                 # 공통 기능
 CLASS=mage godot --headless --fixed-fps 60 res://tests/class_tests.tscn    # 직업별
-CLASS=mage SKILL=1 SEED=1 godot --headless --fixed-fps 60 res://tests/cycle.tscn  # 봇이 전체 완주
+CLASS=mage SKILL=1 SEED=1 REGION=frost godot --headless --fixed-fps 60 res://tests/cycle.tscn  # 봇이 전체 완주
+REGION=frost PART=mobs godot --headless --fixed-fps 60 res://tests/region_tests.tscn  # 지역별 (place, mobs, boss)
+godot --headless --fixed-fps 60 res://tests/meta_tests.tscn                # 외형, 의뢰, 저장, 편의 기능
+WHERE=hub godot --headless res://tests/ui_shots.tscn                       # 창이 화면을 넘는지
+CLASS=mage CAMPAIGN=1 RUNS=9 godot --headless --fixed-fps 60 res://tests/cycle.tscn  # 성장하며 지역을 차례로
 ```
 현황은 [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
