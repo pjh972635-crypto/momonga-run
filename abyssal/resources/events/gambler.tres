@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"gambler"
+region = &""
+title = "해골 노름꾼"
+text = "해골이 이를 딱딱거리며 주사위 두 개를 내민다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "금화 30을 건다", "note": "절반의 확률로 100을 받는다", "gold": -30, "odds": 0.5, "say": "주사위가 웃는다", "fail": {"say": "금화가 사라졌다"}}, {"label": "목숨을 건다", "note": "절반의 확률로 영웅 장비, 지면 체력 40%를 잃는다", "odds": 0.5, "item": 3, "say": "판돈을 쓸어 담았다", "fail": {"hp": 0.4, "say": "뼈가 시리다"}}, {"label": "판을 엎는다", "note": "특수 정예와 싸운다", "ambush": true, "say": "해골들이 일어선다"}])

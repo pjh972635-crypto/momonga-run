@@ -32,7 +32,10 @@ func poll(player: Player) -> void:
 		if not enemy.is_dead and (stage == null or stage.in_combat or enemy.state != Enemy.State.PATROL):
 			foes.append(enemy)
 	if foes.is_empty():
-		_walk(player, _next_goal(player))
+		var goal := _next_goal(player)
+		if attack_held:
+			return
+		_walk(player, goal)
 		aim_point = player.global_position + move * 4.0
 		_unstick(player, delta)
 		return
@@ -142,7 +145,11 @@ func _next_goal(player: Player) -> Vector3:
 			return portal.global_position
 	var best: DungeonLayout.Room = null
 	var best_cost := INF
+	if stage.valve and not stage.valve.is_turned and stage.cleared.has(stage.valve.room.id):
+		return stage.valve.global_position
 	for room in stage.layout.rooms:
+		if room.type == DungeonLayout.RoomType.SECRET and not stage.layout.secret_open:
+			continue
 		if stage.cleared.has(room.id) or room.type in [DungeonLayout.RoomType.START, DungeonLayout.RoomType.REST]:
 			continue
 		var cost := room.center().distance_to(player.global_position) + room.depth * 20.0
@@ -151,6 +158,14 @@ func _next_goal(player: Player) -> Vector3:
 		if cost < best_cost:
 			best_cost = cost
 			best = room
+	# 보스 전에 숨겨진 방을 연다.
+	if best and best.type == DungeonLayout.RoomType.BOSS and stage.seal and not stage.seal.is_open and stage.seal.kind != RegionData.Seal.FLOODGATE:
+		var from := stage.seal.global_transform * Vector3(0, 0, 1.3)
+		if stage.seal.kind == RegionData.Seal.ILLUSION or player.global_position.distance_to(from) > 1.0:
+			return from
+		aim_point = stage.seal.global_position
+		attack_held = true
+		return player.global_position
 	if best and best.type == DungeonLayout.RoomType.BOSS and player.health < player.max_health * 0.9:
 		var rest := stage.layout.room_of_type(DungeonLayout.RoomType.REST)
 		for child in stage.dungeon.chunks[rest.id].get_children():

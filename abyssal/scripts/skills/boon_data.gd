@@ -20,13 +20,15 @@ const CLASS_WEIGHT := 1.7
 @export var effect: StringName
 ## 지정하면 이 스킬의 단계를 올린다.
 @export var skill: StringName
+## 유물 전용 효과. 레벨업이나 전설 장비에서는 나오지 않는다.
+@export var relic := false
 
 
 static func standalone_effects() -> Array[StringName]:
 	var found: Array[StringName] = []
 	for id: StringName in Database.table("boons"):
 		var boon := Database.boon(id)
-		if boon.effect and not boon.requires and not boon.classes:
+		if boon.effect and not boon.requires and not boon.classes and not boon.relic:
 			found.append(id)
 	found.sort()
 	return found
@@ -40,7 +42,7 @@ static func offer(owned: Dictionary, effects: Dictionary, player_class: StringNa
 			tags[tag] = true
 	var pool: Array[BoonData] = []
 	for boon: BoonData in Database.table("boons").values():
-		if owned.get(boon.id, 0) >= boon.max_stacks:
+		if boon.relic or owned.get(boon.id, 0) >= boon.max_stacks:
 			continue
 		if boon.requires and not effects.has(boon.requires):
 			continue

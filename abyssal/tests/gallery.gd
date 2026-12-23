@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "gimmick"]
 
 
 func _ready() -> void:
@@ -16,6 +16,9 @@ func _ready() -> void:
 	for i in 26:
 		Profile.add_item(ItemFactory.roll(rng, 1.5, 0))
 	Profile.gold = 1250
+	if OS.has_environment("REGION"):
+		Run.region_id = StringName(OS.get_environment("REGION"))
+	Profile.region_clears = {"crypt": 3, "frost": 1}
 	Profile.save()
 	_go.call_deferred()
 
@@ -59,8 +62,8 @@ func _setup(shot: String, stage: Stage) -> void:
 		"level":
 			Run.add_xp(Run.xp_needed())
 			await _wait(1.0)
-		"elite", "boss", "treasure", "rest":
-			var type: DungeonLayout.RoomType = {"elite": DungeonLayout.RoomType.ELITE, "boss": DungeonLayout.RoomType.BOSS, "treasure": DungeonLayout.RoomType.TREASURE, "rest": DungeonLayout.RoomType.REST}[shot]
+		"elite", "boss", "treasure", "rest", "combat", "event", "secret":
+			var type: DungeonLayout.RoomType = {"elite": DungeonLayout.RoomType.ELITE, "boss": DungeonLayout.RoomType.BOSS, "treasure": DungeonLayout.RoomType.TREASURE, "rest": DungeonLayout.RoomType.REST, "combat": DungeonLayout.RoomType.COMBAT, "event": DungeonLayout.RoomType.EVENT, "secret": DungeonLayout.RoomType.SECRET}[shot]
 			var room := dungeon.layout.room_of_type(type)
 			stage.player.global_position = room.center() + Vector3(3.5, 0, 3.5)
 			stage.player.reset_physics_interpolation()
@@ -69,6 +72,16 @@ func _setup(shot: String, stage: Stage) -> void:
 				stage.player.health = stage.player.max_health * 0.8
 				time -= get_process_delta_time()
 				await get_tree().process_frame
+		"mobs":
+			await _parade(dungeon)
+		"gimmick":
+			await _gimmicks(dungeon)
+		"eventmenu":
+			dungeon._open_event()
+			await _wait(0.6)
+		"regions":
+			(stage as HubStage)._open_regions()
+			await _wait(0.6)
 		"pause":
 			stage.ui.show_modal(PauseMenu.new())
 			await _wait(0.5)
@@ -106,3 +119,42 @@ func _lethal(target: Player) -> DamageInfo:
 	var info := DamageInfo.new()
 	info.amount = target.max_health * 20.0
 	return info
+
+
+## 이 지역의 모든 몬스터를 한 방에 세운다.
+func _parade(dungeon: DungeonStage) -> void:
+	var room := dungeon.layout.room_of_type(DungeonLayout.RoomType.BOSS)
+	dungeon.combat_rooms.clear()
+	dungeon.gimmicks.clear()
+	dungeon.player.global_position = room.center() + Vector3(2.6, 0, 2.6)
+	dungeon.player.hide()
+	dungeon.ui.hud.hide()
+	dungeon.player.reset_physics_interpolation()
+	var list := Database.table("enemies").values().filter(func(e: EnemyData) -> bool: return e.region == Run.region_id)
+	list.sort_custom(func(a: EnemyData, b: EnemyData) -> bool: return a.max_health < b.max_health)
+	for i in list.size():
+		var visual: CharacterVisual = list[i].body_script.new() if list[i].body_script else CharacterVisual.new()
+		dungeon.add_child(visual)
+		visual.position = room.center() + Vector3(-1.0, 0, 1.0) * ((i - 1.5) * 1.7 if i < list.size() - 2 else (i - list.size() + 1.5) * 4.2) + Vector3(1, 0, 1) * (3.6 if i < list.size() - 2 else 1.0)
+		visual.rotation.y = PI * 0.25
+		visual.setup(list[i].model, list[i].hidden_nodes, list[i].right_hand, list[i].left_hand, list[i].rim_color, list[i].model_scale)
+		EnemyLook.apply(visual, list[i], {})
+		visual.loop(list[i].idle_anim)
+	await _wait(1.4)
+
+
+## 이 지역의 환경 장치를 모두 한 방에 켠다.
+func _gimmicks(dungeon: DungeonStage) -> void:
+	var room := dungeon.layout.room_of_type(DungeonLayout.RoomType.COMBAT)
+	var combat := dungeon.combat_rooms[room.id]
+	for old: RoomGimmick in dungeon.gimmicks[room.id]:
+		old.queue_free()
+	for id: StringName in dungeon.region.gimmicks:
+		RoomGimmick.create(id, dungeon.dungeon.chunks[room.id], combat, dungeon.layout, dungeon.player, 4)
+	dungeon.player.global_position = room.center() + Vector3(2, 0, 2)
+	dungeon.player.reset_physics_interpolation()
+	var time := float(OS.get_environment("AT")) if OS.has_environment("AT") else 6.5
+	while time > 0.0:
+		dungeon.player.health = dungeon.player.max_health
+		time -= get_process_delta_time()
+		await get_tree().process_frame

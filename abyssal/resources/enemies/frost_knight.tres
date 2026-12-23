@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/frost_cleave.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/frost_stomp.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Axe.gltf" id="r5"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Shield_Large_A.gltf" id="r6"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_knight"
+display_name = "얼음 갑옷 기사"
+region = &"frost"
+lore = "발을 구르면 땅이 언다. 원 밖으로 물러났다가 파고들어라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"frost_knight"
+skin = Color(0.62, 0.8, 1.05, 1)
+right_hand = ExtResource("r5")
+left_hand = ExtResource("r6")
+max_health = 150.0
+attack_power = 19.0
+defense = 25.0
+poise = 45.0
+move_speed = 2.9
+body_radius = 0.5
+hold_distance = 4.0
+health_orb_chance = 0.5
+rim_color = Color(0.5, 0.85, 1.0, 1)
+xp = 21
+gold = 9
+item_chance = 0.14
+debris_color = Color(0.5, 0.85, 1.0, 1)
+spawn_color = Color(0.4, 0.75, 1, 1)

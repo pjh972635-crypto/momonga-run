@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_swing.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_slam.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_ground.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_walls.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_freeze.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_rain.tres" id="r7"]
+[ext_resource type="PackedScene" path="res://assets/characters/Barbarian.glb" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_phase.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/enemies/frost_wolf.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/frost_wraith.tres" id="r11"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_guardian"
+display_name = "빙하의 수호자 이스카르"
+region = &"frost"
+lore = "잊힌 것들이 깨어나지 않게 문을 얼린 거인. 방이 얼 때는 온기를 찾아라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7")])
+model = ExtResource("r8")
+look = &"frost_boss"
+rank = 4
+model_scale = 1.95
+max_health = 2100.0
+attack_power = 22.0
+defense = 20.0
+poise = 280.0
+move_speed = 3.4
+body_radius = 1.05
+hold_distance = 4.8
+attack_pause = 0.85
+health_orb_chance = 0.0
+rim_color = Color(0.5, 0.85, 1.0, 1)
+boss_color = Color(0.5, 0.85, 1.0, 1)
+phase_titles = Array[String](["빙하가 갈라진다", "영원한 겨울"])
+phase_blast = ExtResource("r9")
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r10"), ExtResource("r10"), ExtResource("r11")])
+xp = 240
+gold = 170
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+debris_color = Color(0.5, 0.85, 1.0, 1)
+spawn_color = Color(0.4, 0.75, 1, 1)
+undead = false
+death_sound = &"ice_break"

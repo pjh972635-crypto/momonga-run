@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/oyster-pearl.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_pearl"
+display_name = "심해의 진주"
+description = "9초마다 진주막이 생겨 다음 피해를 60% 줄인다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"guard"])
+relic = true
+effect = &"relic_pearl"

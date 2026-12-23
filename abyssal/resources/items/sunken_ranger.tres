@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/pocket-bow.svg" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/bow_ember.tscn" id="r2"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_ranger"
+display_name = "해류의 활"
+slot = "weapon"
+icon = ExtResource("r1")
+region = &"sunken"
+mods = Dictionary[StringName, float]({&"attack": 5.78, &"haste": 0.04})
+classes = Array[StringName]([&"ranger"])
+hand_model = ExtResource("r2")
+hand_scale = 1.0
+tint = Color(0.45, 1.0, 0.9, 1)
+glow = 0.3
+hand_bone = "handslot.l"

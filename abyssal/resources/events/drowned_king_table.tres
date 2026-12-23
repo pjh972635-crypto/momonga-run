@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"drowned_king_table"
+region = &"sunken"
+title = "물에 잠긴 연회"
+text = "식탁에 음식이 그대로다. 물속인데도 촛불이 탄다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "잔을 든다", "note": "최대 체력 +30, 이동 속도 -5%", "mods": {"max_health": 30.0, "move": -0.05}, "pact": "연회의 잔", "say": "왕국을 위하여"}, {"label": "은식기를 챙긴다", "note": "금화 120, 특수 정예와 싸운다", "gold": 120, "ambush": true, "say": "손님들이 일어선다"}, {"label": "촛불을 끈다", "note": "능력 하나를 고르고 체력 20%를 잃는다", "boon": 1, "hp": 0.2, "say": "어둠이 고개를 끄덕인다"}])

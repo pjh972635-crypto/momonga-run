@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"hot_spring"
+region = &"frost"
+title = "얼음 밑의 온천"
+text = "갈라진 얼음 아래로 김이 오른다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "몸을 담근다", "note": "체력을 모두 회복한다", "heal": 1.0, "say": "온기가 돌아온다"}, {"label": "바닥을 더듬는다", "note": "금화 90, 체력 15%를 잃는다", "hp": 0.15, "gold": 90, "say": "바닥에 금화가 깔려 있다"}])

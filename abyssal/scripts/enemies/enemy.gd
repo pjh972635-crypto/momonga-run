@@ -32,8 +32,15 @@ var _patrol_points: Array[Vector3] = []
 var _patrol_goal := Vector3.ZERO
 var _patrol_wait := 0.0
 var phase := 0
+## 자기가 세운 얼음벽은 몸으로 부수고 지나간다.
+var breaks_walls := false
 
-var _depth_scale := 1.0
+## 특수 정예 수식어. 비어 있으면 평범한 적이다.
+var affix: StringName = &""
+
+var _health_scale := 1.0
+var _attack_scale := 1.0
+var _speed_scale := 1.0
 var _orbit := 1.0
 var _orbit_timer := 0.0
 var _path: PackedVector3Array = []
@@ -55,20 +62,28 @@ func start_patrolling(points: Array[Vector3]) -> void:
 func _ready() -> void:
 	super()
 	add_to_group(&"enemies")
-	max_health = data.max_health * _depth_scale
+	var trait_data := affix_data()
+	max_health = data.max_health * _health_scale * trait_data.get("health", 1.0)
 	health = max_health
-	attack_power = data.attack_power * _depth_scale
+	attack_power = data.attack_power * _attack_scale * trait_data.get("attack", 1.0)
+	_speed_scale = trait_data.get("speed", 1.0)
 	defense = data.defense
 	body_radius = data.body_radius
 	statuses.resists_control = data.rank >= EnemyData.Rank.BOSS
-	_poise = data.poise
+	_poise = max_poise()
 	var shape := CapsuleShape3D.new()
 	shape.radius = body_radius
 	shape.height = 1.9 * data.model_scale
 	$Collision.shape = shape
 	$Collision.position.y = shape.height * 0.5
 	visual = $Visual
-	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, data.rim_color, data.model_scale)
+	if data.body_script:
+		visual.free()
+		visual = data.body_script.new()
+		visual.name = "Visual"
+		add_child(visual)
+	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, trait_data.get("color", data.rim_color), data.model_scale * trait_data.get("size", 1.0))
+	EnemyLook.apply(visual, data, trait_data)
 	_orbit = [-1.0, 1.0].pick_random()
 	_pause = randf_range(0.2, 0.9)
 	_target = get_tree().get_first_node_in_group(&"player")
@@ -82,8 +97,8 @@ func _ready() -> void:
 		_patrol_wait = randf_range(0.5, 2.5)
 		visual.loop(data.idle_anim)
 		return
-	visual.once(&"Spawn_Ground", SPAWN_TIME, 0.0)
-	Vfx.telegraph(null, global_position, Vfx.GroundShape.RUNE, Vector2.ONE * 2.6 * data.model_scale, 360, SPAWN_TIME, Color(0.45, 0.2, 1.0))
+	visual.once(data.spawn_anim, SPAWN_TIME, 0.0)
+	Vfx.telegraph(null, global_position, Vfx.GroundShape.RUNE, Vector2.ONE * 2.6 * data.model_scale, 360, SPAWN_TIME, data.spawn_color)
 	Vfx.dust(global_position, 10)
 
 
@@ -104,7 +119,7 @@ func _physics_process(delta: float) -> void:
 		_cooldowns[key] -= dt
 	_poise_timer -= dt
 	if _poise_timer <= 0.0:
-		_poise = data.poise
+		_poise = max_poise()
 	match state:
 		State.SPAWN:
 			if _time >= SPAWN_TIME:
@@ -130,8 +145,22 @@ func _enter(next: State) -> void:
 
 
 ## 깊은 방일수록 단단하고 아프다. 패턴이 난이도의 중심이므로 폭은 작게 둔다.
-func scale_to_depth(depth: int) -> void:
-	_depth_scale = 1.0 + 0.06 * maxi(depth - 1, 0)
+func scale_to(depth: int, region: RegionData) -> void:
+	var depth_scale := 1.0 + 0.06 * maxi(depth - 1, 0)
+	_health_scale = depth_scale * region.enemy_health
+	_attack_scale = depth_scale * region.enemy_attack
+
+
+func affix_data() -> Dictionary:
+	return EliteAffix.TABLE.get(affix, {})
+
+
+func max_poise() -> float:
+	return data.poise * affix_data().get("poise", 1.0)
+
+
+func title() -> String:
+	return "%s %s" % [affix_data().name, data.display_name] if affix else data.display_name
 
 
 ## 보스가 쓰러졌을 때 소환된 적을 정리한다.
@@ -265,15 +294,19 @@ func _path_direction(dt: float) -> Vector3:
 
 
 func _steer(goal: Vector3, dt: float) -> void:
-	var push := Vector3.ZERO
+	if breaks_walls:
+		for wall in MeleeQuery.targets_in_circle(get_world_3d(), global_position, body_radius + 0.7, MeleeQuery.ENEMY):
+			if wall is Breakable:
+				wall.shatter()
+	var apart := Vector3.ZERO
 	for other: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		if other == self or other.is_dead:
 			continue
 		var away := (global_position - other.global_position) * Vector3(1, 0, 1)
 		var gap := away.length()
 		if gap < SEPARATION and gap > 0.01:
-			push += away.normalized() * (1.0 - gap / SEPARATION)
-	_move = _move.lerp((goal + push * 0.9).limit_length(1.0) * data.move_speed, 1.0 - exp(-9.0 * dt))
+			apart += away.normalized() * (1.0 - gap / SEPARATION)
+	_move = _move.lerp((goal + apart * 0.9).limit_length(1.0) * data.move_speed * _speed_scale, 1.0 - exp(-9.0 * dt))
 	move_with(_move, dt)
 
 
@@ -305,13 +338,15 @@ func _start_attack(attack: AttackData) -> void:
 	_move = Vector3.ZERO
 	_cooldowns[attack.id] = attack.cooldown
 	_enter(State.WINDUP)
+	if attack.special:
+		AttackPowers.begin(self, attack, _target)
 	face_direction(_target.global_position - global_position, 0.7)
 	visual.attack(attack)
 	match attack.kind:
 		AttackData.Kind.MELEE:
 			_telegraph = Vfx.telegraph(visual, Vector3.ZERO, Vfx.GroundShape.SECTOR, Vector2.ONE * attack.reach * 2.0, attack.arc_deg, attack.windup)
 		AttackData.Kind.PROJECTILE when attack.projectile_count > 1:
-			_telegraph = Vfx.telegraph(visual, Vector3.ZERO, Vfx.GroundShape.CIRCLE, Vector2.ONE * 4.0, 360, attack.windup, Color(0.75, 0.2, 1.0))
+			_telegraph = Vfx.telegraph(visual, Vector3.ZERO, Vfx.GroundShape.CIRCLE, Vector2.ONE * 4.0, 360, attack.windup, attack.blast_color)
 			Sfx.play(&"cast", -8.0)
 		AttackData.Kind.PROJECTILE:
 			_telegraph = Vfx.telegraph(visual, Vector3.BACK * 0.6, Vfx.GroundShape.LINE, Vector2(0.55, attack.max_range), 0, attack.windup)
@@ -322,7 +357,7 @@ func _start_attack(attack: AttackData) -> void:
 				var point := global_position if attack.aoe_on_self else (_target.global_position + _target.velocity * 0.3) * Vector3(1, 0, 1)
 				if i > 0:
 					point += Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.4, 1.0) * attack.aoe_spread
-				_blasts.append(GroundBlast.place(get_parent(), self, attack, point, attack.windup + attack.aoe_interval * i))
+				_blasts.append(GroundBlast.place(get_parent(), self, attack, point, attack.windup + attack.aoe_interval * i, MeleeQuery.PLAYER, attack.blast_color))
 			Sfx.play(&"cast", -8.0)
 
 
@@ -341,6 +376,8 @@ func _process_windup(dt: float) -> void:
 
 func _release() -> void:
 	Sfx.play(_attack.release_sound, -4.0)
+	if _attack.special:
+		AttackPowers.release(self, _attack, _target)
 	match _attack.kind:
 		AttackData.Kind.MELEE:
 			Vfx.slash(visual, _attack, _attack.reach)
@@ -358,10 +395,12 @@ func _shoot() -> void:
 	for i in _attack.projectile_count:
 		var offset := 0.0
 		if _attack.projectile_count > 1:
-			offset = deg_to_rad(_attack.spread_deg) * (float(i) / _attack.projectile_count - 0.5)
+			# 한 바퀴를 도는 탄은 처음과 끝이 겹치지 않게, 부채꼴은 좌우가 대칭이 되게 나눈다.
+			var steps := _attack.projectile_count if _attack.spread_deg >= 360.0 else _attack.projectile_count - 1
+			offset = deg_to_rad(_attack.spread_deg) * (float(i) / steps - 0.5)
 		var shot := Projectile.launch(get_parent(), self, _attack, data.projectile_model, forward().rotated(Vector3.UP, offset), MeleeQuery.PLAYER)
 		if data.projectile_model == null:
-			shot.make_orb(_attack.trail_color)
+			shot.make_orb(_attack.trail_color, 0.24 * data.model_scale)
 
 
 func _process_strike(dt: float) -> void:
@@ -382,8 +421,18 @@ func _finish_attack() -> void:
 		_start_attack(_attack.follow_up)
 		return
 	director.release(self)
-	_pause = data.attack_pause * randf_range(0.7, 1.3)
+	_pause = data.attack_pause * randf_range(0.7, 1.3) * affix_data().get("pause", 1.0)
 	_enter(State.ENGAGE)
+
+
+## 맞힌 뒤 수식어 효과. 방어하거나 피했으면 부르지 않는다.
+func on_landed(target: Combatant, dealt: float) -> void:
+	var trait_data := affix_data()
+	if trait_data.has("leech"):
+		heal(maxf(dealt * 3.0, max_health * trait_data.leech * 0.2))
+		Vfx.explosion(global_position, 0.8, trait_data.color)
+	if trait_data.has("chill"):
+		target.statuses.add_chill(trait_data.chill)
 
 
 # --- 피격 ---
@@ -408,7 +457,7 @@ func _on_hurt(info: DamageInfo) -> void:
 
 func _stagger(seconds: float) -> void:
 	_cancel_attack()
-	_poise = data.poise
+	_poise = max_poise()
 	_stagger_time = seconds
 	_pause = maxf(_pause, 0.3)
 	_enter(State.STAGGER)
@@ -439,11 +488,28 @@ func _on_death(info: DamageInfo) -> void:
 	_enter(State.DEAD)
 	collision_layer = 0
 	collision_mask = MeleeQuery.WORLD
-	visual.once(&"Death_C_Skeletons", 1.1, 0.03)
-	Vfx.bones(global_position + Vector3.UP, info.direction)
-	Sfx.play(&"bones", -3.0)
+	visual.once(data.death_anim, 1.1, 0.03)
+	if data.undead:
+		Vfx.bones(global_position + Vector3.UP, info.direction)
+	else:
+		Vfx.shatter(global_position, data.debris_color, 18)
+	Sfx.play(data.death_sound, -3.0)
+	if affix_data().has("burst"):
+		_burst()
 	if randf() < data.health_orb_chance:
 		HealthOrb.drop(get_parent(), global_position)
+
+
+## 불안정한 정예는 쓰러진 자리에서 터진다.
+func _burst() -> void:
+	var spot := global_position
+	var host := get_parent()
+	Vfx.telegraph(null, spot, Vfx.GroundShape.CIRCLE, Vector2.ONE * 5.0, 360, 0.9, Color(1.0, 0.45, 0.1))
+	var ratio: float = affix_data().burst
+	get_tree().create_timer(0.9, false, true).timeout.connect(func() -> void:
+		if is_instance_valid(host) and host.is_inside_tree():
+			Sfx.play(&"explosion", -4.0)
+			Hazard.blast(host, spot, 2.5, ratio, Color(1.0, 0.5, 0.15), 8.0))
 
 
 func _process_dead(dt: float) -> void:

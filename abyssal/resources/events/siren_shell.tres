@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"siren_shell"
+region = &"sunken"
+title = "노래하는 조개"
+text = "조개가 입을 벌릴 때마다 모르는 이름을 부른다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "귀를 기울인다", "note": "스킬 피해 +15%, 방어력 -8", "mods": {"skill": 0.15, "defense": -8.0}, "pact": "조개의 노래", "say": "노래가 멎지 않는다"}, {"label": "진주를 빼낸다", "note": "60% 확률로 영웅 장비, 실패하면 체력 30%를 잃는다", "odds": 0.6, "item": 3, "say": "진주가 손에 들어왔다", "fail": {"hp": 0.3, "say": "조개가 닫혔다"}}])

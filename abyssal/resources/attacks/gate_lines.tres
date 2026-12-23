@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"gate_lines"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 0.8
+recovery = 1.7
+damage_mult = 0.6
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 2.4
+max_range = 20.0
+cooldown = 8.0
+weight = 1.8
+special = &"rift_lines"
+special_count = 3
+release_sound = &"cast"
+blast_color = Color(0.72, 0.35, 1.0, 1)

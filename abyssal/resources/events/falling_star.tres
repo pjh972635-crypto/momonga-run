@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"falling_star"
+region = &"void"
+title = "멈춘 별똥별"
+text = "떨어지다 만 별이 허공에 박혀 있다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "별을 뽑아낸다", "note": "능력 하나를 고르고 체력 25%를 잃는다", "boon": 1, "hp": 0.25, "say": "손바닥에 별자리가 남았다"}, {"label": "소원을 빈다", "note": "40% 확률로 전설 장비, 실패하면 아무것도 없다", "odds": 0.4, "item": 4, "say": "별이 들어주었다", "fail": {"say": "별이 침묵한다"}}])

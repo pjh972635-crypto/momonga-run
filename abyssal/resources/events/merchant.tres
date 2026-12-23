@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"merchant"
+region = &""
+title = "길 잃은 상인"
+text = "\"출구를 찾다가 창고를 찾았지. 하나 사겠나?\""
+weight = 1.0
+choices = Array[Dictionary]([{"label": "금화 60: 꾸러미를 산다", "note": "희귀 등급 이상의 장비", "gold": -60, "item": 2, "say": "거래 성립"}, {"label": "금화 35: 물약을 산다", "note": "체력 60% 회복", "gold": -35, "heal": 0.6, "say": "상처가 아문다"}, {"label": "출구를 알려 준다", "note": "금화 15와 경험치 40", "gold": 15, "xp": 40, "say": "상인이 고개를 숙인다"}])

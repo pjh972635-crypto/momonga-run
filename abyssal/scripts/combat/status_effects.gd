@@ -25,6 +25,9 @@ var chill := 0.0
 var held_left := 0.0
 var frozen := false
 var resists_control := false
+var immune_to_chill := false
+var freeze_time := FREEZE_TIME
+var freeze_immunity := FREEZE_IMMUNITY
 
 var _owner: Combatant
 var _source: Combatant
@@ -37,7 +40,7 @@ func _init(owner: Combatant) -> void:
 
 
 func apply(info: DamageInfo) -> void:
-	if info.status_power <= 0.0 or not is_instance_valid(info.source):
+	if info.status_power <= 0.0 or (not is_instance_valid(info.source) and info.element != AttackData.Element.ICE):
 		return
 	match info.element:
 		AttackData.Element.FIRE:
@@ -63,13 +66,13 @@ func bleed(source: Combatant, stacks: int) -> void:
 
 
 func add_chill(amount: float) -> void:
-	if frozen:
+	if frozen or immune_to_chill:
 		return
 	chill = minf(chill + amount, 1.0)
 	if chill >= 1.0 and not resists_control and _immune <= 0.0:
-		hold(FREEZE_TIME)
+		hold(freeze_time)
 		frozen = true
-		_immune = FREEZE_TIME + FREEZE_IMMUNITY
+		_immune = freeze_time + freeze_immunity
 	_owner.visual.set_status(burn_left > 0.0, chill)
 
 
@@ -79,6 +82,12 @@ func hold(seconds: float) -> void:
 		return
 	held_left = maxf(held_left, seconds)
 	_owner.on_held()
+
+
+## 온기로 냉기를 덜어 낸다.
+func warm(amount: float) -> void:
+	chill = maxf(0.0, chill - amount)
+	_owner.visual.set_status(burn_left > 0.0, chill)
 
 
 func is_burning() -> bool:

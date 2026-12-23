@@ -2,7 +2,8 @@ extends Node
 ## 전체 플레이 사이클 검증: 메인 메뉴 -> 직업 선택 -> 던전 -> 보스 -> 거점 귀환.
 ## 메뉴는 실제 버튼을 누르고, 던전은 봇이 플레이한다.
 ## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
-## 환경변수: SKILL SEED SHOTS EVERY LIMIT RUNS GOD=1(피해 무시, 화면 점검용)
+## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 네 지역을 모두 돌파하면 끝난다.
+## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS GOD=1(피해 무시, 화면 점검용)
 
 var _clock := 0.0
 var _shots := OS.get_environment("SHOTS")
@@ -29,7 +30,7 @@ func _ready() -> void:
 	Profile.exists = false
 	Events.room_cleared.connect(func(room: DungeonLayout.Room) -> void:
 		var player: Player = get_tree().get_first_node_in_group(&"player")
-		_log.append("%s@%.0f lv%d hp%.0f/%.0f" % [["S", "C", "E", "T", "R", "B"][room.type], Run.stats.time, Run.level, player.health, player.max_health]))
+		_log.append("%s@%.0f lv%d hp%.0f/%.0f" % ["SCETRBHVX"[room.type], Run.stats.time, Run.level, player.health, player.max_health]))
 	Events.boss_phase.connect(func(_b: Boss, p: int) -> void: _log.append("phase%d@%.0f" % [p, Run.stats.time]))
 	Events.boss_engaged.connect(func(_b: Boss) -> void: _log.append("boss@%.0f lv%d" % [Run.stats.time, Run.level]))
 	Events.hit_landed.connect(_count)
@@ -68,6 +69,17 @@ func _shares() -> String:
 ## 진행이 막혔을 때 원인을 볼 수 있도록 남은 적과 목표를 적는다.
 func _stuck_report(stage: DungeonStage, bot: BotInput) -> String:
 	var lines: PackedStringArray = ["combat=%s modal=%s goal=%s move=%s" % [stage.in_combat, stage.ui.is_open(), bot._next_goal(stage.player), bot.move]]
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 1.2
+	query.shape = ball
+	query.transform.origin = stage.player.global_position + Vector3.UP
+	for hit in stage.get_world_3d().direct_space_state.intersect_shape(query):
+		var body: Node3D = hit.collider
+		var owner_id: int = body.shape_find_owner(hit.shape) if body is CollisionObject3D else 0
+		lines.append("near %s@%s" % [body.name, (body.shape_owner_get_owner(owner_id) as Node3D).global_position if body is CollisionObject3D else body.global_position])
+	var map := stage.get_world_3d().navigation_map
+	lines.append("path %s" % NavigationServer3D.map_get_path(map, stage.player.global_position, bot._next_goal(stage.player), true).slice(0, 4))
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		if not enemy.is_dead:
 			lines.append("%s@%s %s" % [enemy.data.id, enemy.global_position, Enemy.State.keys()[enemy.state]])
@@ -126,6 +138,9 @@ func _drive() -> void:
 	await get_tree().create_timer(0.6).timeout
 	await snap("_class")
 	await _press(Database.player_class(StringName(_class())).display_name)
+	if OS.has_environment("REGION"):
+		var place := OS.get_environment("REGION")
+		get_tree().root.child_entered_tree.connect(func(_n: Node) -> void: Run.region_id = StringName(place))
 	await _press("이 직업으로 시작")
 	for i in int(_env("RUNS", 1)):
 		await _play_run()
@@ -158,12 +173,18 @@ func _play_run() -> void:
 			if stage.ui.is_open():
 				_log.append(stage.ui.modal.choices[0].id if stage.ui.modal.choices else "none")
 				stage.ui.modal.choose(0)
+		if stage.ui.is_open() and stage.ui.modal is EventMenu:
+			await snap("_event")
+			var options: Array = stage.event.choices.filter(func(c: Dictionary) -> bool: return EventData.affordable(c))
+			var pick: Dictionary = options.pick_random()
+			_log.append("event:%s/%s" % [stage.event.id, pick.label])
+			stage.ui.modal._pick(pick)
 		if _clock > limit:
 			outcome.value = "TIMEOUT@%s chunk %d state %d {%s}" % [stage.player.global_position, stage.chunk, stage.player.state, _stuck_report(stage, bot)]
 		await get_tree().process_frame
 	_runs += 1
 	var stats := Run.stats
-	print("RESULT %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
+	print("RESULT %s %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), Run.region_id, outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
 	_log.clear()
 	if outcome.value.begins_with("TIMEOUT"):
 		get_tree().quit(1)
@@ -178,6 +199,10 @@ func _play_run() -> void:
 		var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 		if worn.is_empty() or ItemFactory.power(item) > ItemFactory.power(worn):
 			Profile.equip(item)
+	for i in 40:
+		for slot: String in ["weapon", "armor", "helmet"]:
+			if Profile.equipped.has(slot):
+				Profile.upgrade(Profile.equipped[slot])
 	if _shots:
 		await get_tree().create_timer(0.3).timeout
 		var menu := InventoryMenu.new()
@@ -190,7 +215,20 @@ func _play_run() -> void:
 		await snap("_inventory")
 		menu.close()
 	if _runs < int(_env("RUNS", 1)):
+		DungeonStage.forced_seed += 100
 		hub.stations[0].action.call()
+		await get_tree().process_frame
+		var place := Run.region_id
+		if _env("CAMPAIGN", 0) > 0:
+			for region in RegionData.ordered():
+				if region.is_open():
+					place = region.id
+			if Profile.region_clears.has("void"):
+				get_tree().quit()
+				return
+		for button: Button in hub.ui.modal.find_children("*", "Button", true, false):
+			if button.get_meta(&"id", &"") == place:
+				button.pressed.emit()
 
 
 func _physics_process(delta: float) -> void:

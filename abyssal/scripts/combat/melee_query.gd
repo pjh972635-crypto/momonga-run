@@ -20,7 +20,7 @@ static func targets_in_arc(attacker: Combatant, reach: float, arc_deg: float, ma
 				continue
 		elif attacker.forward().dot(offset) < -0.2:
 			continue
-		if not has_line_of_sight(attacker.get_world_3d(), attacker.global_position, target.global_position):
+		if not target.is_structure and not has_line_of_sight(attacker.get_world_3d(), attacker.global_position, target.global_position):
 			continue
 		found.append(target)
 	return found

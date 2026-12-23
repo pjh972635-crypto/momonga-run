@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/coral_thrust.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/coral_sweep.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"coral_soldier"
+display_name = "산호 갑옷 병사"
+region = &"sunken"
+lore = "창은 길고 곧다. 찌르기 옆으로 파고들어라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"coral_soldier"
+skin = Color(0.75, 0.62, 0.62, 1)
+max_health = 145.0
+attack_power = 18.0
+defense = 28.0
+poise = 48.0
+move_speed = 3.1
+body_radius = 0.5
+hold_distance = 4.8
+health_orb_chance = 0.5
+rim_color = Color(1, 0.5, 0.45, 1)
+xp = 21
+gold = 9
+item_chance = 0.14
+debris_color = Color(1, 0.5, 0.45, 1)
+spawn_color = Color(0.2, 0.8, 0.75, 1)

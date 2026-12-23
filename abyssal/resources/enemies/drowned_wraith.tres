@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/drowned_orb.tres" id="r2"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Minion.glb" id="r3"]
+
+[resource]
+script = ExtResource("r0")
+id = &"drowned_wraith"
+display_name = "수몰된 망령"
+region = &"sunken"
+lore = "숨을 쉬지 못한 채 떠돈다. 느린 물 덩이는 닿으면 터진다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2")])
+model = ExtResource("r3")
+look = &"drowned_wraith"
+max_health = 50.0
+attack_power = 15.0
+poise = 8.0
+move_speed = 3.0
+hold_distance = 8.0
+retreat_distance = 4.0
+attack_pause = 1.6
+ranged = true
+health_orb_chance = 0.35
+rim_color = Color(0.35, 0.95, 0.85, 1)
+xp = 13
+gold = 7
+item_chance = 0.08
+idle_anim = &"Idle"
+walk_anim = &"Idle"
+run_anim = &"Idle"
+debris_color = Color(0.35, 0.95, 0.85, 1)
+spawn_color = Color(0.2, 0.8, 0.75, 1)
+death_sound = &"water_burst"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/wingfoot.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_boots"
+display_name = "허공을 걷는 장화"
+slot = "boots"
+icon = ExtResource("r1")
+region = &"void"
+mods = Dictionary[StringName, float]({&"move": 0.05, &"stamina": 10.0, &"defense": 5.0})

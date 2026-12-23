@@ -7,9 +7,16 @@ const LOOPS: Array[StringName] = [
 	&"Walking_A", &"Walking_B", &"Walking_Backwards", &"Walking_D_Skeletons",
 	&"Running_A", &"Running_B", &"Running_C", &"Running_Strafe_Left", &"Running_Strafe_Right",
 ]
+## 모험가 모델에는 해골 전용 동작이 없으므로 비슷한 것으로 바꾼다.
+const FALLBACK := {
+	&"Spawn_Ground": &"Lie_StandUp", &"Taunt": &"Cheer", &"Taunt_Longer": &"Cheer",
+	&"Death_C_Skeletons": &"Death_A", &"Walking_D_Skeletons": &"Walking_A",
+}
 const OVERLAY := preload("res://shaders/character_overlay.gdshader")
 
 var root: Node3D
+## 0보다 크면 그만큼 떠서 천천히 오르내린다.
+var hover := 0.0
 
 var _anim: AnimationPlayer
 var _hand_item: Node3D
@@ -61,7 +68,7 @@ func dress(data: ClassData, weapon: ItemData) -> void:
 	if weapon:
 		for part in weapon.show_nodes:
 			set_part_visible(part, true)
-		set_hand_item(weapon.hand_model, weapon.hand_bone)
+		hold_weapon(weapon)
 
 
 ## 색 옷과 고정 장식.
@@ -88,6 +95,17 @@ func set_hand_item(scene: PackedScene, bone := "handslot.r") -> void:
 		_apply_overlay(_hand_item)
 
 
+## 무기 데이터의 모델, 크기, 색을 그대로 손에 쥐여 준다.
+func hold_weapon(weapon: ItemData) -> void:
+	if weapon == null:
+		set_hand_item(null)
+		return
+	set_hand_item(weapon.hand_model, weapon.hand_bone)
+	if _hand_item and (weapon.tint != Color.WHITE or weapon.glow > 0.0 or weapon.hand_scale != 1.0):
+		(_hand_item.get_child(0) as Node3D).scale *= weapon.hand_scale
+		_tint(_hand_item, weapon.tint, weapon.glow)
+
+
 func attach(bone: String, scene: PackedScene) -> Node3D:
 	if scene == null:
 		return null
@@ -103,13 +121,25 @@ func attach_node(bone: String, node: Node) -> Node3D:
 	return slot
 
 
+## 나중에 붙인 장식에도 테두리 빛과 피격 섬광이 보이게 한다.
+func refresh_overlay() -> void:
+	_apply_overlay(root)
+
+
 func _physics_process(_delta: float) -> void:
+	if hover > 0.0:
+		root.position.y = hover + sin(Time.get_ticks_msec() * 0.0024 + get_instance_id() % 7) * 0.1
 	if _hit_at >= 0.0 and _anim.current_animation_position >= _hit_at:
 		_hit_at = -1.0
 		_set_speed(_follow_speed)
 
 
+func _resolve(anim: StringName) -> StringName:
+	return anim if _anim.has_animation(anim) else FALLBACK.get(anim, &"Idle")
+
+
 func loop(anim: StringName, speed := 1.0, blend := 0.14) -> void:
+	anim = _resolve(anim)
 	_hit_at = -1.0
 	if _anim.current_animation != anim:
 		_anim.play(anim, blend)
@@ -117,6 +147,7 @@ func loop(anim: StringName, speed := 1.0, blend := 0.14) -> void:
 
 
 func once(anim: StringName, duration := 0.0, blend := 0.06) -> void:
+	anim = _resolve(anim)
 	_hit_at = -1.0
 	_anim.stop(true)
 	_anim.play(anim, blend)
@@ -172,14 +203,36 @@ func apply_texture(texture: Texture2D) -> void:
 			mesh.set_surface_override_material(i, _dyed[key])
 
 
+## 텍스처 색에 곱하고 은은하게 빛나게 한다. 같은 색끼리는 재질을 함께 쓴다.
+func tint_skin(color: Color, glow := 0.0) -> void:
+	_tint(root, color, glow)
+
+
+func _tint(node: Node, color: Color, glow: float) -> void:
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var source := mesh.get_active_material(i) as BaseMaterial3D
+			if source == null:
+				continue
+			var key := [source, color, glow]
+			if not _dyed.has(key):
+				var skin: BaseMaterial3D = source.duplicate()
+				skin.albedo_color = color
+				if glow > 0.0:
+					skin.emission_enabled = true
+					skin.emission = color * glow
+				_dyed[key] = skin
+			mesh.set_surface_override_material(i, _dyed[key])
+
+
 ## 분신처럼 보이도록 온몸을 한 색으로 빛나게 한다.
-func make_ghost(color: Color) -> void:
+func make_ghost(color: Color, alpha := 0.4, glow := 0.7) -> void:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(color, 0.4)
+	material.albedo_color = Color(color, alpha)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.emission_enabled = true
 	material.emission = color
-	material.emission_energy_multiplier = 0.7
+	material.emission_energy_multiplier = glow
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = material
 

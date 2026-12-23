@@ -71,10 +71,16 @@ enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED }
 @export var follow_up: AttackData
 @export var turn_speed := 4.0
 
+## 공격에 얹는 특수 능력. AttackPowers가 해석한다.
+@export var special: StringName
+@export var special_count := 0
+
 @export_group("Feedback")
 @export var hitstop := 0.05
 @export var shake := 0.15
 @export var trail_color := Color(0.75, 0.87, 1.0)
+## 장판과 예고의 색.
+@export var blast_color := Color(0.75, 0.2, 1.0)
 @export var trail_flip := false
 @export var trail_tilt := 0.0
 @export var swing_sound: StringName = &"swing"

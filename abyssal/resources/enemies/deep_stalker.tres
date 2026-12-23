@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/stalker_rake.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/stalker_dash.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Rogue.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/weapons/dagger.gltf" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"deep_stalker"
+display_name = "심해 추적자"
+region = &"sunken"
+lore = "어둠에서 단숨에 거리를 좁힌다. 돌진은 옆으로 피해라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"stalker"
+skin = Color(0.35, 0.75, 0.72, 1)
+right_hand = ExtResource("r5")
+left_hand = ExtResource("r5")
+max_health = 54.0
+attack_power = 11.0
+poise = 10.0
+move_speed = 4.8
+hold_distance = 5.5
+attack_pause = 1.1
+health_orb_chance = 0.22
+rim_color = Color(0.35, 0.95, 0.85, 1)
+xp = 11
+gold = 5
+item_chance = 0.05
+debris_color = Color(0.35, 0.95, 0.85, 1)
+spawn_color = Color(0.2, 0.8, 0.75, 1)
+undead = false
+death_sound = &"water_burst"

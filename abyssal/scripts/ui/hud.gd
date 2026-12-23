@@ -38,6 +38,8 @@ var _boss: Boss
 var _boss_ghost := 1.0
 var _xp := 0.0
 var _place := ""
+## 환경 장치 예고: {title, advice, left, total, color}
+var _warning := {}
 ## 화면 아래 중앙에 띄울 상호작용 안내.
 var prompt := ""
 
@@ -60,8 +62,9 @@ func _ready() -> void:
 	Events.enemy_spawned.connect(func(enemy: Combatant) -> void: _enemies[enemy.get_instance_id()] = {"ghost": 1.0, "shown": 0.0})
 	Events.toast.connect(_on_toast)
 	Events.boss_engaged.connect(_on_boss)
-	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, ["", "왕의 분노", "마지막 숨결"][mini(phase, 2)]))
-	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = DungeonLayout.TYPE_NAMES[room.type])
+	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, boss.data.phase_titles[mini(phase, boss.data.phase_titles.size()) - 1]))
+	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = Run.region().room_name(room.type))
+	Events.region_warning.connect(func(title: String, advice: String, seconds: float, color: Color) -> void: _warning = {"title": title, "advice": advice, "left": seconds, "total": seconds, "color": color})
 	Events.status_damage.connect(_on_status_damage)
 	Events.player_healed.connect(_on_healed)
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -107,7 +110,7 @@ func _on_toast(text: String, icon: Texture2D, color: Color) -> void:
 func _on_boss(boss: Boss) -> void:
 	_boss = boss
 	_boss_ghost = 1.0
-	show_banner(boss.data.display_name, "잊힌 지하묘지의 주인")
+	show_banner(boss.data.display_name, Run.region().boss_title)
 
 
 func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> void:
@@ -171,6 +174,10 @@ func _process(delta: float) -> void:
 	_deny = maxf(0.0, _deny - delta * 3.0)
 	_hurt = maxf(0.0, _hurt - delta * 2.0)
 	_banner_time = maxf(0.0, _banner_time - delta)
+	if _warning:
+		_warning.left -= delta
+		if _warning.left <= 0.0:
+			_warning = {}
 	_hint_time = maxf(0.0, _hint_time - delta)
 	for number in _numbers:
 		number.age += delta
@@ -202,6 +209,7 @@ func _draw() -> void:
 		_draw_progress()
 	_draw_gold()
 	_draw_boss()
+	_draw_warning()
 	_draw_toasts()
 	_draw_banner()
 	_draw_hints()
@@ -289,7 +297,7 @@ func _draw_enemy_bars() -> void:
 		if enemy == null:
 			continue
 		var entry := _enemies[id]
-		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL
+		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL or enemy.affix != &""
 		if enemy == _boss or (entry.shown <= 0.0 and not elite):
 			continue
 		var head: Vector3 = enemy.get_global_transform_interpolated().origin + Vector3.UP * (2.75 * enemy.data.model_scale)
@@ -302,7 +310,7 @@ func _draw_enemy_bars() -> void:
 		draw_rect(Rect2(pos, Vector2(bar.x * enemy.health / enemy.max_health, bar.y)), Color(0.85, 0.42, 0.12) if elite else Color(0.75, 0.14, 0.13))
 		_draw_status(enemy, pos + Vector2(0, bar.y + 9))
 		if elite:
-			_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -9), enemy.data.display_name, 19, Color(1.0, 0.75, 0.45), true)
+			_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -9), enemy.title(), 19, enemy.affix_data().get("color", Color(1.0, 0.75, 0.45)), true)
 
 
 ## 체력바 아래의 상태이상 점: 화상(주황), 냉기(파랑), 출혈(중첩 수만큼 빨강), 속박(흰색).
@@ -379,7 +387,7 @@ func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: 
 
 func _draw_progress() -> void:
 	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
-	_draw_right(UiStyle.HEAD_FONT, pos, "잊힌 지하묘지   %s" % _place, 20, UiStyle.TEXT)
+	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 
 
@@ -406,6 +414,19 @@ func _draw_boss() -> void:
 	for threshold in _boss.data.phase_thresholds:
 		var x := pos.x + bar.x * threshold
 		draw_line(Vector2(x, pos.y - 3), Vector2(x, pos.y + bar.y + 3), UiStyle.GOLD, 2.0)
+
+
+func _draw_warning() -> void:
+	if _warning.is_empty():
+		return
+	var center := Vector2(size.x * 0.5, size.y * 0.3)
+	var color: Color = _warning.color
+	var alpha := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.012)
+	_text(UiStyle.HEAD_FONT, center, _warning.title, 32, Color(color, alpha), true)
+	_text(UiStyle.BODY_FONT, center + Vector2(0, 28), _warning.advice, 20, UiStyle.TEXT, true)
+	var bar := Rect2(center + Vector2(-110, 42), Vector2(220, 5))
+	draw_rect(bar.grow(2), Color(0, 0, 0, 0.7))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _warning.left / _warning.total, bar.size.y)), color)
 
 
 func _draw_toasts() -> void:

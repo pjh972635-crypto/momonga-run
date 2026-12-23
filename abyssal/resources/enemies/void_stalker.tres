@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/void_blink_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/void_cut.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Rogue.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Blade.gltf" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_stalker"
+display_name = "공허의 추적자"
+region = &"void"
+lore = "사라졌다면 등 뒤에 있다. 칼을 들 때 굴러라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"void_stalker"
+right_hand = ExtResource("r5")
+max_health = 52.0
+attack_power = 11.0
+poise = 10.0
+move_speed = 4.6
+hold_distance = 5.0
+attack_pause = 1.2
+health_orb_chance = 0.22
+rim_color = Color(0.72, 0.35, 1.0, 1)
+xp = 12
+gold = 5
+item_chance = 0.05
+debris_color = Color(0.72, 0.35, 1.0, 1)
+spawn_color = Color(0.72, 0.35, 1.0, 1)
+undead = false
+death_sound = &"warp"

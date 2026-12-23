@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_2"
+region = &"frost"
+order = 1
+title = "탐험대장의 기록"
+text = "거인은 우리를 막은 게 아니었다. 우리 뒤의 무언가를 보고 있었다."

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/warped_chop.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/warped_leap.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Knight.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword_2handed_color.gltf" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"warped_knight"
+display_name = "뒤틀린 기사"
+region = &"void"
+lore = "경계 너머를 본 모험가의 갑옷. 뛰어오르면 앞으로 굴러 지나쳐라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"warped_knight"
+skin = Color(0.42, 0.32, 0.6, 1)
+skin_glow = 0.04
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Knight_Cape"])
+right_hand = ExtResource("r5")
+max_health = 160.0
+attack_power = 19.0
+defense = 22.0
+poise = 50.0
+move_speed = 3.6
+body_radius = 0.5
+hold_distance = 4.6
+health_orb_chance = 0.5
+rim_color = Color(0.72, 0.35, 1.0, 1)
+xp = 23
+gold = 10
+item_chance = 0.15
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+debris_color = Color(0.72, 0.35, 1.0, 1)
+spawn_color = Color(0.72, 0.35, 1.0, 1)
+undead = false
+death_sound = &"warp"

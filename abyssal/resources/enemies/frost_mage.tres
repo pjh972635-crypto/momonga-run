@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/frost_spikes.tres" id="r2"]
+[ext_resource type="PackedScene" path="res://assets/characters/Mage.glb" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Staff.gltf" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_mage"
+display_name = "서리 마법사"
+region = &"frost"
+lore = "얼음 기둥 셋을 차례로 세운다. 한 방향으로 계속 움직여라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2")])
+model = ExtResource("r3")
+look = &"frost_mage"
+skin = Color(0.6, 0.82, 1.1, 1)
+hidden_nodes = Array[String](["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff"])
+right_hand = ExtResource("r4")
+max_health = 54.0
+attack_power = 16.0
+poise = 8.0
+move_speed = 3.0
+hold_distance = 8.5
+retreat_distance = 4.5
+attack_pause = 1.9
+ranged = true
+health_orb_chance = 0.4
+rim_color = Color(0.5, 0.85, 1.0, 1)
+xp = 15
+gold = 8
+item_chance = 0.09
+idle_anim = &"Idle"
+run_anim = &"Idle"
+walk_anim = &"Idle"
+debris_color = Color(0.5, 0.85, 1.0, 1)
+spawn_color = Color(0.4, 0.75, 1, 1)
+undead = false
+death_sound = &"ice_break"

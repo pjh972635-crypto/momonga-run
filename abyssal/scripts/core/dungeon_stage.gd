@@ -1,6 +1,6 @@
 class_name DungeonStage
 extends Stage
-## 잊힌 지하묘지 한 층의 탐험 진행.
+## 한 지역의 탐험 진행. 어느 지역인지는 Run.region_id가 정한다.
 
 ## 테스트용 고정 시드. 0이면 무작위.
 static var forced_seed := 0
@@ -13,14 +13,22 @@ var discovered: Dictionary[int, bool] = {}
 var cleared: Dictionary[int, bool] = {}
 var chunk := -1
 var in_combat := false
+var region: RegionData
+var seal: SecretSeal
+var valve: SluiceValve
+## 방 id -> 그 방의 환경 장치
+var gimmicks: Dictionary[int, Array] = {}
+var event: EventData
+var altar: EventAltar
 
 var _loot_rng := RandomNumberGenerator.new()
 
 
 func _build() -> void:
 	Run.begin(forced_seed)
-	layout = DungeonLayout.generate(Run.run_seed)
-	dungeon.build(layout, Run.run_seed)
+	region = Run.region()
+	layout = DungeonLayout.generate(Run.run_seed, region)
+	dungeon.build(layout, Run.run_seed, region)
 	dungeon.hide_all()
 	_loot_rng.seed = Run.run_seed ^ 0x10075
 
@@ -37,13 +45,15 @@ func _populate() -> void:
 		var holder := dungeon.chunks[room.id]
 		if room.locks():
 			var kind := "boss" if room.type == RoomType.BOSS else "elite" if room.type == RoomType.ELITE else "combat"
-			var encounter := EncounterData.pick(kind, room.depth, rng, used)
+			var encounter := EncounterData.pick(kind, room.depth, rng, used, region.id)
 			used.append(encounter.id)
 			var combat := CombatRoom.new()
 			add_child(combat)
 			combat.setup(layout, room, dungeon.gates[room.id], encounter, player)
 			combat_rooms[room.id] = combat
-		elif room.type == RoomType.TREASURE:
+			if room.type != RoomType.BOSS:
+				gimmicks[room.id] = RoomGimmick.place(holder, region, combat, layout, player, rng)
+		elif room.type in [RoomType.TREASURE, RoomType.SECRET]:
 			var chest := TreasureChest.new()
 			chest.position = room.center()
 			chest.rotation.y = PI * 0.25
@@ -53,6 +63,15 @@ func _populate() -> void:
 			var shrine := RestShrine.new()
 			shrine.position = room.center()
 			holder.add_child(shrine)
+		elif room.type == RoomType.EVENT:
+			event = EventData.pick(region.id, rng)
+			altar = EventAltar.create(region)
+			altar.position = room.center()
+			altar.touched.connect(_open_event)
+			holder.add_child(altar)
+		if room.type == RoomType.SECRET:
+			_drop_page(room.center() + Vector3(2.2, 0, 1.2), holder)
+	_place_seal(rng)
 	Run.stats.rooms_total = combat_rooms.size()
 	ui.hud.minimap.setup(self)
 	Events.room_locked.connect(func(_room: DungeonLayout.Room) -> void: in_combat = true)
@@ -62,8 +81,8 @@ func _populate() -> void:
 	Events.boss_engaged.connect(func(boss: Boss) -> void: camera_rig.look_at_event(boss, Boss.INTRO_TIME - 0.5))
 	Run.leveled_up.connect(_on_leveled_up)
 	Run.loot_gained.connect(_on_loot)
-	Sfx.music(&"music_ambient")
-	ui.hud.show_banner("잊힌 지하묘지", "ZONE 01")
+	Sfx.music(region.music_ambient)
+	ui.hud.show_banner(region.display_name, region.subtitle)
 	_enter_chunk(layout.chunk_at(player.global_position))
 
 
@@ -90,6 +109,102 @@ func _enter_chunk(id: int) -> void:
 		Events.room_entered.emit(layout.rooms[id])
 
 
+# --- 숨겨진 방과 사건 ---
+
+func _place_seal(rng: RandomNumberGenerator) -> void:
+	var edge := layout.seal_edge()
+	if edge == null:
+		return
+	seal = SecretSeal.create(edge, dungeon, region.secret_seal)
+	seal.opened.connect(_on_seal_opened)
+	dungeon.chunks[edge.chunk].add_child(seal)
+	if region.secret_seal != RegionData.Seal.FLOODGATE:
+		return
+	# 밸브는 봉인과 다른 방에 둔다.
+	var hosts := layout.rooms.filter(func(r: DungeonLayout.Room) -> bool: return r.type == RoomType.COMBAT and r.id != edge.chunk)
+	var host: DungeonLayout.Room = hosts[rng.randi() % hosts.size()]
+	valve = SluiceValve.new()
+	valve.room = host
+	valve.ready_check = func() -> bool: return cleared.has(host.id)
+	var corner := Vector2(host.rect.position) + Vector2(1, 1)
+	valve.position = Vector3(corner.x, 0, corner.y) * DungeonLayout.CELL + Vector3(1.4, 0, 1.4)
+	valve.turned.connect(seal.open)
+	dungeon.chunks[host.id].add_child(valve)
+
+
+func _on_seal_opened() -> void:
+	layout.secret_open = true
+	Run.stats.secrets += 1
+	Events.secret_found.emit()
+	Events.toast.emit("숨겨진 길이 열렸다", null, region.accent.lightened(0.3))
+	_enter_chunk(chunk)
+
+
+func _drop_page(pos: Vector3, holder: Node3D) -> void:
+	var page := PageData.next_missing(region.id)
+	if page == null:
+		return
+	var node := LorePage.new()
+	node.data = page
+	node.position = pos
+	holder.add_child(node)
+
+
+func _open_event() -> void:
+	if ui.is_open() or in_combat:
+		return
+	var menu := EventMenu.new()
+	menu.event = event
+	menu.chosen.connect(func(choice: Dictionary) -> void:
+		altar.spend()
+		cleared[layout.room_of_type(RoomType.EVENT).id] = true
+		Run.stats.events += 1
+		apply_event(choice))
+	ui.show_modal(menu)
+
+
+## 선택의 결과. 확률이 있으면 실패했을 때 fail을 대신 적용한다.
+func apply_event(choice: Dictionary) -> void:
+	if choice.has("gold") and choice.gold < 0:
+		Run.add_gold(choice.gold)
+	var outcome := choice
+	if choice.has("odds") and _loot_rng.randf() > choice.odds:
+		outcome = choice.fail
+	var here := altar.global_position + Vector3(0, 0, 1.5)
+	if outcome.get("gold", 0) > 0:
+		Run.add_gold(outcome.gold)
+	if outcome.has("hp"):
+		player.pay_health(player.max_health * outcome.hp)
+	if outcome.has("heal"):
+		player.heal(player.max_health * outcome.heal)
+	if outcome.has("item"):
+		_scatter(outcome.get("items", 1), here, region.luck + 0.3, outcome.item)
+	if outcome.has("boon"):
+		Run.pending_choices += int(outcome.boon)
+	if outcome.has("xp"):
+		Run.add_xp(outcome.xp)
+	if outcome.has("mods"):
+		Run.add_pact(outcome.pact, outcome.mods)
+	if outcome.get("page", false):
+		_drop_page(here, dungeon.chunks[layout.room_of_type(RoomType.EVENT).id])
+	if outcome.get("ambush", false):
+		_ambush()
+	if outcome.has("say"):
+		ui.hud.show_banner(event.title, outcome.say)
+
+
+## 사건방에서 벌어지는 특수 정예와의 싸움.
+func _ambush() -> void:
+	var room := layout.room_of_type(RoomType.EVENT)
+	var combat := CombatRoom.new()
+	add_child(combat)
+	combat.setup(layout, room, [], EncounterData.pick("rare", room.depth, _loot_rng, [], region.id), player)
+	combat_rooms[room.id] = combat
+	cleared.erase(room.id)
+	Run.stats.rooms_total += 1
+	combat.ambush()
+
+
 # --- 보상 ---
 
 func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
@@ -99,26 +214,47 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	Profile.record_kill(enemy.data.id)
 	Run.add_xp(enemy.data.xp)
 	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)))
-	if _loot_rng.randf() < enemy.data.item_chance:
-		_scatter(enemy.data.item_count, enemy.global_position, 0.1 * layout.rooms.size(), enemy.data.min_item_rarity)
+	if enemy.affix:
+		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
+		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)))
+		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
+	elif _loot_rng.randf() < enemy.data.item_chance:
+		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
+	if enemy.data.rank == EnemyData.Rank.BOSS:
+		_drop_relic(enemy.global_position)
+	elif enemy.data.rank == EnemyData.Rank.ELITE and _loot_rng.randf() < 0.5:
+		_drop_page(enemy.global_position * Vector3(1, 0, 1), self)
 
 
 func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
 	Run.add_gold(_loot_rng.randi_range(25, 45) + room.depth * 5)
 	cleared[room.id] = true
-	_scatter(2, pos, 0.25 + room.depth * 0.08, 1)
+	var hidden := room.type == RoomType.SECRET
+	_scatter(3 if hidden else 2, pos, 0.25 + room.depth * 0.08 + region.luck, 2 if hidden else 1)
+	if hidden and _loot_rng.randf() < 0.45:
+		_drop_relic(pos)
+
+
+## 지역 유물. 아직 없는 것을 먼저 준다.
+func _drop_relic(pos: Vector3) -> void:
+	var relic := ItemFactory.roll_relic(_loot_rng, region.id)
+	if relic:
+		ItemDrop.drop(self, relic, pos * Vector3(1, 0, 1), _open_floor(pos, _loot_rng.randf() * TAU, 1.4))
+
+
+## 소품이나 벽 속에 떨어지면 주울 수 없으므로 걸을 수 있는 바닥으로 옮긴다.
+func _open_floor(pos: Vector3, angle: float, distance: float) -> Vector3:
+	var to := pos + Vector3.FORWARD.rotated(Vector3.UP, angle) * distance
+	if not MeleeQuery.has_line_of_sight(get_world_3d(), pos, to) or layout.chunk_at(to) != layout.chunk_at(pos):
+		to = pos
+	return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, to) * Vector3(1, 0, 1)
 
 
 func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 	var start := _loot_rng.randf() * TAU
 	for i in count:
-		var item := ItemFactory.roll(_loot_rng, luck, minimum)
-		var to := pos + Vector3.FORWARD.rotated(Vector3.UP, start + TAU * i / count) * 2.0
-		if not MeleeQuery.has_line_of_sight(get_world_3d(), pos, to) or layout.chunk_at(to) != layout.chunk_at(pos):
-			to = pos
-		# 소품이나 벽 속에 떨어지면 주울 수 없으므로 걸을 수 있는 바닥으로 옮긴다.
-		to = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, to)
-		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), to * Vector3(1, 0, 1))
+		var item := ItemFactory.roll(_loot_rng, luck, minimum, region.id)
+		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), _open_floor(pos, start + TAU * i / count, 2.0))
 
 
 func _on_loot(item: Dictionary) -> void:
@@ -141,7 +277,7 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	if room.type != RoomType.BOSS:
 		ui.hud.show_banner("정적이 돌아왔다", "막혔던 길이 열렸다")
 		return
-	ui.hud.show_banner("왕이 다시 잠들었다", "귀환의 문이 열렸다")
+	ui.hud.show_banner(region.clear_title, "귀환의 문이 열렸다")
 	var portal := ExitPortal.new()
 	portal.position = room.center()
 	portal.on_enter = _complete

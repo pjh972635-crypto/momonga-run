@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/evil-eyes.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_eye"
+display_name = "공허의 눈"
+description = "스킬을 쓰면 가까운 적들이 끌려온다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"storm"])
+relic = true
+effect = &"relic_eye"

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/wolf_bite.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/wolf_pounce.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/wolf_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_wolf"
+display_name = "빙결 늑대"
+region = &"frost"
+lore = "무리로 달려든다. 몸을 낮추면 곧 덮친다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+max_health = 52.0
+attack_power = 11.0
+poise = 9.0
+move_speed = 5.4
+hold_distance = 5.0
+attack_pause = 1.0
+health_orb_chance = 0.2
+rim_color = Color(0.5, 0.85, 1.0, 1)
+xp = 10
+gold = 4
+item_chance = 0.05
+run_anim = &"Running_A"
+walk_anim = &"Walking_A"
+debris_color = Color(0.5, 0.85, 1.0, 1)
+spawn_color = Color(0.4, 0.75, 1, 1)
+undead = false
+death_sound = &"ice_break"

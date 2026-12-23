@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/golem_punch.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/golem_quake.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/golem_icicles.tres" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/Barbarian.glb" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_golem"
+display_name = "고대 빙하 골렘"
+region = &"frost"
+lore = "천 년 묵은 빙하가 걷는다. 두 팔을 들면 천장이 무너진다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+model = ExtResource("r5")
+look = &"golem_ice"
+rank = 2
+model_scale = 1.45
+max_health = 460.0
+attack_power = 22.0
+defense = 28.0
+poise = 110.0
+move_speed = 3.0
+body_radius = 0.85
+hold_distance = 4.5
+attack_pause = 0.95
+health_orb_chance = 1.0
+rim_color = Color(0.5, 0.85, 1.0, 1)
+xp = 75
+gold = 48
+item_chance = 1.0
+min_item_rarity = 2
+idle_anim = &"Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Walking_A"
+debris_color = Color(0.5, 0.85, 1.0, 1)
+spawn_color = Color(0.4, 0.75, 1, 1)
+undead = false
+death_sound = &"ice_break"

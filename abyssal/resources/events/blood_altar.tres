@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"blood_altar"
+region = &""
+title = "피의 제단"
+text = "제단 홈에 말라붙은 피가 다시 흐르기를 기다린다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "피를 바친다", "note": "최대 체력의 30%를 잃고 능력 하나를 고른다", "hp": 0.3, "boon": 1, "say": "피가 답했다"}, {"label": "한 방울만 떨어뜨린다", "note": "체력 12%를 잃고 금화 40을 얻는다", "hp": 0.12, "gold": 40, "say": "금화가 솟아났다"}, {"label": "지나친다", "note": "아무 일도 일어나지 않는다"}])

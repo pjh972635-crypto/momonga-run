@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/rift_volley.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/rift_line.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Mage.glb" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"rift_mage"
+display_name = "균열 마법사"
+region = &"void"
+lore = "선을 그어 세계를 찢는다. 터지는 줄에서 옆으로 비켜라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"rift_mage"
+skin = Color(0.55, 0.38, 0.85, 1)
+skin_glow = 0.06
+hidden_nodes = Array[String](["Spellbook", "1H_Wand", "2H_Staff", "Mage_Hat"])
+max_health = 52.0
+attack_power = 15.0
+poise = 8.0
+move_speed = 3.2
+hold_distance = 8.5
+retreat_distance = 4.5
+attack_pause = 1.7
+ranged = true
+health_orb_chance = 0.4
+rim_color = Color(0.72, 0.35, 1.0, 1)
+xp = 15
+gold = 8
+item_chance = 0.09
+idle_anim = &"Idle"
+run_anim = &"Idle"
+walk_anim = &"Idle"
+debris_color = Color(0.72, 0.35, 1.0, 1)
+spawn_color = Color(0.72, 0.35, 1.0, 1)
+undead = false
+death_sound = &"warp"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/frozen-arrow.svg" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/bow_hunter.tscn" id="r2"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_ranger"
+display_name = "눈보라 활"
+slot = "weapon"
+icon = ExtResource("r1")
+region = &"frost"
+mods = Dictionary[StringName, float]({&"attack": 4.59, &"crit": 0.03})
+classes = Array[StringName]([&"ranger"])
+hand_model = ExtResource("r2")
+hand_scale = 1.0
+tint = Color(0.55, 0.85, 1.15, 1)
+glow = 0.35
+hand_bone = "handslot.l"

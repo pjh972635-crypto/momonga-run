@@ -1,0 +1,103 @@
+class_name RegionData
+extends Resource
+## 지역 하나의 환경, 규칙, 소리. 새 지역은 이 리소스와 같은 region을 가진 조우로 추가한다.
+
+enum Glow { NONE, CAUSTIC, RIFT, ICE }
+enum Weather { NONE, SNOW, BUBBLES, MOTES }
+enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION }
+
+@export var id: StringName
+@export var order := 0
+@export var display_name := ""
+@export var subtitle := ""
+@export_multiline var description := ""
+## 이 지역의 보스를 쓰러뜨려야 열린다. 비어 있으면 처음부터 열려 있다.
+@export var unlock_after: StringName
+@export var icon: Texture2D
+@export var accent := Color(0.83, 0.69, 0.42)
+@export var room_names: Dictionary[DungeonLayout.RoomType, String] = {}
+@export var boss_title := ""
+@export var clear_title := ""
+@export var result_title := ""
+
+@export_group("Palette")
+@export var tint := Color(0.84, 0.84, 0.88)
+@export_range(0, 1) var saturation := 1.0
+## 위를 향한 면을 덮는 눈, 이끼, 재.
+@export var cover_color := Color.WHITE
+@export_range(0, 1) var cover_amount := 0.0
+@export var glow := Glow.NONE
+@export var glow_color := Color.BLACK
+@export var glow_amount := 0.0
+@export var light_color := Color(1.0, 0.56, 0.24)
+@export var light_energy := 1.0
+@export var flame_inner := Color(1.0, 0.85, 0.45)
+@export var flame_outer := Color(1.0, 0.32, 0.05)
+@export var ambient_color := Color(0.5, 0.52, 0.62)
+@export var ambient_energy := 0.4
+@export var background := Color(0.008, 0.009, 0.014)
+@export var fog_color := Color(0.035, 0.04, 0.065)
+@export var fog_density := 0.007
+@export var moon_color := Color(0.68, 0.76, 1.0)
+@export var moon_energy := 0.6
+@export var weather := Weather.NONE
+
+@export_group("Pieces")
+@export var floors: Dictionary[String, float] = {"floor_tile_large": 14.0, "floor_tile_large_rocks": 0.4, "floor_tile_big_grate": 0.45}
+@export var corridor_floor := "floor_dirt_large_rocky"
+## 비어 있으면 벽 없이 떠 있는 바닥이 된다.
+@export var walls: Dictionary[String, float] = {"wall": 6.0, "wall_cracked": 1.2, "wall_arched": 2.0}
+@export var doorway := "wall_doorway"
+@export var corner_pillar := "pillar"
+@export var pillar := "pillar_decorated"
+## 벽에 다는 광원. torch_mounted만 불꽃이 붙는다.
+@export var lamp := "torch_mounted"
+@export var wall_decor: Dictionary[String, float] = {"banner_red": 1.0}
+## 이름 -> 충돌 반경. 방 구석에 놓인다.
+@export var corner_props: Dictionary[String, float] = {}
+## 바닥에 흩뿌리는 충돌 없는 장식과 칸당 확률.
+@export var scatter: Dictionary[String, float] = {}
+## 바닥 아래에 매다는 조각. 떠 있는 지역에서 쓴다.
+@export var under_piece := ""
+
+@export_group("Layout")
+@export var combat_rooms := Vector2i(2, 3)
+@export var combat_size_min := Vector2i(5, 5)
+@export var combat_size_max := Vector2i(7, 6)
+## 기둥 배치 이름과 가중치.
+@export var pillar_styles: Dictionary[String, float] = {"four": 0.75, "none": 0.25}
+@export var secret_seal := Seal.RUBBLE
+
+@export_group("Rules")
+## 전투방에 놓이는 환경 장치와 확률. 한 방에 최대 두 개.
+@export var gimmicks: Dictionary[StringName, float] = {}
+## 적의 체력과 공격력 배율.
+@export var enemy_health := 1.0
+@export var enemy_attack := 1.0
+@export var luck := 0.0
+@export var gold_mult := 1.0
+@export var xp_mult := 1.0
+
+@export_group("Sound")
+@export var music_ambient: StringName = &"music_ambient"
+@export var music_combat: StringName = &"music_combat"
+@export var music_boss: StringName = &"music_boss"
+
+
+static func ordered() -> Array[RegionData]:
+	var all: Array[RegionData] = []
+	all.assign(Database.table("regions").values())
+	all.sort_custom(func(a: RegionData, b: RegionData) -> bool: return a.order < b.order)
+	return all
+
+
+func room_name(type: DungeonLayout.RoomType) -> String:
+	return room_names.get(type, DungeonLayout.TYPE_NAMES[type])
+
+
+func is_open() -> bool:
+	return not unlock_after or Profile.region_clears.get(String(unlock_after), 0) > 0
+
+
+func matches(other: StringName) -> bool:
+	return id == other

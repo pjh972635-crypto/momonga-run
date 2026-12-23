@@ -25,6 +25,7 @@ var _player: Player
 var _director := CombatDirector.new()
 var _members: Array[Enemy] = []
 var _spawning := false
+var _affixed := false
 
 
 func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data: EncounterData, player: Player) -> void:
@@ -52,6 +53,10 @@ func awaken() -> void:
 	_wave = 1
 
 
+func members() -> Array[Enemy]:
+	return _members.filter(func(e: Enemy) -> bool: return is_instance_valid(e))
+
+
 func enemies_left() -> int:
 	return _members.size()
 
@@ -71,9 +76,17 @@ func _begin() -> void:
 		Sfx.music(&"", 0.8)
 		_queue_wave(1.0)
 		return
-	Sfx.music(&"music_combat", 0.6)
+	Sfx.music(Run.region().music_combat, 0.6)
 	_director.alert()
 	_check_progress()
+
+
+## 문을 닫지 않고 바로 시작하는 싸움.
+func ambush() -> void:
+	state = State.FIGHTING
+	Events.room_locked.emit(room)
+	Sfx.music(Run.region().music_combat, 0.6)
+	_queue_wave(0.4)
 
 
 func _queue_wave(delay: float) -> void:
@@ -89,18 +102,27 @@ func _queue_wave(delay: float) -> void:
 
 func _spawn(group: Array, patrolling: bool) -> void:
 	var used: Array[Vector3] = []
-	for data: EnemyData in group:
+	var special := -1
+	if encounter.kind == "rare":
+		special = 0
+	elif not _affixed and encounter.kind == "combat" and room.depth >= 2 and randf() < EliteAffix.CHANCE:
+		_affixed = true
+		special = randi() % group.size()
+	for index in group.size():
+		var data: EnemyData = group[index]
 		var is_boss := data.rank >= EnemyData.Rank.BOSS
 		var pos := room.center() if is_boss else _pick_spawn(used)
 		used.append(pos)
 		var enemy: Enemy = (BOSS_SCENE if is_boss else ENEMY_SCENE).instantiate()
 		enemy.setup(data, _director)
-		enemy.scale_to_depth(room.depth)
+		enemy.scale_to(room.depth, Run.region())
+		if index == special:
+			enemy.affix = EliteAffix.pick()
 		enemy.position = pos
 		if patrolling:
 			enemy.start_patrolling(_spawn_points)
 		if enemy is Boss:
-			Sfx.music(&"music_boss", 0.5)
+			Sfx.music(Run.region().music_boss, 0.5)
 			enemy.summon_requested.connect(_spawn.bind(false))
 		_members.append(enemy)
 		add_child(enemy)
@@ -153,6 +175,6 @@ func _clear() -> void:
 	state = State.CLEARED
 	for gate: Gate in _gates:
 		gate.set_closed(false)
-	Sfx.music(&"music_ambient", 2.0)
+	Sfx.music(Run.region().music_ambient, 2.0)
 	Sfx.play(&"clear", -2.0)
 	Events.room_cleared.emit(room)

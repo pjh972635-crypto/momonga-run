@@ -1,6 +1,6 @@
 """ABYSSAL 효과음/음악 합성기. 외부 샘플 없이 numpy로만 생성한다.
 사용법: python3 tools/make_audio.py  (numpy, scipy, ffmpeg 필요)"""
-import subprocess, wave, os
+import subprocess, sys, wave, os
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 
@@ -75,6 +75,17 @@ def sfx():
     save("boon_open", verb(sum(np.sin(2 * np.pi * f * t(1.2)) for f in (220, 330, 440, 554)) * bump(1.2, .35), 1.2, .5), .5)
     save("boon_pick", verb(mix(1.0, (0, sweep(.5, 90, 45) * dec(.5, 8)), (0, metal(.9, [440, 660, 880, 1320], 5))), 1.0, .4), .75)
     save("deny", mix(.16, (0, np.sign(np.sin(2 * np.pi * 110 * t(.14))) * dec(.14, 18) * .5)), .4)
+
+def region_sfx():
+    """새 지역의 환경과 장치 소리."""
+    save("cold_wind", verb(filt(noise(2.2), 280, 1500) * bump(2.2, .6) * (1 + .5 * np.sin(2 * np.pi * 2.3 * t(2.2))) + .15 * sweep(2.2, 880, 620) * bump(2.2, .5), 1.2, .4, 5000), .6)
+    save("ice_break", verb(mix(.8, *[(rng.uniform(0, .16) * (i > 0), rng.uniform(.3, 1) * metal(.3, [rng.uniform(1900, 3600), rng.uniform(4200, 7400)], 24)) for i in range(11)], (0, filt(noise(.18), 1400, 9000) * dec(.18, 26)), (0, .7 * sweep(.2, 210, 70) * dec(.2, 18))), .5, .25, 9000), .7)
+    save("water_rush", verb(filt(noise(1.8), 160, 1300) * bump(1.8, .45) * (1 + .35 * np.sin(2 * np.pi * 5.1 * t(1.8))), 1.0, .4, 2500), .65)
+    save("water_burst", verb(mix(.9, (0, filt(noise(.7), 250, 3200) * dec(.7, 7)), (0, 1.1 * sweep(.4, 190, 55, 1.6) * dec(.4, 9)), *[(.08 + .05 * i, .3 * sweep(.09, rng.uniform(500, 900), rng.uniform(1100, 1900)) * bump(.09, .4)) for i in range(7)]), .7, .3, 3500), .75)
+    save("warp", verb(mix(.9, (0, sweep(.55, 180, 1500, .6) * bump(.55, .8)), (.3, sweep(.5, 1300, 90, 2) * dec(.5, 7)), (0, .4 * filt(noise(.6), 900, 5000) * bump(.6, .6))), .9, .45, 6000), .6)
+    save("gravity", verb(mix(1.6, (0, np.sin(2 * np.pi * np.cumsum(38 + 26 * bump(1.5, .7) + 6 * np.sin(2 * np.pi * 7 * t(1.5))) / SR) * bump(1.5, .6)), (0, .35 * filt(noise(1.5), 60, 500) * bump(1.5, .7))), 1.4, .5, 1200), .8)
+    save("secret", verb(mix(2.0, (0, .8 * filt(noise(.7), 90, 700) * bump(.7, .5)), *[(.35 + i * .13, metal(1.1, [f, f * 2.01], 4)) for i, f in enumerate((370, 440, 554, 740, 880))]), 1.4, .45), .7)
+    save("achievement", verb(mix(1.6, *[(i * .1, (np.sin(2 * np.pi * f * t(1.1)) + .35 * np.sin(6 * np.pi * f * t(1.1))) * dec(1.1, 3.4)) for i, f in enumerate((440, 554, 659, 880, 1109))]), 1.2, .4), .65)
 
 def loopify(x, n):
     """n 이후의 잔향을 앞에 겹쳐 이음매 없는 루프로 만든다."""
@@ -167,5 +178,80 @@ def music():
     wet = [verb(c, 1.4, .22, 3500)[:2 * n] for c in (L, R)]
     save_music("music_combat", np.tanh(np.stack([loopify(c, n) for c in wet]) * .8), .75)
 
+REGIONS = {
+    # 근음, 음계, 화음(근음 기준), 빠르기, 음색
+    "frost": dict(root=45, scale=(0, 2, 3, 7, 8, 12, 14, 15), chords=((0, 7, 12, 15), (-4, 3, 8, 12), (-2, 5, 10, 14), (0, 7, 14, 15)), bpm=(104, 132), kind="bell"),
+    "sunken": dict(root=41, scale=(0, 2, 4, 6, 7, 11, 12, 14), chords=((0, 7, 11, 16), (2, 9, 14, 18), (-1, 6, 11, 14), (0, 7, 12, 14)), bpm=(96, 126), kind="harp"),
+    "void": dict(root=37, scale=(0, 1, 4, 6, 7, 10, 12, 13), chords=((0, 6, 12, 13), (1, 7, 13, 18), (-2, 4, 10, 16), (0, 6, 10, 13)), bpm=(118, 144), kind="glass"),
+}
+
+def lead(kind, m, d):
+    x = t(d); f = note(m)
+    if kind == "bell": return metal(d, [f, f * 2.76, f * 5.4, f * 8.9], 2.4)
+    if kind == "harp": return sum(np.sin(2 * np.pi * f * h * x) / h ** 1.4 * dec(d, 2.2 + h) for h in range(1, 7))
+    return sum(np.sin(2 * np.pi * f * h * x + 1.6 * np.sin(2 * np.pi * f * 1.41 * x) * dec(d, 3)) / h ** 1.5 for h in range(1, 5)) * dec(d, 2.6)
+
+def region_music(name):
+    """지역마다 배경, 전투, 보스 세 곡. 음계와 음색이 같아 이어서 들어도 어색하지 않다."""
+    p = REGIONS[name]; root = p["root"]
+    # 배경: 느린 화음 위에 지역 악기와 환경음
+    beat = 60 / 72; bar = beat * 4; bars = 16; n = int(bar * bars * SR); L = np.zeros(2 * n); R = np.zeros(2 * n)
+    def add(sig, at, g=.5, vol=1.0):
+        s = int(at * SR); e = min(s + len(sig), 2 * n); L[s:e] += sig[:e - s] * vol * (1 - g) * 2; R[s:e] += sig[:e - s] * vol * g * 2
+    for i in range(8):
+        for j, c in enumerate(p["chords"][i % 4]): add(pad(root + c, bar * 2 + 1.6), i * 2 * bar, .32 + .12 * j, .26)
+    if name == "frost":
+        w = filt(noise(n / SR), 350, 1700) * (.5 + .5 * np.sin(2 * np.pi * 5 * np.arange(n) / n)) ** 2; amb = .55
+    elif name == "sunken":
+        w = filt(noise(n / SR), 60, 420) * (.7 + .3 * np.sin(2 * np.pi * 9 * np.arange(n) / n)); amb = .8
+    else:
+        w = filt(noise(n / SR), 40, 160) * (.6 + .4 * np.sin(2 * np.pi * 4 * np.arange(n) / n)); amb = 1.1
+    add(w, 0, .4, amb); add(np.roll(w, 12000), 0, .6, amb * .6)
+    if name == "sunken":  # 거품
+        for i in range(40): add(sweep(.12, rng.uniform(300, 700), rng.uniform(900, 1700)) * bump(.12, .4), rng.uniform(0, n / SR - 1), rng.uniform(.15, .85), .1)
+    if name == "void":  # 멀어지는 떨림
+        for i in range(8): add(sweep(3.0, rng.uniform(300, 900), rng.uniform(80, 200)) * bump(3.0, .3), i * bar * 2 + rng.uniform(0, 2), rng.uniform(.2, .8), .09)
+    phrase = [0, 3, 5, 4, None, 2, 1, None, 6, 5, 3, None, 4, 2, 0, None]
+    for i in range(32):
+        k = phrase[(i * (1 if i < 16 else 3)) % 16]
+        if k is not None: add(lead(p["kind"], root + 24 + p["scale"][k], 3.0), i * beat * 2 + rng.uniform(0, .04), rng.uniform(.25, .75), .2)
+    wet = [verb(c, 3.0, .5, 4500 if name == "frost" else 2600)[:2 * n] for c in (L, R)]
+    save_music(f"music_{name}", np.stack([loopify(c, n) for c in wet]), .6)
+    # 전투와 보스
+    for boss in (False, True):
+        beat = 60 / p["bpm"][boss]; bar = beat * 4; bars = 24 if boss else 16; n = int(bar * bars * SR); L = np.zeros(2 * n); R = np.zeros(2 * n)
+        kick = sweep(.36, 135, 40, 2) * dec(.36, 10); snap = filt(noise(.2), 700, 5200) * dec(.2, 25) + .6 * sweep(.2, 215, 125) * dec(.2, 21)
+        hat = filt(noise(.05), 6500) * dec(.05, 88); tom = sweep(.35, 165, 70, 1.5) * dec(.35, 11); boom = sweep(1.0, 92, 30, 2) * dec(1.0, 4)
+        kicks = {"frost": (0, 1.5, 2, 3.25), "sunken": (0, .75, 2, 2.75), "void": (0, .5, 1.75, 2.5, 3.25)}[name]
+        for b in range(bars):
+            o = b * bar; chord = p["chords"][(b // 2) % 4]; low = root + chord[0]; full = not boss or b >= 4
+            for k in kicks if full else (0, 2): add(kick, o + k * beat, .5, .9)
+            if boss and b % 4 == 0: add(boom, o, .5, .9)
+            if full:
+                for k in (1, 3): add(snap, o + k * beat, .55, .45)
+                for k in range(16 if boss else 8): add(hat, o + k * beat / (4 if boss else 2), .3 + .4 * (k % 2), .1 + .05 * (k % 4 == 2))
+            if b % 4 == 3:
+                for i, k in enumerate((2.5, 2.75, 3, 3.25, 3.5, 3.75)): add(tom, o + k * beat, .25 + i * .1, .6)
+            for i in range(8):  # 저음
+                m = low + (0, 0, 12, 0, 7, 0, 12, 7)[i]; d = beat / 2 * .9; x = t(d); f = note(m)
+                saw = sum(np.sin(2 * np.pi * f * h * x) / h for h in range(1, 12)); add(filt(saw, hi=800 + 55 * b) * dec(d, 5), o + i * beat / 2, .5, .32)
+            for j, c in enumerate(chord): add(pad(root + 12 + c, bar + 1.0), o, .3 + .13 * j, .12 if boss else .07)
+            if b % 2 == 0 or boss:  # 지역 악기의 반복 선율
+                for i in range(8):
+                    k = (0, 2, 4, 5, 7, 5, 4, 2)[(i + b) % 8]; add(lead(p["kind"], root + 24 + p["scale"][k], beat * 1.6), o + i * beat / 2, .25 + .5 * (i % 2), .13)
+            if b >= bars // 3:
+                tune = ((4, 1.5), (5, .5), (3, 1), (2, 1)) if b % 2 == 0 else ((1, 1), (2, 1), (0, 2)); at = 0
+                for k, length in tune:
+                    d = beat * length * 1.1; x = t(d); f = note(root + 24 + p["scale"][k] + (12 if boss and b >= 16 else 0)); v = sum(np.sin(2 * np.pi * f * h * x + .25 * np.sin(2 * np.pi * 5.3 * x)) / h ** 1.25 for h in range(1, 9))
+                    add(v * np.minimum(1, x / .04) * dec(d, 1.5), o + at * beat, .6, .15); at += length
+        wet = [verb(c, 1.6, .25, 3600)[:2 * n] for c in (L, R)]
+        save_music(f"music_{name}_{'boss' if boss else 'combat'}", np.tanh(np.stack([loopify(c, n) for c in wet]) * .8), .76)
+
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True); sfx(); music(); boss_music()
+    os.makedirs(OUT, exist_ok=True)
+    if len(sys.argv) > 1:  # 새 지역 소리만
+        region_sfx()
+        for name in REGIONS: region_music(name)
+        sys.exit()
+    sfx(); music(); boss_music(); region_sfx()
+    for name in REGIONS: region_music(name)

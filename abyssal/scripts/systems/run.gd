@@ -10,6 +10,8 @@ signal gold_changed()
 const DEATH_GOLD_LOSS := 0.5
 
 var active := false
+## 다음 탐험에서 갈 지역. 거점의 지도에서 고른다.
+var region_id: StringName = &"crypt"
 var run_seed := 0
 var level := 1
 var xp := 0
@@ -17,6 +19,8 @@ var gold := 0
 var pending_choices := 0
 var boons: Dictionary[StringName, int] = {}
 var loot: Array[Dictionary] = []
+## 사건에서 얻은 축복과 저주: {name, mods}
+var pacts: Array[Dictionary] = []
 var stats := {}
 var rng := RandomNumberGenerator.new()
 
@@ -31,7 +35,17 @@ func begin(new_seed := 0) -> void:
 	pending_choices = 0
 	boons.clear()
 	loot.clear()
-	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0}
+	pacts.clear()
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0}
+
+
+func region() -> RegionData:
+	return Database.region(region_id)
+
+
+func add_pact(title: String, mods: Dictionary) -> void:
+	pacts.append({"name": title, "mods": mods})
+	boons_changed.emit()
 
 
 func xp_needed() -> int:
@@ -41,7 +55,7 @@ func xp_needed() -> int:
 func add_xp(amount: int) -> void:
 	if not active:
 		return
-	xp += amount
+	xp += roundi(amount * region().xp_mult)
 	while xp >= xp_needed():
 		xp -= xp_needed()
 		level += 1
@@ -51,7 +65,7 @@ func add_xp(amount: int) -> void:
 
 
 func add_gold(amount: int) -> void:
-	gold += amount
+	gold += roundi(amount * region().gold_mult) if amount > 0 else amount
 	gold_changed.emit()
 
 
@@ -81,5 +95,6 @@ func finish(victory: bool) -> Dictionary:
 	Profile.runs += 1
 	if victory:
 		Profile.wins += 1
+		Profile.record_clear(region_id)
 	Profile.save()
-	return {"victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate()}
+	return {"region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate()}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/stairs.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"crypt"
+icon = ExtResource("i")
+order = 1
+display_name = "잊힌 지하묘지"
+subtitle = "망자가 잠들지 못하는 곳"
+description = "심연으로 내려가는 첫 관문. 뼈와 촛불만 남은 왕의 무덤이다."
+boss_title = "잊힌 지하묘지의 주인"
+clear_title = "왕이 다시 잠들었다"
+result_title = "묘지의 왕을 잠재웠다"
+wall_decor = Dictionary[String, float]({"banner_red": 1.0})
+corner_props = Dictionary[String, float]({"barrel_large": 0.9, "barrel_small_stack": 0.9, "crates_stacked": 1.1, "keg": 0.9, "table_medium_broken": 0.9, "box_small": 0.6, "trunk_large_A": 0.8})

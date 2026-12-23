@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"crypt_1"
+region = &"crypt"
+order = 0
+title = "묘지기의 일지"
+text = "오늘도 무덤 하나가 비었다. 흙은 안쪽에서부터 파헤쳐져 있었다."

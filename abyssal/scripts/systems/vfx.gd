@@ -41,6 +41,11 @@ func _particle_mesh(size: Vector2, additive: bool) -> QuadMesh:
 	return mesh
 
 
+## 가장자리가 부드러운 점. 날씨 입자가 함께 쓴다.
+func soft_mesh() -> QuadMesh:
+	return _soft_mesh
+
+
 func _host() -> Node:
 	return get_tree().current_scene
 
@@ -229,6 +234,68 @@ func explosion(pos: Vector3, radius: float, color: Color) -> void:
 	_host().add_child(light)
 	light.create_tween().tween_property(light, "light_energy", 0.0, 0.35)
 	_expire(light, 0.36)
+
+
+## 방 전체를 쓸고 지나가는 바람.
+func gust(center: Vector3, area: Vector2, color: Color) -> void:
+	var p := _burst(center + Vector3.UP * 1.2, 90, 0.9)
+	p.mesh = _spark_mesh
+	p.particle_flag_align_y = true
+	p.explosiveness = 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(area.x * 0.5, 1.2, area.y * 0.5)
+	p.direction = Vector3(-1, 0.05, 0.6)
+	p.spread = 8.0
+	p.initial_velocity_min = 10.0
+	p.initial_velocity_max = 20.0
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 3.0
+	p.color = Color(color, 0.8)
+	p.color_ramp = _fade_ramp()
+	_start(p)
+
+
+## 위로 솟구치는 물기둥.
+func geyser(pos: Vector3, radius: float, color: Color) -> void:
+	var p := _burst(pos + Vector3.UP * 0.2, 44, 0.8)
+	p.mesh = _soft_mesh
+	p.explosiveness = 0.75
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = radius * 0.35
+	p.direction = Vector3.UP
+	p.spread = 9.0
+	p.initial_velocity_min = 6.0
+	p.initial_velocity_max = 13.0
+	p.gravity = Vector3(0, -16, 0)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 2.2
+	p.color = Color(color, 0.7)
+	p.color_ramp = _fade_ramp()
+	_start(p)
+
+
+## 얼음이나 돌이 깨진 조각.
+func shatter(pos: Vector3, color: Color, amount := 20) -> void:
+	var p := _burst(pos + Vector3.UP * 1.2, amount, 0.9)
+	var chunk := PrismMesh.new()
+	chunk.size = Vector3(0.22, 0.3, 0.16)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color * 0.35
+	chunk.material = material
+	p.mesh = chunk
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.0, 1.0, 1.0)
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 7.0
+	p.gravity = Vector3(0, -16, 0)
+	p.angular_velocity_max = 600.0
+	p.scale_amount_curve = _shrink()
+	_start(p)
 
 
 func _shrink() -> Curve:

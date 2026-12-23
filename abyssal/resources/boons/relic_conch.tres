@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/spiral-shell.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_conch"
+display_name = "밀물의 소라"
+description = "다섯 번째 타격마다 앞으로 해일이 뻗어 나간다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"combo"])
+relic = true
+effect = &"relic_conch"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"warden_ring"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 1.0
+recovery = 0.9
+damage_mult = 0.95
+poise_damage = 28.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 3.4
+max_range = 3.4
+knockback = 10.0
+cooldown = 5.0
+weight = 1.2
+super_armor = true
+release_sound = &"explosion"
+blast_color = Color(0.72, 0.35, 1.0, 1)

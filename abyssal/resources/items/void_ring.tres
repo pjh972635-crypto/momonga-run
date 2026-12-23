@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/vortex.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_ring"
+display_name = "뒤틀린 고리"
+slot = "ring"
+icon = ExtResource("r1")
+region = &"void"
+mods = Dictionary[StringName, float]({&"crit": 0.03, &"crit_dmg": 0.09, &"attack": 1.2})

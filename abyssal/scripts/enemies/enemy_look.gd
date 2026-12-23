@@ -1,0 +1,127 @@
+class_name EnemyLook
+## 같은 골격의 모델에 색과 장식을 입혀 지역 고유 몬스터를 만든다.
+
+const HANDS := {
+	&"trident": "gen_spear_trident", &"void_spear": "gen_spear_void", &"ice_club": "gen_ice_club", &"scythe": "gen_void_scythe",
+}
+
+
+static func apply(visual: CharacterVisual, data: EnemyData, affix: Dictionary) -> void:
+	if visual.root:
+		if data.skin != Color.WHITE or data.skin_glow > 0.0:
+			visual.tint_skin(data.skin, data.skin_glow)
+		_dress(visual, data.look)
+	if affix:
+		var light := OmniLight3D.new()
+		light.light_color = affix.color
+		light.light_energy = 1.8
+		light.omni_range = 3.5
+		light.position.y = 1.4
+		visual.add_child(light)
+
+
+static func _dress(visual: CharacterVisual, look: StringName) -> void:
+	match look:
+		&"crypt_king":
+			_wear(visual, "head", "gen_bone_crown", Vector3(0, 0.78, 0))
+		&"frost_wraith":
+			_haunt(visual, Color(0.45, 0.8, 1.0), 0.62)
+			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.72, -0.05), 0.8)
+		&"frost_knight":
+			_shoulders(visual, "gen_ice_shoulder", 1.15)
+			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.86, 0), 0.7)
+		&"frost_mage":
+			_shoulders(visual, "gen_ice_shoulder", 0.75)
+			_float(visual)
+			var hat := visual.root.find_child("Mage_Hat", true, false) as Node3D
+			hat.scale *= 0.78
+			hat.position.y += 0.18
+		&"golem_ice", &"golem_stone", &"golem_void":
+			_golem(visual, String(look).trim_prefix("golem_"))
+		&"frost_boss":
+			_golem(visual, "ice")
+			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.38, 0), 0.95)
+			_shoulders(visual, "gen_ice_shoulder", 1.8)
+			_hold(visual, &"ice_club", 1.15)
+		&"stalker":
+			_wear(visual, "chest", "gen_fins", Vector3(0, -0.1, -0.2), 1.2)
+			_wear(visual, "head", "gen_fins", Vector3(0, 0.25, -0.1), 0.9)
+		&"coral_soldier":
+			_shoulders(visual, "gen_coral_shoulder", 1.1)
+			_wear(visual, "head", "gen_coral_crown", Vector3(0, 0.62, -0.05), 0.75)
+			_hold(visual, &"trident", 0.95)
+		&"drowned_wraith":
+			_haunt(visual, Color(0.25, 0.75, 0.68), 0.6)
+		&"sunken_guard":
+			_shoulders(visual, "gen_stone_shoulder", 1.3)
+			_hold(visual, &"trident", 1.1)
+			_wear(visual, "head", "gen_coral_crown", Vector3(0, 0.95, 0), 0.6)
+		&"sunken_boss":
+			_golem(visual, "stone")
+			_wear(visual, "head", "gen_coral_crown", Vector3(0, 0.4, 0), 1.0)
+			_shoulders(visual, "gen_coral_shoulder", 1.7)
+			_hold(visual, &"trident", 1.35)
+		&"void_stalker":
+			_haunt(visual, Color(0.42, 0.18, 0.75), 0.85, 0.35)
+			_wear(visual, "chest", "gen_void_shoulder", Vector3(0, 0.2, -0.25), 1.0)
+		&"rift_warden":
+			_shoulders(visual, "gen_void_shoulder", 1.3)
+			_hold(visual, &"void_spear", 1.05)
+		&"rift_mage":
+			_float(visual)
+			_wear(visual, "head", "gen_orbit_shards", Vector3(0, 0.35, 0), 0.85)
+		&"warped_knight":
+			_shoulders(visual, "gen_void_shoulder", 1.6)
+			_wear(visual, "head", "gen_void_crown", Vector3(0, 0.62, 0), 0.7)
+		&"void_boss":
+			_float(visual)
+			_wear(visual, "head", "gen_void_crown", Vector3(0, 0.82, 0), 1.0)
+			_wear(visual, "chest", "gen_orbit_shards", Vector3(0, 0.1, 0), 1.35)
+			_shoulders(visual, "gen_void_shoulder", 1.5)
+			_hold(visual, &"scythe", 1.1)
+	visual.refresh_overlay()
+
+
+static func _wear(visual: CharacterVisual, bone: String, piece: String, offset := Vector3.ZERO, scale := 1.0) -> Node3D:
+	var node := RegionProps.node(piece, scale)
+	node.position = offset
+	visual.attach_node(bone, node)
+	return node
+
+
+static func _shoulders(visual: CharacterVisual, piece: String, scale: float) -> void:
+	for side: String in ["l", "r"]:
+		var node := _wear(visual, "upperarm." + side, piece, Vector3.ZERO, scale)
+		# 팔뼈의 +Y는 바깥을 향한다. 장식이 위를 보도록 눕힌다.
+		node.rotation = Vector3(0, 0, 0)
+		node.position = Vector3(0, 0.02, 0)
+
+
+static func _hold(visual: CharacterVisual, weapon: StringName, scale: float) -> void:
+	_wear(visual, "handslot.r", HANDS[weapon], Vector3.ZERO, scale)
+
+
+## 다리를 지우고 띄운다.
+static func _float(visual: CharacterVisual) -> void:
+	for mesh: MeshInstance3D in visual.root.find_children("*Leg*", "MeshInstance3D", true, false):
+		mesh.visible = false
+	visual.hover = 0.32
+
+
+static func _haunt(visual: CharacterVisual, color: Color, alpha: float, glow := 0.5) -> void:
+	_float(visual)
+	visual.make_ghost(color, alpha, glow)
+
+
+static func _golem(visual: CharacterVisual, tone: String) -> void:
+	for mesh: MeshInstance3D in visual.root.find_children("*", "MeshInstance3D", true, false):
+		mesh.visible = false
+	var parts := {"chest": "chest", "hips": "hips", "head": "head"}
+	for side: String in ["l", "r"]:
+		parts["upperarm." + side] = "upper"
+		parts["lowerarm." + side] = "lower"
+		parts["hand." + side] = "hand"
+		parts["upperleg." + side] = "thigh"
+		parts["lowerleg." + side] = "shin"
+	for bone: String in parts:
+		_wear(visual, bone, "gen_golem_%s_%s" % [tone, parts[bone]], Vector3.ZERO, 1.0)

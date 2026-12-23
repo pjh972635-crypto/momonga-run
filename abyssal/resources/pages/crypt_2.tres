@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"crypt_2"
+region = &"crypt"
+order = 1
+title = "왕의 유언"
+text = "나를 깊이 묻어라. 내 아래에 있는 것이 나를 디디고 올라오지 못하게."

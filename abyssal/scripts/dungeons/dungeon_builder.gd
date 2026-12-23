@@ -11,17 +11,10 @@ const FLAME := preload("res://shaders/flame.gdshader")
 const TEXTURE := preload("res://assets/dungeon/dungeon_texture.png")
 const DOOR_HALF := 1.0
 
-const FLOORS := {"floor_tile_large": 14.0, "floor_tile_large_rocks": 0.4, "floor_tile_big_grate": 0.45}
-const WALLS := {"wall": 6.0, "wall_cracked": 1.2, "wall_arched": 2.0, "wall_broken": 0.0}
-const TORCH_COLOR := Color(1.0, 0.56, 0.24)
+## 지역의 색을 무시하고 이 색을 쓴다(거점).
+@export var tint := Color.TRANSPARENT
 
-const CORNER_PROPS := [
-	["barrel_large", 0.9], ["barrel_small_stack", 0.9], ["crates_stacked", 1.1], ["keg", 0.9],
-	["table_medium_broken", 0.9], ["box_small", 0.6], ["trunk_large_A", 0.8],
-]
-
-@export var tint := Color(0.84, 0.84, 0.88)
-
+var region: RegionData
 var layout: DungeonLayout
 ## 구역 id -> 시각 요소 묶음. 발견 전에는 숨긴다.
 var chunks: Dictionary[int, Node3D] = {}
@@ -31,6 +24,7 @@ var gates: Dictionary[int, Array] = {}
 var _rng := RandomNumberGenerator.new()
 var _batches: Dictionary[String, Array] = {}
 var _material := ShaderMaterial.new()
+var _prop_material := RegionProps.material()
 var _reveal: PackedVector4Array = []
 var _body: StaticBody3D
 var _chunk: Node3D
@@ -39,13 +33,20 @@ var _light_base: Array[float] = []
 var _clock := 0.0
 
 
-func build(dungeon_layout: DungeonLayout, build_seed: int) -> void:
+func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = null) -> void:
 	layout = dungeon_layout
+	region = place if place else Database.region(&"crypt")
 	_rng.seed = build_seed
 	_material.shader = SHADER
 	_reveal.resize(REVEAL_MAX)
 	_material.set_shader_parameter(&"albedo_tex", TEXTURE)
-	_material.set_shader_parameter(&"tint", tint)
+	_material.set_shader_parameter(&"tint", tint if tint.a > 0.0 else region.tint)
+	_material.set_shader_parameter(&"saturation", region.saturation)
+	_material.set_shader_parameter(&"cover_color", region.cover_color)
+	_material.set_shader_parameter(&"cover_amount", region.cover_amount)
+	_material.set_shader_parameter(&"glow_kind", region.glow)
+	_material.set_shader_parameter(&"glow_color", region.glow_color)
+	_material.set_shader_parameter(&"glow_amount", region.glow_amount)
 	_body = StaticBody3D.new()
 	_body.collision_layer = MeleeQuery.WORLD
 	_body.collision_mask = 0
@@ -89,7 +90,7 @@ func hide_all() -> void:
 ## 방 종류에 맞는 소품. 문이 있는 중심선은 비워 둔다.
 func _decorate(room: DungeonLayout.Room) -> void:
 	for cell in room.pillars:
-		add_prop("pillar_decorated", DungeonLayout.to_world(cell), _rng.randi_range(0, 3) * 90.0, 0.8)
+		add_prop(region.pillar, DungeonLayout.to_world(cell), _rng.randi_range(0, 3) * 90.0, 0.8)
 	if room.type == DungeonLayout.RoomType.HUB:
 		return
 	var half := Vector2(room.rect.size) * 0.5 - Vector2(0.52, 0.52)
@@ -98,15 +99,31 @@ func _decorate(room: DungeonLayout.Room) -> void:
 		var spot := (origin + half * corner) * CELL
 		var pos := Vector3(spot.x, 0, spot.y)
 		var roll := _rng.randf()
-		if roll < 0.62:
-			var prop: Array = CORNER_PROPS[_rng.randi() % CORNER_PROPS.size()]
-			add_prop(prop[0], pos, _rng.randf_range(0, 360), prop[1])
+		if roll < 0.62 and region.corner_props:
+			var props := region.corner_props.keys()
+			var prop: String = props[_rng.randi() % props.size()]
+			add_prop(prop, pos, _rng.randf_range(0, 360), region.corner_props[prop])
 		elif roll < 0.9:
 			add_candles(pos)
 	if room.type == DungeonLayout.RoomType.BOSS:
 		for side: Vector2 in [Vector2(-1, -0.45), Vector2(-1, 0.45), Vector2(-0.45, -1), Vector2(0.45, -1)]:
 			var spot := (origin + half * side) * CELL
 			add_candles(Vector3(spot.x, 0, spot.y))
+	_scatter(room)
+
+
+## 문 앞과 중심선은 비워 두고 바닥 장식을 흩뿌린다.
+func _scatter(room: DungeonLayout.Room) -> void:
+	var middle := room.macro * DungeonLayout.PITCH
+	for cell in layout.cells_of(room):
+		for piece: String in region.scatter:
+			if _rng.randf() < region.scatter[piece]:
+				var offset := Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(-1.5, 1.5))
+				if cell.x == middle.x:
+					offset.x = signf(offset.x) * 1.7
+				if cell.y == middle.y:
+					offset.z = signf(offset.z) * 1.7
+				_batch(piece, DungeonLayout.to_world(cell) + offset, _rng.randf_range(0, 360))
 
 
 ## 소품 배치 이후에 호출해야 장애물이 길찾기에 반영된다.
@@ -136,9 +153,11 @@ func _build_floor(id: int) -> void:
 		if layout.cells[cell] != id:
 			continue
 		var pos := DungeonLayout.to_world(cell)
-		var tile: String = _pick(FLOORS)
-		if id >= DungeonLayout.CORRIDOR and _rng.randf() < 0.5:
-			tile = "floor_dirt_large_rocky"
+		var tile: String = _pick(region.floors)
+		if id >= DungeonLayout.CORRIDOR and region.corridor_floor and _rng.randf() < 0.5:
+			tile = region.corridor_floor
+		if region.under_piece:
+			_batch(region.under_piece, pos, _rng.randi_range(0, 3) * 90.0)
 		_batch(tile, pos, _rng.randi_range(0, 3) * 90.0)
 		_box(pos + Vector3(0, -0.5, 0), Vector3(CELL, 1.0, CELL), 0.0)
 
@@ -151,16 +170,18 @@ func _build_edges(id: int) -> void:
 		var pos := edge.position()
 		var angle := edge.angle()
 		if edge.kind == DungeonLayout.EdgeKind.WALL:
-			_batch(_pick(WALLS), pos, rad_to_deg(angle), edge.faces_camera)
+			_batch(_pick(region.walls), pos, rad_to_deg(angle), edge.faces_camera)
 			_box(pos + Vector3.UP * 2.0, Vector3(CELL, 4.0, 1.0), angle)
 			if not edge.faces_camera and id < DungeonLayout.CORRIDOR:
 				torch_counter += 1
 				if torch_counter % 3 == 1:
 					_torch(pos, angle)
-				elif torch_counter % 3 == 2 and _rng.randf() < 0.7:
-					_batch("banner_red", pos, rad_to_deg(angle))
+				elif torch_counter % 3 == 2 and region.wall_decor and _rng.randf() < 0.7:
+					_batch(_pick(region.wall_decor), pos, rad_to_deg(angle))
 			continue
-		_batch("wall_doorway", pos, rad_to_deg(angle), edge.faces_camera)
+		# 봉인된 문은 SecretSeal이 직접 그린다.
+		if edge.kind != DungeonLayout.EdgeKind.SEAL:
+			_batch(region.doorway, pos, rad_to_deg(angle), edge.faces_camera)
 		var side := (CELL * 0.5 + DOOR_HALF) * 0.5
 		for direction in [-1.0, 1.0]:
 			var offset := Vector3(side * direction, 2.0, 0).rotated(Vector3.UP, angle)
@@ -194,14 +215,15 @@ func _build_corners(id: int) -> void:
 			vertical = vertical or edge.dir.x != 0
 			front = front and edge.faces_camera
 		if horizontal and vertical:
-			_batch("pillar", Vector3(corner.x, 0, corner.y) * CELL * 0.5, 0.0, front)
+			_batch(region.corner_pillar, Vector3(corner.x, 0, corner.y) * CELL * 0.5, 0.0, front)
 
 
 func _torch(pos: Vector3, angle: float) -> void:
 	var basis_y := Basis(Vector3.UP, angle)
 	var mount := pos + basis_y * Vector3(0, 2.1, 0.5)
-	_batch("torch_mounted", mount, rad_to_deg(angle))
-	_flame(mount + basis_y * Vector3(0, 0.85, 0.36), 0.75)
+	_batch(region.lamp, mount, rad_to_deg(angle))
+	if region.lamp == "torch_mounted":
+		_flame(mount + basis_y * Vector3(0, 0.85, 0.36), 0.75)
 	_light(mount + basis_y * Vector3(0, 0.95, 0.75), 3.4, 11.0)
 
 
@@ -210,6 +232,8 @@ func _flame(pos: Vector3, size: float) -> void:
 	quad.size = Vector2(size * 0.8, size)
 	var material := ShaderMaterial.new()
 	material.shader = FLAME
+	material.set_shader_parameter(&"inner_color", region.flame_inner)
+	material.set_shader_parameter(&"outer_color", region.flame_outer)
 	quad.material = material
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = quad
@@ -221,7 +245,8 @@ func _flame(pos: Vector3, size: float) -> void:
 func _light(pos: Vector3, energy: float, reach: float) -> void:
 	var light := OmniLight3D.new()
 	light.position = pos
-	light.light_color = TORCH_COLOR
+	light.light_color = region.light_color
+	energy *= region.light_energy
 	light.light_energy = energy
 	light.omni_range = reach
 	light.omni_attenuation = 1.1
@@ -301,12 +326,22 @@ func _flush() -> void:
 		var node := MultiMeshInstance3D.new()
 		node.name = piece
 		node.multimesh = multi
-		node.material_override = _material
+		node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
 		_chunk.add_child(node)
 	_batches.clear()
 
 
+## 낱개 조각도 같은 재질로 그려야 지역 색과 어울린다.
+func single(piece: String) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = _load_mesh(piece)
+	node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
+	return node
+
+
 func _load_mesh(piece: String) -> Mesh:
+	if RegionProps.is_generated(piece):
+		return RegionProps.mesh(piece)
 	var scene: Node = load("res://assets/dungeon/%s.glb" % piece).instantiate()
 	var mesh: Mesh
 	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
@@ -333,3 +368,4 @@ func reveal_enemies(near: Vector3) -> void:
 		else:
 			_reveal[i] = Vector4.ZERO
 	_material.set_shader_parameter(&"reveal", _reveal)
+	_prop_material.set_shader_parameter(&"reveal", _reveal)

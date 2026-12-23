@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"pact"
+region = &""
+title = "속삭이는 석상"
+text = "석상의 입이 움직인다. \"하나를 다오. 하나를 주마.\""
+weight = 1.0
+choices = Array[Dictionary]([{"label": "살을 내준다", "note": "공격력 +18%, 최대 체력 -20", "mods": {"attack_pct": 0.18, "max_health": -20.0}, "pact": "살의 계약", "say": "손끝이 무거워진다"}, {"label": "숨을 내준다", "note": "재사용 대기시간 -12%, 기력 회복 -20%", "mods": {"cdr": 0.12, "stamina_regen": -0.2}, "pact": "숨의 계약", "say": "머리가 맑아진다"}, {"label": "거절한다", "note": "아무 일도 일어나지 않는다"}])

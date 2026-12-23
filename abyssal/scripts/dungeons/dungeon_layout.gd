@@ -9,12 +9,13 @@ const PITCH := 10
 const NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 const CORRIDOR := 1000
 
-enum RoomType { START, COMBAT, ELITE, TREASURE, REST, BOSS, HUB }
-enum EdgeKind { WALL, DOORWAY, GATE }
+enum RoomType { START, COMBAT, ELITE, TREASURE, REST, BOSS, HUB, EVENT, SECRET }
+enum EdgeKind { WALL, DOORWAY, GATE, SEAL }
 
 const TYPE_NAMES := {
 	RoomType.START: "입구", RoomType.COMBAT: "묘실", RoomType.ELITE: "묘지기의 방", RoomType.TREASURE: "부장품 창고",
 	RoomType.REST: "꺼지지 않는 촛불", RoomType.BOSS: "왕의 묘", RoomType.HUB: "모험가 길드",
+	RoomType.EVENT: "낯선 기척", RoomType.SECRET: "숨겨진 방",
 }
 
 
@@ -52,11 +53,16 @@ class Edge:
 		return atan2(-dir.x, -dir.y)
 
 
+## 배치 규칙을 정하는 지역.
+var _region: RegionData
 var rooms: Array[Room] = []
 ## 셀 -> 구역 id
 var cells: Dictionary[Vector2i, int] = {}
 var corridors: Array[Vector2i] = []
 var edges: Array[Edge] = []
+## 숨겨진 방으로 가는 통로. 봉인을 풀기 전에는 보이지 않는다.
+var secret_corridor := -1
+var secret_open := false
 
 
 static func to_world(cell: Vector2i) -> Vector3:
@@ -66,11 +72,13 @@ static func to_world(cell: Vector2i) -> Vector3:
 # --- 생성 ---
 
 ## 시드가 같으면 항상 같은 던전이 나온다.
-static func generate(layout_seed: int) -> DungeonLayout:
+## 지역을 주지 않으면 첫 지역의 규칙을 쓴다.
+static func generate(layout_seed: int, region: RegionData = null) -> DungeonLayout:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed
 	while true:
 		var layout := DungeonLayout.new()
+		layout._region = region if region else Database.region(&"crypt")
 		if layout._try_generate(rng) and layout.validate().is_empty():
 			return layout
 	return null
@@ -85,9 +93,10 @@ static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 
 
 func _try_generate(rng: RandomNumberGenerator) -> bool:
+	var count := _region.combat_rooms
 	# 필수 경로: 입구 - 전투 x2~3 - 엘리트 - 휴식 - 보스
 	var path: Array[RoomType] = [RoomType.START]
-	for i in rng.randi_range(2, 3):
+	for i in rng.randi_range(count.x, count.y):
 		path.append(RoomType.COMBAT)
 	path.append_array([RoomType.ELITE, RoomType.REST, RoomType.BOSS])
 	var macro := Vector2i.ZERO
@@ -108,7 +117,16 @@ func _try_generate(rng: RandomNumberGenerator) -> bool:
 	if not _branch(first, [RoomType.TREASURE], rng):
 		return false
 	combats.erase(first)
-	return _branch(combats[rng.randi() % combats.size()], [RoomType.COMBAT, RoomType.TREASURE], rng) and _finish(rng)
+	if not _branch(combats[rng.randi() % combats.size()], [RoomType.COMBAT, RoomType.TREASURE], rng):
+		return false
+	# 사건방은 아무 전투방 옆에, 숨겨진 방은 막다른 곳 어디에나 붙는다.
+	combats = rooms.filter(func(r: Room) -> bool: return r.type == RoomType.COMBAT and not _free_neighbors(r.macro).is_empty())
+	if combats.is_empty() or not _branch(combats[rng.randi() % combats.size()], [RoomType.EVENT], rng):
+		return false
+	var hosts := rooms.filter(func(r: Room) -> bool: return r.type in [RoomType.COMBAT, RoomType.TREASURE, RoomType.EVENT] and not _free_neighbors(r.macro).is_empty())
+	if hosts.is_empty() or not _branch(hosts[rng.randi() % hosts.size()], [RoomType.SECRET], rng):
+		return false
+	return _finish(rng)
 
 
 func _finish(rng: RandomNumberGenerator) -> bool:
@@ -143,7 +161,7 @@ func _add_room(type: RoomType, macro: Vector2i, size: Vector2i, depth: int) -> R
 
 func _room_size(type: RoomType, rng: RandomNumberGenerator) -> Vector2i:
 	match type:
-		RoomType.COMBAT: return Vector2i(rng.randi_range(5, 7), rng.randi_range(5, 6))
+		RoomType.COMBAT: return Vector2i(rng.randi_range(_region.combat_size_min.x, _region.combat_size_max.x), rng.randi_range(_region.combat_size_min.y, _region.combat_size_max.y))
 		RoomType.ELITE: return Vector2i(6, 6)
 		RoomType.BOSS: return Vector2i(7, 7)
 	return Vector2i(3, 3)
@@ -163,17 +181,37 @@ func _link(a: Room, b: Room) -> void:
 	corridors.append(Vector2i(a.id, b.id))
 
 
-## 문과 이어지는 중심선을 피해서 대칭으로 기둥을 놓는다.
+## 문과 이어지는 중심선을 피해서 기둥을 놓는다. 배치 모양은 지역이 정한다.
 func _place_pillars(room: Room, rng: RandomNumberGenerator) -> void:
 	if room.type not in [RoomType.COMBAT, RoomType.ELITE]:
 		return
-	if room.type == RoomType.COMBAT and rng.randf() < 0.25:
-		return
-	var center := room.macro * PITCH
-	var reach := Vector2i(2 if room.rect.size.x >= 6 and rng.randf() < 0.6 else 1, 1)
-	for signs: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
-		var cell := center + reach * signs
-		if room.rect.has_point(cell):
+	var style: String = "four"
+	if room.type == RoomType.COMBAT:
+		var names := _region.pillar_styles.keys()
+		var weights: PackedFloat32Array = []
+		for key: String in names:
+			weights.append(_region.pillar_styles[key])
+		style = names[rng.rand_weighted(weights)]
+	var half := room.rect.size / 2
+	var spots: Array[Vector2i] = []
+	match style:
+		"four":
+			var reach := Vector2i(2 if room.rect.size.x >= 6 and rng.randf() < 0.6 else 1, 1)
+			spots = [reach * Vector2i(-1, -1), reach * Vector2i(1, -1), reach * Vector2i(-1, 1), reach]
+		"diagonal":
+			spots = [Vector2i(-1, -1), Vector2i(1, 1), Vector2i(2, -1), Vector2i(-2, 1)]
+		"rows":
+			for x in range(-half.x + 1, half.x, 1):
+				if x != 0 and absi(x) % 2 == 1:
+					spots.append_array([Vector2i(x, -1), Vector2i(x, 1)])
+		"scatter":
+			for i in rng.randi_range(2, 4):
+				var x := rng.randi_range(1, maxi(1, half.x - 1)) * (1 if rng.randf() < 0.5 else -1)
+				var y := rng.randi_range(1, maxi(1, half.y - 1)) * (1 if rng.randf() < 0.5 else -1)
+				spots.append(Vector2i(x, y))
+	for spot in spots:
+		var cell := room.macro * PITCH + spot
+		if room.rect.has_point(cell) and not room.pillars.has(cell):
 			room.pillars.append(cell)
 
 
@@ -183,6 +221,8 @@ func _stamp() -> void:
 			for x in room.rect.size.x:
 				cells[room.rect.position + Vector2i(x, y)] = room.id
 	for i in corridors.size():
+		if rooms[corridors[i].y].type == RoomType.SECRET:
+			secret_corridor = CORRIDOR + i
 		var a := rooms[corridors[i].x].macro * PITCH
 		var b := rooms[corridors[i].y].macro * PITCH
 		var step := (b - a).sign()
@@ -197,7 +237,12 @@ func _stamp() -> void:
 			if not cells.has(other):
 				_add_edge(cell, dir, EdgeKind.WALL)
 			elif cells[other] >= CORRIDOR and cells[cell] < CORRIDOR:
-				_add_edge(cell, dir, EdgeKind.GATE if rooms[cells[cell]].locks() else EdgeKind.DOORWAY)
+				var room := rooms[cells[cell]]
+				var kind := EdgeKind.GATE if room.locks() else EdgeKind.DOORWAY
+				# 봉인은 숨겨진 방이 아니라 그 옆방 쪽 문에 있다.
+				if cells[other] == secret_corridor and room.type != RoomType.SECRET:
+					kind = EdgeKind.SEAL
+				_add_edge(cell, dir, kind)
 
 
 func _add_edge(cell: Vector2i, dir: Vector2i, kind: EdgeKind) -> void:
@@ -211,6 +256,13 @@ func _add_edge(cell: Vector2i, dir: Vector2i, kind: EdgeKind) -> void:
 
 
 # --- 조회 ---
+
+func seal_edge() -> Edge:
+	for edge in edges:
+		if edge.kind == EdgeKind.SEAL:
+			return edge
+	return null
+
 
 func room_of_type(type: RoomType) -> Room:
 	for room in rooms:
@@ -242,7 +294,7 @@ func revealed_by(chunk: int) -> Array[int]:
 		shown.append_array([pair.x, pair.y])
 	else:
 		for i in corridors.size():
-			if corridors[i].x == chunk or corridors[i].y == chunk:
+			if (corridors[i].x == chunk or corridors[i].y == chunk) and (secret_open or CORRIDOR + i != secret_corridor):
 				shown.append(CORRIDOR + i)
 	return shown
 

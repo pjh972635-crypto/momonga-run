@@ -20,6 +20,10 @@ static func item(id: StringName) -> ItemData:
 	return table("items").get(id)
 
 
+static func region(id: StringName) -> RegionData:
+	return table("regions").get(id)
+
+
 static func boon(id: StringName) -> BoonData:
 	return table("boons").get(id)
 

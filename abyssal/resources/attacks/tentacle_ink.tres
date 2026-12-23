@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"tentacle_ink"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 1.1
+recovery = 0.9
+damage_mult = 0.6
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 1
+min_range = 4.2
+max_range = 13.0
+projectile_count = 5
+spread_deg = 70.0
+projectile_speed = 8.0
+cooldown = 3.0
+knockback = 2.0
+trail_color = Color(0.35, 0.95, 0.85, 1)
+blast_color = Color(0.35, 0.95, 0.85, 1)
+release_sound = &"water_burst"

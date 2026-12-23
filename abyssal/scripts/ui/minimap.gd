@@ -8,6 +8,8 @@ const ICONS := {
 	DungeonLayout.RoomType.ELITE: preload("res://assets/icons/horned-skull.svg"),
 	DungeonLayout.RoomType.TREASURE: preload("res://assets/icons/locked-chest.svg"),
 	DungeonLayout.RoomType.REST: preload("res://assets/icons/campfire.svg"),
+	DungeonLayout.RoomType.EVENT: preload("res://assets/icons/uncertainty.svg"),
+	DungeonLayout.RoomType.SECRET: preload("res://assets/icons/gems.svg"),
 }
 
 var _stage: DungeonStage

@@ -24,6 +24,7 @@ func _ready() -> void:
 	ui.bind(player)
 	Events.hit_landed.connect(_on_hit)
 	Settings.changed.connect(_apply_quality)
+	_apply_region()
 	Settings.match_brightness($Environment.environment, 0.92)
 	_apply_quality()
 	_populate()
@@ -33,6 +34,24 @@ func _ready() -> void:
 
 func _build() -> void:
 	pass
+
+
+## 던전이 속한 지역의 하늘, 안개, 빛, 날씨.
+func _apply_region() -> void:
+	var region := dungeon.region
+	# 여러 무대가 같은 리소스를 나눠 쓰지 않게 복제한다.
+	var environment: Environment = $Environment.environment.duplicate()
+	$Environment.environment = environment
+	environment.background_color = region.background
+	environment.ambient_light_color = region.ambient_color
+	environment.ambient_light_energy = region.ambient_energy
+	environment.fog_light_color = region.fog_color
+	environment.fog_density = region.fog_density
+	$Moon.light_color = region.moon_color
+	$Moon.light_energy = region.moon_energy
+	var weather := RegionWeather.create(region.weather, player)
+	if weather:
+		add_child(weather)
 
 
 func _start_position() -> Vector3:

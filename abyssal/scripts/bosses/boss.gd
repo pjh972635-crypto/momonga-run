@@ -5,7 +5,7 @@ extends Enemy
 
 const INTRO_TIME := 2.6
 const PHASE_TIME := 1.7
-const PHASE_BLAST := preload("res://resources/attacks/king_phase_blast.tres")
+const DEFAULT_BLAST := preload("res://resources/attacks/king_phase_blast.tres")
 
 signal summon_requested(enemies: Array[EnemyData])
 
@@ -14,7 +14,7 @@ var _transition := 0.0
 
 func _ready() -> void:
 	super()
-	_wear_crown()
+	_glow()
 	visual.once(&"Taunt_Longer", INTRO_TIME, 0.0)
 	Events.boss_engaged.emit(self)
 
@@ -32,39 +32,9 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 
 
-func _wear_crown() -> void:
-	var crown := Node3D.new()
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(0.95, 0.68, 0.22)
-	gold.metallic = 0.85
-	gold.roughness = 0.32
-	gold.emission_enabled = true
-	gold.emission = Color(0.6, 0.32, 0.06)
-	gold.emission_energy_multiplier = 0.6
-	var band := MeshInstance3D.new()
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.36
-	ring.outer_radius = 0.47
-	ring.material = gold
-	band.mesh = ring
-	band.scale.y = 2.2
-	crown.add_child(band)
-	for i in 7:
-		var spike := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.09
-		cone.height = 0.42 if i % 2 == 0 else 0.28
-		cone.radial_segments = 6
-		cone.material = gold
-		spike.mesh = cone
-		var angle := TAU * i / 7.0
-		spike.position = Vector3(sin(angle) * 0.415, 0.08 + cone.height * 0.5, cos(angle) * 0.415)
-		crown.add_child(spike)
-	crown.position.y = 0.82
-	visual.attach_node("head", crown)
+func _glow() -> void:
 	var aura := OmniLight3D.new()
-	aura.light_color = Color(0.6, 0.25, 1.0)
+	aura.light_color = data.boss_color
 	aura.light_energy = 2.2
 	aura.omni_range = 7.0
 	aura.position.y = 2.5
@@ -90,11 +60,12 @@ func _begin_phase() -> void:
 	_enter(State.ENGAGE)
 	_pause = 0.4
 	visual.once(&"Taunt", PHASE_TIME)
-	visual.flash(Color(0.7, 0.3, 1.0), 1.0)
+	visual.flash(data.boss_color, 1.0)
 	Sfx.play(&"roar")
 	Events.camera_shake.emit(0.7)
 	Events.boss_phase.emit(self, phase)
-	GroundBlast.place(get_parent(), self, PHASE_BLAST, global_position, PHASE_BLAST.windup)
+	var blast := data.phase_blast if data.phase_blast else DEFAULT_BLAST
+	GroundBlast.place(get_parent(), self, blast, global_position, blast.windup, MeleeQuery.PLAYER, data.boss_color)
 	summon_requested.emit(data.phase_summon)
 
 

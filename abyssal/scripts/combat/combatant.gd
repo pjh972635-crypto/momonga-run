@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal health_changed(current: float, maximum: float)
 
 const KNOCKBACK_DAMPING := 9.0
+const MAX_DRIFT := 5.5
 
 var max_health := 100.0
 var health := 100.0
@@ -16,6 +17,13 @@ var body_radius := 0.45
 var is_dead := false
 var visual: CharacterVisual
 var statuses := StatusEffects.new(self)
+
+## 부술 수 있는 벽처럼 스스로 시야를 막는 대상.
+var is_structure := false
+## 해류나 중력처럼 바깥에서 미는 속도. 매 이동마다 비워진다.
+var drift := Vector3.ZERO
+## 물속처럼 걸음을 늦추는 배율. 매 이동마다 1로 돌아간다.
+var wade := 1.0
 
 var _facing := 0.0
 var _hitstop := 0.0
@@ -74,6 +82,8 @@ func receive_hit(info: DamageInfo) -> int:
 		else:
 			_on_hurt(info)
 			statuses.apply(info)
+	if result == DamageInfo.Result.HIT and is_instance_valid(info.source):
+		info.source.on_landed(self, dealt)
 	Events.hit_landed.emit(info, self, result, dealt)
 	return result
 
@@ -109,9 +119,21 @@ func _tick_status(delta: float) -> void:
 		Events.combatant_died.emit(self, info)
 
 
+## 히트스톱 동안 쌓여도 튀지 않게 한도를 둔다.
+func push(flow: Vector3) -> void:
+	drift = (drift + flow).limit_length(MAX_DRIFT)
+
+
+## 넉백과 같은 방식으로 한 번 민다.
+func shove(force: Vector3) -> void:
+	_knock = force
+
+
 ## 이동과 넉백을 합쳐 실제로 움직인다.
 func move_with(desired: Vector3, dt: float) -> void:
-	velocity = (desired + _knock) * Vector3(1, 0, 1)
+	velocity = (desired * wade + _knock + drift) * Vector3(1, 0, 1)
+	drift = Vector3.ZERO
+	wade = 1.0
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DAMPING * dt))
 	move_and_slide()
 	global_position.y = 0.0
@@ -121,6 +143,11 @@ func move_with(desired: Vector3, dt: float) -> void:
 
 ## 내가 때린 타격이 상대에게 닿기 직전. 직업 효과가 피해를 바꾼다.
 func prepare_hit(_info: DamageInfo, _target: Combatant) -> void:
+	pass
+
+
+## 내 공격이 실제로 들어간 뒤.
+func on_landed(_target: Combatant, _dealt: float) -> void:
 	pass
 
 

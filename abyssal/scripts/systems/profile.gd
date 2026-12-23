@@ -3,7 +3,8 @@ extends Node
 
 signal changed()
 
-const VERSION := 1
+## 1: 지역과 유물이 없던 저장본. _apply가 빈 값을 채워 읽는다.
+const VERSION := 2
 const BAG_SIZE := 40
 const MASTERY_STEP := 150
 
@@ -19,6 +20,12 @@ var mastery: Dictionary = {}
 var codex: Dictionary = {}
 var runs := 0
 var wins := 0
+## 지역 id -> 돌파 횟수
+var region_clears: Dictionary = {}
+## 찾은 기록 조각 id
+var pages: Array[String] = []
+## 장비를 분해해 얻는 조각.
+var shards := 0
 
 
 func _ready() -> void:
@@ -36,6 +43,9 @@ func reset(first_class: StringName = &"knight") -> void:
 	codex = {}
 	runs = 0
 	wins = 0
+	region_clears = {}
+	pages.clear()
+	shards = 0
 	save()
 	changed.emit()
 
@@ -62,7 +72,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓴 뒤 교체하고 직전 저장본을 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards}
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -90,7 +100,8 @@ func load_from_disk() -> bool:
 
 
 func _apply(data: Dictionary) -> bool:
-	if int(data.get("version", 0)) != VERSION:
+	var version := int(data.get("version", 0))
+	if version < 1 or version > VERSION:
 		return false
 	class_id = StringName(data.get("class", "knight"))
 	if Database.player_class(class_id) == null:
@@ -100,6 +111,14 @@ func _apply(data: Dictionary) -> bool:
 	wins = int(data.get("wins", 0))
 	mastery = _ints(data.get("mastery", {}))
 	codex = _ints(data.get("codex", {}))
+	region_clears = _ints(data.get("region_clears", {}))
+	# 지역이 하나뿐이던 때의 승리는 모두 지하묘지 돌파다.
+	if version == 1 and wins > 0:
+		region_clears = {"crypt": wins}
+	shards = int(data.get("shards", 0))
+	pages.clear()
+	for page: Variant in data.get("pages", []):
+		pages.append(String(page))
 	bag.clear()
 	for raw: Dictionary in data.get("bag", []):
 		var item := _clean_item(raw)
@@ -127,7 +146,7 @@ func _clean_item(raw: Dictionary) -> Dictionary:
 	var affixes := {}
 	for stat: String in raw.get("affixes", {}):
 		affixes[stat] = snappedf(raw.affixes[stat], 0.001)
-	return {"uid": raw.uid, "base": raw.base, "rarity": clampi(int(raw.rarity), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": affixes, "effect": effect if Database.boon(effect) else ""}
+	return {"uid": raw.uid, "base": raw.base, "rarity": clampi(int(raw.rarity), 0, 5), "upgrade": int(raw.get("upgrade", 0)), "affixes": affixes, "effect": effect if Database.boon(effect) else "", "fav": bool(raw.get("fav", false))}
 
 
 func _ints(raw: Dictionary) -> Dictionary:
@@ -179,6 +198,35 @@ func unequip(slot: String) -> bool:
 	return true
 
 
+## 가방과 모든 직업의 장비를 통틀어 가지고 있는가.
+func owns(base: StringName) -> bool:
+	if bag.any(func(item: Dictionary) -> bool: return item.base == String(base)):
+		return true
+	return loadouts.values().any(func(kit: Dictionary) -> bool:
+		return kit.values().any(func(item: Dictionary) -> bool: return item.base == String(base)))
+
+
+func dismantle(item: Dictionary) -> int:
+	var index := bag.find(item)
+	if index < 0 or item.get("fav", false):
+		return 0
+	bag.remove_at(index)
+	var gained := ItemFactory.shard_value(item)
+	shards += gained
+	changed.emit()
+	return gained
+
+
+func reroll(item: Dictionary) -> bool:
+	var cost := ItemFactory.reroll_cost(item)
+	if shards < cost or item.affixes.is_empty():
+		return false
+	shards -= cost
+	ItemFactory.reroll(item, RandomNumberGenerator.new())
+	changed.emit()
+	return true
+
+
 func sell(item: Dictionary) -> void:
 	var index := bag.find(item)
 	if index >= 0:
@@ -213,6 +261,10 @@ func mastery_level(id := class_id) -> int:
 	return rank
 
 
+func record_clear(region: StringName) -> void:
+	region_clears[String(region)] = region_clears.get(String(region), 0) + 1
+
+
 func record_kill(enemy_id: StringName) -> void:
 	codex[String(enemy_id)] = codex.get(String(enemy_id), 0) + 1
 
@@ -225,3 +277,9 @@ func permanent_mods() -> Dictionary:
 	var rank := mastery_level() - 1
 	Stats.merge(total, {&"max_health": 4.0, &"attack": 0.5}, rank)
 	return total
+
+
+func add_page(id: StringName) -> void:
+	if not pages.has(String(id)):
+		pages.append(String(id))
+		save()

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/ice-spear.svg" id="r1"]
+[ext_resource type="PackedScene" path="res://assets/weapons/dagger.gltf" id="r2"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_rogue"
+display_name = "얼음 송곳"
+slot = "weapon"
+icon = ExtResource("r1")
+region = &"frost"
+mods = Dictionary[StringName, float]({&"attack": 3.51, &"crit": 0.054, &"haste": 0.03})
+classes = Array[StringName]([&"rogue"])
+hand_model = ExtResource("r2")
+hand_scale = 1.0
+tint = Color(0.55, 0.85, 1.15, 1)
+glow = 0.35
+show_nodes = Array[String](["Knife_Offhand"])

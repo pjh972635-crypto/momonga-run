@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frozen_traveler"
+region = &"frost"
+title = "얼어붙은 여행자"
+text = "얼음 속의 얼굴이 아직 놀란 채다. 품에 무언가를 안고 있다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "온기로 녹인다", "note": "체력 20%를 잃고 희귀 등급 이상의 장비를 얻는다", "hp": 0.2, "item": 2, "say": "얼음이 흘러내린다"}, {"label": "얼음을 깨뜨린다", "note": "절반의 확률로 영웅 장비, 실패하면 특수 정예", "odds": 0.5, "item": 3, "say": "깨끗하게 갈라졌다", "fail": {"ambush": true, "say": "그가 눈을 떴다"}}, {"label": "명복을 빈다", "note": "경험치 60과 체력 25% 회복", "xp": 60, "heal": 0.25, "say": "바람이 잦아든다"}])

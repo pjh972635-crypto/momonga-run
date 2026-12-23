@@ -37,6 +37,12 @@ const LEAP_HEIGHT := 1.3
 const INTERRUPT_COOLDOWN := 1.0
 const LEECH_CAP := 0.035
 const MELT := 1.5
+## 냉기가 가득 찼을 때 걸음이 느려지는 비율과 얼어붙는 시간.
+const CHILL_WALK := 0.4
+const FREEZE_TIME := 1.1
+## 얼었을 때 회피를 누를 때마다 이만큼 빨리 풀린다.
+const FREEZE_STRUGGLE := 0.22
+const ICE_GRIP := 0.09
 const OVERCHARGE := 1.3
 
 @export var class_data: ClassData
@@ -61,6 +67,9 @@ var buffs: Dictionary[StringName, Dictionary] = {}
 var shown_parts: Array[String] = []
 ## 활성화된 빌드.
 var active_builds: Array[StringName] = []
+var relics: RelicEffects
+## 빙판 위에 있으면 1. 매 이동마다 0으로 돌아간다.
+var slide := 0.0
 
 var _mods := {}
 var _shield_age := 0.0
@@ -101,6 +110,8 @@ var _refreshing_buffs := false
 func _ready() -> void:
 	super()
 	add_to_group(&"player")
+	statuses.freeze_time = FREEZE_TIME
+	statuses.freeze_immunity = 6.0
 	input = get_node_or_null("Input")
 	cooldowns.resize(class_data.skills.size())
 	cooldowns.fill(0.0)
@@ -114,6 +125,8 @@ func _ready() -> void:
 	face_direction(Vector3(-1, 0, -1))
 	boon_effects = BoonEffects.new()
 	add_child(boon_effects)
+	relics = RelicEffects.new()
+	add_child(relics)
 	refresh_stats()
 	health = max_health
 	stamina = max_stamina
@@ -144,6 +157,8 @@ func refresh_stats() -> void:
 				effects[boon.effect] = effects.get(boon.effect, 0) + Run.boons[id]
 			if boon.skill:
 				skill_ranks[boon.skill] = Run.boons[id]
+		for pact in Run.pacts:
+			Stats.merge(mods, pact.mods)
 		for build in class_data.builds:
 			if build.count(Run.boons) >= BuildData.THRESHOLD:
 				active_builds.append(build.id)
@@ -184,7 +199,7 @@ func _refresh_equipment() -> void:
 		for part in item.show_nodes:
 			visual.set_part_visible(part, true)
 			shown_parts.append(part)
-	visual.set_hand_item(weapon.hand_model if weapon else null, weapon.hand_bone if weapon else "handslot.r")
+	visual.hold_weapon(weapon)
 
 
 func stat(key: StringName) -> float:
@@ -440,6 +455,7 @@ func _try_skill() -> bool:
 	kit.tune_skill(skill, attack)
 	_start_attack(attack, skill)
 	kit.on_skill(skill)
+	relics.on_skill()
 	return true
 
 
@@ -499,8 +515,9 @@ func _process_move(dt: float) -> void:
 	if _try_actions():
 		return
 	var walking := input.walk_held or (input.move.length() > 0.1 and input.move.length() < 0.55)
-	var target := input.move.limit_length(1.0) * _move_speed * (0.4 if walking else 1.0)
-	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-ACCELERATION * dt))
+	var target := input.move.limit_length(1.0) * _move_speed * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
+	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-ACCELERATION * lerpf(1.0, ICE_GRIP, slide) * dt))
+	slide = 0.0
 	move_with(_move_velocity, dt)
 	if input.move.length() > 0.1:
 		face_direction(input.move, 14.0 * dt)
@@ -610,7 +627,7 @@ func _process_dodge(dt: float) -> void:
 	if progress >= 0.7 and _attack_buffer > 0.0:
 		_start_combo()
 	elif progress >= 1.0:
-		_move_velocity = input.move * _move_speed * 0.6
+		_move_velocity = _dodge_dir * _move_speed if slide > 0.0 else input.move * _move_speed * 0.6
 		_enter(State.MOVE)
 
 
@@ -638,6 +655,9 @@ func _process_guard(dt: float) -> void:
 
 func _process_hurt(dt: float) -> void:
 	move_with(Vector3.ZERO, dt)
+	if statuses.frozen and input.dodge_pressed:
+		statuses.held_left -= FREEZE_STRUGGLE
+		_hurt_time -= FREEZE_STRUGGLE
 	if _time >= _hurt_time:
 		_move_velocity = Vector3.ZERO
 		_enter(State.MOVE)
@@ -646,12 +666,12 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
 
 
 func taken_multiplier() -> float:
-	return kit.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
+	return kit.taken_multiplier() * relics.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
 
 
 func prepare_hit(info: DamageInfo, target: Combatant) -> void:
@@ -664,9 +684,11 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 		info.amount *= OVERCHARGE
 		info.label = "과전"
 	kit.modify_hit(info, target)
+	info.amount *= relics.against(target)
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:
+	dealt = relics.absorb(dealt)
 	if shield <= 0.0:
 		return dealt
 	var blocked := minf(shield, dealt)
@@ -679,7 +701,7 @@ func _absorb(dealt: float, info: DamageInfo) -> float:
 
 
 func _cheat_death() -> bool:
-	return kit.cheat_death()
+	return kit.cheat_death() or relics.cheat_death()
 
 
 func _filter_hit(info: DamageInfo) -> int:
@@ -727,6 +749,7 @@ func _filter_hit(info: DamageInfo) -> int:
 func _on_hurt(info: DamageInfo) -> void:
 	_iframes = maxf(_iframes, HURT_IFRAMES)
 	kit.on_hurt(info)
+	relics.on_hurt()
 	_combo_index = 0
 	Sfx.play(&"player_hurt", -4.0)
 	if info.poise_damage >= class_data.poise:
@@ -739,6 +762,24 @@ func _on_hurt(info: DamageInfo) -> void:
 		_enter(State.HURT)
 		_hurt_time = 0.75 if info.poise_damage >= 900.0 else 0.32
 		visual.once(&"Hit_B" if info.poise_damage >= 900.0 else &"Hit_A", _hurt_time)
+
+
+## 얼어붙으면 잠깐 아무것도 못 한다.
+func on_held() -> void:
+	if is_dead or state in [State.DEAD, State.LOCKED]:
+		return
+	_combo_index = 0
+	_enter(State.HURT)
+	_hurt_time = statuses.held_left
+	visual.loop(class_data.idle_anim, 0.02, 0.05)
+	Sfx.play(&"ice_break", -3.0)
+	Events.toast.emit("얼어붙었다. 회피를 연타하면 빨리 풀린다", null, Color(0.6, 0.88, 1.0))
+
+
+## 순간이동.
+func warp_to(pos: Vector3) -> void:
+	global_position = pos * Vector3(1, 0, 1)
+	reset_physics_interpolation()
 
 
 func _on_death(_info: DamageInfo) -> void:

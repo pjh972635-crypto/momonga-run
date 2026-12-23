@@ -13,7 +13,7 @@ func _init() -> void:
 
 func _fill() -> void:
 	var victory: bool = result.victory
-	column.add_child(UiStyle.label("묘지의 왕을 잠재웠다" if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 66, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
+	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 66, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
 	var lost: int = result.gold_found - result.gold_kept
 	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.gap(18))
