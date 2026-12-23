@@ -72,6 +72,11 @@ func _detach() -> void:
 	var start := int(float(_env("START", "3")) * 30.0)
 	var length := int(float(_env("LEN", "4")) * 30.0)
 	var first := 0
+	# 타격이 몰린 순간을 골라 편집할 수 있게 적는다.
+	var clock := [0]
+	Events.hit_landed.connect(func(_i: DamageInfo, target: Combatant, _r: int, dealt: float) -> void:
+		if target is Enemy:
+			print("HIT %.2f %.0f %d" % [clock[0] / 30.0, dealt, int(target.health <= 0.0)]))
 	var kinds: Array[StringName] = []
 	for data: EnemyData in Database.table("enemies").values():
 		if data.region == Run.region_id and data.rank == EnemyData.Rank.NORMAL:
@@ -80,13 +85,19 @@ func _detach() -> void:
 		_stage.in_combat = true
 		_player.kit.value = _player.kit.maximum
 	for i in start + length + 10:
+		clock[0] = i
+		# 마무리 장면: 보스가 나타나면 체력을 HP 비율로 낮춘다.
+		if OS.has_environment("HP") and is_instance_valid(hud._boss) and not hud._boss.has_meta(&"cut") and hud._boss.is_targetable():
+			hud._boss.set_meta(&"cut", true)
+			hud._boss.phase = hud._boss.data.phase_thresholds.size() + 1
+			hud._boss.health = hud._boss.max_health * float(_env("HP", "1"))
 		if i == start:
 			RenderingServer.render_loop_enabled = true
 			first = Engine.get_frames_drawn()
 		# 트인 보스 방에서 그 지역의 몬스터 무리와 싸운다.
 		if arena and i % 45 == 0:
-			for k in maxi(0, 6 - get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return not e.is_dead).size()):
-				_spawn(kinds[(i / 45 + k) % kinds.size()], Vector3(-1, 0, -1).normalized().rotated(Vector3.UP, (k - 2.5) * 0.45) * 5.0)
+			for k in maxi(0, int(_env("COUNT", "6")) - get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return not e.is_dead).size()):
+				_spawn(kinds[(i / 45 + k) % kinds.size()], Vector3(-1, 0, -1).normalized().rotated(Vector3.UP, (k - 2.5) * 0.45) * (5.0 if k < 6 else 3.6))
 		# 세로 화면은 좁다. 플레이어와 가장 가까운 적의 가운데를 비춘다.
 		var near: Enemy = null
 		for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):

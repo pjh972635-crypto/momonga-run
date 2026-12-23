@@ -28,6 +28,8 @@ godot --headless --fixed-fps 60 res://tests/meta_tests.tscn                # 외
 WHERE=hub godot --headless res://tests/ui_shots.tscn                       # 창이 화면을 넘는지
 CLASS=mage CAMPAIGN=1 RUNS=9 godot --headless --fixed-fps 60 res://tests/cycle.tscn  # 성장하며 지역을 차례로
 ```
+웹에서 바로 하기: https://pjh972635-crypto.github.io/momonga-run/abyssal-web/
+
 현황은 [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## 광고 영상 촬영
