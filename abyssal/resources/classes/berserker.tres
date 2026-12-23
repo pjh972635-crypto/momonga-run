@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://resources/builds/berserker_bleed.tres" id="b0"]
 [ext_resource type="Resource" path="res://resources/builds/rampage.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/leech.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/icons/screaming.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -51,3 +52,4 @@ move_speed = 5.8
 poise = 32.0
 dodge_cost = 28.0
 per_level = Dictionary[StringName, float]({&"max_health": 7.0, &"attack": 1.2})
+secondary_icon = ExtResource("sec_icon")

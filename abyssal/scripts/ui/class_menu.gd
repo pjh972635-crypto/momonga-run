@@ -16,6 +16,9 @@ var _tabs: Array[Button] = []
 var _info: VBoxContainer
 var _left_box: VBoxContainer
 var _swing := 0
+## 터치 화면은 글자를 크게 보이려고 설명을 세 쪽으로 나눈다.
+var _page := 0
+var _pages: Array[Button] = []
 
 
 static func ordered() -> Array[ClassData]:
@@ -30,14 +33,15 @@ func _init() -> void:
 
 
 func _fill() -> void:
-	column.add_child(UiStyle.label("직업 선택", UiStyle.HEAD_FONT, 40, UiStyle.GOLD))
+	if not Controls.touch:
+		column.add_child(UiStyle.label("직업 선택", UiStyle.HEAD_FONT, 40, UiStyle.GOLD))
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 10)
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(tabs)
 	for data in ordered():
 		var tab := UiStyle.button(data.display_name, show_class.bind(data.id))
-		tab.custom_minimum_size = Vector2(200, 54)
+		tab.custom_minimum_size = Vector2(180 if Controls.touch else 200, 54)
 		tab.toggle_mode = true
 		tab.set_meta(&"id", data.id)
 		tabs.add_child(tab)
@@ -45,9 +49,13 @@ func _fill() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 30)
 	column.add_child(row)
-	_left_box = _column_box(row, 470)
-	row.add_child(_preview())
-	_info = _column_box(row, 560)
+	if Controls.touch:
+		row.add_child(_preview())
+		_paged(row)
+	else:
+		_left_box = _column_box(row, 470)
+		row.add_child(_preview())
+		_info = _column_box(row, 560)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override(&"separation", 20)
@@ -58,6 +66,31 @@ func _fill() -> void:
 	buttons.add_child(UiStyle.button("돌아가기", close))
 	confirm.grab_focus.call_deferred()
 	show_class(Profile.class_id)
+
+
+func _paged(row: HBoxContainer) -> void:
+	var side := _column_box(row, 700)
+	side.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override(&"separation", 10)
+	side.add_child(tabs)
+	for title: String in ["소개", "스킬", "빌드"]:
+		var tab := UiStyle.button(title, _turn.bind(_pages.size()))
+		tab.custom_minimum_size = Vector2(150, 50)
+		tabs.add_child(tab)
+		_pages.append(tab)
+	_info = _column_box(side, 700)
+	_left_box = _info
+
+
+func _turn(page: int) -> void:
+	_page = page
+	for i in _pages.size():
+		_pages[i].add_theme_color_override(&"font_color", UiStyle.GOLD if i == page else UiStyle.TEXT_DIM)
+	if page == 0:
+		_show_left()
+	else:
+		_show_right()
 
 
 func _column_box(parent: Control, width: float) -> VBoxContainer:
@@ -71,12 +104,12 @@ func _column_box(parent: Control, width: float) -> VBoxContainer:
 
 func _preview() -> Control:
 	var holder := SubViewportContainer.new()
-	holder.custom_minimum_size = Vector2(PREVIEW)
+	holder.custom_minimum_size = Vector2(330, 500) if Controls.touch else Vector2(PREVIEW)
 	holder.stretch = true
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
-	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.msaa_3d = Viewport.MSAA_2X if Controls.touch else Viewport.MSAA_4X
 	holder.add_child(viewport)
 	_stage = Node3D.new()
 	viewport.add_child(_stage)
@@ -110,8 +143,11 @@ func show_class(id: StringName) -> void:
 		tab.set_pressed_no_signal(tab.get_meta(&"id") == id)
 		tab.add_theme_color_override(&"font_color", UiStyle.GOLD if tab.button_pressed else UiStyle.TEXT_DIM)
 	_show_model()
-	_show_left()
-	_show_right()
+	if Controls.touch:
+		_turn(_page)
+	else:
+		_show_left()
+		_show_right()
 
 
 func _show_model() -> void:
@@ -153,7 +189,7 @@ func _line(box: Control, text: String, size: int, color := UiStyle.TEXT, font: F
 func _show_left() -> void:
 	_clear(_left_box)
 	var box := _left_box
-	_line(box, _data.display_name, 58, UiStyle.GOLD, UiStyle.HEAD_FONT)
+	_line(box, _data.display_name, 34 if Controls.touch else 58, UiStyle.GOLD, UiStyle.HEAD_FONT)
 	_line(box, _data.playstyle, 21, _data.power_color)
 	_line(box, "난이도  " + STARS.substr(3 - _data.difficulty, 3), 19, UiStyle.TEXT_DIM)
 	_line(box, _data.description, 20)
@@ -164,8 +200,8 @@ func _show_left() -> void:
 		_stat_bar(box, stat[0], stat[1], stat[2])
 	box.add_child(UiStyle.gap(6))
 	_line(box, "고유 자원  " + _data.power_name, 23, _data.power_color, UiStyle.HEAD_FONT)
-	_line(box, _data.power_note, 17, UiStyle.TEXT)
-	_line(box, _data.secondary_note, 17, UiStyle.TEXT_DIM)
+	_line(box, Controls.hint(_data.power_note), 17, UiStyle.TEXT)
+	_line(box, Controls.hint(_data.secondary_note), 17, UiStyle.TEXT_DIM)
 
 
 func _stat_bar(box: Control, title: String, value: float, top: float) -> void:
@@ -194,8 +230,9 @@ func _stat_bar(box: Control, title: String, value: float, top: float) -> void:
 
 func _show_right() -> void:
 	_clear(_info)
-	_line(_info, "스킬", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
-	for skill in _data.skills:
+	if not Controls.touch:
+		_line(_info, "스킬", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
+	for skill in _data.skills if not Controls.touch or _page == 1 else []:
 		var cost: PackedStringArray = ["대기 %d초" % roundi(skill.cooldown)]
 		if skill.stamina_cost > 0.0:
 			cost.append("기력 %d" % skill.stamina_cost)
@@ -204,8 +241,11 @@ func _show_right() -> void:
 		if skill.unlock_level > 1:
 			cost.append("Lv.%d 해금" % skill.unlock_level)
 		_entry(skill.icon, skill.display_name, "  ·  ".join(cost), skill.description, UiStyle.GOLD)
-	_info.add_child(UiStyle.gap(6))
-	_line(_info, "추천 빌드", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
+	if Controls.touch and _page == 1:
+		return
+	if not Controls.touch:
+		_info.add_child(UiStyle.gap(6))
+		_line(_info, "추천 빌드", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
 	for build in _data.builds:
 		_entry(build.icon, build.display_name, "능력 %d개: %s" % [BuildData.THRESHOLD, build.bonus_text()], build.description, _data.power_color)
 
@@ -213,17 +253,17 @@ func _show_right() -> void:
 func _entry(icon: Texture2D, title: String, note: String, text: String, color: Color) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 14)
-	row.add_child(UiStyle.icon(icon, 46, color))
+	row.add_child(UiStyle.icon(icon, 64 if Controls.touch else 46, color))
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override(&"separation", 0)
 	row.add_child(box)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override(&"separation", 12)
-	head.add_child(UiStyle.label(title, UiStyle.HEAD_FONT, 19))
-	head.add_child(UiStyle.label(note, UiStyle.BODY_FONT, 14, UiStyle.TEXT_DIM))
+	head.add_child(UiStyle.label(title, UiStyle.HEAD_FONT, 24 if Controls.touch else 19))
+	head.add_child(UiStyle.label(note, UiStyle.BODY_FONT, 17 if Controls.touch else 14, UiStyle.TEXT_DIM))
 	box.add_child(head)
-	_line(box, text, 16, UiStyle.TEXT_DIM.lightened(0.15))
+	_line(box, text, 19 if Controls.touch else 16, UiStyle.TEXT_DIM.lightened(0.15))
 	_info.add_child(row)
 
 

@@ -63,6 +63,8 @@ extends Resource
 @export_group("Combat")
 @export var combo: Array[AttackData] = []
 @export var secondary: AttackData
+## 터치 조작의 보조 버튼 그림.
+@export var secondary_icon: Texture2D
 @export var skills: Array[SkillData] = []
 ## 던전 레벨이 오를 때마다 더해지는 능력치.
 @export var per_level: Dictionary[StringName, float] = {}

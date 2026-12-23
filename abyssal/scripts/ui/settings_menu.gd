@@ -23,6 +23,9 @@ func _fill() -> void:
 	_slider(left, "배경음악", "music")
 	_slider(left, "효과음", "sfx")
 	_slider(left, "화면 흔들림", "shake")
+	if Controls.touch:
+		_touch_options(left, body)
+		return
 	_toggle(left, "전체 화면", "fullscreen")
 	_toggle(left, "수직 동기화", "vsync")
 	_quality(left)
@@ -48,21 +51,45 @@ func _fill() -> void:
 	add_button("닫기", close, true)
 
 
+func _touch_options(left: VBoxContainer, body: HBoxContainer) -> void:
+	_slider(left, "버튼 크기", "touch_size", 0.8, 1.3)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override(&"separation", 12)
+	body.add_child(right)
+	_quality(right)
+	_cycle(right, "프레임 제한", "fps_cap", Settings.FPS_CAPS)
+	_toggle(right, "자동 해상도", "auto_scale")
+	_toggle(right, "진동", "vibrate")
+	_toggle(right, "성능 표시", "show_fps")
+	column.add_child(UiStyle.gap(6))
+	add_button("닫기", close)
+
+
+func _cycle(parent: Control, text: String, key: String, options: Array[int]) -> void:
+	var button := UiStyle.button(str(Settings.values[key]), func() -> void: pass)
+	button.pressed.connect(func() -> void:
+		Settings.put(key, options[(options.find(Settings.values[key]) + 1) % options.size()])
+		button.text = str(Settings.values[key]))
+	button.add_theme_font_size_override(&"font_size", 19)
+	_row(parent, text, button)
+
+
 func _row(parent: Control, text: String, control: Control) -> void:
 	var row := HBoxContainer.new()
 	var name_label := UiStyle.label(text, UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM)
 	name_label.custom_minimum_size.x = 170
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.add_child(name_label)
-	control.custom_minimum_size = Vector2(270, 40)
+	control.custom_minimum_size = Vector2(270, 58 if Controls.touch else 40)
 	control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(control)
 	parent.add_child(row)
 
 
-func _slider(parent: Control, text: String, key: String) -> void:
+func _slider(parent: Control, text: String, key: String, low := 0.0, high := 1.0) -> void:
 	var slider := HSlider.new()
-	slider.max_value = 1.0
+	slider.min_value = low
+	slider.max_value = high
 	slider.step = 0.05
 	slider.value = Settings.values[key]
 	slider.value_changed.connect(func(value: float) -> void:

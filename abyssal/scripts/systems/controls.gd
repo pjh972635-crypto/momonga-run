@@ -28,6 +28,29 @@ const LABELS := {
 }
 
 
+## 휴대폰·태블릿에서 켜진다. PC에서는 실행 인자 "-- --touch"로 시험할 수 있다.
+var touch := OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--touch")
+## 지금 화면에 떠 있는 터치 조작판.
+var pad: TouchControls
+
+
+## 마우스 조작 설명을 터치 조작에 맞게 바꾼다.
+func hint(text: String) -> String:
+	if not touch:
+		return text
+	return text.replace("방어 중 좌클릭", "방어한 채 공격").replace("우클릭: ", "보조 버튼: ").replace("우클릭 ", "보조 버튼 ").replace("좌클릭", "공격")
+
+
+## 안드로이드 뒤로 가기는 ESC와 같다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		for pressed: bool in [true, false]:
+			var event := InputEventAction.new()
+			event.action = &"pause"
+			event.pressed = pressed
+			Input.parse_input_event(event)
+
+
 func _init() -> void:
 	for action: StringName in DEFAULTS:
 		if not InputMap.has_action(action):

@@ -44,7 +44,7 @@ func _populate() -> void:
 
 func _apply_quality() -> void:
 	var environment: Environment = $Environment.environment
-	environment.ssao_enabled = Settings.values.quality >= 1
+	environment.ssao_enabled = Settings.values.quality >= 1 and Settings.can_ssao()
 	environment.glow_enabled = Settings.values.quality >= 1
 	$Moon.shadow_enabled = Settings.values.quality >= 1
 

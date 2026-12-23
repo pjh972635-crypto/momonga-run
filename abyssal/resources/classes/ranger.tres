@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://resources/builds/blast.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b2"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/quiver_back.tscn" id="q"]
+[ext_resource type="Texture2D" path="res://assets/icons/heavy-arrow.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -49,3 +50,4 @@ crit_chance = 0.14
 move_speed = 6.2
 poise = 14.0
 per_level = Dictionary[StringName, float]({&"max_health": 5.0, &"attack": 1.2})
+secondary_icon = ExtResource("sec_icon")

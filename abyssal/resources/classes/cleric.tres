@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://resources/builds/life.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/characters/Cleric_texture.png" id="tx"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/halo.tscn" id="h"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-ring.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -53,3 +54,4 @@ crit_chance = 0.08
 move_speed = 5.9
 poise = 20.0
 per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.0})
+secondary_icon = ExtResource("sec_icon")

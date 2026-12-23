@@ -16,6 +16,8 @@ func _fill() -> void:
 	row.add_theme_constant_override(&"separation", 24)
 	column.add_child(row)
 	_rebuild()
+	if Controls.touch:
+		add_button("닫기", close)
 
 
 func _rebuild() -> void:
@@ -51,10 +53,11 @@ func _equipment_panel() -> Control:
 		var item: Dictionary = Profile.equipped.get(slot, {})
 		var button := ItemButton.create(item, ItemFactory.SLOT_NAMES[slot])
 		if item:
-			button.mouse_entered.connect(_show_detail.bind(item, true))
-			button.pressed.connect(func() -> void:
-				if Profile.unequip(slot):
-					_changed())
+			if Controls.touch:
+				button.pressed.connect(_show_detail.bind(item, true))
+			else:
+				button.mouse_entered.connect(_show_detail.bind(item, true))
+				button.pressed.connect(_unequip.bind(slot))
 		grid.add_child(button)
 	box.add_child(UiStyle.gap(4))
 	for line in player.stat_lines():
@@ -77,6 +80,10 @@ func _equipment_panel() -> Control:
 			var picture := UiStyle.icon(boon.icon, 36, Color(1.0, 0.68, 0.32) if boon.effect else Color(0.72, 0.8, 0.95))
 			picture.mouse_filter = Control.MOUSE_FILTER_STOP
 			picture.tooltip_text = "%s x%d\n%s" % [boon.display_name, Run.boons[id], boon.description]
+			if Controls.touch:
+				picture.gui_input.connect(func(event: InputEvent) -> void:
+					if event is InputEventMouseButton and event.pressed:
+						_show_boon(boon))
 			icons.add_child(picture)
 		box.add_child(icons)
 	return panel
@@ -104,10 +111,13 @@ func _bag_panel() -> Control:
 		var button := ItemButton.create(item)
 		if not Profile.can_equip(item):
 			button.modulate = Color(1, 1, 1, 0.4)
-		button.mouse_entered.connect(_show_detail.bind(item, false))
-		button.gui_input.connect(func(event: InputEvent) -> void: _on_bag_input(event, item))
+		if Controls.touch:
+			button.pressed.connect(_show_detail.bind(item, false))
+		else:
+			button.mouse_entered.connect(_show_detail.bind(item, false))
+			button.gui_input.connect(func(event: InputEvent) -> void: _on_bag_input(event, item))
 		grid.add_child(button)
-	var hint := "좌클릭 장착" if Run.active else "좌클릭 장착      우클릭 판매"
+	var hint := "장비를 누르면 자세히 볼 수 있다" if Controls.touch else "좌클릭 장착" if Run.active else "좌클릭 장착      우클릭 판매"
 	box.add_child(UiStyle.label(hint, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
 	return panel
 
@@ -116,14 +126,57 @@ func _on_bag_input(event: InputEvent, item: Dictionary) -> void:
 	if event is not InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
-		if not Profile.can_equip(item):
-			Sfx.play(&"deny", -10.0)
-			return
-		Profile.equip(item)
-		_changed()
+		_equip(item)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and not Run.active:
-		Profile.sell(item)
+		_sell(item)
+
+
+func _equip(item: Dictionary) -> void:
+	if not Profile.can_equip(item):
+		Sfx.play(&"deny", -10.0)
+		return
+	Profile.equip(item)
+	_changed()
+
+
+func _unequip(slot: String) -> void:
+	if Profile.unequip(slot):
 		_changed()
+
+
+func _sell(item: Dictionary) -> void:
+	Profile.sell(item)
+	_changed()
+
+
+## 터치에서는 설명을 먼저 보여주고, 실제 동작은 여기 버튼으로 한다.
+func _add_actions(item: Dictionary, worn: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 10)
+	_detail.add_child(row)
+	var actions: Array[Button] = []
+	if worn:
+		actions.append(UiStyle.button("해제", _unequip.bind(Profile.slot_for(item))))
+	else:
+		if Profile.can_equip(item):
+			actions.append(UiStyle.button("장착", _equip.bind(item)))
+		if not Run.active:
+			actions.append(UiStyle.button("판매", _sell.bind(item)))
+	for button in actions:
+		button.custom_minimum_size = Vector2(165, 58)
+		row.add_child(button)
+
+
+func _show_boon(boon: BoonData) -> void:
+	for child in _detail.get_children():
+		child.queue_free()
+	_detail.add_child(UiStyle.label("%s x%d" % [boon.display_name, Run.boons[boon.id]], UiStyle.HEAD_FONT, 27, UiStyle.GOLD))
+	var text := boon.description
+	for stat in boon.mods:
+		text += ("\n" if text else "") + Stats.describe(stat, boon.mods[stat])
+	var body := UiStyle.label(text, UiStyle.BODY_FONT, 19)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(body)
 
 
 func _changed() -> void:
@@ -136,8 +189,10 @@ func _show_detail(item: Dictionary, worn: bool) -> void:
 	for child in _detail.get_children():
 		child.queue_free()
 	if item.is_empty():
-		_detail.add_child(UiStyle.label("장비 위에 마우스를 올리면\n자세한 정보를 볼 수 있다.", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
+		_detail.add_child(UiStyle.label("장비를 누르면\n자세한 정보를 볼 수 있다." if Controls.touch else "장비 위에 마우스를 올리면\n자세한 정보를 볼 수 있다.", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
 		return
+	if Controls.touch:
+		_add_actions(item, worn)
 	_describe(item)
 	if worn:
 		return

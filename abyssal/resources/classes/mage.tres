@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://resources/builds/fire.tres" id="b0"]
 [ext_resource type="Resource" path="res://resources/builds/frost.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/storm.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/icons/wave-strike.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -50,3 +51,4 @@ crit_chance = 0.1
 move_speed = 5.9
 poise = 12.0
 per_level = Dictionary[StringName, float]({&"max_health": 4.0, &"attack": 1.5})
+secondary_icon = ExtResource("sec_icon")

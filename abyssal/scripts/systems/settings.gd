@@ -5,13 +5,24 @@ signal changed()
 
 const PATH := "user://settings.cfg"
 const QUALITY_NAMES: Array[String] = ["낮음", "보통", "높음"]
-const DEFAULT := {"master": 0.8, "music": 0.7, "sfx": 0.9, "fullscreen": false, "vsync": true, "quality": 2, "shake": 1.0}
+const DEFAULT := {"master": 0.8, "music": 0.7, "sfx": 0.9, "fullscreen": false, "vsync": true, "quality": 2, "shake": 1.0, "touch_size": 1.0, "vibrate": true, "fps_cap": 60, "auto_scale": true, "show_fps": false}
+const FPS_CAPS: Array[int] = [30, 60, 120]
+## 휴대폰 화면은 작으므로 UI를 이만큼 키운다.
+const TOUCH_UI_SCALE := 1.5
+const MIN_SCALE := 0.5
 
 var values := DEFAULT.duplicate()
 var keys := {}
+## 프레임이 모자랄 때 3D 해상도에 곱하는 값. 설정을 바꾸면 1로 돌아간다.
+var relief := 1.0
+
+var _slow_time := 0.0
 
 
 func _ready() -> void:
+	if Controls.touch:
+		values.quality = 1
+		get_window().content_scale_factor = TOUCH_UI_SCALE
 	for bus in ["Music", "Sfx"]:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
@@ -32,6 +43,7 @@ func _ready() -> void:
 
 func put(key: String, value: Variant) -> void:
 	values[key] = value
+	relief = 1.0
 	apply()
 	save()
 
@@ -70,15 +82,45 @@ func apply() -> void:
 	_volume("Master", values.master)
 	_volume("Music", values.music)
 	_volume("Sfx", values.sfx)
-	if DisplayServer.get_name() != "headless":
+	if Controls.touch:
+		Engine.max_fps = values.fps_cap
+	elif DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if values.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != values.fullscreen:
 			DisplayServer.window_set_mode(mode)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
 	var view := get_viewport()
 	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][values.quality]
-	view.scaling_3d_scale = 0.77 if values.quality == 0 else 1.0
+	_apply_scale()
 	changed.emit()
+
+
+func _apply_scale() -> void:
+	# 휴대폰은 화소가 촘촘해 3D를 조금 낮게 그려도 차이가 작다. UI는 항상 원래 해상도다.
+	var steps: Array = [0.6, 0.75, 1.0] if Controls.touch else [0.77, 1.0, 1.0]
+	get_viewport().scaling_3d_scale = maxf(MIN_SCALE, steps[values.quality] * relief)
+
+
+## 기기 성능을 미리 알 수 없으므로, 3초 넘게 목표의 80%를 못 내면 3D 해상도를 한 단계 낮춘다.
+func _process(delta: float) -> void:
+	if not Controls.touch or not values.auto_scale or get_tree().paused or Router.busy:
+		_slow_time = 0.0
+		return
+	_slow_time = _slow_time + delta if Engine.get_frames_per_second() < values.fps_cap * 0.8 else 0.0
+	if _slow_time > 3.0 and get_viewport().scaling_3d_scale > MIN_SCALE:
+		_slow_time = 0.0
+		relief *= 0.88
+		_apply_scale()
+
+
+## 모바일 렌더러에는 SSAO가 없다.
+func can_ssao() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+func vibrate(milliseconds: int) -> void:
+	if Controls.touch and values.vibrate:
+		Input.vibrate_handheld(milliseconds)
 
 
 func _volume(bus: String, linear: float) -> void:

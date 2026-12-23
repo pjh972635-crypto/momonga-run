@@ -4,6 +4,7 @@ extends CanvasLayer
 
 var player: Player
 var modal: Modal
+var pad: TouchControls
 
 @onready var hud: Hud = $Hud
 
@@ -15,6 +16,33 @@ func _ready() -> void:
 func bind(target: Player) -> void:
 	player = target
 	hud.bind(target)
+	if Controls.touch:
+		pad = TouchControls.new()
+		add_child(pad)
+		pad.setup(target, hud)
+		_fit_safe_area()
+		get_viewport().size_changed.connect(_fit_safe_area)
+
+
+## 노치에 HUD가 가려지지 않게 안쪽으로 민다.
+func _fit_safe_area() -> void:
+	var inset := TouchControls.safe_insets(get_viewport().get_visible_rect().size)
+	hud.offset_left = inset.x
+	hud.offset_top = inset.y
+	hud.offset_right = -inset.z
+	hud.offset_bottom = -inset.w
+	hud.overlay.offset_left = -inset.x
+	hud.overlay.offset_top = -inset.y
+	hud.overlay.offset_right = inset.z
+	hud.overlay.offset_bottom = inset.w
+
+
+## 전화가 오거나 앱을 내리면 멈춘다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and pad:
+		pad.clear(true)
+	if what == NOTIFICATION_APPLICATION_PAUSED and player and Run.active and not player.is_dead and not Router.busy and not is_open():
+		show_modal(PauseMenu.new())
 
 
 func is_open() -> bool:
@@ -26,6 +54,8 @@ func show_modal(next: Modal) -> void:
 		modal.close()
 	modal = next
 	hud.clear_banner()
+	if pad:
+		pad.clear()
 	add_child(next)
 
 

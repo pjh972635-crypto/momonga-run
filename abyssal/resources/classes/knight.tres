@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://resources/builds/bulwark.tres" id="b0"]
 [ext_resource type="Resource" path="res://resources/builds/counter.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/charge.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/icons/checked-shield.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -48,3 +49,4 @@ max_health = 120.0
 attack_power = 20.0
 defense = 10.0
 per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.2})
+secondary_icon = ExtResource("sec_icon")

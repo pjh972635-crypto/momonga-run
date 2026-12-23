@@ -11,6 +11,7 @@ func _ready() -> void:
 	$Dungeon.build(layout, 3)
 	RenderingServer.global_shader_parameter_set(&"cutout_player", Vector3(0, -50, 0))
 	RenderingServer.global_shader_parameter_set(&"cutout_camera", $Camera3D.global_position)
+	$Environment.environment.ssao_enabled = Settings.can_ssao()
 	var data := Database.player_class(Profile.class_id)
 	_visual = CharacterVisual.new()
 	_visual.position = Vector3(1.6, 0, -2.2)
@@ -39,7 +40,7 @@ func _ready() -> void:
 	show_main()
 
 
-func _column(left := 150.0) -> VBoxContainer:
+func _column(left := 90.0 if Controls.touch else 150.0) -> VBoxContainer:
 	for child in _root.get_children():
 		child.queue_free()
 	var column := VBoxContainer.new()
@@ -49,7 +50,27 @@ func _column(left := 150.0) -> VBoxContainer:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override(&"separation", 14)
 	_root.add_child(column)
+	column.minimum_size_changed.connect(func() -> void: _fit.call_deferred(column))
 	return column
+
+
+## 뒤로 가기(ESC): 열린 창을 닫고, 첫 화면이면 휴대폰에서만 게임을 끝낸다.
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"pause") or Router.busy:
+		return
+	for child in $UI.get_children():
+		if child is Modal and not child.is_queued_for_deletion():
+			child.close()
+			return
+	if Controls.touch:
+		get_tree().quit()
+
+
+## 화면이 낮으면 메뉴 전체를 줄인다.
+func _fit(column: VBoxContainer) -> void:
+	var ratio := minf(1.0, (_root.size.y - 20.0) / maxf(column.get_combined_minimum_size().y, 1.0))
+	column.scale = Vector2.ONE * ratio
+	column.size.y = _root.size.y / ratio
 
 
 func _left(node: Label) -> Label:

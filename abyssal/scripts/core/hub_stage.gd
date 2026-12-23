@@ -91,7 +91,7 @@ func _physics_process(_delta: float) -> void:
 	for station in stations:
 		if player.global_position.distance_to(station.pos) < REACH:
 			_near = station
-	ui.hud.prompt = "[%s]  %s" % [Controls.key_text(&"skill_2"), _near.title] if _near and not ui.is_open() else ""
+	ui.hud.prompt = (_near.title if Controls.touch else "[%s]  %s" % [Controls.key_text(&"skill_2"), _near.title]) if _near and not ui.is_open() else ""
 
 
 func _unhandled_input(event: InputEvent) -> void:

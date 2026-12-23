@@ -1,6 +1,7 @@
 extends Node
 ## 전체 플레이 사이클 검증: 메인 메뉴 -> 직업 선택 -> 던전 -> 보스 -> 거점 귀환.
 ## 메뉴는 실제 버튼을 누르고, 던전은 봇이 플레이한다.
+## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
 ## 환경변수: SKILL SEED SHOTS EVERY LIMIT RUNS GOD=1(피해 무시, 화면 점검용)
 
 var _clock := 0.0
@@ -136,8 +137,15 @@ func _play_run() -> void:
 	var bot := BotInput.new()
 	bot.skill = int(_env("SKILL", 1))
 	bot.stage = stage
-	stage.player.input = bot
 	stage.player.add_child(bot)
+	if Controls.touch:
+		var driver := TouchDriver.new()
+		driver.bot = bot
+		driver.player = stage.player
+		driver.pad = stage.ui.pad
+		stage.add_child(driver)
+	else:
+		stage.player.input = bot
 	var outcome := {"value": ""}
 	Events.run_completed.connect(func() -> void: outcome.value = "WIN", CONNECT_ONE_SHOT)
 	Events.player_died.connect(func() -> void: outcome.value = "DEAD", CONNECT_ONE_SHOT)

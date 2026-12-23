@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://resources/builds/rogue_bleed.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/phantom.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/characters/Assassin_texture.png" id="tx"]
+[ext_resource type="Texture2D" path="res://assets/icons/backstab.svg" id="sec_icon"]
 
 [resource]
 script = ExtResource("s")
@@ -57,3 +58,4 @@ dodge_distance = 5.0
 dodge_time = 0.36
 dodge_cost = 18.0
 per_level = Dictionary[StringName, float]({&"max_health": 5.0, &"attack": 1.1, &"crit": 0.005})
+secondary_icon = ExtResource("sec_icon")

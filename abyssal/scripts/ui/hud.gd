@@ -11,6 +11,7 @@ const BANNER_TIME := 2.8
 const TOAST_TIME := 3.4
 const SLOT := 66.0
 const MAP_SIZE := Vector2(250, 190)
+const TOUCH_MAP := Vector2(190, 150)
 const ELEMENT_COLORS := {
 	AttackData.Element.FIRE: Color(1.0, 0.62, 0.3), AttackData.Element.ICE: Color(0.55, 0.85, 1.0),
 	AttackData.Element.LIGHTNING: Color(0.75, 0.88, 1.0), AttackData.Element.HOLY: Color(1.0, 0.92, 0.6),
@@ -41,12 +42,13 @@ var _place := ""
 var prompt := ""
 
 var minimap := Minimap.new()
+## 화면 가장자리 어둠. HUD가 노치를 피해 줄어도 화면 전체를 덮는다.
+var overlay := ColorRect.new()
 var _vignette: ShaderMaterial
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var overlay := ColorRect.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.show_behind_parent = true
@@ -63,10 +65,12 @@ func _ready() -> void:
 	Events.status_damage.connect(_on_status_damage)
 	Events.player_healed.connect(_on_healed)
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	minimap.offset_left = -MAP_SIZE.x - 40
-	minimap.offset_right = -40
-	minimap.offset_top = 36
-	minimap.offset_bottom = 36 + MAP_SIZE.y
+	var map := TOUCH_MAP if Controls.touch else MAP_SIZE
+	var margin := Vector2(18, 16) if Controls.touch else Vector2(40, 36)
+	minimap.offset_left = -map.x - margin.x
+	minimap.offset_right = -margin.x
+	minimap.offset_top = margin.y
+	minimap.offset_bottom = margin.y + map.y
 	add_child(minimap)
 
 
@@ -115,6 +119,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 			if on_player:
 				number.color = Color(1.0, 0.32, 0.28)
 				_hurt = 1.0
+				Settings.vibrate(45)
 			elif info.is_crit:
 				number.color = Color(1.0, 0.78, 0.25)
 				number.size = 46
@@ -133,6 +138,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 			number.size = 26
 		DamageInfo.Result.PARRIED:
 			number.text = "완벽 방어"
+			Settings.vibrate(25)
 			number.color = Color(0.5, 0.85, 1.0)
 			number.size = 38
 		_:
@@ -189,13 +195,23 @@ func _draw() -> void:
 	_draw_numbers()
 	_draw_vitals()
 	if Run.active:
-		_draw_skills()
+		if Controls.touch:
+			_draw_buffs(size.y - 26)
+		else:
+			_draw_skills()
 		_draw_progress()
 	_draw_gold()
 	_draw_boss()
 	_draw_toasts()
 	_draw_banner()
 	_draw_hints()
+
+
+## 다른 컨트롤 위에 같은 모양의 가운데 정렬 글자를 그린다.
+func text_on(canvas: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	pos.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5
+	canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color(0, 0, 0, 0.8))
+	canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func _text(font: Font, pos: Vector2, text: String, font_size: int, color: Color, centered := false) -> void:
@@ -215,25 +231,28 @@ func _slant(pos: Vector2, bar: Vector2, ratio: float, color: Color) -> void:
 
 
 func _draw_vitals() -> void:
-	var origin := Vector2(BAR_POS.x, size.y + BAR_POS.y)
+	# 터치에서는 왼쪽 아래가 이동 스틱 자리라 왼쪽 위로 옮긴다.
+	var origin := Vector2(24, 46) if Controls.touch else Vector2(BAR_POS.x, size.y + BAR_POS.y)
+	var health_size := Vector2(300, HEALTH_SIZE.y) if Controls.touch else HEALTH_SIZE
+	var stamina_size := Vector2(240, STAMINA_SIZE.y) if Controls.touch else STAMINA_SIZE
 	_text(UiStyle.HEAD_FONT, origin + Vector2(2, -14), "%s   Lv.%d" % [_player.class_data.display_name, Run.level] if Run.active else _player.class_data.display_name, 24, UiStyle.GOLD)
-	_slant(origin - Vector2(4, 4), HEALTH_SIZE + Vector2(12, 8), 1.0, UiStyle.GOLD_DIM)
-	_slant(origin - Vector2(2, 2), HEALTH_SIZE + Vector2(7, 4), 1.0, Color(0.03, 0.02, 0.03))
-	_slant(origin, HEALTH_SIZE, _health_ghost, Color(0.95, 0.78, 0.55))
-	_slant(origin, HEALTH_SIZE, _health, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt))
-	_slant(origin, Vector2(HEALTH_SIZE.x, 7), _health, Color(1, 0.45, 0.4, 0.3))
+	_slant(origin - Vector2(4, 4), health_size + Vector2(12, 8), 1.0, UiStyle.GOLD_DIM)
+	_slant(origin - Vector2(2, 2), health_size + Vector2(7, 4), 1.0, Color(0.03, 0.02, 0.03))
+	_slant(origin, health_size, _health_ghost, Color(0.95, 0.78, 0.55))
+	_slant(origin, health_size, _health, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt))
+	_slant(origin, Vector2(health_size.x, 7), _health, Color(1, 0.45, 0.4, 0.3))
 	_text(UiStyle.BODY_FONT, origin + Vector2(12, 20), "%d / %d" % [ceili(_player.health), ceili(_player.max_health)], 17, UiStyle.TEXT)
-	var low := origin + Vector2(0, HEALTH_SIZE.y + 9)
-	_slant(low - Vector2(2, 2), STAMINA_SIZE + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
-	_slant(low, STAMINA_SIZE, _stamina, UiStyle.STAMINA)
-	_draw_power(low + Vector2(0, STAMINA_SIZE.y + 9))
+	var low := origin + Vector2(0, health_size.y + 9)
+	_slant(low - Vector2(2, 2), stamina_size + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
+	_slant(low, stamina_size, _stamina, UiStyle.STAMINA)
+	_draw_power(low + Vector2(0, stamina_size.y + 9))
 	if _player.shield > 0.0:
-		_slant(origin, Vector2(HEALTH_SIZE.x, 9), _player.shield / _player.max_health, Color(0.55, 0.85, 1.0, 0.9))
+		_slant(origin, Vector2(health_size.x, 9), _player.shield / _player.max_health, Color(0.55, 0.85, 1.0, 0.9))
 	if Run.active:
 		var bar := Rect2(0, size.y - 5, size.x, 5)
 		draw_rect(bar, Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(bar.position, Vector2(size.x * _xp, 5)), Color(0.42, 0.62, 0.95))
-		_text(UiStyle.BODY_FONT, Vector2(origin.x, size.y - 24), "경험치  %d / %d" % [Run.xp, Run.xp_needed()], 16, UiStyle.TEXT_DIM)
+		_text(UiStyle.BODY_FONT, Vector2(origin.x, 136.0 if Controls.touch else size.y - 24), "경험치  %d / %d" % [Run.xp, Run.xp_needed()], 16, UiStyle.TEXT_DIM)
 
 
 ## 직업 고유 자원. 칸으로 쌓이는 자원과 막대를 구분해 그린다.
@@ -253,11 +272,11 @@ func _draw_power(pos: Vector2) -> void:
 			draw_polyline(shape, color if filled else UiStyle.GOLD_DIM, 1.5)
 		pos.x += 12 + int(kit.maximum) * 28
 	else:
-		var bar := Vector2(STAMINA_SIZE.x, 14)
+		var bar := Vector2(240.0 if Controls.touch else STAMINA_SIZE.x, 14)
 		_slant(pos - Vector2(2, 0), bar + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
 		_slant(pos + Vector2(0, 2), bar, kit.value / kit.maximum, color)
 		pos.x += bar.x + 8
-	var status := kit.status_text()
+	var status := Controls.hint(kit.status_text())
 	_text(UiStyle.BODY_FONT, pos + Vector2(4, 17), data.power_name + ("  " + status if status else ""), 16, color.lerp(UiStyle.TEXT, 0.35))
 
 
@@ -277,7 +296,7 @@ func _draw_enemy_bars() -> void:
 		if camera.is_position_behind(head):
 			continue
 		var bar := Vector2(118, 8) if elite else Vector2(74, 6)
-		var pos := camera.unproject_position(head) - Vector2(bar.x * 0.5, 0)
+		var pos := camera.unproject_position(head) - position - Vector2(bar.x * 0.5, 0)
 		draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0, 0, 0, 0.75))
 		draw_rect(Rect2(pos, Vector2(bar.x * entry.ghost, bar.y)), Color(0.95, 0.8, 0.6))
 		draw_rect(Rect2(pos, Vector2(bar.x * enemy.health / enemy.max_health, bar.y)), Color(0.85, 0.42, 0.12) if elite else Color(0.75, 0.14, 0.13))
@@ -312,7 +331,7 @@ func _draw_numbers() -> void:
 		var t: float = number.age / NUMBER_LIFE
 		var pop := 1.0 + 0.7 * pow(1.0 - minf(t * 6.0, 1.0), 2.0)
 		var rise := 58.0 * (1.0 - pow(1.0 - t, 3.0))
-		var pos := camera.unproject_position(number.pos) + Vector2(number.drift * t, -rise)
+		var pos := camera.unproject_position(number.pos) - position + Vector2(number.drift * t, -rise)
 		var color: Color = number.color
 		color.a = clampf((1.0 - t) * 3.0, 0.0, 1.0)
 		_text(UiStyle.HEAD_FONT, pos, number.text, int(number.size * pop), color, true)
@@ -341,13 +360,17 @@ func _draw_skills() -> void:
 			_text(UiStyle.BODY_FONT, rect.position + Vector2(5, SLOT - 6), Controls.key_text(StringName("skill_%d" % (i + 1))), 16, UiStyle.TEXT)
 		for rank in _player.skill_ranks.get(skills[i].id, 0):
 			draw_circle(rect.position + Vector2(SLOT - 9 - rank * 10, 9), 3.5, UiStyle.GOLD)
+	_draw_buffs(y - (52 if _hint_time > 0.0 else 16))
+
+
+func _draw_buffs(y: float) -> void:
 	var active: PackedStringArray = []
 	if _player.warcry_left > 0.0:
 		active.append("전투의 함성  %.0f초" % ceilf(_player.warcry_left))
 	for buff: Dictionary in _player.buffs.values():
 		active.append("%s  %.0f초" % [buff.name, ceilf(buff.left)])
 	if active:
-		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y - (52 if _hint_time > 0.0 else 16)), "      ".join(active), 19, Color(1.0, 0.75, 0.4), true)
+		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "      ".join(active), 19, Color(1.0, 0.75, 0.4), true)
 
 
 func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
@@ -355,21 +378,24 @@ func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: 
 
 
 func _draw_progress() -> void:
-	var pos := Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
+	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
 	_draw_right(UiStyle.HEAD_FONT, pos, "잊힌 지하묘지   %s" % _place, 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 
 
 func _draw_gold() -> void:
 	var amount := Run.gold if Run.active else Profile.gold
-	draw_texture_rect(COIN, Rect2(54, 40, 28, 28), false, UiStyle.GOLD)
-	_text(UiStyle.HEAD_FONT, Vector2(92, 63), str(amount), 24, UiStyle.TEXT)
+	var pos := Vector2(214, 122) if Controls.touch else Vector2(54, 40)
+	if Controls.touch and not Run.active:
+		pos = Vector2(24, 146)
+	draw_texture_rect(COIN, Rect2(pos, Vector2(28, 28)), false, UiStyle.GOLD)
+	_text(UiStyle.HEAD_FONT, pos + Vector2(38, 23), str(amount), 24, UiStyle.TEXT)
 
 
 func _draw_boss() -> void:
 	if not is_instance_valid(_boss) or _boss.is_dead:
 		return
-	var bar := Vector2(minf(size.x * 0.46, 860.0), 20)
+	var bar := Vector2(minf(size.x * (0.38 if Controls.touch else 0.46), 860.0), 20)
 	var pos := Vector2((size.x - bar.x) * 0.5, 74)
 	_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -14), _boss.data.display_name, 27, UiStyle.GOLD, true)
 	draw_rect(Rect2(pos - Vector2(4, 4), bar + Vector2(8, 8)), UiStyle.GOLD_DIM)
@@ -386,7 +412,7 @@ func _draw_toasts() -> void:
 	for i in _toasts.size():
 		var toast := _toasts[_toasts.size() - 1 - i]
 		var alpha := clampf((TOAST_TIME - toast.age) * 2.0, 0.0, 1.0)
-		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), size.y - 236 - i * 44)
+		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 200 + i * 40 if Controls.touch else size.y - 236 - i * 44)
 		var color: Color = toast.color
 		if toast.icon:
 			draw_texture_rect(toast.icon, Rect2(pos - Vector2(0, 26), Vector2(34, 34)), false, Color(color, alpha))
@@ -406,10 +432,25 @@ func _draw_banner() -> void:
 		_text(UiStyle.BODY_FONT, center + Vector2(0, 54), _banner_sub, 22, Color(UiStyle.TEXT_DIM, alpha), true)
 
 
+## 상호작용 안내 글자를 감싸는 칸. 터치에서는 이 칸이 버튼이다.
+func prompt_rect() -> Rect2:
+	var width := UiStyle.HEAD_FONT.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	return Rect2(size.x * 0.5 - width * 0.5 - 30, size.y * 0.72 - 45, width + 60, 66)
+
+
 func _draw_hints() -> void:
 	if prompt:
+		if Controls.touch:
+			var pill := prompt_rect()
+			draw_rect(pill, Color(0.12, 0.09, 0.06, 0.92))
+			draw_rect(pill, UiStyle.GOLD, false, 2.5)
 		_text(UiStyle.HEAD_FONT, Vector2(size.x * 0.5, size.y * 0.72), prompt, 28, Color(1.0, 0.9, 0.66), true)
+	if Settings.values.show_fps:
+		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, 24), "%d FPS · 3D %d%%" % [Engine.get_frames_per_second(), roundi(get_viewport().scaling_3d_scale * 100.0)], 17, Color(0.7, 1.0, 0.75), true)
 	if _hint_time <= 0.0:
+		return
+	if Controls.touch:
+		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동 · 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
 	var y := size.y - SLOT - 62 if Run.active else size.y - 40

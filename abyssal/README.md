@@ -24,3 +24,9 @@ CLASS=mage SKILL=1 SEED=1 godot --headless --fixed-fps 60 res://tests/cycle.tscn
 
 ## 외부 자원
 KayKit (CC0) · game-icons.net (CC BY 3.0) · Cinzel, 나눔명조, Noto Sans KR (OFL). 음악과 효과음은 직접 합성.
+
+## 안드로이드
+
+- 내보내기 프리셋 `Android` (arm64, 모바일 렌더러). Android SDK의 `apksigner`와 JDK, Godot Android 템플릿이 필요하다.
+- 서명 키는 저장소에 넣지 않는다. `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` 환경변수로 넘긴다.
+- PC에서 터치 화면 시험: 실행 인자 끝에 `-- --touch`를 붙인다. 테스트는 `res://tests/touch_tests.tscn -- --touch`.
