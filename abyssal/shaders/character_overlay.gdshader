@@ -6,10 +6,12 @@ uniform vec3 flash_color : source_color = vec3(1.0);
 uniform float flash = 0.0;
 uniform float burn = 0.0;
 uniform float frost = 0.0;
+uniform float sick = 0.0;
 
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float heat = burn * (0.35 + 0.65 * rim) * (0.6 + 0.4 * sin(TIME * 17.0 + VERTEX.y * 9.0));
 	float ice = frost * (0.25 + 0.75 * rim);
-	ALBEDO = vec3(0.25, 0.6, 1.0) * ice + vec3(1.0, 0.32, 0.05) * heat + rim_color * rim * 0.55 + flash_color * flash * 0.85;
+	float ooze = sick * (0.15 + 0.6 * rim) * (0.7 + 0.3 * sin(TIME * 4.0 + VERTEX.y * 5.0));
+	ALBEDO = vec3(0.35, 0.85, 0.15) * ooze + vec3(0.25, 0.6, 1.0) * ice + vec3(1.0, 0.32, 0.05) * heat + rim_color * rim * 0.55 + flash_color * flash * 0.85;
 }

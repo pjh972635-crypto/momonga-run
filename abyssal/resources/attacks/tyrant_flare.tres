@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"tyrant_flare"
+anim = &"Taunt"
+anim_hit_time = 0.5
+windup = 3.4
+recovery = 1.6
+damage_mult = 0.5
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 2.6
+max_range = 20.0
+cooldown = 20.0
+weight = 3.0
+min_phase = 1
+special = &"solar_flare"
+special_count = 4
+release_sound = &"explosion"
+blast_color = Color(1.0, 0.45, 0.12, 1)
+super_armor = true
+shake = 0.7

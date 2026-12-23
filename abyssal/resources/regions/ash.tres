@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sunrise.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ash"
+icon = ExtResource("i")
+order = 5
+display_name = "잿빛 태양의 황무지"
+subtitle = "태양이 땅에 떨어진 자리"
+description = "붉은 태양 아래 무너진 고대 도시. 햇볕에 서 있으면 열기가 쌓여 몸에 불이 붙는다. 돌기둥 그늘을 징검다리 삼아 싸워라."
+unlock_after = &"void"
+accent = Color(1.0, 0.55, 0.25, 1)
+room_names = Dictionary[int, String]({0: "재에 묻힌 성문", 1: "무너진 대로", 2: "꺼지지 않는 용광로", 3: "태양 사제의 금고", 4: "우물이 남은 뜰", 5: "떨어진 태양의 제단", 7: "말라붙은 분수", 8: "태양석 뒤의 방"})
+boss_title = "하늘을 대신한 기계"
+clear_title = "잿빛 태양이 식는다"
+result_title = "태양의 폭군을 멈춰 세웠다"
+tint = Color(0.74, 0.72, 0.7, 1)
+saturation = 0.45
+cover_color = Color(0.44, 0.38, 0.35, 1)
+cover_amount = 0.62
+glow = 4
+glow_color = Color(1.0, 0.36, 0.08, 1)
+glow_amount = 0.8
+light_color = Color(1.0, 0.68, 0.42, 1)
+light_energy = 1.0
+flame_inner = Color(1.0, 0.85, 0.5, 1)
+flame_outer = Color(1.0, 0.3, 0.05, 1)
+ambient_color = Color(0.62, 0.58, 0.6, 1)
+ambient_energy = 0.62
+background = Color(0.05, 0.018, 0.01, 1)
+fog_color = Color(0.17, 0.12, 0.11, 1)
+fog_density = 0.01
+moon_color = Color(1.0, 0.72, 0.52, 1)
+moon_energy = 0.95
+weather = 4
+floors = Dictionary[String, float]({"floor_tile_large": 7.0, "floor_tile_large_rocks": 3.0})
+corridor_floor = "floor_tile_large_rocks"
+walls = Dictionary[String, float]({"gen_ruin_wall": 4.0, "gen_ruin_wall_low": 2.0})
+doorway = "gen_ruin_gate"
+corner_pillar = "gen_ruin_pillar"
+pillar = "gen_ruin_pillar"
+lamp = "gen_ash_lamp"
+wall_decor = Dictionary[String, float]({"gen_sun_banner": 1.0})
+corner_props = Dictionary[String, float]({"gen_ash_dune": 0.7, "gen_war_wreck": 1.0, "gen_magma_rock": 0.9, "gen_fallen_column": 0.8, "gen_broken_tablet": 0.7})
+scatter = Dictionary[String, float]({"gen_ash_drift": 0.15, "gen_cinder_rocks": 0.1})
+combat_size_min = Vector2i(6, 6)
+combat_size_max = Vector2i(8, 7)
+pillar_styles = Dictionary[String, float]({"diagonal": 0.4, "scatter": 0.4, "four": 0.2})
+secret_seal = 4
+gimmicks = Dictionary[StringName, float]({&"scorch": 0.75, &"lava_flow": 0.55, &"ash_storm": 0.4})
+enemy_health = 4.9
+enemy_attack = 2.7
+luck = 1.05
+gold_mult = 3.5
+xp_mult = 1.6
+music_ambient = &"music_ash"
+music_combat = &"music_ash_combat"
+music_boss = &"music_ash_boss"

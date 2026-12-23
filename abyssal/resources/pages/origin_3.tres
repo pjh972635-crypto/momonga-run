@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_3"
+region = &"origin"
+order = 2
+title = "네메론의 대답"
+text = "셋을 쓰러뜨린 것이 누구냐고 물었지. 너다. 문을 연 것도 너다. 그러니 닫을 수 있는 것도 너뿐이다."

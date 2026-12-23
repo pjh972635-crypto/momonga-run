@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/solar-system.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_worlds"
+display_name = "네 땅의 조각"
+description = "타격마다 불, 서리, 번개, 독이 차례로 깃든다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"fire", &"frost", &"storm"])
+relic = true
+effect = &"relic_worlds"

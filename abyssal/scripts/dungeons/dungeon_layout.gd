@@ -26,6 +26,8 @@ class Room:
 	var rect := Rect2i()
 	## 시작방에서 몇 번째 방인가. 난이도와 보상에 쓴다.
 	var depth := 0
+	## 여러 막으로 된 던전에서 몇 번째 막인가.
+	var stage := 0
 	var links: Array[int] = []
 	var pillars: Array[Vector2i] = []
 
@@ -94,15 +96,22 @@ static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 
 func _try_generate(rng: RandomNumberGenerator) -> bool:
 	var count := _region.combat_rooms
-	# 필수 경로: 입구 - 전투 x2~3 - 엘리트 - 휴식 - 보스
+	# 필수 경로: 입구 - (전투 - 엘리트 - 휴식) x 막 - 보스
 	var path: Array[RoomType] = [RoomType.START]
-	for i in rng.randi_range(count.x, count.y):
-		path.append(RoomType.COMBAT)
-	path.append_array([RoomType.ELITE, RoomType.REST, RoomType.BOSS])
+	var acts: Array[int] = [0]
+	for act in _region.stages:
+		for i in rng.randi_range(count.x, count.y):
+			path.append(RoomType.COMBAT)
+		path.append_array([RoomType.ELITE, RoomType.REST])
+		while acts.size() < path.size():
+			acts.append(act)
+	path.append(RoomType.BOSS)
+	acts.append(_region.stages - 1)
 	var macro := Vector2i.ZERO
 	var previous: Room = null
 	for i in path.size():
 		var room := _add_room(path[i], macro, _room_size(path[i], rng), i)
+		room.stage = acts[i]
 		if previous:
 			_link(previous, room)
 		previous = room
@@ -143,6 +152,7 @@ func _branch(from: Room, types: Array, rng: RandomNumberGenerator) -> bool:
 		if free.is_empty():
 			return false
 		var room := _add_room(type, free[rng.randi() % free.size()], _room_size(type, rng), current.depth + 1)
+		room.stage = current.stage
 		_link(current, room)
 		current = room
 	return true

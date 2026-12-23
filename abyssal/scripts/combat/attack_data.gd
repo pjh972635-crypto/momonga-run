@@ -5,8 +5,9 @@ extends Resource
 ## windup은 게임상의 타격 시점이다. 재생 속도는 두 값에서 자동 계산되므로
 ## 밸런스를 바꿔도 모션과 판정이 어긋나지 않는다.
 
-enum Kind { MELEE, PROJECTILE, GROUND_AOE }
-enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED }
+## BEAM은 active 동안 arc_deg만큼 회전하며 쓸고, special_count개를 같은 간격으로 쏜다.
+enum Kind { MELEE, PROJECTILE, GROUND_AOE, BEAM }
+enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED, POISON, CORROSION }
 
 @export var id: StringName
 @export var kind := Kind.MELEE
@@ -60,6 +61,9 @@ enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED }
 @export var aoe_spread := 0.0
 @export var aoe_interval := 0.0
 @export var aoe_on_self := false
+## 터진 자리에 남는 장판의 종류(LingerZone.KINDS)와 시간.
+@export var linger: StringName
+@export var linger_time := 4.0
 
 @export_group("AI")
 @export var min_range := 0.0

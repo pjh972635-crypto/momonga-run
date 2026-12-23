@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_mirror"
+region = &"origin"
+title = "태어나지 않은 이름"
+text = "허공에 이름들이 떠 있다. 하나는 비어 있다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "이름을 적어 넣는다", "note": "공격력 +20%, 받는 피해 +10%", "mods": {"attack_pct": 0.2, "resist": -0.1}, "pact": "적어 넣은 이름", "say": "별 하나가 켜졌다"}, {"label": "이름 하나를 지운다", "note": "절반의 확률로 전설 장비, 실패하면 체력 40%를 잃는다", "odds": 0.5, "item": 4, "say": "누군가의 기억이 손에 남았다", "fail": {"hp": 0.4, "say": "지워진 것은 당신 쪽이었다"}}, {"label": "읽기만 한다", "note": "기록 조각과 경험치 120", "page": true, "xp": 120, "say": "아는 이름이 섞여 있었다"}])

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/insect-jaws.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_fang"
+display_name = "기생충의 이빨"
+slot = "relic"
+icon = ExtResource("r1")
+region = &"grove"
+mods = Dictionary[StringName, float]({&"attack": 2.4})
+effect = &"relic_fang"

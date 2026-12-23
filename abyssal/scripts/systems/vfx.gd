@@ -316,6 +316,39 @@ func _shrink() -> Curve:
 	return curve
 
 
+## 앞으로 뿜는 불길이나 독기.
+func breath(owner_visual: Node3D, reach: float, arc_deg: float, color: Color, seconds: float) -> void:
+	var p := CPUParticles3D.new()
+	p.mesh = _soft_mesh
+	p.amount = 46
+	p.lifetime = 0.42
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.22
+	p.direction = Vector3.BACK
+	p.spread = arc_deg * 0.42
+	p.flatness = 0.75
+	p.gravity = Vector3(0, 1.5, 0)
+	p.initial_velocity_min = reach * 1.9
+	p.initial_velocity_max = reach * 2.7
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 3.2
+	p.color = color * 1.5
+	p.color_ramp = _fade_ramp()
+	p.position = Vector3(0, 1.1, 0.8)
+	p.local_coords = false
+	owner_visual.add_child(p)
+	p.reset_physics_interpolation()
+	var tween := p.create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_property(p, "emitting", false, 0.0)
+	tween.tween_interval(0.5)
+	tween.tween_callback(p.queue_free)
+
+
+func fade_ramp() -> Gradient:
+	return _fade_ramp()
+
+
 func _fade_ramp() -> Gradient:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color.WHITE)

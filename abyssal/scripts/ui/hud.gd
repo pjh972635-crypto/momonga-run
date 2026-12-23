@@ -15,7 +15,8 @@ const TOUCH_MAP := Vector2(190, 150)
 const ELEMENT_COLORS := {
 	AttackData.Element.FIRE: Color(1.0, 0.62, 0.3), AttackData.Element.ICE: Color(0.55, 0.85, 1.0),
 	AttackData.Element.LIGHTNING: Color(0.75, 0.88, 1.0), AttackData.Element.HOLY: Color(1.0, 0.92, 0.6),
-	AttackData.Element.BLEED: Color(1.0, 0.45, 0.45),
+	AttackData.Element.BLEED: Color(1.0, 0.45, 0.45), AttackData.Element.POISON: Color(0.65, 0.95, 0.3),
+	AttackData.Element.CORROSION: Color(0.8, 0.9, 0.2),
 }
 const COIN := preload("res://assets/icons/coins.svg")
 const LOCK := preload("res://assets/icons/padlock.svg")
@@ -328,6 +329,10 @@ func _draw_status(enemy: Enemy, pos: Vector2) -> void:
 		dots.append(Color(0.45, 0.8, 1.0))
 	if enemy.statuses.is_held():
 		dots.append(Color.WHITE)
+	if enemy.statuses.corrosion > 0:
+		dots.append(Color(0.85, 0.9, 0.2))
+	for i in enemy.statuses.poison_stacks:
+		dots.append(Color(0.5, 0.95, 0.25))
 	for i in enemy.statuses.bleed_stacks:
 		dots.append(Color(0.95, 0.12, 0.15))
 	for i in dots.size():
@@ -397,6 +402,14 @@ func status_list() -> Array:
 		list.append([preload("res://assets/icons/snowflake-2.svg"), Color(0.5, 0.8, 1.0), -1.0, "냉기 %d%%" % roundi(state.chill * 100.0)])
 	if state.bleed_stacks > 0:
 		list.append([preload("res://assets/icons/bleeding-wound.svg"), Color(1.0, 0.3, 0.3), -1.0, "출혈 %d" % state.bleed_stacks])
+	if state.poison_stacks > 0:
+		list.append([preload("res://assets/icons/poison-bottle.svg"), Color(0.65, 0.95, 0.3), -1.0, "중독 %d" % state.poison_stacks])
+	if state.corrosion > 0:
+		list.append([preload("res://assets/icons/droplets.svg"), Color(0.85, 0.9, 0.25), -1.0, "부식 %d" % state.corrosion])
+	if state.heat > 0.02:
+		list.append([preload("res://assets/icons/sun.svg"), Color(1.0, lerpf(0.8, 0.25, state.heat), 0.2), -1.0, "열기 %d%%" % roundi(state.heat * 100.0)])
+	if _player.relics.gear > 0:
+		list.append([preload("res://assets/icons/gears.svg"), Color(1.0, 0.7, 0.35), -1.0, "톱니 %d" % _player.relics.gear])
 	for pact in Run.pacts:
 		var bad: bool = pact.mods.values().any(func(v: float) -> bool: return v < 0.0)
 		list.append([preload("res://assets/icons/uncertainty.svg"), Color(0.85, 0.55, 1.0) if bad else Color(0.6, 1.0, 0.75), -1.0, pact.name])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_3"
+region = &"ash"
+order = 2
+title = "재에 쓴 글씨"
+text = "네메론의 문이 닫힌 뒤 사흘. 해는 아직 정오다. 우리는 그림자가 되었다."

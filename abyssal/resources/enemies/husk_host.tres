@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/husk_claw.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/husk_grab.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Barbarian.glb" id="r4"]
+[ext_resource type="Resource" path="res://resources/enemies/parasite_larva.tres" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"husk_host"
+display_name = "기생당한 숙주"
+region = &"grove"
+lore = "상처가 저절로 아문다. 쉬지 말고 몰아치거나 불태워라. 쓰러지면 안에서 나온다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"husk_host"
+skin = Color(0.52, 0.5, 0.4, 1)
+skin_glow = 0.02
+hidden_nodes = Array[String](["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Cape", "Barbarian_Hat"])
+max_health = 150.0
+attack_power = 17.0
+defense = 10.0
+poise = 40.0
+move_speed = 3.7
+body_radius = 0.5
+hold_distance = 4.4
+health_orb_chance = 0.45
+xp = 25
+gold = 10
+item_chance = 0.15
+regen = 0.03
+death_spawn = Array[ExtResource("r0")]([ExtResource("r5"), ExtResource("r5")])
+idle_anim = &"Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

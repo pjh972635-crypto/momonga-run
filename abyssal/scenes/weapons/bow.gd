@@ -7,6 +7,8 @@ const PULL_MAX := 0.62
 
 @export var wood := Color(0.42, 0.24, 0.12)
 @export var trim := Color(0.75, 0.6, 0.3)
+## 활대에 덧대는 장식(WeaponProps).
+@export var limbs := ""
 
 var _string := MeshInstance3D.new()
 var _line := ImmediateMesh.new()
@@ -40,6 +42,8 @@ func _ready() -> void:
 		limb.position = (a + b) * 0.5
 		limb.rotation.x = atan2(b.z - a.z, b.y - a.y)
 		add_child(limb)
+	if limbs:
+		add_child(RegionProps.node(RegionProps.PREFIX + limbs, 1.0, 0.35))
 	_string.mesh = _line
 	_string.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_string_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

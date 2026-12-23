@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_halo"
+display_name = "별바퀴"
+note = "등 뒤에서 하늘이 돈다."
+slot = "back"
+order = 7
+piece = "gen_star_halo"
+offset = Vector3(0, 0.25, -0.35)
+scale = 0.8
+rarity = 5
+goal = &"pages"
+goal_amount = 3
+goal_target = &"origin"

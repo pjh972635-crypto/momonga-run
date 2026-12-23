@@ -31,6 +31,7 @@ var _chunk: Node3D
 var _lights: Array[OmniLight3D] = []
 var _light_base: Array[float] = []
 var _clock := 0.0
+var _light_color := Color.WHITE
 
 
 func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = null) -> void:
@@ -72,6 +73,8 @@ func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = n
 
 ## 이후의 배치가 들어갈 구역을 고른다.
 func _begin_chunk(id: int) -> void:
+	var home := id if id < DungeonLayout.CORRIDOR else layout.corridors[id - DungeonLayout.CORRIDOR].y
+	_light_color = region.light_of(layout.rooms[home].stage)
 	_chunk = chunks[id]
 
 
@@ -245,7 +248,7 @@ func _flame(pos: Vector3, size: float) -> void:
 func _light(pos: Vector3, energy: float, reach: float) -> void:
 	var light := OmniLight3D.new()
 	light.position = pos
-	light.light_color = region.light_color
+	light.light_color = _light_color
 	energy *= region.light_energy
 	light.light_energy = energy
 	light.omni_range = reach

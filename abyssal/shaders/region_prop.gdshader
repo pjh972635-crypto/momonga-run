@@ -4,6 +4,9 @@ render_mode cull_disabled;
 #include "res://shaders/cutaway.gdshaderinc"
 uniform float roughness = 0.4;
 uniform float sway = 0.0;
+// 무기 외형이 입히는 색과 빛.
+uniform vec3 enchant = vec3(1.0);
+uniform float enchant_glow = 0.0;
 varying vec3 world_pos;
 varying vec4 paint;
 varying float front_wall;
@@ -28,9 +31,10 @@ void fragment() {
 	}
 	// 계단 현상 제거(MSAA)가 가장자리 색을 0 아래로 밀면 pow가 깨져 화면에 흰 점이 번진다.
 	vec3 color = pow(max(paint.rgb, vec3(0.0)), vec3(2.2));
+	color *= enchant;
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
 	ALBEDO = color;
 	ROUGHNESS = roughness;
 	SPECULAR = 0.55;
-	EMISSION = color * paint.a * (0.55 + 0.9 * rim);
+	EMISSION = color * paint.a * (0.55 + 0.9 * rim) + enchant * enchant_glow * (0.12 + 0.6 * rim);
 }

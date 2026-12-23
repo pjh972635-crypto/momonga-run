@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/weaver_spiral.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/weaver_fall.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Mage.glb" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"star_weaver"
+display_name = "별을 엮는 자"
+region = &"origin"
+lore = "별을 나선으로 풀어낸다. 탄이 벌어진 틈을 따라 돌며 다가가라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"star_weaver"
+skin = Color(0.4, 0.42, 0.7, 1)
+skin_glow = 0.08
+hidden_nodes = Array[String](["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff", "Mage_Hat", "Mage_Cape"])
+max_health = 66.0
+attack_power = 15.0
+poise = 10.0
+move_speed = 3.2
+hold_distance = 9.0
+retreat_distance = 4.8
+attack_pause = 1.6
+ranged = true
+health_orb_chance = 0.4
+rim_color = Color(1.0, 0.84, 0.5, 1)
+xp = 19
+gold = 10
+item_chance = 0.1
+idle_anim = &"Idle"
+run_anim = &"Idle"
+walk_anim = &"Idle"
+death_anim = &"Death_A"
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

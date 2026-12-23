@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather-vest.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"grove_armor"
+display_name = "살아 있는 껍질"
+slot = "armor"
+icon = ExtResource("r1")
+region = &"grove"
+mods = Dictionary[StringName, float]({&"defense": 20.0, &"max_health": 42.0})
+show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
+tint = Color(0.6, 0.9, 0.4, 1)
+look = &"grove_armor"

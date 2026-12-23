@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"bile_spray"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 0.75
+recovery = 0.9
+damage_mult = 0.42
+poise_damage = 8.0
+trail_color = Color(0.62, 0.95, 0.25, 1)
+swing_sound = &""
+active = 0.9
+hits = 3
+reach = 3.6
+arc_deg = 75.0
+lunge = 0.0
+max_range = 3.2
+knockback = 3.0
+element = 7
+status_power = 1.0
+cooldown = 4.0
+weight = 2.0
+blockable = false
+special = &"breath"
+release_sound = &"splat"

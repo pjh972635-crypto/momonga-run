@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_step.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_ruin.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_beams.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_rings.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_song.tres" id="r7"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_winter.tres" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_sun.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_end.tres" id="r10"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/voice_body.gd" id="r11"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_phase.tres" id="r12"]
+[ext_resource type="Resource" path="res://resources/enemies/primal_shade.tres" id="r13"]
+
+[resource]
+script = ExtResource("r0")
+id = &"first_voice"
+display_name = "태초의 첫 목소리"
+region = &"origin"
+lore = "문 너머에서 이름을 부르던 것. 이제는 네 이름을 부른다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7"), ExtResource("r8"), ExtResource("r9"), ExtResource("r10")])
+body_script = ExtResource("r11")
+rank = 5
+model_scale = 1.25
+max_health = 2900.0
+attack_power = 21.0
+defense = 24.0
+poise = 320.0
+move_speed = 4.2
+body_radius = 1.1
+hold_distance = 5.6
+attack_pause = 0.7
+health_orb_chance = 0.0
+rim_color = Color(1.0, 0.84, 0.5, 1)
+boss_color = Color(1.0, 0.84, 0.5, 1)
+phase_titles = Array[String](["별이 응답한다", "지나온 땅들이 무너진다", "이름을 잃은 노래"])
+phase_blast = ExtResource("r12")
+phase_thresholds = Array[float]([0.75, 0.5, 0.25])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r13"), ExtResource("r13")])
+xp = 700
+gold = 500
+item_chance = 1.0
+min_item_rarity = 4
+item_count = 3
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

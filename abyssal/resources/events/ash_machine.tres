@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_machine"
+region = &"ash"
+title = "꿇어앉은 전쟁 기계"
+text = "가슴의 불이 아직 꺼지지 않았다. 명령을 기다리는 것 같다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "싸우라고 명한다", "note": "특수 정예와 싸운다. 이기면 좋은 장비", "ambush": true, "say": "눈에 불이 들어왔다"}, {"label": "불씨를 옮겨 받는다", "note": "능력 하나를 고르고 체력 25%를 잃는다", "boon": 1, "hp": 0.25, "say": "손안에서 불이 뛴다"}, {"label": "부품을 떼어 낸다", "note": "금화 160", "gold": 160, "say": "톱니가 우수수 떨어졌다"}])

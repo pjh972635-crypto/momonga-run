@@ -13,6 +13,8 @@ var discovered: Dictionary[int, bool] = {}
 var cleared: Dictionary[int, bool] = {}
 var chunk := -1
 var in_combat := false
+## 지금까지 들어선 가장 깊은 막.
+var act := 0
 var region: RegionData
 var seal: SecretSeal
 var valve: SluiceValve
@@ -113,6 +115,16 @@ func _enter_chunk(id: int) -> void:
 				combat_rooms[shown].awaken()
 	if id < DungeonLayout.CORRIDOR:
 		Events.room_entered.emit(layout.rooms[id])
+		_enter_act(layout.rooms[id].stage)
+
+
+## 여러 막으로 된 던전에서 새 막에 들어섰을 때 알린다.
+func _enter_act(next: int) -> void:
+	if next <= act or next >= region.stage_names.size():
+		return
+	act = next
+	ui.hud.show_banner(region.stage_names[act], "%d막  /  %d막" % [act + 1, region.stages])
+	Sfx.play(&"secret", -4.0)
 
 
 const DISCOVERY := {RoomType.TREASURE: "보물방을 찾았다", RoomType.REST: "쉬어 갈 곳을 찾았다", RoomType.EVENT: "수상한 기척이 느껴진다", RoomType.ELITE: "강한 적의 기척이 느껴진다", RoomType.BOSS: "이곳의 주인이 가까이 있다"}
@@ -251,7 +263,7 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
 	elif _loot_rng.randf() < enemy.data.item_chance:
 		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
-	if enemy.data.rank == EnemyData.Rank.BOSS:
+	if enemy.data.rank >= EnemyData.Rank.BOSS:
 		if is_equal_approx(Run.stats.damage_taken, _hurt_before_boss):
 			Run.stats.flawless += 1
 		_drop_relic(enemy.global_position)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_bloom"
+display_name = "피어난 등꽃"
+note = "물을 주지 않아도 시들지 않는다."
+slot = "back"
+order = 8
+piece = "gen_back_bloom"
+offset = Vector3(0, 0.05, -0.2)
+scale = 0.8
+rarity = 3
+goal = &"pages"
+goal_amount = 3
+goal_target = &"grove"

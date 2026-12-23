@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"endless_10"
+display_name = "열 번째 물결"
+group = "endless"
+order = 62
+goal = &"endless"
+goal_amount = 10
+gold = 1500
+shards = 50

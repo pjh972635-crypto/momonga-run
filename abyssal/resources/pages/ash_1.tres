@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_1"
+region = &"ash"
+order = 0
+title = "태양 사제의 설계도"
+text = "하늘의 해는 문틈으로 새어 나오는 것을 태우지 못한다. 그러니 더 가까운 해를 만든다."

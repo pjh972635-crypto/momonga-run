@@ -12,6 +12,8 @@ const POISE_REGEN_DELAY := 2.0
 const PATH_INTERVAL := 0.25
 const SEPARATION := 1.5
 const DECOY_RANGE := 11.0
+## 이만큼 맞지 않으면 재생이 시작된다.
+const REGEN_DELAY := 2.5
 
 var data: EnemyData
 var state := State.SPAWN
@@ -32,6 +34,18 @@ var _patrol_points: Array[Vector3] = []
 var _patrol_goal := Vector3.ZERO
 var _patrol_wait := 0.0
 var phase := 0
+## 이 적이 속한 전투방. 시험에서는 없을 수 있다.
+var room: CombatRoom
+var _beam: SweepBeam
+var _swings := 0
+## 원소를 돌려 쓰는 적이 지금 몇 번째인가.
+var cycle := 0
+var _since_hurt := 9.0
+var _evade_wait := 0.0
+var _split := false
+## 땅속에 있는 동안에는 때릴 수도 맞을 수도 없다.
+var buried := false
+var _regen_sparkle := 0.0
 ## 자기가 세운 얼음벽은 몸으로 부수고 지나간다.
 var breaks_walls := false
 
@@ -70,6 +84,10 @@ func _ready() -> void:
 	defense = data.defense
 	body_radius = data.body_radius
 	statuses.resists_control = data.rank >= EnemyData.Rank.BOSS
+	statuses.immunities = data.immune.duplicate()
+	statuses.immune_to_chill = data.immune.has(AttackData.Element.ICE)
+	if data.bond:
+		Events.combatant_died.connect(_on_partner_died)
 	_poise = max_poise()
 	var shape := CapsuleShape3D.new()
 	shape.radius = body_radius
@@ -117,6 +135,8 @@ func _physics_process(delta: float) -> void:
 	_pause = maxf(0.0, _pause - dt)
 	for key in _cooldowns:
 		_cooldowns[key] -= dt
+	_evade_wait -= dt
+	_regenerate(dt)
 	_poise_timer -= dt
 	if _poise_timer <= 0.0:
 		_poise = max_poise()
@@ -176,7 +196,7 @@ func collapse() -> void:
 
 
 func is_targetable() -> bool:
-	return state != State.SPAWN and not is_dead
+	return state != State.SPAWN and not is_dead and not buried
 
 
 # --- 순찰과 감지 ---
@@ -245,6 +265,10 @@ func _process_engage(dt: float) -> void:
 		if attack and director.request(self):
 			_start_attack(attack)
 			return
+	if _evade_wait <= 0.0 and data.evade > 0.0 and distance < 3.2 and _target is Player and _target.state == Player.State.ATTACK:
+		_evade_wait = 1.1
+		if randf() < data.evade:
+			_hop_back(offset)
 	var wants_attack := _pause <= 0.0 and director.can_attack(self)
 	var goal := Vector3.ZERO
 	if data.retreat_distance > 0.0 and distance < data.retreat_distance:
@@ -278,7 +302,7 @@ func _circle(offset: Vector3, distance: float, dt: float) -> Vector3:
 		_orbit_timer = randf_range(1.2, 2.8)
 		_orbit = [-1.0, 0.0, 1.0].pick_random()
 	var radial := offset.normalized() * clampf(distance - data.hold_distance, -1.0, 1.0)
-	return (offset.normalized().cross(Vector3.UP) * _orbit + radial).limit_length(1.0) * 0.45
+	return (offset.normalized().cross(Vector3.UP) * _orbit + radial).limit_length(1.0) * data.strafe
 
 
 func _path_direction(dt: float) -> Vector3:
@@ -334,6 +358,7 @@ func _choose_attack(distance: float) -> AttackData:
 
 func _start_attack(attack: AttackData) -> void:
 	_attack = attack
+	_swings = 0
 	_hit_done = false
 	_move = Vector3.ZERO
 	_cooldowns[attack.id] = attack.cooldown
@@ -343,6 +368,11 @@ func _start_attack(attack: AttackData) -> void:
 	face_direction(_target.global_position - global_position, 0.7)
 	visual.attack(attack)
 	match attack.kind:
+		AttackData.Kind.BEAM:
+			_beam = SweepBeam.create(self, attack)
+			Sfx.play(&"cast", -6.0)
+		AttackData.Kind.MELEE when attack.special == &"counter":
+			_telegraph = Vfx.telegraph(visual, Vector3.ZERO, Vfx.GroundShape.CIRCLE, Vector2.ONE * 3.0, 360, attack.windup, Color(1.0, 0.85, 0.35))
 		AttackData.Kind.MELEE:
 			_telegraph = Vfx.telegraph(visual, Vector3.ZERO, Vfx.GroundShape.SECTOR, Vector2.ONE * attack.reach * 2.0, attack.arc_deg, attack.windup)
 		AttackData.Kind.PROJECTILE when attack.projectile_count > 1:
@@ -370,6 +400,10 @@ func _process_windup(dt: float) -> void:
 		lunge = forward() * _attack.lunge / (_attack.windup * 0.25)
 	move_with(lunge, dt)
 	if _time >= _attack.windup:
+		if _attack.special == &"counter":
+			# 아무도 건드리지 않았다. 자세를 풀며 빈틈을 보인다.
+			_enter(State.RECOVER)
+			return
 		_enter(State.STRIKE)
 		_release()
 
@@ -383,8 +417,17 @@ func _release() -> void:
 		AttackPowers.release(self, _attack, _target)
 	match _attack.kind:
 		AttackData.Kind.MELEE:
-			Vfx.slash(visual, _attack, _attack.reach)
+			if _attack.special == &"breath":
+				Vfx.breath(visual, _attack.reach, _attack.arc_deg, _attack.trail_color, _attack.active)
+			else:
+				Vfx.slash(visual, _attack, _attack.reach)
 			Sfx.play(_attack.swing_sound, -8.0)
+		AttackData.Kind.BEAM:
+			if is_instance_valid(_beam):
+				_beam.fire()
+			_hit_done = true
+		AttackData.Kind.PROJECTILE when _attack.special == &"spiral":
+			_hit_done = true
 		AttackData.Kind.PROJECTILE:
 			_shoot()
 			_hit_done = true
@@ -408,10 +451,17 @@ func _shoot() -> void:
 
 func _process_strike(dt: float) -> void:
 	move_with(Vector3.ZERO, dt)
+	# 불길처럼 이어지는 공격은 표적을 천천히 따라가며 되풀이해 때린다.
+	if _attack.hits > 1:
+		if is_instance_valid(_target):
+			face_direction(_target.global_position - global_position, _attack.turn_speed * 0.3 * dt)
+		if _hit_done and _time >= _attack.active * _swings / _attack.hits:
+			_hit_done = false
 	if not _hit_done:
 		for target in MeleeQuery.targets_in_arc(self, _attack.reach, _attack.arc_deg, MeleeQuery.PLAYER):
 			var info := DamageInfo.from_attack(_attack, self, target.global_position)
 			_hit_done = true
+			_swings += 1
 			if target.receive_hit(info) == DamageInfo.Result.PARRIED:
 				_stagger(PARRY_STAGGER_TIME)
 				return
@@ -420,7 +470,7 @@ func _process_strike(dt: float) -> void:
 
 
 func _finish_attack() -> void:
-	if _attack.follow_up and is_instance_valid(_target) and not _target.is_dead:
+	if _attack.follow_up and _attack.special != &"counter" and is_instance_valid(_target) and not _target.is_dead:
 		_start_attack(_attack.follow_up)
 		return
 	director.release(self)
@@ -430,6 +480,8 @@ func _finish_attack() -> void:
 
 ## 맞힌 뒤 수식어 효과. 방어하거나 피했으면 부르지 않는다.
 func on_landed(target: Combatant, dealt: float) -> void:
+	if _attack:
+		AttackPowers.landed(self, _attack, target)
 	var trait_data := affix_data()
 	if trait_data.has("leech"):
 		heal(maxf(dealt * 3.0, max_health * trait_data.leech * 0.2))
@@ -441,12 +493,18 @@ func on_landed(target: Combatant, dealt: float) -> void:
 # --- 피격 ---
 
 func _filter_hit(_info: DamageInfo) -> int:
-	return DamageInfo.Result.EVADED if state == State.SPAWN else DamageInfo.Result.HIT
+	return DamageInfo.Result.EVADED if state == State.SPAWN or buried else DamageInfo.Result.HIT
 
 
 func _on_hurt(info: DamageInfo) -> void:
 	if state == State.PATROL:
 		director.alert()
+	_since_hurt = 0.0
+	if state == State.WINDUP and _attack.special == &"counter" and info.kind == DamageInfo.Kind.MELEE and not info.is_proc:
+		_riposte()
+		return
+	if data.splits and not _split and room and health <= max_health * 0.5:
+		_divide()
 	_poise_timer = POISE_REGEN_DELAY
 	_poise -= info.poise_damage
 	var armored := state in [State.WINDUP, State.STRIKE] and _attack.super_armor and not info.breaks_armor
@@ -480,6 +538,10 @@ func _cancel_attack() -> void:
 	if is_instance_valid(_telegraph) and state == State.WINDUP:
 		_telegraph.queue_free()
 	_telegraph = null
+	if is_instance_valid(_beam):
+		_beam.queue_free()
+	if buried:
+		AttackPowers.surface(self)
 	for blast in _blasts:
 		if is_instance_valid(blast):
 			blast.cancel()
@@ -499,8 +561,77 @@ func _on_death(info: DamageInfo) -> void:
 	Sfx.play(data.death_sound, -3.0)
 	if affix_data().has("burst"):
 		_burst()
+	if data.death_zone:
+		LingerZone.place(get_parent(), data.death_zone, global_position, 2.3 * data.model_scale, 5.0)
+	if room and data.rank < EnemyData.Rank.BOSS:
+		for hatchling in data.death_spawn:
+			room.join(hatchling, global_position + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)))
 	if randf() < data.health_orb_chance:
 		HealthOrb.drop(get_parent(), global_position)
+
+
+## 정면을 막는 적은 옆이나 뒤에서 때려야 한다. 공격을 마친 직후에는 정면도 열린다.
+func _absorb(dealt: float, info: DamageInfo) -> float:
+	if data.front_guard <= 0.0 or state in [State.STAGGER, State.RECOVER] or forward().dot(-info.direction) < 0.35:
+		return dealt
+	Sfx.play(&"block", -9.0)
+	info.label = "막힘"
+	return dealt * (1.0 - data.front_guard)
+
+
+func taken_multiplier() -> float:
+	return 0.4 if state == State.WINDUP and _attack.special == &"counter" else 1.0
+
+
+## 반격 자세에서 맞으면 곧바로 되받아친다.
+func _riposte() -> void:
+	var answer := _attack.follow_up
+	if is_instance_valid(_telegraph):
+		_telegraph.queue_free()
+	visual.flash(Color(1.0, 0.85, 0.35), 1.0)
+	Sfx.play(&"parry", -3.0)
+	_start_attack(answer)
+
+
+func _hop_back(offset: Vector3) -> void:
+	shove(-offset.normalized() * 15.0 + offset.normalized().cross(Vector3.UP) * _orbit * 6.0)
+	visual.once(&"Dodge_Backward", 0.35)
+	Vfx.dust(global_position, 6)
+
+
+func _regenerate(dt: float) -> void:
+	_since_hurt += dt
+	if data.regen <= 0.0 or is_dead or _since_hurt < REGEN_DELAY or statuses.is_burning() or health >= max_health:
+		return
+	heal(max_health * data.regen * dt)
+	_regen_sparkle -= dt
+	if _regen_sparkle <= 0.0:
+		_regen_sparkle = 0.6
+		Vfx.hit(global_position + Vector3.UP * 1.2, Vector3.UP, false, Color(0.45, 1.0, 0.4))
+
+
+func _divide() -> void:
+	_split = true
+	var twin := room.join(data, global_position + forward().cross(Vector3.UP) * 1.8)
+	if twin == null:
+		return
+	twin._split = true
+	twin.max_health = max_health * 0.5
+	twin.health = twin.max_health
+	Vfx.explosion(global_position, 1.4, data.rim_color)
+	Sfx.play(&"warp", -5.0)
+
+
+func _on_partner_died(who: Combatant, _info: DamageInfo) -> void:
+	if is_dead or who == self or who is not Enemy or who.data.id != data.id or who.director != director:
+		return
+	_speed_scale *= 1.35
+	attack_power *= 1.25
+	_pause = 0.0
+	heal(max_health * 0.3)
+	visual.flash(data.rim_color, 1.0)
+	Sfx.play(&"roar", -4.0)
+	Events.region_warning.emit("남은 하나가 격노한다", data.display_name, 1.8, data.rim_color)
 
 
 ## 불안정한 정예는 쓰러진 자리에서 터진다.

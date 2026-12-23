@@ -68,7 +68,7 @@ func test_region_data() -> void:
 		for depth in range(1, 8):
 			var entry := EncounterData.pick(kind, depth, rng, [], _region.id)
 			for wave in entry.waves():
-				ok = ok and wave.all(func(e: EnemyData) -> bool: return e != null and e.region == _region.id)
+				ok = ok and wave.all(func(e: EnemyData) -> bool: return e != null and (e.region == _region.id or (_region.stages > 1 and Database.region(e.region).order < _region.order)))
 		check("전투 구성 %s" % kind, ok)
 	check("기록 조각 3개", PageData.of_region(_region.id).size() == 3)
 	for track in [_region.music_ambient, _region.music_combat, _region.music_boss]:
@@ -123,7 +123,12 @@ func test_gimmicks() -> void:
 	for others: Array in _stage.gimmicks.values():
 		for other: RoomGimmick in others:
 			other.queue_free()
-	for id in _region.gimmicks:
+	var kinds := _region.gimmicks.keys()
+	for table in _region.stage_gimmicks:
+		for id: StringName in table:
+			if not kinds.has(id):
+				kinds.append(id)
+	for id in kinds:
 		_reset_player()
 		_player.global_position = center
 		var gimmick := RoomGimmick.create(id, _stage, combat, _stage.layout, _player, 3)
@@ -261,6 +266,144 @@ func _check_rift_burst(gimmick: RoomGimmick, center: Vector3) -> void:
 	check("균열이 터짐", _hurt > 0.0)
 
 
+func _check_scorch(gimmick: RoomGimmick, center: Vector3) -> void:
+	check("그늘이 둘", gimmick.shades.size() == 2)
+	_player.global_position = center if not gimmick.in_shade(center) else center + Vector3(5, 0, 5)
+	var from := _player.global_position
+	await ticks(60)
+	check("햇볕에서 열기가 쌓임", _player.statuses.heat > 0.02, _player.statuses.heat)
+	gimmick.time_left = 0.01
+	_hurt = 0.0
+	for i in 330:
+		_player.global_position = from
+		await ticks(1)
+	check("태양이 타오르면 몸에 불이 붙음", _hurt > 0.0 or _player.statuses.is_burning(), _player.statuses.heat)
+	_player.statuses = StatusEffects.new(_player)
+	_player.statuses.add_heat(0.6)
+	_player.global_position = gimmick.shades[0]
+	await ticks(60)
+	check("그늘에서 식음", _player.statuses.heat < 0.3, _player.statuses.heat)
+	gimmick.combat.state = CombatRoom.State.CLEARED
+	_player.statuses.add_heat(0.4)
+	_player.global_position = from
+	await ticks(150)
+	check("전투가 끝나면 식음", _player.statuses.heat < 0.15, _player.statuses.heat)
+	gimmick.combat.state = CombatRoom.State.FIGHTING
+
+
+func _check_lava_flow(gimmick: RoomGimmick, _center: Vector3) -> void:
+	check("용암 웅덩이", gimmick.pools.size() >= 2)
+	var spot: Vector3 = gimmick.pools[0].global_position + Vector3(2.0, 0, 0)
+	_player.global_position = spot
+	_hurt = 0.0
+	await ticks(60)
+	check("가라앉아 있을 때는 곁이 안전", _hurt == 0.0)
+	var foe := _spawn(_mob(), Vector3(4, 0, 0))
+	await ticks(70)
+	foe.set_physics_process(false)
+	foe.global_position = gimmick.pools[0].global_position
+	var health := foe.health
+	gimmick.time_left = 0.01
+	await ticks(70)
+	check("부풀면 넓어짐", gimmick.pools[0].radius > 2.4, gimmick.pools[0].radius)
+	check("부푼 용암이 태움", _hurt > 0.0 or _player.statuses.is_burning() or _player.health < _player.max_health)
+	check("용암이 적도 태움", foe.health < health or foe.data.immune.has(AttackData.Element.FIRE))
+	await _clear_enemies()
+
+
+func _check_ash_storm(gimmick: RoomGimmick, center: Vector3) -> void:
+	_player.global_position = center
+	var from := _player.global_position
+	gimmick.time_left = 0.01
+	await ticks(60)
+	check("재폭풍이 떠밂", (_player.global_position - from).dot(gimmick.direction) > 0.4, _player.global_position - from)
+	check("앞이 흐려짐", _stage.get_world_3d().environment.fog_density > _region.fog_density * 1.5)
+	await ticks(400)
+	check("폭풍이 그침", not gimmick.is_blowing() and _stage.get_world_3d().environment.fog_density < _region.fog_density * 1.3)
+
+
+func _check_spore_pods(gimmick: RoomGimmick, center: Vector3) -> void:
+	check("포자 주머니", gimmick.pods.size() >= 3 and is_instance_valid(gimmick.pods[0].pod))
+	_player.global_position = center + Vector3(9, 0, 0)
+	var foe := _spawn(_mob(), Vector3(0, 0, 0))
+	await ticks(70)
+	foe.set_physics_process(false)
+	foe.global_position = gimmick.pods[0].pos + Vector3(1.2, 0, 0)
+	foe.statuses.immunities.clear()
+	gimmick.pods[0].pod.receive_hit(_enemy_hit(DamageInfo.Kind.MELEE, 10.0))
+	await ticks(5)
+	check("한 번 치면 터짐", not is_instance_valid(gimmick.pods[0].pod) or gimmick.pods[0].pod.is_dead)
+	await ticks(60)
+	check("독안개가 적을 중독시킴", foe.statuses.poison_stacks > 0)
+	_player.global_position = gimmick.pods[0].pos
+	await ticks(60)
+	check("독안개가 플레이어도 중독시킴", _player.statuses.poison_stacks > 0)
+	gimmick.pods[0].wait = 0.0
+	await ticks(3)
+	check("다시 자람", is_instance_valid(gimmick.pods[0].pod))
+	await _clear_enemies()
+
+
+func _check_grasping_vines(gimmick: RoomGimmick, center: Vector3) -> void:
+	_player.global_position = center
+	_hurt = 0.0
+	gimmick.time_left = 0.0
+	await ticks(50)
+	check("덩굴은 예고가 먼저", _hurt == 0.0)
+	var held := false
+	for i in 40:
+		_player.global_position = center
+		await ticks(1)
+		held = held or _player.statuses.is_held()
+	check("덩굴이 묶음", _hurt > 0.0 and held, [_hurt, held])
+
+
+func _check_living_ground(gimmick: RoomGimmick, _center: Vector3) -> void:
+	gimmick.time_left = 0.0
+	await ticks(110)
+	check("땅이 솟음", gimmick.mounds.size() >= 1, gimmick.mounds.size())
+	if gimmick.mounds:
+		var mound: Node3D = gimmick.mounds[0]
+		var from := mound.global_position
+		var to := from + Vector3(3, 0, 0)
+		check("솟은 땅이 시야를 막음", not MeleeQuery.has_line_of_sight(_stage.get_world_3d(), from - Vector3(3, 0, 0), to))
+		await ticks(60)
+		check("기어서 움직임", mound.global_position.distance_to(from) > 0.4)
+	gimmick.time_left = 99.0
+	await ticks(400)
+	check("가라앉음", gimmick.mounds.is_empty())
+
+
+func _check_orbit_rifts(gimmick: RoomGimmick, center: Vector3) -> void:
+	_hurt = 0.0
+	_player.global_position = center
+	await ticks(110)
+	check("한가운데는 안전", _hurt == 0.0)
+	var before: float = gimmick.angle
+	_player.global_position = gimmick._links[1].global_position * Vector3(1, 0, 1)
+	_player._iframes = 0.0
+	for i in 380:
+		_player.global_position = center + Vector3(4, 0, 0)
+		await ticks(1)
+	check("사슬이 돎", absf(gimmick.angle - before) > 0.5)
+	check("사슬에 닿으면 아픔", _hurt > 0.0)
+
+
+func _check_elemental_tide(gimmick: RoomGimmick, center: Vector3) -> void:
+	var turns := []
+	for i in 3:
+		_player.global_position = center + Vector3(4, 0, 0)
+		_player._iframes = 0.0
+		_hurt = 0.0
+		turns.append(gimmick.turn)
+		gimmick.time_left = 0.01
+		for j in 130:
+			_player.global_position = center + Vector3(4, 0, 0)
+			await ticks(1)
+		check("고리 %d이 닿음" % i, _hurt > 0.0)
+	check("원소가 바뀜", turns[0] != turns[1] and turns[1] != turns[2], turns)
+
+
 func test_secret() -> void:
 	print("[숨겨진 방]")
 	var seal := _stage.seal
@@ -361,19 +504,24 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 	# 앞 공격이 남긴 장판과 균열이 모두 끝나 1.5초 동안 아프지 않을 때 시작한다.
 	var calm := 0
 	for i in 600:
+		if not is_instance_valid(foe):
+			return
 		foe._pause = 9.0
 		_hurt = 0.0
 		_player.health = _player.max_health
 		await ticks(1)
+		_hurt = maxf(_hurt, _player.max_health - _player.health - 0.5)
 		calm = calm + 1 if _hurt == 0.0 and foe.state == Enemy.State.ENGAGE else 0
 		if calm >= 90:
 			break
 	var here := _player.global_position
 	_hurt = 0.0
+	_player.health = _player.max_health
+	_player.statuses = StatusEffects.new(_player)
 	foe.director.release(foe)
 	foe._pause = 0.0
 	foe._target = _player
-	var near := maxf(foe.body_radius + 0.9, minf(attack.reach * 0.6, 3.0) + attack.lunge * 0.6) if attack.kind == AttackData.Kind.MELEE else 3.2
+	var near := maxf(foe.body_radius + 0.9, minf(attack.reach * 0.6, 3.0) + attack.lunge * 0.6) if attack.kind == AttackData.Kind.MELEE else (minf(3.2, attack.aoe_radius * 0.7) if attack.special == &"detonate" else 3.2)
 	foe.global_position = here + Vector3(0, 0, -near)
 	foe.face_direction(Vector3.BACK)
 	foe._start_attack(attack)
@@ -382,22 +530,29 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 	var windup := int(minf(attack.windup, 0.3) * 60.0)
 	for i in limit:
 		_player.global_position = here
+		# 장판처럼 타격 없이 깎는 피해도 센다.
+		_hurt = maxf(_hurt, _player.max_health - _player.health - 0.5)
 		_player.health = _player.max_health
 		_player._iframes = 0.0
 		# 지정한 공격만 재도록, 끝난 뒤 스스로 다음 공격을 시작하지 못하게 한다.
 		foe._pause = 9.0
 		await ticks(1)
+		if not is_instance_valid(foe) or foe.is_dead:
+			break
 		if i < windup:
 			early = _hurt
 		if _hurt > 0.0 and foe.state in [Enemy.State.ENGAGE, Enemy.State.RECOVER]:
 			break
 	check("%s/%s 피할 틈이 있음" % [foe.data.id, attack.id], early == 0.0)
-	check("%s/%s 맞음" % [foe.data.id, attack.id], _hurt > 0.0 or attack.special in [&"blink", &"ice_walls"], [_hurt, Enemy.State.keys()[foe.state]])
+	check("%s/%s 맞음" % [foe.data.id, attack.id], _hurt > 0.0 or attack.special in [&"blink", &"ice_walls", &"counter", &"eggs"], [_hurt, Enemy.State.keys()[foe.state]])
+	if foe.is_dead:
+		check("스스로 터지는 공격만 쓰러짐", attack.special == &"detonate")
+		return
 	foe._cancel_attack()
 	foe._enter(Enemy.State.ENGAGE)
 	_player.statuses = StatusEffects.new(_player)
 	for node in _stage.get_children():
-		if node is GroundBlast or node is Projectile or node is PullField or node is Breakable:
+		if node is GroundBlast or node is Projectile or node is PullField or node is Breakable or node is LingerZone:
 			node.queue_free()
 	# 바닥에 예약된 폭발이 다음 시험에 섞이지 않게 기다린다.
 	await ticks(2)
@@ -414,10 +569,16 @@ func test_monsters() -> void:
 		_player.global_position = _combat_room().room.center()
 		var foe := _spawn(data.id, Vector3(0, 0, -3))
 		await ticks(80)
-		check("%s 등장" % data.id, foe.is_targetable() and foe.visual != null)
+		check("%s 등장" % data.id, (foe.is_targetable() or foe.buried) and foe.visual != null)
 		foe.set_meta(&"free", true)
 		for attack in data.attacks:
 			await _try_attack(foe, attack)
+			if attack.special == &"counter":
+				await _check_counter(foe, attack)
+		if not is_instance_valid(foe) or foe.is_dead:
+			await ticks(150)
+			await _clear_enemies()
+			continue
 		var info := _enemy_hit(DamageInfo.Kind.MELEE, 99999.0)
 		info.source = _player
 		foe.receive_hit(info)
@@ -425,6 +586,19 @@ func test_monsters() -> void:
 		await ticks(150)
 		check("%s 시체 정리" % data.id, not is_instance_valid(foe) or foe.is_queued_for_deletion() or foe.is_dead)
 		await _clear_enemies()
+
+
+## 받아치는 자세를 때리면 곧바로 반격한다.
+func _check_counter(foe: Enemy, attack: AttackData) -> void:
+	foe._start_attack(attack)
+	await ticks(20)
+	var info := _enemy_hit(DamageInfo.Kind.MELEE, 10.0)
+	info.source = _player
+	foe.receive_hit(info)
+	await ticks(2)
+	check("%s 받아치기" % foe.data.id, foe._attack == attack.follow_up, foe._attack.id)
+	foe._cancel_attack()
+	foe._enter(Enemy.State.ENGAGE)
 
 
 func test_affixes() -> void:
@@ -570,6 +744,59 @@ func test_relics() -> void:
 				dealt += _deal(foe, 5.0)
 			await ticks(30)
 			check("메아리: 되풀이 타격", before - foe.health > dealt + 1.0)
+		&"ash":
+			_wear(&"relic_sunstone")
+			var before := foe.health
+			_player.relics.on_skill()
+			await ticks(5)
+			check("태양 조각: 불길이 번짐", foe.health < before)
+			var after := foe.health
+			foe.statuses = StatusEffects.new(foe)
+			_player.relics.on_skill()
+			await ticks(5)
+			check("태양 조각: 2.5초 기다림", foe.health == after, after - foe.health)
+			_wear(&"relic_gear")
+			for i in 12:
+				_deal(foe, 1.0)
+			check("톱니: 여덟 번까지 쌓임", _player.relics.gear == 8 and is_equal_approx(_player.relics.damage_multiplier(), 1.24), _player.relics.gear)
+			await ticks(200)
+			check("톱니: 쉬면 풀림", _player.relics.gear == 0)
+		&"grove":
+			_wear(&"relic_seed")
+			_player.health = 50.0
+			_player.relics.on_hurt()
+			await ticks(120)
+			check("씨앗: 맞은 직후에는 멈춤", _player.health <= 50.5, _player.health)
+			await ticks(180)
+			check("씨앗: 숨을 돌리면 회복", _player.health > 51.5, _player.health)
+			_wear(&"relic_fang")
+			foe.statuses.immunities.clear()
+			_deal(foe, 1.0)
+			check("송곳니: 중독시킴", foe.statuses.poison_stacks > 0)
+			var near := await _relic_foe(Vector3(2.0, 0, 2))
+			near.statuses.immunities.clear()
+			_player.relics._on_death(foe, _enemy_hit(DamageInfo.Kind.MELEE, 1.0))
+			await ticks(5)
+			check("송곳니: 독이 번짐", near.statuses.poison_stacks > 0)
+		&"origin":
+			_player.health = _player.max_health
+			_wear(&"relic_first_star")
+			var before := foe.health
+			await ticks(60)
+			check("첫 별: 별이 떨어짐", foe.health < before)
+			_wear(&"relic_name")
+			_player.health = _player.max_health
+			check("이름: 온전하면 공격", is_equal_approx(_player.relics.damage_multiplier(), 1.25) and _player.relics.taken_multiplier() == 1.0)
+			_player.health = _player.max_health * 0.5
+			check("이름: 다치면 방어", _player.relics.damage_multiplier() == 1.0 and _player.relics.taken_multiplier() < 0.9)
+			_wear(&"relic_worlds")
+			foe.statuses = StatusEffects.new(foe)
+			var seen := {}
+			for i in 4:
+				_deal(foe, 1.0)
+				seen[_player.relics._world] = true
+				await ticks(2)
+			check("세계들: 네 원소가 돎", seen.size() == 4 and foe.statuses.is_burning() and foe.statuses.poison_stacks > 0)
 	_player.refresh_stats()
 	await _clear_enemies()
 
@@ -578,10 +805,17 @@ func test_relics() -> void:
 
 func test_boss() -> void:
 	print("[보스]")
-	var data: EnemyData
+	var phases := 0
 	for entry: EnemyData in Database.table("enemies").values():
 		if entry.region == _region.id and entry.rank >= EnemyData.Rank.BOSS:
-			data = entry
+			phases += entry.phase_thresholds.size()
+			await _fight_boss(entry)
+	check("보스 페이즈 전환이 두 번 이상", phases >= 2, phases)
+
+
+func _fight_boss(data: EnemyData) -> void:
+	print("  ", data.display_name)
+	await _clear_enemies()
 	_reset_player()
 	var room := _stage.layout.room_of_type(DungeonLayout.RoomType.BOSS)
 	_stage.dungeon.reveal(room.id)
@@ -597,7 +831,7 @@ func test_boss() -> void:
 	boss.summon_requested.connect(func(list: Array[EnemyData]) -> void: summons[0] += list.size())
 	await ticks(int(Boss.INTRO_TIME * 60.0) + 10)
 	check("보스 등장", boss.is_targetable())
-	check("페이즈 이름이 페이즈 수만큼", data.phase_titles.size() == data.phase_thresholds.size() and data.phase_thresholds.size() >= 2)
+	check("페이즈 이름이 페이즈 수만큼", data.phase_titles.size() == data.phase_thresholds.size() and data.phase_thresholds.size() >= 1)
 	var seen := {}
 	var queue := data.attacks.duplicate()
 	while queue:

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/shade_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/shade_step.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Rogue.glb" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"primal_shade"
+display_name = "태초의 그림자"
+region = &"origin"
+lore = "반쯤 베면 둘로 갈라진다. 베인 자리가 한 번 더 터지니 서 있지 마라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"primal_shade"
+hidden_nodes = Array[String](["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable", "Rogue_Cape"])
+max_health = 86.0
+attack_power = 14.0
+poise = 14.0
+move_speed = 4.8
+hold_distance = 5.0
+attack_pause = 1.1
+strafe = 0.8
+splits = true
+health_orb_chance = 0.22
+rim_color = Color(0.45, 0.65, 1.0, 1)
+xp = 18
+gold = 7
+item_chance = 0.07
+idle_anim = &"Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

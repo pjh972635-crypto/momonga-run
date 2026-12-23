@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"clear_seven"
+display_name = "일곱 개의 문"
+group = "region"
+order = 54
+goal = &"clear_all"
+goal_amount = 7
+gold = 3000
+shards = 100

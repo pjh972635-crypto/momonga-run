@@ -25,6 +25,7 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 			return Profile.pages.size() if not target else PageData.of_region(target).filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size()
 		&"relics": return Profile.relics_found.size()
 		&"wins": return Profile.wins
+		&"endless": return Profile.best_wave()
 		&"runs": return Profile.runs
 	return Profile.totals.get(String(kind), 0)
 
@@ -55,5 +56,6 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"specials": return "특수 정예 %d마리 처치" % amount
 		&"dismantled": return "장비 %d개 분해" % amount
 		&"upgrades": return "장비 강화 %d번" % amount
+		&"endless": return "끝없는 심연 %d물결 돌파" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

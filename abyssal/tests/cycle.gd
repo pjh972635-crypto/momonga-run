@@ -225,7 +225,7 @@ func _play_run() -> void:
 			for region in RegionData.ordered():
 				if region.is_open():
 					place = region.id
-			if Profile.region_clears.has("void"):
+			if Profile.region_clears.has("origin"):
 				get_tree().quit()
 				return
 		for button: Button in hub.ui.modal.find_children("*", "Button", true, false):

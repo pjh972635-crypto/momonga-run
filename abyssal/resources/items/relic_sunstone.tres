@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/eclipse.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_sunstone"
+display_name = "꺼진 태양 조각"
+slot = "relic"
+icon = ExtResource("r1")
+region = &"ash"
+mods = Dictionary[StringName, float]({&"attack": 2.0})
+effect = &"relic_sunstone"

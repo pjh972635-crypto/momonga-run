@@ -3,6 +3,7 @@ class_name Hazard
 
 ## 적은 자기 최대 체력의 이만큼을 잃는다. 장치로 적을 유인하면 이득이 되게 한다.
 const ENEMY_RATIO := 0.14
+const ELITE_RATIO := 0.045
 const BOSS_RATIO := 0.012
 
 
@@ -13,7 +14,11 @@ static func info(target: Combatant, player_ratio: float, from: Vector3, knockbac
 	hit.blockable = false
 	var ratio := player_ratio
 	if target is Enemy:
-		ratio = BOSS_RATIO if target.data.rank >= EnemyData.Rank.BOSS else ENEMY_RATIO
+		ratio = ENEMY_RATIO
+		if target.data.rank >= EnemyData.Rank.BOSS:
+			ratio = BOSS_RATIO
+		elif target.data.rank >= EnemyData.Rank.ELITE:
+			ratio = ELITE_RATIO
 	# 방어력과 상관없이 정해진 비율이 들어가도록 되돌려 곱한다.
 	hit.amount = target.max_health * ratio * (100.0 + target.defense) / 100.0
 	var away := (target.global_position - from) * Vector3(1, 0, 1)

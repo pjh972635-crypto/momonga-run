@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/thorny-vine.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"grove_gloves"
+display_name = "엉겅퀴 장갑"
+slot = "gloves"
+icon = ExtResource("r1")
+region = &"grove"
+mods = Dictionary[StringName, float]({&"attack": 3.0, &"lifesteal": 0.012})

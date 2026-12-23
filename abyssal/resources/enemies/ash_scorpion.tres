@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/scorp_claw.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/scorp_sting.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/scorp_burrow.tres" id="r4"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/scorpion_body.gd" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_scorpion"
+display_name = "잿빛 전갈"
+region = &"ash"
+lore = "발밑이 부풀면 비켜라. 솟아오른 직후에는 꼬리를 거두지 못한다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+body_script = ExtResource("r5")
+max_health = 62.0
+attack_power = 11.5
+poise = 14.0
+move_speed = 4.2
+body_radius = 0.6
+hold_distance = 5.0
+attack_pause = 1.1
+strafe = 0.7
+health_orb_chance = 0.24
+xp = 14
+gold = 6
+item_chance = 0.06
+death_sound = &"hit_heavy"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

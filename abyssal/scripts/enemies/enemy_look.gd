@@ -3,6 +3,7 @@ class_name EnemyLook
 
 const HANDS := {
 	&"trident": "gen_spear_trident", &"void_spear": "gen_spear_void", &"ice_club": "gen_ice_club", &"scythe": "gen_void_scythe",
+	&"sun_blade": "gen_sun_blade", &"thorn_club": "gen_thorn_club", &"star_blade": "gen_star_blade", &"star_staff": "gen_star_staff",
 }
 
 
@@ -38,6 +39,41 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 			hat.position.y += 0.18
 		&"golem_ice", &"golem_stone", &"golem_void":
 			_golem(visual, String(look).trim_prefix("golem_"))
+		&"golem_ember":
+			_golem(visual, "ember")
+			_shoulders(visual, "gen_ember_shoulder", 1.7)
+			_wear(visual, "head", "gen_ember_crown", Vector3(0, 0.34, 0), 0.8)
+		&"golem_wood":
+			_golem(visual, "wood")
+			_shoulders(visual, "gen_wood_shoulder", 1.7)
+			_wear(visual, "head", "gen_antlers", Vector3(0, 0.3, 0), 0.95)
+			_hold(visual, &"thorn_club", 1.0)
+		&"ash_revenant":
+			_shoulders(visual, "gen_ember_shoulder", 0.9)
+			_wear(visual, "head", "gen_ember_crown", Vector3(0, 0.62, 0), 0.62)
+			_hold(visual, &"sun_blade", 0.95)
+		&"husk_host":
+			_wear(visual, "chest", "gen_parasite_mask", Vector3(0, 0.12, -0.18), 1.25)
+			_wear(visual, "head", "gen_parasite_mask", Vector3(0, 0.34, -0.08), 0.95)
+			_wear(visual, "upperarm.r", "gen_flesh_bulb", Vector3(0, 0.05, 0), 0.32)
+		&"primal_shade":
+			_haunt(visual, Color(0.3, 0.42, 0.95), 0.72, 0.5)
+			_wear(visual, "chest", "gen_star_halo", Vector3(0, 0.25, -0.25), 0.42)
+			_hold(visual, &"star_blade", 0.62)
+		&"chaos_knight":
+			_shoulders(visual, "gen_star_shoulder", 1.35)
+			_wear(visual, "head", "gen_star_crown", Vector3(0, 0.62, 0), 0.62)
+			_hold(visual, &"star_blade", 1.0)
+		&"star_weaver":
+			_float(visual)
+			_wear(visual, "head", "gen_star_halo", Vector3(0, 0.42, -0.3), 0.6)
+			_shoulders(visual, "gen_star_shoulder", 0.8)
+			_hold(visual, &"star_staff", 0.95)
+		&"twin_sentinel":
+			_shoulders(visual, "gen_star_shoulder", 1.6)
+			_wear(visual, "head", "gen_star_crown", Vector3(0, 0.55, 0), 0.75)
+			_wear(visual, "chest", "gen_star_halo", Vector3(0, 0.2, -0.4), 0.7)
+			_hold(visual, &"star_blade", 1.05)
 		&"frost_boss":
 			_golem(visual, "ice")
 			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.38, 0), 0.95)

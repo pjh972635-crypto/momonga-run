@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"wyrm_spit"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 1.0
+recovery = 0.9
+damage_mult = 0.6
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 1
+min_range = 4.0
+max_range = 16.0
+projectile_count = 6
+spread_deg = 80.0
+projectile_speed = 9.0
+element = 1
+status_power = 0.5
+cooldown = 4.0
+trail_color = Color(1.0, 0.45, 0.12, 1)
+blast_color = Color(1.0, 0.45, 0.12, 1)
+release_sound = &"fire"

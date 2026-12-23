@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_scale"
+region = &"origin"
+title = "저울을 든 거인"
+text = "거인의 손바닥 위에서 저울이 기운다. 한쪽에는 당신이 지나온 땅이 놓여 있다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "금화를 얹는다", "note": "금화 150을 내고 능력 두 개를 고른다", "gold": -150, "boon": 2, "say": "저울이 수평을 찾았다"}, {"label": "피를 얹는다", "note": "체력 35%를 잃고 영웅 등급 이상의 장비", "hp": 0.35, "item": 3, "say": "저울이 당신 쪽으로 기울었다"}, {"label": "저울을 밀친다", "note": "특수 정예와 싸운다", "ambush": true, "say": "거인이 눈을 떴다"}])

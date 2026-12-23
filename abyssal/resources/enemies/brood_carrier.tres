@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/brood_stab.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/brood_lay.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/brood_web.tres" id="r4"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/brood_body.gd" id="r5"]
+[ext_resource type="Resource" path="res://resources/enemies/parasite_larva.tres" id="r6"]
+
+[resource]
+script = ExtResource("r0")
+id = &"brood_carrier"
+display_name = "알주머니 운반체"
+region = &"grove"
+lore = "알이 깨기 전에 터뜨려라. 놓치면 방이 유충으로 찬다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+body_script = ExtResource("r5")
+rank = 2
+model_scale = 1.15
+max_health = 440.0
+attack_power = 20.0
+defense = 14.0
+poise = 100.0
+move_speed = 3.9
+body_radius = 0.9
+hold_distance = 5.0
+attack_pause = 0.9
+strafe = 0.7
+health_orb_chance = 1.0
+xp = 98
+gold = 64
+item_chance = 1.0
+min_item_rarity = 2
+death_spawn = Array[ExtResource("r0")]([ExtResource("r6"), ExtResource("r6"), ExtResource("r6")])
+immune = Array[int]([6])
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

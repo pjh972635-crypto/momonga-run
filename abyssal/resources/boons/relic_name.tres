@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sunken-eye.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_name"
+display_name = "지워진 이름"
+description = "체력이 80% 이상이면 주는 피해가 25% 늘고, 그 아래면 받는 피해가 12% 줄어든다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"guard", &"fury"])
+relic = true
+effect = &"relic_name"

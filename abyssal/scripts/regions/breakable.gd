@@ -10,7 +10,7 @@ class Shell extends CharacterVisual:
 	func set_frozen(_frozen: bool) -> void:
 		pass
 
-	func set_status(_burning: bool, _chill: float) -> void:
+	func set_status(_burning: bool, _chill: float, _sick := false) -> void:
 		pass
 
 	func flash(_color := Color.WHITE, _strength := 0.6) -> void:
@@ -26,6 +26,12 @@ var _mesh: Node3D
 static func create(mesh: Node3D, size: Vector3, hits: int, color: Color, blocks := true) -> Breakable:
 	var node := Breakable.new()
 	node._mesh = mesh
+	node._assemble(size, hits, color, blocks)
+	return node
+
+
+func _assemble(size: Vector3, hits: int, color: Color, blocks: bool) -> void:
+	var node := self
 	node.debris = color
 	node.is_structure = true
 	node.max_health = hits
@@ -35,7 +41,7 @@ static func create(mesh: Node3D, size: Vector3, hits: int, color: Color, blocks 
 	node.collision_mask = 0
 	node.visual = Shell.new()
 	node.add_child(node.visual)
-	node.add_child(mesh)
+	node.add_child(_mesh)
 	node._add_shape(node, size + Vector3(0.0, 0.0, 0.5))
 	if blocks:
 		# 회피로도 뚫고 지나갈 수 없게 벽 충돌을 따로 둔다.
@@ -44,7 +50,11 @@ static func create(mesh: Node3D, size: Vector3, hits: int, color: Color, blocks 
 		wall.collision_mask = 0
 		node._add_shape(wall, size)
 		node.add_child(wall)
-	return node
+
+
+## 독이나 용암 같은 바닥은 벽을 녹이지 않는다.
+func is_untouchable() -> bool:
+	return true
 
 
 func _add_shape(body: CollisionObject3D, size: Vector3) -> void:

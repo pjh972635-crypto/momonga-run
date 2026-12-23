@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/beetle_burst.tres" id="r2"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/beetle_body.gd" id="r3"]
+
+[resource]
+script = ExtResource("r0")
+id = &"cinder_beetle"
+display_name = "불씨 벌레"
+region = &"ash"
+lore = "달려들어 터진다. 부풀기 시작하면 물러서거나 먼저 죽여라. 곁의 적도 휘말린다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2")])
+body_script = ExtResource("r3")
+model_scale = 0.9
+max_health = 22.0
+attack_power = 12.0
+poise = 4.0
+move_speed = 5.4
+body_radius = 0.4
+hold_distance = 2.0
+attack_pause = 0.1
+health_orb_chance = 0.1
+xp = 6
+gold = 3
+item_chance = 0.02
+immune = Array[int]([1])
+death_sound = &"splat"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

@@ -832,3 +832,7 @@ func _on_any_death(who: Combatant, info: DamageInfo) -> void:
 		kit.on_kill(who, info)
 	if who is Enemy and Run.active:
 		Run.stats.kills += 1
+
+
+func is_untouchable() -> bool:
+	return _iframes > 0.0 or state == State.LOCKED

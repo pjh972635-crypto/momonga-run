@@ -35,6 +35,8 @@ var totals: Dictionary = {}
 var claimed: Array[String] = []
 ## 최근 탐험 기록. 새것이 앞에 온다.
 var history: Array[Dictionary] = []
+## 끝없는 심연 기록. 직업 id -> {wave, kills, time}
+var endless: Dictionary = {}
 ## 장비를 분해해 얻는 조각.
 var shards := 0
 
@@ -61,6 +63,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	totals = {}
 	claimed.clear()
 	history.clear()
+	endless = {}
 	shards = 0
 	save()
 	changed.emit()
@@ -88,7 +91,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓴 뒤 교체하고 직전 저장본을 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless}
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -145,6 +148,10 @@ func _apply(data: Dictionary) -> bool:
 	history.clear()
 	for entry: Dictionary in data.get("history", []):
 		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1))})
+	endless = {}
+	var records: Dictionary = data.get("endless", {})
+	for owner_class: String in records:
+		endless[owner_class] = _ints(records[owner_class])
 	looks = {}
 	var saved_looks: Dictionary = data.get("looks", {})
 	for owner_class: String in saved_looks:
@@ -404,3 +411,23 @@ func add_page(id: StringName) -> void:
 	if not pages.has(String(id)):
 		pages.append(String(id))
 		save()
+
+
+# --- 끝없는 심연 ---
+
+func best_wave(id: StringName = &"") -> int:
+	if id:
+		return endless.get(String(id), {}).get("wave", 0)
+	var best := 0
+	for record: Dictionary in endless.values():
+		best = maxi(best, record.get("wave", 0))
+	return best
+
+
+## 새 기록이면 true. 같은 물결이면 처치 수로 겨룬다.
+func record_endless(wave: int, kills: int, time: int) -> bool:
+	var old: Dictionary = endless.get(String(class_id), {})
+	if wave < old.get("wave", 0) or (wave == old.get("wave", 0) and kills <= old.get("kills", 0)):
+		return false
+	endless[String(class_id)] = {"wave": wave, "kills": kills, "time": time}
+	return wave > 0

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/wyrm_bite.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/wyrm_dive.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/wyrm_spit.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/wyrm_coil.tres" id="r5"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/worm_body.gd" id="r6"]
+
+[resource]
+script = ExtResource("r0")
+id = &"dune_wyrm"
+display_name = "모래를 삼킨 벌레"
+region = &"ash"
+lore = "땅속이 진짜 몸이다. 그림자가 커지는 자리에서 벗어난 뒤 머리를 쳐라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5")])
+body_script = ExtResource("r6")
+rank = 2
+model_scale = 1.05
+max_health = 440.0
+attack_power = 21.0
+defense = 16.0
+poise = 110.0
+move_speed = 0.0
+body_radius = 0.95
+hold_distance = 5.0
+attack_pause = 0.8
+sight = 16.0
+health_orb_chance = 1.0
+xp = 92
+gold = 60
+item_chance = 1.0
+min_item_rarity = 2
+death_sound = &"splat"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/beast_bite.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/beast_charge.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/beast_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"primal_beast"
+display_name = "시원의 짐승"
+region = &"origin"
+lore = "두 번 들이받고 땅을 구른다. 마지막 도약이 끝난 뒤가 기회다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+model_scale = 1.05
+max_health = 150.0
+attack_power = 18.0
+defense = 14.0
+poise = 44.0
+move_speed = 4.8
+body_radius = 0.7
+hold_distance = 6.0
+strafe = 0.7
+health_orb_chance = 0.5
+rim_color = Color(0.45, 0.65, 1.0, 1)
+xp = 26
+gold = 11
+item_chance = 0.15
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

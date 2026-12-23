@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_1"
+region = &"origin"
+order = 0
+title = "첫 번째 새김"
+text = "아무것도 이름이 없었을 때 목소리가 먼저 있었다. 부르면 생겨났고, 잊으면 돌아갔다."

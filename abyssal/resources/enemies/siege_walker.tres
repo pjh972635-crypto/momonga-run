@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/siege_flame.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/siege_mortar.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/walker_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"siege_walker"
+display_name = "포격 보행기"
+region = &"ash"
+lore = "멀면 포탄, 가까우면 불길. 포를 쏜 직후 파고들어 뒤에서 쳐라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+max_health = 88.0
+attack_power = 15.0
+defense = 14.0
+poise = 26.0
+move_speed = 2.9
+body_radius = 0.7
+hold_distance = 9.0
+retreat_distance = 5.0
+attack_pause = 1.7
+ranged = true
+health_orb_chance = 0.42
+xp = 19
+gold = 10
+item_chance = 0.1
+immune = Array[int]([6, 5])
+death_sound = &"block"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

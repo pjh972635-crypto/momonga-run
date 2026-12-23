@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/chaos_chop.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/chaos_stance.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/Knight.glb" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"chaos_knight"
+display_name = "혼돈의 기사"
+region = &"origin"
+lore = "칼을 눕히고 기다리면 치지 마라. 받아친다. 자세가 풀릴 때 파고들어라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"chaos_knight"
+skin = Color(0.34, 0.34, 0.5, 1)
+skin_glow = 0.05
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Knight_Cape"])
+max_health = 165.0
+attack_power = 19.0
+defense = 26.0
+poise = 54.0
+move_speed = 3.7
+body_radius = 0.5
+hold_distance = 4.6
+strafe = 0.6
+health_orb_chance = 0.5
+rim_color = Color(1.0, 0.84, 0.5, 1)
+xp = 27
+gold = 11
+item_chance = 0.16
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

@@ -110,6 +110,35 @@ class Brush:
 			tri(corners[face[0]], corners[face[1]], corners[face[2]], color, color, color)
 			tri(corners[face[0]], corners[face[2]], corners[face[3]], color, color, color)
 
+	## 낮은 다각형 타원체. 살아 있는 몸을 만들 때 쓴다.
+	func ball(center: Vector3, radii: Vector3, color_low: Color, color_high: Color, sides := 8, rings := 5, turn := Basis.IDENTITY) -> void:
+		var rows := []
+		for j in rings + 1:
+			var v := PI * j / rings
+			var row: Array[Vector3] = []
+			for i in sides:
+				var u := TAU * (i + 0.5 * (j % 2)) / sides
+				row.append(center + turn * (Vector3(sin(v) * sin(u), -cos(v), sin(v) * cos(u)) * radii))
+			rows.append(row)
+		for j in rings:
+			var c0 := color_low.lerp(color_high, float(j) / rings)
+			var c1 := color_low.lerp(color_high, float(j + 1) / rings)
+			for i in sides:
+				var n := (i + 1) % sides
+				if j % 2 == 0:
+					tri(rows[j][i], rows[j + 1][i], rows[j][n], c0, c1, c0)
+					tri(rows[j][n], rows[j + 1][i], rows[j + 1][n], c0, c1, c1)
+				else:
+					tri(rows[j][i], rows[j + 1][i], rows[j + 1][n], c0, c1, c1)
+					tri(rows[j][i], rows[j + 1][n], rows[j][n], c0, c1, c0)
+
+	## 꺾이며 이어지는 관: 다리, 촉수, 뿌리.
+	func limb(points: Array[Vector3], radii: Array[float], sides: int, color_low: Color, color_high: Color) -> void:
+		for i in points.size() - 1:
+			var a := float(i) / maxi(points.size() - 1, 1)
+			var b := float(i + 1) / maxi(points.size() - 1, 1)
+			shaft(points[i], points[i + 1], radii[i], radii[i + 1], sides, color_low.lerp(color_high, a), color_low.lerp(color_high, b))
+
 	## 낮고 울퉁불퉁한 더미.
 	func mound(radius: float, height: float, sides: int, color: Color, top: Color, center := Vector3.ZERO) -> void:
 		var ring: Array[Vector3] = []
@@ -379,6 +408,8 @@ static func _draw(b: Brush, piece: String) -> void:
 				var angle := TAU * i / 6.0
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.UP, 0.42, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.8))
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.DOWN, 0.3, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.2))
+		_ when AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
+			pass
 		_ when piece.begins_with("golem_"):
 			_golem(b, piece.trim_prefix("golem_"))
 		_:
@@ -392,6 +423,9 @@ static func _golem(b: Brush, piece: String) -> void:
 	var tones: Array = {
 		"ice": [_glow(Color(0.42, 0.58, 0.76), 0.06), _glow(Color(0.85, 0.94, 1.0), 0.05), _glow(ICE, 1.6)],
 		"stone": [_glow(Color(0.36, 0.45, 0.42), 0.0), _glow(Color(0.52, 0.6, 0.52), 0.0), _glow(Color(0.4, 1.0, 0.85), 2.4)],
+		"ember": [_glow(Color(0.2, 0.17, 0.17), 0.0), _glow(Color(0.42, 0.3, 0.24), 0.0), _glow(Color(1.0, 0.45, 0.12), 3.0)],
+		"wood": [_glow(Color(0.24, 0.19, 0.14), 0.0), _glow(Color(0.3, 0.42, 0.18), 0.0), _glow(Color(0.7, 1.0, 0.3), 1.8)],
+		"origin": [_glow(Color(0.1, 0.11, 0.18), 0.0), _glow(Color(0.72, 0.66, 0.5), 0.0), _glow(Color(1.0, 0.85, 0.5), 2.4)],
 		"void": [_glow(Color(0.17, 0.12, 0.25), 0.0), _glow(Color(0.28, 0.2, 0.4), 0.05), _glow(RIFT, 2.6)],
 	}[words[0]]
 	var body: Color = tones[0]

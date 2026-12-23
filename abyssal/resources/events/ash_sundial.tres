@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_sundial"
+region = &"ash"
+title = "멈춘 해시계"
+text = "바늘이 정오에서 움직이지 않는다. 손을 대면 뜨겁다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "바늘을 돌린다", "note": "이동 속도 +8%, 공격 속도 +6%, 최대 체력 -20", "mods": {"move": 0.08, "haste": 0.06, "max_health": -20.0}, "pact": "앞당긴 해시계", "say": "그림자가 한 뼘 움직였다"}, {"label": "받침을 판다", "note": "체력 20%를 잃고 희귀 등급 이상의 장비", "hp": 0.2, "item": 2, "say": "재 속에 무언가 묻혀 있었다"}, {"label": "그늘에서 쉰다", "note": "체력 45% 회복", "heal": 0.45, "say": "숨이 돌아온다"}])

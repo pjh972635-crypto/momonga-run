@@ -69,7 +69,7 @@ func receive_hit(info: DamageInfo) -> int:
 	var result := _filter_hit(info)
 	var dealt := 0.0
 	if result == DamageInfo.Result.HIT:
-		dealt = _absorb(DamageInfo.mitigate(info.amount, defense) * taken_multiplier(), info)
+		dealt = _absorb(DamageInfo.mitigate(info.amount, defense) * taken_multiplier() * statuses.vulnerability(), info)
 		health = maxf(0.0, health - dealt)
 		health_changed.emit(health, max_health)
 		_knock = info.direction * info.knockback
@@ -91,7 +91,7 @@ func receive_hit(info: DamageInfo) -> int:
 func heal(amount: float) -> void:
 	if is_dead:
 		return
-	health = minf(max_health, health + amount)
+	health = minf(max_health, health + amount * statuses.healing())
 	health_changed.emit(health, max_health)
 
 
@@ -104,19 +104,41 @@ func outgoing_multiplier() -> float:
 func _tick_status(delta: float) -> void:
 	if is_dead:
 		return
-	var amount := minf(statuses.advance(delta) * taken_multiplier(), health)
-	if amount <= 0.0:
+	drain(statuses.advance(delta) * taken_multiplier(), statuses.source())
+
+
+## 경직도 무적 시간도 주지 않는 피해. 지속 피해와 위험한 바닥이 쓴다.
+func drain(amount: float, source: Combatant = null) -> void:
+	amount = minf(amount, health)
+	if amount <= 0.0 or is_dead:
 		return
 	health -= amount
 	health_changed.emit(health, max_health)
 	Events.status_damage.emit(self, amount)
 	if health <= 0.0 and not _cheat_death():
 		var info := DamageInfo.new()
-		info.source = statuses.source()
+		info.source = source
 		info.is_proc = true
 		is_dead = true
 		_on_death(info)
 		Events.combatant_died.emit(self, info)
+
+
+## 위험한 바닥에 닿았다. ratio는 최대 체력 비율이다.
+func sear(ratio: float, element: AttackData.Element, power: float) -> void:
+	if is_dead or statuses.immunities.has(element) or is_untouchable():
+		return
+	drain(max_health * ratio)
+	if not is_dead and power > 0.0:
+		var info := DamageInfo.new()
+		info.element = element
+		info.status_power = power
+		statuses.apply(info)
+
+
+## 회피 중처럼 아무것도 닿지 않는 순간.
+func is_untouchable() -> bool:
+	return false
 
 
 ## 히트스톱 동안 쌓여도 튀지 않게 한도를 둔다.

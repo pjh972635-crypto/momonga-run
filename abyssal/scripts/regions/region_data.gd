@@ -2,9 +2,9 @@ class_name RegionData
 extends Resource
 ## 지역 하나의 환경, 규칙, 소리. 새 지역은 이 리소스와 같은 region을 가진 조우로 추가한다.
 
-enum Glow { NONE, CAUSTIC, RIFT, ICE }
-enum Weather { NONE, SNOW, BUBBLES, MOTES }
-enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION }
+enum Glow { NONE, CAUSTIC, RIFT, ICE, LAVA, BIO, ORIGIN }
+enum Weather { NONE, SNOW, BUBBLES, MOTES, ASH, SPORES, STARS }
+enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 
 @export var id: StringName
 @export var order := 0
@@ -67,6 +67,12 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION }
 ## 기둥 배치 이름과 가중치.
 @export var pillar_styles: Dictionary[String, float] = {"four": 0.75, "none": 0.25}
 @export var secret_seal := Seal.RUBBLE
+## 여러 막으로 된 던전. 막마다 전투방, 정예, 쉼터가 한 벌씩 놓인다.
+@export var stages := 1
+@export var stage_names: Array[String] = []
+@export var stage_lights: Array[Color] = []
+## 막마다 다른 환경 장치. 비어 있으면 gimmicks를 쓴다.
+@export var stage_gimmicks: Array[Dictionary] = []
 
 @export_group("Rules")
 ## 전투방에 놓이는 환경 장치와 확률. 한 방에 최대 두 개.
@@ -93,6 +99,14 @@ static func ordered() -> Array[RegionData]:
 
 func room_name(type: DungeonLayout.RoomType) -> String:
 	return room_names.get(type, DungeonLayout.TYPE_NAMES[type])
+
+
+func gimmicks_of(stage: int) -> Dictionary:
+	return stage_gimmicks[stage] if stage < stage_gimmicks.size() else gimmicks
+
+
+func light_of(stage: int) -> Color:
+	return stage_lights[stage] if stage < stage_lights.size() else light_color
 
 
 func is_open() -> bool:

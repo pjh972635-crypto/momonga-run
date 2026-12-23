@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/eclipse.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_sunstone"
+display_name = "꺼진 태양 조각"
+description = "스킬을 쓰면 발밑에서 불길이 퍼져 주위를 태운다. 2.5초마다 한 번."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"fire", &"storm"])
+relic = true
+effect = &"relic_sunstone"

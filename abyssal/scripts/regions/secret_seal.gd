@@ -32,6 +32,10 @@ static func create(edge: DungeonLayout.Edge, builder: DungeonBuilder, seal: Regi
 			node._add_breakable(builder.single("wall_cracked"), Vector3(4.0, 4.0, 1.0), Color(0.45, 0.44, 0.48), &"hit_heavy")
 		RegionData.Seal.ICE:
 			node._add_breakable(RegionProps.node("gen_ice_wall", 0.8), Vector3(2.4, 3.0, 0.8), Color(0.62, 0.88, 1.0), &"ice_break")
+		RegionData.Seal.SUNSTONE:
+			node._add_breakable(RegionProps.node("gen_sun_seal", 1.0, 0.8), Vector3(2.6, 3.0, 0.9), Color(0.62, 0.45, 0.34), &"hit_heavy")
+		RegionData.Seal.VINES:
+			node._add_breakable(RegionProps.node("gen_vine_wall", 1.0, 0.7), Vector3(2.6, 3.0, 0.9), Color(0.35, 0.5, 0.2), &"vine")
 		RegionData.Seal.FLOODGATE:
 			node._gate = Gate.new()
 			node.add_child(node._gate)

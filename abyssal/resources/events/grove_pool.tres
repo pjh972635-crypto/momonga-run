@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"grove_pool"
+region = &"grove"
+title = "젖은 심장"
+text = "웅덩이 한가운데 심장이 뛴다. 물이 맥박에 맞춰 출렁인다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "물을 마신다", "note": "최대 체력 +45, 방어력 -10", "mods": {"max_health": 45.0, "defense": -10.0}, "pact": "숲의 피", "say": "맥박이 겹쳐진다"}, {"label": "심장을 벤다", "note": "60% 확률로 영웅 장비, 실패하면 특수 정예", "odds": 0.6, "item": 3, "say": "안에서 쇳소리가 났다", "fail": {"ambush": true, "say": "숲이 비명을 질렀다"}}, {"label": "손만 씻는다", "note": "체력 60% 회복", "heal": 0.6, "say": "상처가 풀처럼 돋았다"}])

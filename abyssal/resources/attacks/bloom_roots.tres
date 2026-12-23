@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"bloom_roots"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 1.2
+recovery = 0.9
+damage_mult = 0.75
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+max_range = 20.0
+aoe_radius = 1.7
+aoe_count = 6
+aoe_spread = 5.0
+aoe_interval = 0.16
+cooldown = 8.0
+weight = 1.5
+special = &"root"
+release_sound = &"vine"
+blast_color = Color(0.62, 0.95, 0.25, 1)
+super_armor = true

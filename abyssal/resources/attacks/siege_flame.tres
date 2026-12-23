@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"siege_flame"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 0.8
+recovery = 0.8
+damage_mult = 0.38
+poise_damage = 8.0
+trail_color = Color(1.0, 0.45, 0.12, 1)
+swing_sound = &""
+active = 1.2
+hits = 4
+reach = 4.2
+arc_deg = 60.0
+lunge = 0.0
+max_range = 3.8
+knockback = 2.0
+element = 1
+status_power = 0.45
+cooldown = 3.0
+weight = 2.0
+blockable = false
+special = &"breath"
+release_sound = &"fire"
+super_armor = true

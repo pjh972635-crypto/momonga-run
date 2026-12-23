@@ -192,7 +192,8 @@ func _set_speed(speed: float) -> void:
 		_anim.speed_scale = speed * _time_scale
 
 
-func set_status(burning: bool, chill: float) -> void:
+func set_status(burning: bool, chill: float, sick := false) -> void:
+	_overlay.set_shader_parameter(&"sick", 1.0 if sick else 0.0)
 	_overlay.set_shader_parameter(&"burn", 1.0 if burning else 0.0)
 	_overlay.set_shader_parameter(&"frost", chill)
 
@@ -232,6 +233,11 @@ func _tint(node: Node, color: Color, glow: float) -> void:
 	if node is MeshInstance3D:
 		meshes.append(node)
 	for mesh: MeshInstance3D in meshes:
+		if mesh.material_override is ShaderMaterial:
+			# 코드로 만든 무기는 자기 색이 있으므로 고른 외형만 덧입힌다.
+			mesh.material_override.set_shader_parameter(&"enchant", Vector3(color.r, color.g, color.b))
+			mesh.material_override.set_shader_parameter(&"enchant_glow", glow)
+			continue
 		for i in mesh.mesh.get_surface_count():
 			var source := mesh.get_active_material(i) as BaseMaterial3D
 			if source == null:

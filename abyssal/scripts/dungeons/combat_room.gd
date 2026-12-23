@@ -7,6 +7,7 @@ const BOSS_SCENE := preload("res://scenes/boss.tscn")
 const SPAWN_CLEARANCE := 6.5
 const SPAWN_SPACING := 2.4
 const WAVE_DELAY := 1.2
+const MEMBER_MAX := 12
 ## 문턱에서 이만큼 안으로 들어와야 문이 닫힌다.
 const ENTRY_MARGIN := 1.7
 
@@ -132,20 +133,35 @@ func _spawn(group: Array, patrolling: bool) -> void:
 		var is_boss := data.rank >= EnemyData.Rank.BOSS
 		var pos := room.center() if is_boss else _pick_spawn(used)
 		used.append(pos)
-		var enemy: Enemy = (BOSS_SCENE if is_boss else ENEMY_SCENE).instantiate()
-		enemy.setup(data, _director)
-		enemy.scale_to(room.depth, Run.region())
-		if index == special:
-			enemy.affix = EliteAffix.pick()
-		enemy.position = pos
-		if patrolling:
-			enemy.start_patrolling(_spawn_points)
-		if enemy is Boss:
-			Sfx.music(Run.region().music_boss, 0.5)
-			enemy.summon_requested.connect(_spawn.bind(false))
-		_members.append(enemy)
-		add_child(enemy)
-		enemy.reset_physics_interpolation()
+		_place(data, pos, EliteAffix.pick() if index == special else &"", patrolling)
+
+
+func _place(data: EnemyData, pos: Vector3, affix := &"", patrolling := false) -> Enemy:
+	var enemy: Enemy = (BOSS_SCENE if data.rank >= EnemyData.Rank.BOSS else ENEMY_SCENE).instantiate()
+	enemy.setup(data, _director)
+	enemy.scale_to(room.depth, Run.region())
+	enemy.affix = affix
+	enemy.room = self
+	enemy.position = pos
+	if patrolling:
+		enemy.start_patrolling(_spawn_points)
+	if enemy is Boss:
+		Sfx.music(Run.region().music_boss, 0.5)
+		enemy.summon_requested.connect(_spawn.bind(false))
+	_members.append(enemy)
+	add_child(enemy)
+	enemy.reset_physics_interpolation()
+	return enemy
+
+
+## 전투 중에 새 적이 끼어든다: 알에서 깨어나거나, 갈라지거나, 숙주에서 기어 나온다.
+## 끝없이 불어나지 않게 상한이 있다.
+func join(data: EnemyData, pos: Vector3) -> Enemy:
+	if state != State.FIGHTING or _members.size() >= MEMBER_MAX:
+		return null
+	var inner := _bounds.grow(ENTRY_MARGIN * 0.4)
+	var flat := Vector2(pos.x, pos.z).clamp(inner.position, inner.end)
+	return _place(data, Vector3(flat.x, 0, flat.y))
 
 
 func _pick_spawn(used: Array[Vector3]) -> Vector3:

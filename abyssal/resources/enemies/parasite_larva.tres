@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/larva_bite.tres" id="r2"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/larva_body.gd" id="r3"]
+
+[resource]
+script = ExtResource("r0")
+id = &"parasite_larva"
+display_name = "기생 유충"
+region = &"grove"
+lore = "숙주를 잃으면 가장 가까운 온기로 달려간다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2")])
+body_script = ExtResource("r3")
+model_scale = 1.1
+max_health = 16.0
+attack_power = 8.0
+poise = 2.0
+move_speed = 5.6
+body_radius = 0.35
+hold_distance = 2.6
+attack_pause = 0.5
+strafe = 0.9
+health_orb_chance = 0.06
+xp = 3
+gold = 1
+item_chance = 0.0
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

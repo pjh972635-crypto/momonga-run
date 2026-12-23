@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_vault.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_ring.tres" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"twin_sentinel"
+display_name = "쌍둥이 파수병"
+region = &"origin"
+lore = "하나가 쓰러지면 남은 하나가 미쳐 날뛴다. 둘의 체력을 함께 깎아라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+model = ExtResource("r5")
+look = &"twin_sentinel"
+skin = Color(0.55, 0.52, 0.6, 1)
+skin_glow = 0.06
+rank = 2
+model_scale = 1.42
+max_health = 330.0
+attack_power = 19.0
+defense = 24.0
+poise = 90.0
+move_speed = 3.9
+body_radius = 0.7
+hold_distance = 5.0
+attack_pause = 1.1
+strafe = 0.6
+bond = true
+health_orb_chance = 1.0
+rim_color = Color(1.0, 0.84, 0.5, 1)
+xp = 62
+gold = 44
+item_chance = 1.0
+min_item_rarity = 2
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

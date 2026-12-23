@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/star-gate.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"origin"
+icon = ExtResource("i")
+order = 7
+display_name = "태초의 심연"
+subtitle = "이름이 생기기 전의 자리"
+description = "공간이 접힌 고대 유적. 막이 바뀔 때마다 앞선 땅들의 재앙이 되살아난다. 세 막을 뚫고 첫 목소리 앞에 서라."
+unlock_after = &"grove"
+accent = Color(1.0, 0.84, 0.52, 1)
+room_names = Dictionary[int, String]({0: "문 너머의 문턱", 1: "접힌 회랑", 2: "쌍둥이의 시험장", 3: "별을 재던 방", 4: "멈춘 천구의", 5: "첫 목소리의 자리", 7: "이름 없는 메아리", 8: "지도에 없는 방"})
+boss_title = "모든 이름을 부른 자"
+clear_title = "심연이 침묵한다"
+result_title = "태초의 첫 목소리를 잠재웠다"
+tint = Color(0.6, 0.64, 0.86, 1)
+saturation = 0.35
+cover_color = Color(0.07, 0.075, 0.13, 1)
+cover_amount = 0.55
+glow = 6
+glow_color = Color(0.95, 0.78, 0.42, 1)
+glow_amount = 1.0
+light_color = Color(1.0, 0.86, 0.6, 1)
+light_energy = 1.0
+flame_inner = Color(1.0, 0.95, 0.8, 1)
+flame_outer = Color(1.0, 0.7, 0.3, 1)
+ambient_color = Color(0.46, 0.5, 0.8, 1)
+ambient_energy = 0.85
+background = Color(0.008, 0.01, 0.03, 1)
+fog_color = Color(0.03, 0.035, 0.09, 1)
+fog_density = 0.008
+moon_color = Color(0.75, 0.8, 1.0, 1)
+moon_energy = 0.85
+weather = 6
+floors = Dictionary[String, float]({"floor_tile_large": 1.0})
+corridor_floor = "floor_tile_large"
+walls = Dictionary[String, float]({"gen_origin_wall": 3.0, "gen_origin_edge": 2.0})
+doorway = "gen_origin_gate"
+corner_pillar = "gen_star_shards"
+pillar = "gen_origin_pillar"
+lamp = "gen_origin_lamp"
+wall_decor = Dictionary[String, float]({"gen_star_shards": 1.0})
+corner_props = Dictionary[String, float]({"gen_astrolabe": 0.9, "gen_broken_giant": 1.0, "gen_star_shards": 0.7})
+scatter = Dictionary[String, float]({"gen_star_shards": 0.12})
+under_piece = "gen_origin_under"
+combat_rooms = Vector2i(2, 2)
+combat_size_min = Vector2i(6, 6)
+combat_size_max = Vector2i(8, 7)
+pillar_styles = Dictionary[String, float]({"diagonal": 0.4, "scatter": 0.3, "none": 0.3})
+secret_seal = 3
+stages = 3
+stage_names = Array[String](["1막  되돌아온 겨울과 바다", "2막  무너지는 하늘", "3막  이름의 끝"])
+stage_lights = Array[Color]([Color(0.55, 0.85, 1, 1), Color(1, 0.6, 0.35, 1), Color(1, 0.86, 0.6, 1)])
+stage_gimmicks = Array[Dictionary]([{&"orbit_rifts": 0.5, &"icicle_fall": 0.4, &"pressure_vent": 0.4, &"cold_wave": 0.3}, {&"elemental_tide": 0.5, &"lava_flow": 0.4, &"grasping_vines": 0.35, &"gravity_well": 0.4}, {&"orbit_rifts": 0.6, &"elemental_tide": 0.6, &"rift_burst": 0.4}])
+gimmicks = Dictionary[StringName, float]({&"orbit_rifts": 0.6, &"elemental_tide": 0.6})
+enemy_health = 7.8
+enemy_attack = 3.6
+luck = 1.6
+gold_mult = 5.2
+xp_mult = 1.6
+music_ambient = &"music_origin"
+music_combat = &"music_origin_combat"
+music_boss = &"music_origin_boss"

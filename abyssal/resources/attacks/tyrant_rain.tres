@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"tyrant_rain"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 1.0
+recovery = 1.0
+damage_mult = 0.9
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+max_range = 20.0
+aoe_radius = 1.8
+aoe_count = 7
+aoe_spread = 6.0
+aoe_interval = 0.2
+element = 1
+status_power = 0.6
+cooldown = 7.0
+weight = 1.8
+linger = &"lava"
+linger_time = 5.0
+release_sound = &"explosion"
+blast_color = Color(1.0, 0.45, 0.12, 1)
+super_armor = true

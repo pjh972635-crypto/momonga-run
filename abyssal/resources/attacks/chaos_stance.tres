@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+[ext_resource type="Resource" path="res://resources/attacks/chaos_riposte.tres" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"chaos_stance"
+anim = &"Block"
+anim_hit_time = 0.4
+windup = 1.5
+recovery = 0.7
+damage_mult = 0.3
+poise_damage = 14.0
+trail_color = Color(1.0, 0.84, 0.5, 1)
+swing_sound = &""
+reach = 2.0
+arc_deg = 60.0
+lunge = 0.0
+max_range = 4.6
+cooldown = 6.0
+weight = 1.7
+special = &"counter"
+follow_up = ExtResource("r1")
+super_armor = true

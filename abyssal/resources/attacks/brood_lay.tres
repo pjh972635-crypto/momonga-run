@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"brood_lay"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 1.3
+recovery = 1.1
+damage_mult = 0.5
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 2.2
+max_range = 20.0
+knockback = 8.0
+cooldown = 10.0
+weight = 2.2
+special = &"eggs"
+special_count = 2
+release_sound = &"splat"
+blast_color = Color(0.62, 0.95, 0.25, 1)
+super_armor = true

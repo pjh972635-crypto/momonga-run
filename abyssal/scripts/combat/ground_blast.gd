@@ -54,4 +54,6 @@ func _physics_process(delta: float) -> void:
 		if away.length() > 0.05:
 			info.direction = away.normalized()
 		target.receive_hit(info)
+	if attack.linger:
+		LingerZone.place(get_parent(), attack.linger, global_position, attack.aoe_radius * 0.85, attack.linger_time)
 	queue_free()

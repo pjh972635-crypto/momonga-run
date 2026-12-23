@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeons/encounter_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/enemies/war_automaton.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/enemies/ash_revenant.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/enemies/siege_walker.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/enemies/cinder_beetle.tres" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_wall"
+region = &"ash"
+kind = "combat"
+min_depth = 2
+max_depth = 99
+wave_1 = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+wave_2 = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r4"), ExtResource("r5"), ExtResource("r5")])

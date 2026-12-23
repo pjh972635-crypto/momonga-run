@@ -12,6 +12,14 @@ const KINDS := {
 	&"warp_pads": preload("res://scripts/regions/gimmicks/warp_pads.gd"),
 	&"gravity_well": preload("res://scripts/regions/gimmicks/gravity_well.gd"),
 	&"rift_burst": preload("res://scripts/regions/gimmicks/rift_burst.gd"),
+	&"scorch": preload("res://scripts/regions/gimmicks/scorch.gd"),
+	&"lava_flow": preload("res://scripts/regions/gimmicks/lava_flow.gd"),
+	&"ash_storm": preload("res://scripts/regions/gimmicks/ash_storm.gd"),
+	&"spore_pods": preload("res://scripts/regions/gimmicks/spore_pods.gd"),
+	&"grasping_vines": preload("res://scripts/regions/gimmicks/grasping_vines.gd"),
+	&"living_ground": preload("res://scripts/regions/gimmicks/living_ground.gd"),
+	&"orbit_rifts": preload("res://scripts/regions/gimmicks/orbit_rifts.gd"),
+	&"elemental_tide": preload("res://scripts/regions/gimmicks/elemental_tide.gd"),
 }
 ## 처음 만났을 때 한 번 알려 주는 문구.
 const HINTS := {
@@ -24,6 +32,14 @@ const HINTS := {
 	&"warp_pads": "균열 발판은 서로 이어져 있다",
 	&"gravity_well": "중력이 모든 것을 끌어당긴다",
 	&"rift_burst": "균열이 커지면 곧 터진다",
+	&"scorch": "햇볕 아래에서 열기가 쌓인다. 그늘에서 식혀라",
+	&"lava_flow": "용암은 부풀었다 가라앉는다. 적을 밀어 넣어라",
+	&"ash_storm": "재폭풍이 불면 바람을 등진 기둥 뒤로",
+	&"spore_pods": "포자 주머니는 적 곁에서 터뜨려라",
+	&"grasping_vines": "덩굴이 뻗는 줄에서 비켜라. 적도 묶인다",
+	&"living_ground": "땅이 살아 움직인다. 솟은 자리에 숨어라",
+	&"orbit_rifts": "빛의 사슬을 따라 돌거나 굴러 넘어라",
+	&"elemental_tide": "고리는 회피로 뚫을 수 있다",
 }
 ## 방 하나에 놓는 최대 개수.
 const PER_ROOM := 2
@@ -41,7 +57,8 @@ var rng := RandomNumberGenerator.new()
 ## 방에 어울리는 장치를 확률대로 고른다.
 static func place(host: Node3D, region: RegionData, target: CombatRoom, dungeon_layout: DungeonLayout, target_player: Player, place_rng: RandomNumberGenerator) -> Array[RoomGimmick]:
 	var placed: Array[RoomGimmick] = []
-	var kinds := region.gimmicks.keys()
+	var table := region.gimmicks_of(target.room.stage)
+	var kinds := table.keys()
 	for i in range(kinds.size() - 1, 0, -1):
 		var j := place_rng.randi() % (i + 1)
 		var swap: StringName = kinds[i]
@@ -50,7 +67,7 @@ static func place(host: Node3D, region: RegionData, target: CombatRoom, dungeon_
 	for id: StringName in kinds:
 		if placed.size() >= PER_ROOM:
 			break
-		if place_rng.randf() < region.gimmicks[id]:
+		if place_rng.randf() < table[id]:
 			placed.append(create(id, host, target, dungeon_layout, target_player, place_rng.randi()))
 	return placed
 

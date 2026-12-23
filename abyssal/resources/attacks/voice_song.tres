@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"voice_song"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 1.1
+recovery = 1.0
+damage_mult = 0.55
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 1
+active = 2.6
+max_range = 20.0
+projectile_count = 5
+projectile_speed = 6.2
+knockback = 2.0
+cooldown = 10.0
+weight = 1.8
+min_phase = 1
+special = &"spiral"
+special_count = 19
+trail_color = Color(0.45, 0.65, 1.0, 1)
+blast_color = Color(0.45, 0.65, 1.0, 1)
+release_sound = &"cast"
+super_armor = true

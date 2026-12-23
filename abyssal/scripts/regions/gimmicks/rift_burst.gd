@@ -18,12 +18,14 @@ func _run(delta: float) -> void:
 
 
 ## from에서 through를 지나는 폭발 줄.
-static func line(host: Node3D, from: Vector3, through: Vector3, count: int, damage: float, delay := 1.0) -> void:
+static func line(host: Node3D, from: Vector3, through: Vector3, count: int, damage: float, delay := 1.0, color := Color(0.7, 0.25, 1.0), element := AttackData.Element.NONE, power := 0.0, zone: StringName = &"", sound: StringName = &"explosion") -> void:
 	var step := ((through - from) * Vector3(1, 0, 1)).normalized() * STEP
 	for i in count:
 		var spot := (from + step * i) * Vector3(1, 0, 1)
 		var wait := delay + i * 0.11
-		Vfx.telegraph(null, spot, Vfx.GroundShape.CIRCLE, Vector2.ONE * RADIUS * 2.0, 360, wait, Color(0.7, 0.25, 1.0))
+		Vfx.telegraph(null, spot, Vfx.GroundShape.CIRCLE, Vector2.ONE * RADIUS * 2.0, 360, wait, color)
 		host.create_tween().tween_callback(func() -> void:
-			Sfx.play(&"explosion", -12.0)
-			Hazard.blast(host, spot, RADIUS, damage, Color(0.7, 0.3, 1.0), 5.0)).set_delay(wait)
+			Sfx.play(sound, -12.0)
+			Hazard.blast(host, spot, RADIUS, damage, color, 5.0, element, power)
+			if zone:
+				LingerZone.place(host, zone, spot, RADIUS * 0.8, 3.5)).set_delay(wait)
