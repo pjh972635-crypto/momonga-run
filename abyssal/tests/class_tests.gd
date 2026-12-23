@@ -494,6 +494,15 @@ func test_mage() -> void:
 	var melted := _hit(foe, fire)
 	var normal := _hit(foe, fire)
 	check("융해: 언 적에게 화염 %.2f배" % (melted / normal), melted > normal * 1.3 and not foe.statuses.frozen)
+	foe.statuses.consume_burn()
+	_player.boon_effects.strike(foe, 1.0, AttackData.Element.LIGHTNING)
+	var spark := foe.health
+	_player.boon_effects.strike(foe, 1.0, AttackData.Element.LIGHTNING)
+	var dry := spark - foe.health
+	foe.statuses.burn(_player, 1.0, 3.0)
+	spark = foe.health
+	_player.boon_effects.strike(foe, 1.0, AttackData.Element.LIGHTNING)
+	check("과전: 불타는 적에게 번개 %.2f배" % ((spark - foe.health) / dry), is_equal_approx((spark - foe.health) / dry, 1.3))
 	foe.statuses.resists_control = true
 	foe.statuses.add_chill(1.0)
 	check("보스는 얼지 않음", not foe.statuses.frozen and foe.statuses.time_scale() > 0.7)
