@@ -57,16 +57,19 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 			b.shaft(Vector3(0, 0.02, 0), Vector3(0, 0.24, 0), 0.19, 0.16, 8, base, base.lightened(0.08))
 			_ring(b, Vector3(0, 0.03, 0), 0.19, 0.03, 8, trim)
 		"greave":
-			b.box(Vector3(0, 0.09, 0.03), Vector3(0.3, 0.2, 0.34), base)
-			b.box(Vector3(0, 0.01, 0.03), Vector3(0.33, 0.05, 0.37), trim)
+			# 종아리뼈는 아래를 향한다. y가 클수록 발 쪽이다.
+			b.shaft(Vector3(0, 0.03, 0.02), Vector3(0, 0.19, 0.03), 0.145, 0.17, 8, base.lightened(0.08), base.darkened(0.12))
+			_ring(b, Vector3(0, 0.03, 0.02), 0.145, 0.022, 8, trim)
+			b.crystal(Vector3(0, 0.08, 0.17), Vector3.UP, 0.1, 0.04, trim, trim)
 		"quiver":
-			b.shaft(Vector3(-0.2, -0.22, -0.34), Vector3(0.2, 0.36, -0.4), 0.1, 0.13, 8, base.darkened(0.2), base)
-			b.shaft(Vector3(0.17, 0.32, -0.395), Vector3(0.21, 0.39, -0.402), 0.145, 0.145, 8, trim, trim)
+			b.shaft(Vector3(-0.26, -0.32, -0.42), Vector3(0.3, 0.18, -0.5), 0.1, 0.135, 8, base.darkened(0.2), base)
+			b.shaft(Vector3(0.26, 0.145, -0.495), Vector3(0.33, 0.21, -0.505), 0.15, 0.15, 8, trim, trim)
 			for i in 5:
-				var foot := Vector3(0.15 + (i % 3) * 0.05, 0.34, -0.45 + (i % 2) * 0.09)
-				var tip := foot + Vector3(0.16 + i * 0.012, 0.3 - (i % 2) * 0.05, -0.02)
-				b.shaft(foot, tip, 0.012, 0.012, 4, LEATHER, LEATHER)
-				b.tri(tip + Vector3(-0.05, 0.02, 0), tip + Vector3(0.05, 0.1, 0), tip + Vector3(0.0, -0.09, 0), trim, trim, trim)
+				var foot := Vector3(0.26 + (i % 3) * 0.05, 0.2 - (i % 3) * 0.05, -0.55 + (i % 2) * 0.09)
+				var tip := foot + Vector3(0.3 + i * 0.012, 0.25 - (i % 2) * 0.05, -0.02)
+				b.shaft(foot, tip, 0.014, 0.014, 4, LEATHER, LEATHER)
+				b.tri(tip + Vector3(-0.09, 0.02, 0), tip + Vector3(0.05, 0.1, 0), tip + Vector3(0.0, -0.1, 0), trim, trim, trim)
+				b.tri(tip + Vector3(-0.05, 0, -0.07), tip + Vector3(0.05, 0.04, 0), tip + Vector3(-0.05, 0, 0.07), trim, trim, trim)
 		"sheaths":
 			for side in [-1.0, 1.0]:
 				b.shaft(Vector3(side * 0.3, -0.26, -0.33), Vector3(side * -0.24, 0.32, -0.37), 0.035, 0.06, 5, base, base.lightened(0.1))
@@ -111,8 +114,9 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 			b.crystal(Vector3(0, 0.17, 0.345), Vector3.UP, 0.05, 0.055, trim, trim)
 		"charm":
 			b.float_amount = 0.05
-			b.ball(Vector3(0.62, 0.5, -0.1), Vector3.ONE * 0.085, trim, trim.lightened(0.3), 8, 6)
-			_ring(b, Vector3(0.62, 0.5, -0.1), 0.15, 0.014, 12, GOLD)
+			b.crystal(Vector3(0.6, 0.42, -0.12), Vector3.UP, 0.12, 0.06, trim, trim)
+			b.crystal(Vector3(0.6, 0.42, -0.12), Vector3.DOWN, 0.09, 0.06, trim, trim)
+			_ring(b, Vector3(0.6, 0.42, -0.12), 0.115, 0.012, 12, GOLD)
 		"scarf":
 			for x in [-0.09, 0.09]:
 				b.blade(Vector3(x, 0.36, -0.3), -0.85 - absf(x), 0.11, Vector3(x * 0.8, 0, -0.34), base, base.darkened(0.25), 0.11)
@@ -132,8 +136,8 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 				b.crystal(at, Vector3.UP, 0.2, 0.075, tone, tone)
 				b.crystal(at, Vector3.DOWN, 0.15, 0.075, tone, tone)
 		"circlet":
-			_ring(b, Vector3.ZERO, 0.5, 0.045, 12, base)
-			b.crystal(Vector3(0, -0.02, 0.5), Vector3.UP, 0.2, 0.075, trim, trim)
+			_ring(b, Vector3.ZERO, 0.475, 0.034, 14, base)
+			b.crystal(Vector3(0, -0.02, 0.475), Vector3.UP, 0.2, 0.07, trim, trim)
 		"crown_gold":
 			_ring(b, Vector3.ZERO, 0.42, 0.06, 12, base)
 			for i in 8:
@@ -159,8 +163,12 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 				var out := Vector3(sin(angle), 0, cos(angle))
 				b.shaft(out * 0.5 + Vector3(0, 0.25, -0.1), out * 0.66 + Vector3(0, 0.25, -0.1), 0.045, 0.0, 4, trim, trim)
 		"plume":
+			# 앞에서 뒤로 넘어가는 깃 다섯 가닥.
 			for i in 5:
-				b.tri(Vector3(0, 0.0, 0.2 - i * 0.12), Vector3(0, 0.36 - i * 0.03, 0.04 - i * 0.17), Vector3(0, 0.02 - i * 0.05, -0.02 - i * 0.12), base, trim, base)
+				var foot := Vector3(0, 0.02 - i * 0.02, 0.2 - i * 0.11)
+				var bend := foot + Vector3(0, 0.24 - i * 0.015, -0.06)
+				b.shaft(foot, bend, 0.05, 0.085, 5, base, base)
+				b.shaft(bend, bend + Vector3(0, 0.08 - i * 0.03, -0.17), 0.085, 0.0, 5, base, trim)
 		"wings":
 			for side in [-1.0, 1.0]:
 				for i in 5:

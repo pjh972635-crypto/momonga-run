@@ -2,7 +2,7 @@ extends Node
 ## 전체 플레이 사이클 검증: 메인 메뉴 -> 직업 선택 -> 던전 -> 보스 -> 거점 귀환.
 ## 메뉴는 실제 버튼을 누르고, 던전은 봇이 플레이한다.
 ## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
-## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 네 지역을 모두 돌파하면 끝난다.
+## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 일곱 지역을 모두 돌파하면 끝난다.
 ## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS GOD=1(피해 무시, 화면 점검용)
 
 var _clock := 0.0
@@ -193,7 +193,7 @@ func _play_run() -> void:
 	var hub: HubStage = await _wait_scene(HubStage)
 	await get_tree().create_timer(1.0).timeout
 	await snap("_hub")
-	print("HUB gold=%d bag=%d mastery=%d save=%s" % [Profile.gold, Profile.bag.size(), Profile.mastery_level(), FileAccess.file_exists(Profile.path)])
+	print("HUB power=%d gold=%d bag=%d mastery=%d save=%s" % [Profile.equipped.values().reduce(func(sum: int, i: Dictionary) -> int: return sum + ItemFactory.power(i), 0), Profile.gold, Profile.bag.size(), Profile.mastery_level(), FileAccess.file_exists(Profile.path)])
 	# 더 좋은 장비로 갈아입는다.
 	for item in Profile.bag.duplicate():
 		var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
@@ -201,6 +201,17 @@ func _play_run() -> void:
 			Profile.equip(item)
 	for item in Profile.junk(3):
 		Profile.dismantle(item)
+	# 모은 재료로 승급하고 각인한다.
+	for slot: String in Profile.equipped:
+		if slot != "relic":
+			while Profile.promote(Profile.equipped[slot]):
+				_log.append("승급 %s" % slot)
+	for slot: String in ["weapon", "armor"]:
+		if Profile.equipped.has(slot) and not Profile.equipped[slot].get("imprint", ""):
+			for kind in MaterialData.ordered():
+				if Profile.imprint(Profile.equipped[slot], kind):
+					_log.append("각인 %s" % kind.id)
+					break
 	for i in 40:
 		for slot: String in ["weapon", "armor", "helmet"]:
 			if Profile.equipped.has(slot):

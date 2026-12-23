@@ -34,8 +34,7 @@ static func release(user: Enemy, attack: AttackData, target: Combatant) -> void:
 				vent.erupt(host, _near(target.global_position, 6.5 if i > 0 else 0.4), 1.1 + i * 0.2, 0.13)
 		&"tide": _tide(host, user, target)
 		&"burrow":
-			if user._blasts:
-				user.global_position = user._blasts[0].global_position
+			user.global_position = Vector3(user.blast_spot.x, user.global_position.y, user.blast_spot.z)
 			user.reset_physics_interpolation()
 			surface(user)
 		&"detonate": user.create_tween().tween_callback(user.collapse).set_delay(0.08)

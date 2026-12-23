@@ -29,6 +29,6 @@ void fragment() {
 	g += ticks * step(0.88, r) * step(r, 0.95) * 0.7;
 	g += (1.0 - smoothstep(0.0, 1.0, r)) * 0.22;
 	g *= 1.0 - smoothstep(1.0, 1.04, r);
-	ALBEDO = color * g * 1.7;
+	ALBEDO = color * g * 1.25;
 	ALPHA = clamp(g, 0.0, 1.0) * fade;
 }

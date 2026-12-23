@@ -30,6 +30,8 @@ var _stagger_time := 0.0
 var _hit_done := false
 var _telegraph: Node3D
 var _blasts: Array[GroundBlast] = []
+## 첫 폭발 자리. 땅속에 들어간 적이 이곳으로 솟는다. 느려진 적보다 폭발이 먼저 끝날 수 있어 따로 기억한다.
+var blast_spot := Vector3.ZERO
 var _patrol_points: Array[Vector3] = []
 var _patrol_goal := Vector3.ZERO
 var _patrol_wait := 0.0
@@ -398,6 +400,8 @@ func _start_attack(attack: AttackData) -> void:
 				var point := global_position if attack.aoe_on_self else (_target.global_position + _target.velocity * 0.3) * Vector3(1, 0, 1)
 				if i > 0:
 					point += Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.4, 1.0) * attack.aoe_spread
+				else:
+					blast_spot = point
 				_blasts.append(GroundBlast.place(get_parent(), self, attack, point, attack.windup + attack.aoe_interval * i, MeleeQuery.PLAYER, attack.blast_color))
 			Sfx.play(&"cast", -8.0)
 

@@ -575,6 +575,8 @@ func test_monsters() -> void:
 			await _try_attack(foe, attack)
 			if attack.special == &"counter":
 				await _check_counter(foe, attack)
+			if attack.special == &"burrow":
+				await _check_slow_burrow(foe, attack)
 		if not is_instance_valid(foe) or foe.is_dead:
 			await ticks(150)
 			await _clear_enemies()
@@ -586,6 +588,24 @@ func test_monsters() -> void:
 		await ticks(150)
 		check("%s 시체 정리" % data.id, not is_instance_valid(foe) or foe.is_queued_for_deletion() or foe.is_dead)
 		await _clear_enemies()
+
+
+## 느려진 적은 폭발이 끝난 뒤에야 솟는다. 그래도 폭발한 자리로 올라와야 한다.
+func _check_slow_burrow(foe: Enemy, attack: AttackData) -> void:
+	foe._target = _player
+	foe._start_attack(attack)
+	var spot := foe.blast_spot
+	for i in int((attack.windup * 3.0 + 1.0) * 60.0):
+		foe.statuses.chill = 0.5
+		_player.health = _player.max_health
+		foe._pause = 9.0
+		await ticks(1)
+		if not foe.buried:
+			break
+	check("%s 느려져도 폭발한 자리로 솟음" % foe.data.id, not foe.buried and Vector2(foe.global_position.x - spot.x, foe.global_position.z - spot.z).length() < 1.0, [foe.buried, foe.global_position, spot])
+	foe._cancel_attack()
+	foe._enter(Enemy.State.ENGAGE)
+	await ticks(60)
 
 
 ## 받아치는 자세를 때리면 곧바로 반격한다.

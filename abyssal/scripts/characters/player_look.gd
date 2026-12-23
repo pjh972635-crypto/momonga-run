@@ -16,7 +16,7 @@ const GEAR := {
 	&"origin_armor": {"shoulder": ["gen_star_shoulder", Color.WHITE, Color.WHITE, 0.0, 1.0]},
 	&"ash_helm": {"head": ["gen_ember_crown", Color.WHITE, Color.WHITE, 0.0, 0.72]},
 	&"grove_helm": {"head": ["gen_antlers", Color.WHITE, Color.WHITE, 0.0, 0.62]},
-	&"origin_helm": {"head": ["gen_star_crown", Color.WHITE, Color.WHITE, 0.0, 0.6]},
+	&"origin_helm": {"head": ["gen_star_crown", Color.WHITE, Color.WHITE, 0.0, 0.46]},
 	&"ash_gloves": {"arm": ["bracer", Color(0.42, 0.26, 0.2), Color(1.0, 0.5, 0.16), 1.6, 1.05]},
 	&"grove_gloves": {"arm": ["bracer", Color(0.3, 0.24, 0.17), Color(0.62, 0.95, 0.3), 1.0, 1.05]},
 	&"ash_boots": {"leg": ["greave", Color(0.5, 0.34, 0.22), Color(1.0, 0.5, 0.16), 1.4, 1.05]},
@@ -226,7 +226,7 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 	elif data.id == &"knight" and pieces.has("head") and not crowned and String(pieces.head[0]).begins_with(RegionProps.PREFIX):
 		_wear("head", pieces.head[0], Vector3(0, 0.84, 0), Color.WHITE, Color.WHITE, 0.0, 0.7)
 	if pieces.has("head") and not crowned and data.id == &"knight" and not String(pieces.head[0]).begins_with(RegionProps.PREFIX):
-		_wear("head", "plume", Vector3(0, 0.88, 0.02), (pieces.head[2] as Color).darkened(0.1), pieces.head[2], pieces.head[3] * 0.5, 1.15)
+		_wear("head", "plume", Vector3(0, 1.0, 0.0), (pieces.head[2] as Color).darkened(0.1), pieces.head[2], pieces.head[3] * 0.5, 1.15)
 	elif pieces.has("head") and not crowned and data.id == &"mage":
 		# 고깔모자의 챙 위에 두른다.
 		var look: Array = pieces.head

@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "gimmick"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick"]
 
 
 func _ready() -> void:
@@ -91,6 +91,18 @@ func _setup(shot: String, stage: Stage) -> void:
 				stage.player.health = stage.player.max_health * 0.8
 				time -= get_process_delta_time()
 				await get_tree().process_frame
+		"cast":
+			# CLASS의 스킬 SKILL(0~3)을 쓰고 AT초 뒤를 찍는다.
+			Run.level = 10
+			stage.camera_rig.zoom = 0.62
+			stage.ui.hud.clear_banner()
+			for left in 12:
+				await get_tree().physics_frame
+			stage.player._skill_index = int(OS.get_environment("SKILL"))
+			stage.player.stamina = 100.0
+			stage.player.kit.gain(100.0)
+			stage.player._try_skill()
+			await _wait(float(OS.get_environment("AT")))
 		"mobs":
 			await _parade(dungeon)
 		"gimmick":
