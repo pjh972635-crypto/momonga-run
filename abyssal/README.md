@@ -30,6 +30,9 @@ CLASS=mage CAMPAIGN=1 RUNS=9 godot --headless --fixed-fps 60 res://tests/cycle.t
 ```
 현황은 [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
+## 광고 영상 촬영
+`tests/reel.tscn`(전투), `tests/reel_looks.tscn`(인물)를 `--write-movie`로 찍는다. 세로 1080×1920은 `override.cfg`에서 창 크기를 바꿔야 한다. 전투는 봇이 실제로 플레이한다.
+
 ## 외부 자원
 KayKit (CC0) · game-icons.net (CC BY 3.0) · Cinzel, 나눔명조, Noto Sans KR (OFL). 음악과 효과음은 직접 합성.
 
