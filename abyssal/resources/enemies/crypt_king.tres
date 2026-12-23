@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Mage.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword_2handed_color.gltf" id="right_hand"]
+[ext_resource type="Resource" path="res://resources/attacks/king_slash.tres" id="a0"]
+[ext_resource type="Resource" path="res://resources/attacks/king_slam.tres" id="a1"]
+[ext_resource type="Resource" path="res://resources/attacks/king_graves.tres" id="a2"]
+[ext_resource type="Resource" path="res://resources/attacks/king_nova.tres" id="a3"]
+[ext_resource type="Resource" path="res://resources/attacks/king_leap.tres" id="a4"]
+[ext_resource type="Resource" path="res://resources/attacks/king_spin.tres" id="a5"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="ed"]
+[ext_resource type="Resource" path="res://resources/enemies/skeleton_minion.tres" id="p1"]
+[ext_resource type="Resource" path="res://resources/enemies/skeleton_archer.tres" id="p2"]
+
+[resource]
+script = ExtResource("s")
+id = &"crypt_king"
+display_name = "묘지의 왕 모르그란"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+phase_summon = Array[ExtResource("ed")]([ExtResource("p1"), ExtResource("p1"), ExtResource("p2")])
+attacks = Array[ExtResource("ad")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5")])
+rank = 4
+model_scale = 1.75
+max_health = 2100.0
+attack_power = 24.0
+defense = 15.0
+poise = 260.0
+move_speed = 3.8
+body_radius = 0.85
+hold_distance = 4.6
+attack_pause = 0.75
+health_orb_chance = 0.0
+rim_color = Color(0.65, 0.3, 1, 1)
+hidden_nodes = Array[String](["Skeleton_Mage_Hat"])
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+xp = 220
+gold = 160
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+phase_thresholds = Array[float]([0.65, 0.3])
+lore = "묘지에 처음 묻힌 자. 쓰러질수록 난폭해진다."

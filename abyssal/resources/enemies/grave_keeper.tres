@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Axe.gltf" id="right_hand"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Shield_Large_A.gltf" id="left_hand"]
+[ext_resource type="Resource" path="res://resources/attacks/keeper_chop.tres" id="a0"]
+[ext_resource type="Resource" path="res://resources/attacks/keeper_spin.tres" id="a1"]
+[ext_resource type="Resource" path="res://resources/attacks/keeper_leap.tres" id="a2"]
+
+[resource]
+script = ExtResource("s")
+id = &"grave_keeper"
+display_name = "묘지기 발드릭"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+left_hand = ExtResource("left_hand")
+attacks = Array[ExtResource("ad")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+rank = 2
+model_scale = 1.4
+max_health = 430.0
+attack_power = 22.0
+defense = 20.0
+poise = 95.0
+move_speed = 3.5
+body_radius = 0.7
+hold_distance = 4.5
+attack_pause = 0.9
+health_orb_chance = 1.0
+rim_color = Color(1, 0.35, 0.1, 1)
+xp = 70
+gold = 45
+item_chance = 1.0
+min_item_rarity = 2
+lore = "묘지의 열쇠를 쥔 거구. 회전 공격은 거리를 벌려라."

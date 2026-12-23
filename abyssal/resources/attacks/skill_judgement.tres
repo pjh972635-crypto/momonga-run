@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_judgement"
+anim = &"2H_Melee_Attack_Chop"
+anim_hit_time = 0.84
+windup = 0.42
+active = 0.1
+recovery = 0.5
+cancel_after = 0.2
+damage_mult = 3.6
+reach = 4.0
+lunge = 1.4
+aoe_radius = 4.2
+knockback = 12.0
+poise_damage = 80.0
+breaks_armor = true
+hitstop = 0.12
+shake = 0.6
+trail_color = Color(1, 0.8, 0.45, 1)
+swing_sound = &"swing_heavy"
+release_sound = &"explosion"

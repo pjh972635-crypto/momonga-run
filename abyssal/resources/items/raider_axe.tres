@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/battle-axe.svg" id="i"]
+[ext_resource type="PackedScene" path="res://assets/weapons/axe_1handed.gltf" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"raider_axe"
+display_name = "약탈자의 도끼"
+slot = "weapon"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"attack": 4.0, &"crit_dmg": 0.08})
+hand_model = ExtResource("h")
+show_nodes = Array[String](["Badge_Shield"])

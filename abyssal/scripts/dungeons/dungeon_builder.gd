@@ -1,0 +1,335 @@
+class_name DungeonBuilder
+extends NavigationRegion3D
+## DungeonLayout을 구역(방/통로) 단위의 실제 3D 던전으로 만든다: 메시, 충돌, 조명, 내비게이션.
+## 반복되는 조각은 종류별 MultiMesh로 묶어 드로우콜을 줄인다.
+
+const CELL := DungeonLayout.CELL
+const SHADER := preload("res://shaders/dungeon.gdshader")
+## 셰이더의 reveal 배열 크기와 같아야 한다.
+const REVEAL_MAX := 8
+const FLAME := preload("res://shaders/flame.gdshader")
+const TEXTURE := preload("res://assets/dungeon/dungeon_texture.png")
+const DOOR_HALF := 1.0
+
+const FLOORS := {"floor_tile_large": 14.0, "floor_tile_large_rocks": 0.4, "floor_tile_big_grate": 0.45}
+const WALLS := {"wall": 6.0, "wall_cracked": 1.2, "wall_arched": 2.0, "wall_broken": 0.0}
+const TORCH_COLOR := Color(1.0, 0.56, 0.24)
+
+const CORNER_PROPS := [
+	["barrel_large", 0.9], ["barrel_small_stack", 0.9], ["crates_stacked", 1.1], ["keg", 0.9],
+	["table_medium_broken", 0.9], ["box_small", 0.6], ["trunk_large_A", 0.8],
+]
+
+@export var tint := Color(0.84, 0.84, 0.88)
+
+var layout: DungeonLayout
+## 구역 id -> 시각 요소 묶음. 발견 전에는 숨긴다.
+var chunks: Dictionary[int, Node3D] = {}
+## 방 id -> 철창들
+var gates: Dictionary[int, Array] = {}
+
+var _rng := RandomNumberGenerator.new()
+var _batches: Dictionary[String, Array] = {}
+var _material := ShaderMaterial.new()
+var _reveal: PackedVector4Array = []
+var _body: StaticBody3D
+var _chunk: Node3D
+var _lights: Array[OmniLight3D] = []
+var _light_base: Array[float] = []
+var _clock := 0.0
+
+
+func build(dungeon_layout: DungeonLayout, build_seed: int) -> void:
+	layout = dungeon_layout
+	_rng.seed = build_seed
+	_material.shader = SHADER
+	_reveal.resize(REVEAL_MAX)
+	_material.set_shader_parameter(&"albedo_tex", TEXTURE)
+	_material.set_shader_parameter(&"tint", tint)
+	_body = StaticBody3D.new()
+	_body.collision_layer = MeleeQuery.WORLD
+	_body.collision_mask = 0
+	add_child(_body)
+	var ids: Array[int] = []
+	for room in layout.rooms:
+		ids.append(room.id)
+	for i in layout.corridors.size():
+		ids.append(DungeonLayout.CORRIDOR + i)
+	for id in ids:
+		var chunk := Node3D.new()
+		chunk.name = "Chunk%d" % id
+		add_child(chunk)
+		chunks[id] = chunk
+		_begin_chunk(id)
+		_build_floor(id)
+		_build_edges(id)
+		_build_corners(id)
+		if id < DungeonLayout.CORRIDOR:
+			_decorate(layout.rooms[id])
+		_flush()
+
+
+## 이후의 배치가 들어갈 구역을 고른다.
+func _begin_chunk(id: int) -> void:
+	_chunk = chunks[id]
+
+
+func reveal(id: int) -> bool:
+	if chunks[id].visible:
+		return false
+	chunks[id].visible = true
+	return true
+
+
+func hide_all() -> void:
+	for id in chunks:
+		chunks[id].visible = false
+
+
+## 방 종류에 맞는 소품. 문이 있는 중심선은 비워 둔다.
+func _decorate(room: DungeonLayout.Room) -> void:
+	for cell in room.pillars:
+		add_prop("pillar_decorated", DungeonLayout.to_world(cell), _rng.randi_range(0, 3) * 90.0, 0.8)
+	if room.type == DungeonLayout.RoomType.HUB:
+		return
+	var half := Vector2(room.rect.size) * 0.5 - Vector2(0.52, 0.52)
+	var origin := Vector2(room.rect.position) + Vector2(room.rect.size) * 0.5 - Vector2(0.5, 0.5)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var spot := (origin + half * corner) * CELL
+		var pos := Vector3(spot.x, 0, spot.y)
+		var roll := _rng.randf()
+		if roll < 0.62:
+			var prop: Array = CORNER_PROPS[_rng.randi() % CORNER_PROPS.size()]
+			add_prop(prop[0], pos, _rng.randf_range(0, 360), prop[1])
+		elif roll < 0.9:
+			add_candles(pos)
+	if room.type == DungeonLayout.RoomType.BOSS:
+		for side: Vector2 in [Vector2(-1, -0.45), Vector2(-1, 0.45), Vector2(-0.45, -1), Vector2(0.45, -1)]:
+			var spot := (origin + half * side) * CELL
+			add_candles(Vector3(spot.x, 0, spot.y))
+
+
+## 소품 배치 이후에 호출해야 장애물이 길찾기에 반영된다.
+func bake() -> void:
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.agent_radius = 0.75
+	mesh.agent_height = 1.75
+	mesh.agent_max_climb = 0.25
+	mesh.cell_size = 0.25
+	mesh.cell_height = 0.25
+	navigation_mesh = mesh
+	bake_navigation_mesh(false)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	for i in _lights.size():
+		var flicker := sin(_clock * 9.0 + i * 2.1) * 0.06 + sin(_clock * 23.0 + i * 5.3) * 0.05
+		_lights[i].light_energy = _light_base[i] * (1.0 + flicker)
+
+
+# --- 구조물 ---
+
+func _build_floor(id: int) -> void:
+	for cell in layout.cells:
+		if layout.cells[cell] != id:
+			continue
+		var pos := DungeonLayout.to_world(cell)
+		var tile: String = _pick(FLOORS)
+		if id >= DungeonLayout.CORRIDOR and _rng.randf() < 0.5:
+			tile = "floor_dirt_large_rocky"
+		_batch(tile, pos, _rng.randi_range(0, 3) * 90.0)
+		_box(pos + Vector3(0, -0.5, 0), Vector3(CELL, 1.0, CELL), 0.0)
+
+
+func _build_edges(id: int) -> void:
+	var torch_counter := 0
+	for edge in layout.edges:
+		if edge.chunk != id:
+			continue
+		var pos := edge.position()
+		var angle := edge.angle()
+		if edge.kind == DungeonLayout.EdgeKind.WALL:
+			_batch(_pick(WALLS), pos, rad_to_deg(angle), edge.faces_camera)
+			_box(pos + Vector3.UP * 2.0, Vector3(CELL, 4.0, 1.0), angle)
+			if not edge.faces_camera and id < DungeonLayout.CORRIDOR:
+				torch_counter += 1
+				if torch_counter % 3 == 1:
+					_torch(pos, angle)
+				elif torch_counter % 3 == 2 and _rng.randf() < 0.7:
+					_batch("banner_red", pos, rad_to_deg(angle))
+			continue
+		_batch("wall_doorway", pos, rad_to_deg(angle), edge.faces_camera)
+		var side := (CELL * 0.5 + DOOR_HALF) * 0.5
+		for direction in [-1.0, 1.0]:
+			var offset := Vector3(side * direction, 2.0, 0).rotated(Vector3.UP, angle)
+			_box(pos + offset, Vector3(CELL * 0.5 - DOOR_HALF, 4.0, 1.0), angle)
+		if edge.kind == DungeonLayout.EdgeKind.GATE:
+			var gate := Gate.new()
+			gate.position = pos
+			gate.rotation.y = angle
+			_chunk.add_child(gate)
+			gates.get_or_add(id, []).append(gate)
+
+
+## 벽이 꺾이는 지점에 기둥을 세워 이음새를 가린다.
+func _build_corners(id: int) -> void:
+	var corners: Dictionary[Vector2i, Array] = {}
+	for edge in layout.edges:
+		if edge.chunk != id:
+			continue
+		var along := Vector2i(edge.dir.y, edge.dir.x).abs()
+		var center := edge.cell * 2 + edge.dir
+		for end in [center - along, center + along]:
+			if not corners.has(end):
+				corners[end] = []
+			corners[end].append(edge)
+	for corner in corners:
+		var horizontal := false
+		var vertical := false
+		var front := true
+		for edge: DungeonLayout.Edge in corners[corner]:
+			horizontal = horizontal or edge.dir.y != 0
+			vertical = vertical or edge.dir.x != 0
+			front = front and edge.faces_camera
+		if horizontal and vertical:
+			_batch("pillar", Vector3(corner.x, 0, corner.y) * CELL * 0.5, 0.0, front)
+
+
+func _torch(pos: Vector3, angle: float) -> void:
+	var basis_y := Basis(Vector3.UP, angle)
+	var mount := pos + basis_y * Vector3(0, 2.1, 0.5)
+	_batch("torch_mounted", mount, rad_to_deg(angle))
+	_flame(mount + basis_y * Vector3(0, 0.85, 0.36), 0.75)
+	_light(mount + basis_y * Vector3(0, 0.95, 0.75), 3.4, 11.0)
+
+
+func _flame(pos: Vector3, size: float) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size * 0.8, size)
+	var material := ShaderMaterial.new()
+	material.shader = FLAME
+	quad.material = material
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = quad
+	mesh.position = pos
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_chunk.add_child(mesh)
+
+
+func _light(pos: Vector3, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = pos
+	light.light_color = TORCH_COLOR
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 1.1
+	# 화면 밖의 횃불은 그리지 않는다.
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 34.0
+	light.distance_fade_shadow = 24.0
+	light.distance_fade_length = 8.0
+	light.shadow_enabled = reach > 8.0 and Settings.values.quality == 2
+	light.shadow_bias = 0.05
+	_chunk.add_child(light)
+	_lights.append(light)
+	_light_base.append(energy)
+
+
+# --- 소품 ---
+
+func add_prop(piece: String, pos: Vector3, angle_deg: float, radius := 0.0) -> void:
+	_batch(piece, pos, angle_deg)
+	if radius > 0.0:
+		var shape := CollisionShape3D.new()
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius = radius
+		cylinder.height = 3.0
+		shape.shape = cylinder
+		shape.position = pos + Vector3.UP * 1.5
+		_body.add_child(shape)
+
+
+func add_candles(pos: Vector3) -> void:
+	_batch("candle_triple", pos, _rng.randf_range(0, 360))
+	_flame(pos + Vector3(0.08, 0.98, 0.03), 0.28)
+	_light(pos + Vector3.UP * 1.2, 1.1, 4.5)
+
+
+# --- 공용 ---
+
+func _pick(table: Dictionary) -> String:
+	var total := 0.0
+	for weight: float in table.values():
+		total += weight
+	var roll := _rng.randf() * total
+	for key: String in table:
+		roll -= table[key]
+		if roll < 0.0:
+			return key
+	return table.keys()[0]
+
+
+func _box(pos: Vector3, size: Vector3, angle: float) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = pos
+	shape.rotation.y = angle
+	_body.add_child(shape)
+
+
+func _batch(piece: String, pos: Vector3, angle_deg: float, front := false) -> void:
+	if not _batches.has(piece):
+		_batches[piece] = []
+	_batches[piece].append([Transform3D(Basis(Vector3.UP, deg_to_rad(angle_deg)), pos), front])
+
+
+func _flush() -> void:
+	for piece in _batches:
+		var items: Array = _batches[piece]
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_custom_data = true
+		multi.mesh = _load_mesh(piece)
+		multi.instance_count = items.size()
+		for i in items.size():
+			multi.set_instance_transform(i, items[i][0])
+			multi.set_instance_custom_data(i, Color(1.0 if items[i][1] else 0.0, 0, 0, 0))
+		var node := MultiMeshInstance3D.new()
+		node.name = piece
+		node.multimesh = multi
+		node.material_override = _material
+		_chunk.add_child(node)
+	_batches.clear()
+
+
+func _load_mesh(piece: String) -> Mesh:
+	var scene: Node = load("res://assets/dungeon/%s.glb" % piece).instantiate()
+	var mesh: Mesh
+	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if not node.name.ends_with("_door"):
+			mesh = node.mesh
+			break
+	scene.free()
+	return mesh
+
+
+## 기둥에 가려진 적이 보이도록 셰이더에 위치를 넘긴다.
+func reveal_enemies(near: Vector3) -> void:
+	var living: Array[Enemy] = []
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy.is_dead and enemy.global_position.distance_squared_to(near) < 400.0:
+			living.append(enemy)
+	living.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.global_position.distance_squared_to(near) < b.global_position.distance_squared_to(near))
+	for i in REVEAL_MAX:
+		if i < living.size():
+			var body := living[i].get_global_transform_interpolated().origin
+			var big: float = living[i].data.model_scale
+			_reveal[i] = Vector4(body.x, 0.9 * big, body.z, 1.25 * big)
+		else:
+			_reveal[i] = Vector4.ZERO
+	_material.set_shader_parameter(&"reveal", _reveal)

@@ -1,0 +1,245 @@
+extends Node
+## 일회성 전투 이펙트 생성기. 모든 이펙트는 수명이 끝나면 스스로 제거된다.
+
+const SLASH := preload("res://shaders/slash.gdshader")
+const GROUND := preload("res://shaders/ground_fx.gdshader")
+
+enum GroundShape { SECTOR, CIRCLE, LINE, RUNE }
+
+var _spark_mesh: QuadMesh
+var _soft_mesh: QuadMesh
+
+
+func _ready() -> void:
+	_spark_mesh = _particle_mesh(Vector2(0.05, 0.32), true)
+	_soft_mesh = _particle_mesh(Vector2(0.5, 0.5), false)
+
+
+func _particle_mesh(size: Vector2, additive: bool) -> QuadMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if not additive:
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color.WHITE)
+		gradient.set_color(1, Color(1, 1, 1, 0))
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(1.0, 0.5)
+		texture.width = 64
+		texture.height = 64
+		material.albedo_texture = texture
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	mesh.material = material
+	return mesh
+
+
+func _host() -> Node:
+	return get_tree().current_scene
+
+
+## 셰이더 파라미터를 트윈한다. (값이 설정된 적 없는 파라미터는 속성으로 존재하지 않는다)
+func tween_param(tween: Tween, material: ShaderMaterial, param: StringName, from: float, to: float, seconds: float) -> void:
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(param, value), from, to, seconds)
+
+
+func _expire(node: Node, seconds: float) -> void:
+	node.create_tween().tween_callback(node.queue_free).set_delay(seconds)
+
+
+func _burst(pos: Vector3, amount: int, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = amount
+	p.lifetime = life
+	p.position = pos
+	p.emitting = true
+	return p
+
+
+func _start(p: CPUParticles3D) -> void:
+	_host().add_child(p)
+	p.reset_physics_interpolation()
+	_expire(p, p.lifetime + 0.3)
+
+
+func hit(pos: Vector3, dir: Vector3, crit: bool, color := Color(1.0, 0.78, 0.4)) -> void:
+	var p := _burst(pos, 22 if crit else 12, 0.32)
+	p.mesh = _spark_mesh
+	p.particle_flag_align_y = true
+	p.direction = (dir + Vector3.UP * 0.35).normalized()
+	p.spread = 50.0
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 13.0 if crit else 9.0
+	p.damping_min = 10.0
+	p.damping_max = 18.0
+	p.gravity = Vector3(0, -9, 0)
+	p.color = color * (1.6 if crit else 1.2)
+	p.scale_amount_curve = _shrink()
+	_start(p)
+	var light := OmniLight3D.new()
+	light.position = pos
+	light.light_color = color
+	light.light_energy = 3.5 if crit else 2.0
+	light.omni_range = 3.5
+	_host().add_child(light)
+	light.create_tween().tween_property(light, "light_energy", 0.0, 0.14)
+	_expire(light, 0.16)
+
+
+func bones(pos: Vector3, dir: Vector3) -> void:
+	var p := _burst(pos, 14, 0.8)
+	var box := BoxMesh.new()
+	box.size = Vector3(0.07, 0.07, 0.2)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.78, 0.72, 0.6)
+	box.material = material
+	p.mesh = box
+	p.direction = (dir + Vector3.UP).normalized()
+	p.spread = 45.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -16, 0)
+	p.angular_velocity_max = 700.0
+	p.scale_amount_curve = _shrink()
+	_start(p)
+
+
+func dust(pos: Vector3, amount := 8, color := Color(0.42, 0.4, 0.42, 0.35)) -> void:
+	var p := _burst(pos + Vector3.UP * 0.15, amount, 0.55)
+	p.mesh = _soft_mesh
+	p.direction = Vector3.UP
+	p.spread = 85.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 2.2
+	p.damping_min = 2.0
+	p.damping_max = 3.0
+	p.gravity = Vector3(0, 0.6, 0)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 2.0
+	p.color = color
+	p.color_ramp = _fade_ramp()
+	_start(p)
+
+
+func slash(owner_visual: Node3D, attack: AttackData, reach: float) -> void:
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * reach * 2.0
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SLASH
+	material.set_shader_parameter(&"arc", deg_to_rad(attack.arc_deg))
+	material.set_shader_parameter(&"flip", -1.0 if attack.trail_flip else 1.0)
+	material.set_shader_parameter(&"color", attack.trail_color)
+	mesh.material_override = material
+	mesh.position.y = 0.95
+	mesh.rotation.z = deg_to_rad(attack.trail_tilt)
+	owner_visual.add_child(mesh)
+	var tween := mesh.create_tween()
+	tween_param(tween, material, &"sweep", 0.0, 1.0, 0.11)
+	tween_param(tween, material, &"fade", 1.0, 0.0, 0.14)
+	tween.tween_callback(mesh.queue_free)
+
+
+## 공격 예고 장판. parent가 null이면 월드에 고정된다.
+func telegraph(parent: Node3D, pos: Vector3, shape: GroundShape, size: Vector2, arc_deg: float, duration: float, color := Color(1.0, 0.16, 0.08)) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = size
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = GROUND
+	material.set_shader_parameter(&"shape", shape)
+	material.set_shader_parameter(&"arc", deg_to_rad(arc_deg))
+	material.set_shader_parameter(&"color", color)
+	mesh.material_override = material
+	mesh.position = pos + Vector3.UP * 0.09
+	if shape == GroundShape.LINE:
+		# UV.y = 1 이 +Z 이므로 뒤집어서 시전자 쪽을 0으로 맞춘다.
+		mesh.rotation.y = PI
+		mesh.position.z += size.y * 0.5
+	(parent if parent else _host()).add_child(mesh)
+	mesh.reset_physics_interpolation()
+	var tween := mesh.create_tween()
+	tween_param(tween, material, &"progress", 0.0, 1.0, duration)
+	tween_param(tween, material, &"fade", 1.0, 0.0, 0.16)
+	tween.tween_callback(mesh.queue_free)
+	return mesh
+
+
+func lightning(from: Vector3, to: Vector3) -> void:
+	var mesh := MeshInstance3D.new()
+	var shape := ImmediateMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(0.6, 0.85, 1.0) * 2.5
+	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+	var side := (to - from).cross(Vector3.UP).normalized()
+	for i in 9:
+		var t := i / 8.0
+		var jitter := 0.0 if i in [0, 8] else randf_range(-0.3, 0.3)
+		var point := from.lerp(to, t) + side * jitter + Vector3.UP * jitter * 0.6
+		shape.surface_add_vertex(point - side * 0.06)
+		shape.surface_add_vertex(point + side * 0.06)
+	shape.surface_end()
+	mesh.mesh = shape
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_host().add_child(mesh)
+	var tween := mesh.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.2)
+	tween.tween_callback(mesh.queue_free)
+
+
+func explosion(pos: Vector3, radius: float, color: Color) -> void:
+	var p := _burst(pos + Vector3.UP * 0.2, 36, 0.5)
+	p.mesh = _spark_mesh
+	p.particle_flag_align_y = true
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = radius * 0.6
+	p.direction = Vector3.UP
+	p.spread = 40.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 10.0
+	p.gravity = Vector3(0, -8, 0)
+	p.color = color * 1.6
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.0
+	p.scale_amount_curve = _shrink()
+	_start(p)
+	dust(pos, 14, Color(color.r * 0.5, color.g * 0.5, color.b * 0.5, 0.4))
+	var light := OmniLight3D.new()
+	light.position = pos + Vector3.UP
+	light.light_color = color
+	light.light_energy = 7.0
+	light.omni_range = radius * 3.0
+	_host().add_child(light)
+	light.create_tween().tween_property(light, "light_energy", 0.0, 0.35)
+	_expire(light, 0.36)
+
+
+func _shrink() -> Curve:
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	return curve
+
+
+func _fade_ramp() -> Gradient:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	return gradient

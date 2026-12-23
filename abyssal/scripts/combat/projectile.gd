@@ -1,0 +1,138 @@
+class_name Projectile
+extends Node3D
+## 직선 투사체. 매 프레임 이동 구간 전체를 검사해 빠른 탄도 벽을 뚫지 않는다.
+
+const LIFETIME := 3.0
+
+var _attack: AttackData
+var _shooter: Combatant
+var _direction := Vector3.FORWARD
+var _mask := MeleeQuery.PLAYER
+var _age := 0.0
+var _pierce := false
+var _struck: Array[Combatant] = []
+
+
+static func launch(host: Node, shooter: Combatant, attack: AttackData, model: PackedScene, direction: Vector3, mask: int) -> Projectile:
+	var projectile := Projectile.new()
+	projectile._attack = attack
+	projectile._shooter = shooter
+	projectile._mask = mask
+	if model:
+		projectile.add_child(model.instantiate())
+	var light := OmniLight3D.new()
+	light.light_color = attack.trail_color
+	light.omni_range = 2.5
+	light.light_energy = 1.2
+	projectile.add_child(light)
+	host.add_child(projectile)
+	projectile.global_position = shooter.global_position + Vector3.UP * 1.0 + direction * 0.7
+	projectile._aim(direction)
+	projectile.reset_physics_interpolation()
+	return projectile
+
+
+## 관통하는 검기. 폭이 있으므로 원형 판정을 쓴다.
+func make_wave(color: Color) -> void:
+	_pierce = true
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 3.4
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = Vfx.SLASH
+	material.set_shader_parameter(&"sweep", 0.95)
+	material.set_shader_parameter(&"arc", 1.9)
+	material.set_shader_parameter(&"inner", 0.6)
+	material.set_shader_parameter(&"color", color)
+	mesh.material_override = material
+	mesh.position.z = -0.9
+	add_child(mesh)
+
+
+## 빛나는 구체 탄.
+func make_orb(color: Color, radius := 0.24) -> void:
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 3.0
+	sphere.material = material
+	mesh.mesh = sphere
+	add_child(mesh)
+
+
+func _sweep_pierce() -> void:
+	for target in MeleeQuery.targets_in_circle(get_world_3d(), global_position, 1.1, _mask):
+		if _struck.has(target):
+			continue
+		_struck.append(target)
+		if not is_instance_valid(_shooter):
+			return
+		var info := DamageInfo.from_attack(_attack, _shooter, target.global_position)
+		info.kind = DamageInfo.Kind.PROJECTILE
+		info.is_proc = true
+		info.direction = _direction
+		target.receive_hit(info)
+
+
+func _aim(direction: Vector3) -> void:
+	_direction = direction
+	rotation.y = atan2(direction.x, direction.z)
+
+
+func _physics_process(delta: float) -> void:
+	_age += delta
+	if _age > LIFETIME:
+		queue_free()
+		return
+	if _pierce:
+		_sweep_pierce()
+	var from := global_position
+	var to := from + _direction * _attack.projectile_speed * delta
+	var query := PhysicsRayQueryParameters3D.create(from - _direction * 0.3, to, MeleeQuery.WORLD if _pierce else MeleeQuery.WORLD | _mask)
+	query.hit_from_inside = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		global_position = to
+		return
+	var target := hit.collider as Combatant
+	if target == null:
+		Vfx.hit(hit.position, -_direction, false, Color(0.7, 0.7, 0.75))
+		Sfx.play(&"arrow_wall", -12.0)
+		queue_free()
+		return
+	if not is_instance_valid(_shooter):
+		queue_free()
+		return
+	var info := DamageInfo.from_attack(_attack, _shooter, target.global_position)
+	info.kind = DamageInfo.Kind.PROJECTILE
+	info.direction = _direction
+	info.hit_position = hit.position
+	match target.receive_hit(info):
+		DamageInfo.Result.EVADED:
+			global_position = to
+		DamageInfo.Result.PARRIED:
+			_reflect(target)
+		_:
+			queue_free()
+
+
+## 완벽 방어된 투사체는 방어자의 것이 되어 쏜 적에게 돌아간다.
+func _reflect(new_owner: Combatant) -> void:
+	var back := _direction * -1.0
+	if is_instance_valid(_shooter) and not _shooter.is_dead:
+		back = ((_shooter.global_position - global_position) * Vector3(1, 0, 1)).normalized()
+	_shooter = new_owner
+	_mask = MeleeQuery.ENEMY
+	_attack = _attack.duplicate()
+	_attack.damage_mult = 2.0
+	_attack.poise_damage = 60.0
+	_attack.projectile_speed *= 1.4
+	_age = 0.0
+	_aim(back)

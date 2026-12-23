@@ -1,0 +1,59 @@
+; ABYSSAL : THE LOST DEPTHS
+config_version=5
+
+[application]
+
+config/name="ABYSSAL : THE LOST DEPTHS"
+config/version="0.1.0"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.02, 0.035, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Events="*res://scripts/systems/events.gd"
+Controls="*res://scripts/systems/controls.gd"
+Settings="*res://scripts/systems/settings.gd"
+Profile="*res://scripts/systems/profile.gd"
+Run="*res://scripts/systems/run.gd"
+Sfx="*res://scripts/systems/sfx.gd"
+Vfx="*res://scripts/systems/vfx.gd"
+Router="*res://scripts/core/router.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="enemy"
+
+[physics]
+
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/positional_shadow/atlas_size=4096
+textures/vram_compression/import_etc2_astc=false
+
+[shader_globals]
+
+cutout_player={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cutout_camera={
+"type": "vec3",
+"value": Vector3(0, 1000, 0)
+}

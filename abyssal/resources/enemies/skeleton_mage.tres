@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Mage.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Staff.gltf" id="right_hand"]
+[ext_resource type="Resource" path="res://resources/attacks/mage_grave_burst.tres" id="a0"]
+
+[resource]
+script = ExtResource("s")
+id = &"skeleton_mage"
+display_name = "망자 주술사"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+attacks = Array[ExtResource("ad")]([ExtResource("a0")])
+max_health = 54.0
+attack_power = 17.0
+poise = 8.0
+move_speed = 3.0
+hold_distance = 8.5
+retreat_distance = 4.5
+attack_pause = 1.8
+ranged = true
+health_orb_chance = 0.4
+rim_color = Color(0.5, 0.2, 0.8, 1)
+xp = 14
+gold = 8
+item_chance = 0.09
+lore = "발밑을 터뜨린다. 먼저 쓰러뜨려야 할 상대."

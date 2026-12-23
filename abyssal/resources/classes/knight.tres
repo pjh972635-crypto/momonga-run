@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/Knight.glb" id="m"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_slash_1.tres" id="a0"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_slash_2.tres" id="a1"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_cleave.tres" id="a2"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_shield_bash.tres" id="a3"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Resource" path="res://resources/skills/shield_charge.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/whirlwind.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/judgement.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/warcry.tres" id="k3"]
+
+[resource]
+script = ExtResource("s")
+id = &"knight"
+display_name = "기사"
+description = "방패로 막고 빈틈을 베는 근접 전사. 완벽 방어로 적의 자세를 무너뜨린다."
+model = ExtResource("m")
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"])
+rim_color = Color(0.35, 0.5, 0.85, 1)
+max_health = 120.0
+attack_power = 20.0
+defense = 10.0
+combo = Array[ExtResource("ad")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+secondary = ExtResource("a3")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.2})

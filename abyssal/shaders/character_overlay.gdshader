@@ -1,0 +1,13 @@
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+// 어두운 던전에서 실루엣을 분리하는 림 라이트 + 피격 섬광.
+uniform vec3 rim_color : source_color = vec3(0.3, 0.4, 0.6);
+uniform vec3 flash_color : source_color = vec3(1.0);
+uniform float flash = 0.0;
+uniform float burn = 0.0;
+
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float heat = burn * (0.35 + 0.65 * rim) * (0.6 + 0.4 * sin(TIME * 17.0 + VERTEX.y * 9.0));
+	ALBEDO = vec3(1.0, 0.32, 0.05) * heat + rim_color * rim * 0.55 + flash_color * flash * 0.85;
+}

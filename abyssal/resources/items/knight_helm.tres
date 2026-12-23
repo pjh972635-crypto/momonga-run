@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/visored-helm.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"knight_helm"
+display_name = "기사 투구"
+slot = "helmet"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"defense": 5.0, &"max_health": 6.0})
+show_nodes = Array[String](["Knight_Helmet"])

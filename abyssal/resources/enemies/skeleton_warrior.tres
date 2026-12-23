@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Axe.gltf" id="right_hand"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Shield_Large_A.gltf" id="left_hand"]
+[ext_resource type="Resource" path="res://resources/attacks/warrior_chop.tres" id="a0"]
+[ext_resource type="Resource" path="res://resources/attacks/warrior_sweep.tres" id="a1"]
+
+[resource]
+script = ExtResource("s")
+id = &"skeleton_warrior"
+display_name = "망자 전사"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+left_hand = ExtResource("left_hand")
+attacks = Array[ExtResource("ad")]([ExtResource("a0"), ExtResource("a1")])
+max_health = 150.0
+attack_power = 20.0
+defense = 20.0
+poise = 45.0
+move_speed = 3.0
+body_radius = 0.5
+hold_distance = 4.0
+health_orb_chance = 0.5
+xp = 20
+gold = 9
+item_chance = 0.14
+lore = "내려찍는 동안에는 밀리지 않는다. 방패 밀치기로 끊어라."

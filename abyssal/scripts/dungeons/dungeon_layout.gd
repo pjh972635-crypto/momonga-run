@@ -1,0 +1,283 @@
+class_name DungeonLayout
+extends RefCounted
+## 방 그래프와 셀 격자로 표현한 던전 한 층. 셀 하나는 4m x 4m.
+## 방은 큰 격자(PITCH 간격)의 교차점에 놓이고 통로는 항상 중심선을 따라 곧게 이어지므로
+## 겹침이나 막힌 통로가 구조적으로 생기지 않는다. validate()가 이를 다시 검사한다.
+
+const CELL := 4.0
+const PITCH := 10
+const NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+const CORRIDOR := 1000
+
+enum RoomType { START, COMBAT, ELITE, TREASURE, REST, BOSS, HUB }
+enum EdgeKind { WALL, DOORWAY, GATE }
+
+const TYPE_NAMES := {
+	RoomType.START: "입구", RoomType.COMBAT: "묘실", RoomType.ELITE: "묘지기의 방", RoomType.TREASURE: "부장품 창고",
+	RoomType.REST: "꺼지지 않는 촛불", RoomType.BOSS: "왕의 묘", RoomType.HUB: "모험가 길드",
+}
+
+
+class Room:
+	var id := 0
+	var type := RoomType.COMBAT
+	var macro := Vector2i.ZERO
+	var rect := Rect2i()
+	## 시작방에서 몇 번째 방인가. 난이도와 보상에 쓴다.
+	var depth := 0
+	var links: Array[int] = []
+	var pillars: Array[Vector2i] = []
+
+	func center() -> Vector3:
+		return DungeonLayout.to_world(macro * DungeonLayout.PITCH)
+
+	func locks() -> bool:
+		return type in [RoomType.COMBAT, RoomType.ELITE, RoomType.BOSS]
+
+
+class Edge:
+	var cell: Vector2i
+	var dir: Vector2i
+	var kind: EdgeKind
+	## 이 벽이 속한 구역(방 id 또는 CORRIDOR + n).
+	var chunk := 0
+	## 카메라 쪽(남/동) 벽이면 낮게 잘라 보여준다.
+	var faces_camera: bool
+
+	func position() -> Vector3:
+		return Vector3(cell.x + dir.x * 0.5, 0, cell.y + dir.y * 0.5) * CELL
+
+	## 벽 모델의 +Z가 방 안쪽을 보게 하는 각도.
+	func angle() -> float:
+		return atan2(-dir.x, -dir.y)
+
+
+var rooms: Array[Room] = []
+## 셀 -> 구역 id
+var cells: Dictionary[Vector2i, int] = {}
+var corridors: Array[Vector2i] = []
+var edges: Array[Edge] = []
+
+
+static func to_world(cell: Vector2i) -> Vector3:
+	return Vector3(cell.x, 0, cell.y) * CELL
+
+
+# --- 생성 ---
+
+## 시드가 같으면 항상 같은 던전이 나온다.
+static func generate(layout_seed: int) -> DungeonLayout:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = layout_seed
+	while true:
+		var layout := DungeonLayout.new()
+		if layout._try_generate(rng) and layout.validate().is_empty():
+			return layout
+	return null
+
+
+## 거점처럼 방 하나짜리 배치.
+static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
+	var layout := DungeonLayout.new()
+	layout._add_room(type, Vector2i.ZERO, size, 0)
+	layout._stamp()
+	return layout
+
+
+func _try_generate(rng: RandomNumberGenerator) -> bool:
+	# 필수 경로: 입구 - 전투 x2~3 - 엘리트 - 휴식 - 보스
+	var path: Array[RoomType] = [RoomType.START]
+	for i in rng.randi_range(2, 3):
+		path.append(RoomType.COMBAT)
+	path.append_array([RoomType.ELITE, RoomType.REST, RoomType.BOSS])
+	var macro := Vector2i.ZERO
+	var previous: Room = null
+	for i in path.size():
+		var room := _add_room(path[i], macro, _room_size(path[i], rng), i)
+		if previous:
+			_link(previous, room)
+		previous = room
+		if i < path.size() - 1:
+			var free := _free_neighbors(macro)
+			if free.is_empty():
+				return false
+			macro = free[rng.randi() % free.size()]
+	# 갈림길: 보물방 하나는 전투방 뒤에, 하나는 다른 전투방 옆에
+	var combats := rooms.filter(func(r: Room) -> bool: return r.type == RoomType.COMBAT)
+	var first: Room = combats[rng.randi() % combats.size()]
+	if not _branch(first, [RoomType.TREASURE], rng):
+		return false
+	combats.erase(first)
+	return _branch(combats[rng.randi() % combats.size()], [RoomType.COMBAT, RoomType.TREASURE], rng) and _finish(rng)
+
+
+func _finish(rng: RandomNumberGenerator) -> bool:
+	for room in rooms:
+		_place_pillars(room, rng)
+	_stamp()
+	return true
+
+
+func _branch(from: Room, types: Array, rng: RandomNumberGenerator) -> bool:
+	var current := from
+	for type: RoomType in types:
+		var free := _free_neighbors(current.macro)
+		if free.is_empty():
+			return false
+		var room := _add_room(type, free[rng.randi() % free.size()], _room_size(type, rng), current.depth + 1)
+		_link(current, room)
+		current = room
+	return true
+
+
+func _add_room(type: RoomType, macro: Vector2i, size: Vector2i, depth: int) -> Room:
+	var room := Room.new()
+	room.id = rooms.size()
+	room.type = type
+	room.macro = macro
+	room.depth = depth
+	room.rect = Rect2i(macro * PITCH - size / 2, size)
+	rooms.append(room)
+	return room
+
+
+func _room_size(type: RoomType, rng: RandomNumberGenerator) -> Vector2i:
+	match type:
+		RoomType.COMBAT: return Vector2i(rng.randi_range(5, 7), rng.randi_range(5, 6))
+		RoomType.ELITE: return Vector2i(6, 6)
+		RoomType.BOSS: return Vector2i(7, 7)
+	return Vector2i(3, 3)
+
+
+func _free_neighbors(macro: Vector2i) -> Array[Vector2i]:
+	var free: Array[Vector2i] = []
+	for dir in NEIGHBORS:
+		if not rooms.any(func(r: Room) -> bool: return r.macro == macro + dir):
+			free.append(macro + dir)
+	return free
+
+
+func _link(a: Room, b: Room) -> void:
+	a.links.append(b.id)
+	b.links.append(a.id)
+	corridors.append(Vector2i(a.id, b.id))
+
+
+## 문과 이어지는 중심선을 피해서 대칭으로 기둥을 놓는다.
+func _place_pillars(room: Room, rng: RandomNumberGenerator) -> void:
+	if room.type not in [RoomType.COMBAT, RoomType.ELITE]:
+		return
+	if room.type == RoomType.COMBAT and rng.randf() < 0.25:
+		return
+	var center := room.macro * PITCH
+	var reach := Vector2i(2 if room.rect.size.x >= 6 and rng.randf() < 0.6 else 1, 1)
+	for signs: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		var cell := center + reach * signs
+		if room.rect.has_point(cell):
+			room.pillars.append(cell)
+
+
+func _stamp() -> void:
+	for room in rooms:
+		for y in room.rect.size.y:
+			for x in room.rect.size.x:
+				cells[room.rect.position + Vector2i(x, y)] = room.id
+	for i in corridors.size():
+		var a := rooms[corridors[i].x].macro * PITCH
+		var b := rooms[corridors[i].y].macro * PITCH
+		var step := (b - a).sign()
+		var cell := a
+		while cell != b:
+			if not cells.has(cell):
+				cells[cell] = CORRIDOR + i
+			cell += step
+	for cell in cells:
+		for dir in NEIGHBORS:
+			var other := cell + dir
+			if not cells.has(other):
+				_add_edge(cell, dir, EdgeKind.WALL)
+			elif cells[other] >= CORRIDOR and cells[cell] < CORRIDOR:
+				_add_edge(cell, dir, EdgeKind.GATE if rooms[cells[cell]].locks() else EdgeKind.DOORWAY)
+
+
+func _add_edge(cell: Vector2i, dir: Vector2i, kind: EdgeKind) -> void:
+	var edge := Edge.new()
+	edge.cell = cell
+	edge.dir = dir
+	edge.kind = kind
+	edge.chunk = cells[cell]
+	edge.faces_camera = dir == Vector2i.DOWN or dir == Vector2i.RIGHT
+	edges.append(edge)
+
+
+# --- 조회 ---
+
+func room_of_type(type: RoomType) -> Room:
+	for room in rooms:
+		if room.type == type:
+			return room
+	return null
+
+
+func cells_of(room: Room, with_pillars := false) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for y in room.rect.size.y:
+		for x in room.rect.size.x:
+			var cell := room.rect.position + Vector2i(x, y)
+			if with_pillars or not room.pillars.has(cell):
+				found.append(cell)
+	return found
+
+
+## 해당 위치의 구역 id. 빈 공간이면 -1.
+func chunk_at(pos: Vector3) -> int:
+	return cells.get(Vector2i(roundi(pos.x / CELL), roundi(pos.z / CELL)), -1)
+
+
+## 이 구역에 들어섰을 때 함께 보여야 할 구역들.
+func revealed_by(chunk: int) -> Array[int]:
+	var shown: Array[int] = [chunk]
+	if chunk >= CORRIDOR:
+		var pair := corridors[chunk - CORRIDOR]
+		shown.append_array([pair.x, pair.y])
+	else:
+		for i in corridors.size():
+			if corridors[i].x == chunk or corridors[i].y == chunk:
+				shown.append(CORRIDOR + i)
+	return shown
+
+
+## 문제가 없으면 빈 배열.
+func validate() -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var start := room_of_type(RoomType.START)
+	var boss := room_of_type(RoomType.BOSS)
+	if start == null or boss == null:
+		problems.append("입구 또는 보스방이 없음")
+		return problems
+	for i in rooms.size():
+		for j in range(i + 1, rooms.size()):
+			if rooms[i].rect.grow(1).intersects(rooms[j].rect):
+				problems.append("방 겹침: %d-%d" % [i, j])
+	# 실제 셀을 따라 걸어서 모든 칸에 닿는지 본다. 기둥 칸은 막힌 것으로 친다.
+	var blocked := {}
+	for room in rooms:
+		for pillar in room.pillars:
+			blocked[pillar] = true
+	var seen := {start.macro * PITCH: true}
+	var queue: Array[Vector2i] = [start.macro * PITCH]
+	while queue:
+		var cell: Vector2i = queue.pop_back()
+		for dir in NEIGHBORS:
+			var other := cell + dir
+			if not cells.has(other) or seen.has(other) or blocked.has(other):
+				continue
+			# 방과 다른 구역은 통로를 통해서만 이어져야 한다.
+			if cells[other] != cells[cell] and cells[other] < CORRIDOR and cells[cell] < CORRIDOR:
+				problems.append("벽 없이 맞닿은 방: %s" % other)
+			seen[other] = true
+			queue.append(other)
+	for cell in cells:
+		if not seen.has(cell) and not blocked.has(cell):
+			problems.append("도달할 수 없는 칸: %s" % cell)
+	return problems

@@ -1,0 +1,37 @@
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+// 바닥 공격 예고. 평면 하나로 부채꼴 / 원 / 직선을 그린다.
+uniform int shape = 0; // 0 부채꼴, 1 원, 2 직선, 3 소환진
+uniform float progress = 0.0;
+uniform float arc = 2.0;
+uniform vec4 color : source_color = vec4(1.0, 0.2, 0.1, 1.0);
+uniform float fade = 1.0;
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float a = 0.0;
+	if (shape == 2) {
+		float edge = smoothstep(0.55, 1.0, abs(p.x));
+		float len = 1.0 - UV.y;
+		a = (0.14 + 0.4 * edge + 0.35 * step(1.0 - UV.y, progress)) * smoothstep(1.0, 0.7, len) * step(abs(p.x), 1.0);
+	} else {
+		float ang = abs(atan(p.x, p.y));
+		float inside = step(r, 0.985);
+		float border = smoothstep(0.90, 0.97, r);
+		if (shape == 0) {
+			inside *= step(ang, arc * 0.5);
+			border = max(border, smoothstep(0.05, 0.0, (arc * 0.5 - ang) * r));
+		}
+		float fill = step(r, progress);
+		float front = smoothstep(0.10, 0.0, abs(r - progress));
+		a = inside * (0.13 + 0.62 * border + 0.24 * fill + 0.35 * front);
+		if (shape == 3) {
+			float runes = step(0.5, fract(atan(p.x, p.y) * 6.0 / PI + TIME * 0.6)) * smoothstep(0.08, 0.02, abs(r - 0.78));
+			float ring = smoothstep(0.03, 0.0, abs(r - 0.92)) + smoothstep(0.03, 0.0, abs(r - 0.62));
+			a = inside * (ring * 0.8 + runes * 0.9 + 0.35 * smoothstep(0.7, 0.0, r));
+		}
+	}
+	ALBEDO = color.rgb * 1.7;
+	ALPHA = clamp(a, 0.0, 1.0) * color.a * fade;
+}

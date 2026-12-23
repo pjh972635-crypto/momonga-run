@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/riposte.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"riposte"
+display_name = "응수"
+description = "완벽 방어 후 3초 안의 다음 공격이 두 배로 아프다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"guard"])
+max_stacks = 2
+weight = 1.0
+effect = &"riposte"

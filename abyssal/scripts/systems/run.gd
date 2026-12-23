@@ -1,0 +1,85 @@
+extends Node
+## 현재 탐험의 상태(던전 레벨, 능력, 획득품). 던전을 벗어나면 사라진다.
+
+signal xp_changed()
+signal leveled_up(level: int)
+signal boons_changed()
+signal loot_gained(item: Dictionary)
+signal gold_changed()
+
+const DEATH_GOLD_LOSS := 0.5
+
+var active := false
+var run_seed := 0
+var level := 1
+var xp := 0
+var gold := 0
+var pending_choices := 0
+var boons: Dictionary[StringName, int] = {}
+var loot: Array[Dictionary] = []
+var stats := {}
+var rng := RandomNumberGenerator.new()
+
+
+func begin(new_seed := 0) -> void:
+	active = true
+	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
+	rng.seed = run_seed ^ 0x5eed
+	level = 1
+	xp = 0
+	gold = 0
+	pending_choices = 0
+	boons.clear()
+	loot.clear()
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0}
+
+
+func xp_needed() -> int:
+	return 26 + (level - 1) * 18
+
+
+func add_xp(amount: int) -> void:
+	if not active:
+		return
+	xp += amount
+	while xp >= xp_needed():
+		xp -= xp_needed()
+		level += 1
+		pending_choices += 1
+		leveled_up.emit(level)
+	xp_changed.emit()
+
+
+func add_gold(amount: int) -> void:
+	gold += amount
+	gold_changed.emit()
+
+
+func add_boon(id: StringName) -> void:
+	boons[id] = boons.get(id, 0) + 1
+	boons_changed.emit()
+
+
+## 장비는 줍는 즉시 영구 보관함에 들어간다.
+func add_item(item: Dictionary) -> bool:
+	if not Profile.add_item(item):
+		return false
+	loot.append(item)
+	loot_gained.emit(item)
+	return true
+
+
+## 탐험을 정산하고 결과를 돌려준다. 사망 시 금화 절반을 잃는다.
+func finish(victory: bool) -> Dictionary:
+	if not active:
+		return {}
+	active = false
+	var kept := gold if victory else int(gold * (1.0 - DEATH_GOLD_LOSS))
+	var mastery := int(stats.kills) * 4 + int(stats.rooms) * 10 + (120 if victory else 0)
+	Profile.gold += kept
+	Profile.add_mastery(mastery)
+	Profile.runs += 1
+	if victory:
+		Profile.wins += 1
+	Profile.save()
+	return {"victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "stats": stats.duplicate()}

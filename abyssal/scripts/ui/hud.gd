@@ -1,0 +1,348 @@
+class_name Hud
+extends Control
+## 인게임 HUD: 체력/기력, 웨이브 안내, 몬스터 체력바, 데미지 숫자.
+
+const BAR_POS := Vector2(56, -118)
+const HEALTH_SIZE := Vector2(430, 26)
+const STAMINA_SIZE := Vector2(330, 10)
+const NUMBER_LIFE := 0.75
+const TOTAL_ENEMY_BAR_TIME := 4.0
+const BANNER_TIME := 2.8
+const TOAST_TIME := 3.4
+const SLOT := 66.0
+const MAP_SIZE := Vector2(250, 190)
+const COIN := preload("res://assets/icons/coins.svg")
+const LOCK := preload("res://assets/icons/padlock.svg")
+
+var _player: Player
+var _health := 1.0
+var _health_ghost := 1.0
+var _stamina := 1.0
+var _deny := 0.0
+var _hurt := 0.0
+var _numbers: Array[Dictionary] = []
+## 인스턴스 id -> 체력바 상태. 노드를 키로 쓰면 해제된 뒤 지울 수 없다.
+var _enemies: Dictionary[int, Dictionary] = {}
+var _banner := ""
+var _banner_sub := ""
+var _banner_time := 0.0
+var _hint_time := 16.0
+var _toasts: Array[Dictionary] = []
+var _boss: Boss
+var _boss_ghost := 1.0
+var _xp := 0.0
+var _place := ""
+## 화면 아래 중앙에 띄울 상호작용 안내.
+var prompt := ""
+
+var minimap := Minimap.new()
+var _vignette: ShaderMaterial
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var overlay := ColorRect.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.show_behind_parent = true
+	_vignette = ShaderMaterial.new()
+	_vignette.shader = preload("res://shaders/vignette.gdshader")
+	overlay.material = _vignette
+	add_child(overlay)
+	Events.hit_landed.connect(_on_hit)
+	Events.enemy_spawned.connect(func(enemy: Combatant) -> void: _enemies[enemy.get_instance_id()] = {"ghost": 1.0, "shown": 0.0})
+	Events.toast.connect(_on_toast)
+	Events.boss_engaged.connect(_on_boss)
+	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, ["", "왕의 분노", "마지막 숨결"][mini(phase, 2)]))
+	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = DungeonLayout.TYPE_NAMES[room.type])
+	Events.status_damage.connect(_on_status_damage)
+	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left = -MAP_SIZE.x - 40
+	minimap.offset_right = -40
+	minimap.offset_top = 36
+	minimap.offset_bottom = 36 + MAP_SIZE.y
+	add_child(minimap)
+
+
+func bind(player: Player) -> void:
+	_player = player
+	player.stamina_denied.connect(func() -> void:
+		_deny = 1.0
+		Sfx.play(&"deny", -12.0))
+
+
+func show_banner(title: String, sub := "") -> void:
+	_banner = title
+	_banner_sub = sub
+	_banner_time = BANNER_TIME
+
+
+func clear_banner() -> void:
+	_banner_time = 0.0
+	# 창이 뜨면 게임이 멈춰 _process가 돌지 않으므로 직접 다시 그린다.
+	queue_redraw()
+
+
+func _on_toast(text: String, icon: Texture2D, color: Color) -> void:
+	_toasts.append({"text": text, "icon": icon, "color": color, "age": 0.0})
+	if _toasts.size() > 5:
+		_toasts.pop_front()
+
+
+func _on_boss(boss: Boss) -> void:
+	_boss = boss
+	_boss_ghost = 1.0
+	show_banner(boss.data.display_name, "잊힌 지하묘지의 주인")
+
+
+func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> void:
+	var on_player := target == _player
+	var number := {"pos": target.global_position + Vector3.UP * 2.1, "age": 0.0, "drift": randf_range(-34, 34), "size": 30, "color": Color.WHITE, "text": ""}
+	match result:
+		DamageInfo.Result.HIT:
+			number.text = str(roundi(dealt))
+			if on_player:
+				number.color = Color(1.0, 0.32, 0.28)
+				_hurt = 1.0
+			elif info.is_crit:
+				number.color = Color(1.0, 0.78, 0.25)
+				number.size = 46
+			if _enemies.has(target.get_instance_id()):
+				_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
+			if info.is_proc:
+				number.size = 25
+				number.color = Color(0.65, 0.85, 1.0)
+		DamageInfo.Result.BLOCKED:
+			number.text = "방어"
+			number.color = Color(0.75, 0.8, 0.88)
+			number.size = 26
+		DamageInfo.Result.PARRIED:
+			number.text = "완벽 방어"
+			number.color = Color(0.5, 0.85, 1.0)
+			number.size = 38
+		_:
+			if not on_player or _player.state != Player.State.DODGE:
+				return
+			number.text = "회피"
+			number.color = Color(0.7, 0.9, 0.75)
+			number.size = 26
+	_numbers.append(number)
+
+
+func _on_status_damage(target: Combatant, amount: float) -> void:
+	_numbers.append({"pos": target.global_position + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
+	if _enemies.has(target.get_instance_id()):
+		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
+
+
+func _process(delta: float) -> void:
+	if _player == null or not visible:
+		return
+	_health = _player.health / _player.max_health
+	_health_ghost = maxf(_health, _health_ghost - delta * 0.35) if _hurt < 0.6 else _health_ghost
+	_xp = lerpf(_xp, float(Run.xp) / Run.xp_needed(), 1.0 - exp(-8.0 * delta))
+	if is_instance_valid(_boss):
+		_boss_ghost = maxf(_boss.health / _boss.max_health, _boss_ghost - delta * 0.2)
+	for toast in _toasts:
+		toast.age += delta
+	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.age < TOAST_TIME)
+	_stamina = _player.stamina / _player.max_stamina
+	_deny = maxf(0.0, _deny - delta * 3.0)
+	_hurt = maxf(0.0, _hurt - delta * 2.0)
+	_banner_time = maxf(0.0, _banner_time - delta)
+	_hint_time = maxf(0.0, _hint_time - delta)
+	for number in _numbers:
+		number.age += delta
+	_numbers = _numbers.filter(func(n: Dictionary) -> bool: return n.age < NUMBER_LIFE)
+	for id: int in _enemies.keys():
+		var enemy := instance_from_id(id) as Enemy
+		if enemy == null or enemy.is_dead:
+			_enemies.erase(id)
+			continue
+		var entry := _enemies[id]
+		entry.shown = maxf(0.0, entry.shown - delta)
+		entry.ghost = maxf(enemy.health / enemy.max_health, entry.ghost - delta * 0.6)
+	var danger := clampf(1.0 - _health / 0.3, 0.0, 1.0) * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006))
+	_vignette.set_shader_parameter(&"danger", maxf(danger * 0.7, _hurt * 0.8))
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _player == null:
+		return
+	_draw_enemy_bars()
+	_draw_numbers()
+	_draw_vitals()
+	if Run.active:
+		_draw_skills()
+		_draw_progress()
+	_draw_gold()
+	_draw_boss()
+	_draw_toasts()
+	_draw_banner()
+	_draw_hints()
+
+
+func _text(font: Font, pos: Vector2, text: String, font_size: int, color: Color, centered := false) -> void:
+	if centered:
+		pos.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5
+	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(4, font_size / 6), Color(0, 0, 0, color.a * 0.75))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## 오른쪽 끝이 비스듬한 막대.
+func _slant(pos: Vector2, bar: Vector2, ratio: float, color: Color) -> void:
+	var width := bar.x * clampf(ratio, 0.0, 1.0)
+	if width < 1.0:
+		return
+	var slant := minf(bar.y * 0.5, width)
+	draw_colored_polygon(PackedVector2Array([pos, pos + Vector2(width, 0), pos + Vector2(width - slant, bar.y), pos + Vector2(0, bar.y)]), color)
+
+
+func _draw_vitals() -> void:
+	var origin := Vector2(BAR_POS.x, size.y + BAR_POS.y)
+	_text(UiStyle.HEAD_FONT, origin + Vector2(2, -14), "%s   Lv.%d" % [_player.class_data.display_name, Run.level] if Run.active else _player.class_data.display_name, 24, UiStyle.GOLD)
+	_slant(origin - Vector2(4, 4), HEALTH_SIZE + Vector2(12, 8), 1.0, UiStyle.GOLD_DIM)
+	_slant(origin - Vector2(2, 2), HEALTH_SIZE + Vector2(7, 4), 1.0, Color(0.03, 0.02, 0.03))
+	_slant(origin, HEALTH_SIZE, _health_ghost, Color(0.95, 0.78, 0.55))
+	_slant(origin, HEALTH_SIZE, _health, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt))
+	_slant(origin, Vector2(HEALTH_SIZE.x, 7), _health, Color(1, 0.45, 0.4, 0.3))
+	_text(UiStyle.BODY_FONT, origin + Vector2(12, 20), "%d / %d" % [ceili(_player.health), ceili(_player.max_health)], 17, UiStyle.TEXT)
+	var low := origin + Vector2(0, HEALTH_SIZE.y + 9)
+	_slant(low - Vector2(2, 2), STAMINA_SIZE + Vector2(6, 4), 1.0, Color(0.03, 0.02, 0.03).lerp(Color(0.8, 0.1, 0.1), _deny))
+	_slant(low, STAMINA_SIZE, _stamina, UiStyle.STAMINA)
+	if Run.active:
+		var bar := Rect2(0, size.y - 5, size.x, 5)
+		draw_rect(bar, Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(bar.position, Vector2(size.x * _xp, 5)), Color(0.42, 0.62, 0.95))
+		_text(UiStyle.BODY_FONT, Vector2(origin.x, size.y - 24), "경험치  %d / %d" % [Run.xp, Run.xp_needed()], 16, UiStyle.TEXT_DIM)
+
+
+func _draw_enemy_bars() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for id in _enemies:
+		var enemy := instance_from_id(id) as Enemy
+		if enemy == null:
+			continue
+		var entry := _enemies[id]
+		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL
+		if enemy == _boss or (entry.shown <= 0.0 and not elite):
+			continue
+		var head: Vector3 = enemy.get_global_transform_interpolated().origin + Vector3.UP * (2.75 * enemy.data.model_scale)
+		if camera.is_position_behind(head):
+			continue
+		var bar := Vector2(118, 8) if elite else Vector2(74, 6)
+		var pos := camera.unproject_position(head) - Vector2(bar.x * 0.5, 0)
+		draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0, 0, 0, 0.75))
+		draw_rect(Rect2(pos, Vector2(bar.x * entry.ghost, bar.y)), Color(0.95, 0.8, 0.6))
+		draw_rect(Rect2(pos, Vector2(bar.x * enemy.health / enemy.max_health, bar.y)), Color(0.85, 0.42, 0.12) if elite else Color(0.75, 0.14, 0.13))
+		if elite:
+			_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -9), enemy.data.display_name, 19, Color(1.0, 0.75, 0.45), true)
+
+
+func _draw_numbers() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for number in _numbers:
+		if camera.is_position_behind(number.pos):
+			continue
+		var t: float = number.age / NUMBER_LIFE
+		var pop := 1.0 + 0.7 * pow(1.0 - minf(t * 6.0, 1.0), 2.0)
+		var rise := 58.0 * (1.0 - pow(1.0 - t, 3.0))
+		var pos := camera.unproject_position(number.pos) + Vector2(number.drift * t, -rise)
+		var color: Color = number.color
+		color.a = clampf((1.0 - t) * 3.0, 0.0, 1.0)
+		_text(UiStyle.HEAD_FONT, pos, number.text, int(number.size * pop), color, true)
+
+
+func _draw_skills() -> void:
+	var skills := _player.class_data.skills
+	var x := size.x * 0.5 - skills.size() * (SLOT + 12) * 0.5
+	var y := size.y - SLOT - 34
+	for i in skills.size():
+		var rect := Rect2(x + i * (SLOT + 12), y, SLOT, SLOT)
+		var unlocked := _player.skill_unlocked(i)
+		var left := _player.cooldowns[i]
+		var ready := unlocked and left <= 0.0 and _player.stamina >= skills[i].stamina_cost
+		draw_rect(rect, Color(0.04, 0.04, 0.06, 0.88))
+		draw_texture_rect(skills[i].icon, rect.grow(-9), false, Color(1, 0.9, 0.7) if ready else Color(0.45, 0.45, 0.5, 0.8 if unlocked else 0.25))
+		if not unlocked:
+			draw_texture_rect(LOCK, Rect2(rect.get_center() - Vector2(12, 16), Vector2(24, 24)), false, UiStyle.TEXT_DIM)
+			_text(UiStyle.BODY_FONT, rect.get_center() + Vector2(0, 26), "Lv.%d" % skills[i].unlock_level, 15, UiStyle.TEXT_DIM, true)
+		elif left > 0.0:
+			var ratio := left / _player.skill_cooldown(i)
+			draw_rect(Rect2(rect.position, Vector2(SLOT, SLOT * ratio)), Color(0, 0, 0, 0.62))
+			_text(UiStyle.HEAD_FONT, rect.get_center() + Vector2(0, 10), "%.1f" % left if left < 3.0 else str(ceili(left)), 26, UiStyle.TEXT, true)
+		draw_rect(rect, UiStyle.GOLD if ready else UiStyle.GOLD_DIM * Color(1, 1, 1, 0.6), false, 2.0)
+		if unlocked:
+			_text(UiStyle.BODY_FONT, rect.position + Vector2(5, SLOT - 6), Controls.key_text(StringName("skill_%d" % (i + 1))), 16, UiStyle.TEXT)
+	if _player.warcry_left > 0.0:
+		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y - 16), "전투의 함성  %.0f초" % ceilf(_player.warcry_left), 19, Color(1.0, 0.75, 0.4), true)
+
+
+func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	_text(font, pos - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, 0), text, font_size, color)
+
+
+func _draw_progress() -> void:
+	var pos := Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
+	_draw_right(UiStyle.HEAD_FONT, pos, "잊힌 지하묘지   %s" % _place, 20, UiStyle.TEXT)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
+
+
+func _draw_gold() -> void:
+	var amount := Run.gold if Run.active else Profile.gold
+	draw_texture_rect(COIN, Rect2(54, 40, 28, 28), false, UiStyle.GOLD)
+	_text(UiStyle.HEAD_FONT, Vector2(92, 63), str(amount), 24, UiStyle.TEXT)
+
+
+func _draw_boss() -> void:
+	if not is_instance_valid(_boss) or _boss.is_dead:
+		return
+	var bar := Vector2(minf(size.x * 0.46, 860.0), 20)
+	var pos := Vector2((size.x - bar.x) * 0.5, 74)
+	_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -14), _boss.data.display_name, 27, UiStyle.GOLD, true)
+	draw_rect(Rect2(pos - Vector2(4, 4), bar + Vector2(8, 8)), UiStyle.GOLD_DIM)
+	draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0.03, 0.02, 0.03))
+	draw_rect(Rect2(pos, Vector2(bar.x * _boss_ghost, bar.y)), Color(0.95, 0.78, 0.55))
+	draw_rect(Rect2(pos, Vector2(bar.x * _boss.health / _boss.max_health, bar.y)), Color(0.56, 0.1, 0.32))
+	for threshold in _boss.data.phase_thresholds:
+		var x := pos.x + bar.x * threshold
+		draw_line(Vector2(x, pos.y - 3), Vector2(x, pos.y + bar.y + 3), UiStyle.GOLD, 2.0)
+
+
+func _draw_toasts() -> void:
+	for i in _toasts.size():
+		var toast := _toasts[_toasts.size() - 1 - i]
+		var alpha := clampf((TOAST_TIME - toast.age) * 2.0, 0.0, 1.0)
+		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), size.y - 210 - i * 44)
+		var color: Color = toast.color
+		if toast.icon:
+			draw_texture_rect(toast.icon, Rect2(pos - Vector2(0, 26), Vector2(34, 34)), false, Color(color, alpha))
+			pos.x += 44
+		_text(UiStyle.HEAD_FONT, pos, toast.text, 22, Color(color, alpha))
+
+
+func _draw_banner() -> void:
+	if _banner_time <= 0.0:
+		return
+	var alpha := minf(_banner_time / 0.6, 1.0) * minf((BANNER_TIME - _banner_time) / 0.25, 1.0)
+	var center := Vector2(size.x * 0.5, size.y * 0.2)
+	_text(UiStyle.HEAD_FONT, center, _banner, 52, Color(UiStyle.TEXT, alpha), true)
+	var half := 210.0 * alpha
+	draw_line(center + Vector2(-half, 20), center + Vector2(half, 20), Color(UiStyle.GOLD, alpha), 1.5)
+	if _banner_sub:
+		_text(UiStyle.BODY_FONT, center + Vector2(0, 54), _banner_sub, 22, Color(UiStyle.TEXT_DIM, alpha), true)
+
+
+func _draw_hints() -> void:
+	if prompt:
+		_text(UiStyle.HEAD_FONT, Vector2(size.x * 0.5, size.y * 0.72), prompt, 28, Color(1.0, 0.9, 0.66), true)
+	if _hint_time <= 0.0:
+		return
+	var alpha := minf(_hint_time, 1.0) * 0.9
+	var y := size.y - SLOT - 62 if Run.active else size.y - 40
+	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      우클릭 방어 (맞기 직전이면 완벽 방어)      %s 회피      %s 장비" % [Controls.key_text(&"dodge"), Controls.key_text(&"inventory")], 19, Color(UiStyle.TEXT, alpha), true)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-in-stone.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_judgement.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"judgement"
+display_name = "심판의 일격"
+description = "땅을 내리쳐 넓은 범위에 큰 피해를 준다."
+icon = ExtResource("i")
+kind = 2
+cooldown = 13.0
+stamina_cost = 30.0
+unlock_level = 3
+attack = ExtResource("a")
+magnitude = 0.0

@@ -1,0 +1,47 @@
+class_name DamageInfo
+extends RefCounted
+## 한 번의 타격이 전달하는 모든 정보.
+
+enum Kind { MELEE, PROJECTILE, AREA }
+enum Result { HIT, EVADED, BLOCKED, PARRIED }
+
+const CRIT_VARIANCE := 0.08
+
+var amount := 0.0
+var is_crit := false
+var kind := Kind.MELEE
+var source: Combatant
+var direction := Vector3.FORWARD
+var hit_position := Vector3.ZERO
+var knockback := 0.0
+var poise_damage := 0.0
+var breaks_armor := false
+var blockable := true
+var is_proc := false
+var hitstop := 0.0
+var shake := 0.0
+
+
+static func from_attack(attack: AttackData, attacker: Combatant, target_pos: Vector3) -> DamageInfo:
+	var info := DamageInfo.new()
+	info.source = attacker
+	info.is_crit = randf() < attacker.crit_chance
+	info.amount = attacker.attack_power * attack.damage_mult * attacker.outgoing_multiplier()
+	info.amount *= randf_range(1.0 - CRIT_VARIANCE, 1.0 + CRIT_VARIANCE)
+	if info.is_crit:
+		info.amount *= attacker.crit_mult
+	info.direction = (target_pos - attacker.global_position) * Vector3(1, 0, 1)
+	info.direction = info.direction.normalized() if info.direction.length() > 0.01 else attacker.forward()
+	info.hit_position = target_pos + Vector3.UP
+	info.knockback = attack.knockback
+	info.poise_damage = attack.poise_damage
+	info.breaks_armor = attack.breaks_armor
+	info.blockable = attack.blockable
+	info.hitstop = attack.hitstop * (1.5 if info.is_crit else 1.0)
+	info.shake = attack.shake
+	return info
+
+
+static func mitigate(raw: float, defense: float) -> float:
+	## 방어력 100이면 피해가 절반이 되는 체감 공식.
+	return maxf(1.0, raw * 100.0 / (100.0 + maxf(defense, 0.0)))

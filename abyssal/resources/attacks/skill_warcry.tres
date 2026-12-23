@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_warcry"
+anim = &"Cheer"
+anim_hit_time = 0.45
+anim_end_time = 1.1
+windup = 0.25
+active = 0.05
+recovery = 0.3
+cancel_after = 0.05
+reach = 0.1
+lunge = 0.0
+swing_sound = &""
+release_sound = &"warcry"

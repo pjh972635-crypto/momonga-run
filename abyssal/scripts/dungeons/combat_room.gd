@@ -1,0 +1,158 @@
+class_name CombatRoom
+extends Node3D
+## 전투방 하나의 진행: 순찰 -> 진입 시 봉쇄 -> 웨이브 -> 정리.
+
+const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const BOSS_SCENE := preload("res://scenes/boss.tscn")
+const SPAWN_CLEARANCE := 6.5
+const SPAWN_SPACING := 2.4
+const WAVE_DELAY := 1.2
+## 문턱에서 이만큼 안으로 들어와야 문이 닫힌다.
+const ENTRY_MARGIN := 1.7
+
+enum State { DORMANT, WAITING, FIGHTING, CLEARED }
+
+var state := State.DORMANT
+var room: DungeonLayout.Room
+var encounter: EncounterData
+
+var _wave := 0
+var _waves: Array[Array] = []
+var _gates: Array = []
+var _spawn_points: Array[Vector3] = []
+var _bounds := Rect2()
+var _player: Player
+var _director := CombatDirector.new()
+var _members: Array[Enemy] = []
+var _spawning := false
+
+
+func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data: EncounterData, player: Player) -> void:
+	room = target
+	encounter = data
+	_waves = data.waves()
+	_gates = gates
+	_player = player
+	add_child(_director)
+	for cell in layout.cells_of(room):
+		_spawn_points.append(DungeonLayout.to_world(cell))
+	var corner := (Vector2(room.rect.position) - Vector2(0.5, 0.5)) * DungeonLayout.CELL
+	_bounds = Rect2(corner, Vector2(room.rect.size) * DungeonLayout.CELL).grow(-ENTRY_MARGIN)
+	Events.combatant_died.connect(_on_combatant_died)
+
+
+## 방이 보이기 시작하면 첫 웨이브를 순찰 상태로 배치한다.
+func awaken() -> void:
+	if state != State.DORMANT:
+		return
+	state = State.WAITING
+	if room.type == DungeonLayout.RoomType.BOSS:
+		return
+	_spawn(_waves[0], true)
+	_wave = 1
+
+
+func enemies_left() -> int:
+	return _members.size()
+
+
+func _physics_process(_delta: float) -> void:
+	if state == State.WAITING and _bounds.has_point(Vector2(_player.global_position.x, _player.global_position.z)):
+		_begin()
+
+
+func _begin() -> void:
+	state = State.FIGHTING
+	for gate: Gate in _gates:
+		gate.set_closed(true)
+	Events.camera_shake.emit(0.3)
+	Events.room_locked.emit(room)
+	if room.type == DungeonLayout.RoomType.BOSS:
+		Sfx.music(&"", 0.8)
+		_queue_wave(1.0)
+		return
+	Sfx.music(&"music_combat", 0.6)
+	_director.alert()
+	_check_progress()
+
+
+func _queue_wave(delay: float) -> void:
+	_spawning = true
+	get_tree().create_timer(delay, false, true).timeout.connect(func() -> void:
+		_spawning = false
+		if _player.is_dead:
+			return
+		Sfx.play(&"summon", -4.0)
+		_wave += 1
+		_spawn(_waves[_wave - 1], false))
+
+
+func _spawn(group: Array, patrolling: bool) -> void:
+	var used: Array[Vector3] = []
+	for data: EnemyData in group:
+		var is_boss := data.rank >= EnemyData.Rank.BOSS
+		var pos := room.center() if is_boss else _pick_spawn(used)
+		used.append(pos)
+		var enemy: Enemy = (BOSS_SCENE if is_boss else ENEMY_SCENE).instantiate()
+		enemy.setup(data, _director)
+		enemy.scale_to_depth(room.depth)
+		enemy.position = pos
+		if patrolling:
+			enemy.start_patrolling(_spawn_points)
+		if enemy is Boss:
+			Sfx.music(&"music_boss", 0.5)
+			enemy.summon_requested.connect(_spawn.bind(false))
+		_members.append(enemy)
+		add_child(enemy)
+		enemy.reset_physics_interpolation()
+
+
+func _pick_spawn(used: Array[Vector3]) -> Vector3:
+	var best := _spawn_points[0]
+	var best_score := -INF
+	for point in _spawn_points:
+		var pos := point + Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7))
+		var to_player := pos.distance_to(_player.global_position)
+		var score := randf() * 4.0 - absf(to_player - SPAWN_CLEARANCE - 2.5) * 0.4
+		if to_player < SPAWN_CLEARANCE:
+			score -= 50.0
+		# 구석에는 소품이 있다.
+		var local := (Vector2(point.x, point.z) - _bounds.get_center()).abs() / (_bounds.size * 0.5)
+		if minf(local.x, local.y) > 0.75:
+			score -= 30.0
+		for other in used:
+			if pos.distance_to(other) < SPAWN_SPACING:
+				score -= 20.0
+		if score > best_score:
+			best_score = score
+			best = pos
+	return best
+
+
+func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
+	if who is not Enemy or not _members.has(who):
+		return
+	_members.erase(who)
+	if who is Boss:
+		# 왕이 쓰러지면 소환된 망자도 무너진다.
+		for minion: Enemy in _members.duplicate():
+			minion.collapse()
+	_check_progress()
+
+
+func _check_progress() -> void:
+	if state != State.FIGHTING or _members or _spawning:
+		return
+	if _wave < _waves.size():
+		_queue_wave(WAVE_DELAY)
+	else:
+		_clear()
+
+
+func _clear() -> void:
+	state = State.CLEARED
+	for gate: Gate in _gates:
+		gate.set_closed(false)
+	Sfx.music(&"music_ambient", 2.0)
+	Sfx.play(&"clear", -2.0)
+	Events.room_cleared.emit(room)
