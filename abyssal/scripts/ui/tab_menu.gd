@@ -2,7 +2,7 @@ class_name TabMenu
 extends Modal
 ## 위쪽 탭으로 쪽을 넘기는 큰 창. 하위 클래스는 _tabs()로 [이름, 내용을 채우는 함수] 목록을 준다.
 
-const BODY := Vector2(1560, 760)
+const BODY := Vector2(1620, 780)
 
 var title := ""
 var page := 0
@@ -37,6 +37,7 @@ func _fill() -> void:
 	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(filler)
 	top.add_child(UiStyle.chip("닫기", close, 120))
+	column.add_child(UiStyle.rule())
 	body = Control.new()
 	body.custom_minimum_size = BODY
 	column.add_child(body)
@@ -47,7 +48,7 @@ func _fill() -> void:
 func open_page(index: int) -> void:
 	page = index
 	for i in _buttons.size():
-		_buttons[i].add_theme_color_override(&"font_color", UiStyle.GOLD if i == index else UiStyle.TEXT_DIM)
+		UiStyle.select(_buttons[i], i == index)
 	refresh()
 
 

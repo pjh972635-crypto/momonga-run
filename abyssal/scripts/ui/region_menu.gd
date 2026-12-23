@@ -1,61 +1,224 @@
 class_name RegionMenu
 extends Modal
-## 거점의 관문: 갈 지역을 고른다.
+## 거점의 관문: 심연의 지도에서 갈 곳을 고른다.
+## 한 번 누르면 설명이 바뀌고, 고른 곳을 다시 누르거나 아래 단추를 누르면 떠난다.
 
 signal chosen(id: StringName)
 
+const MAP := Vector2(800, 760)
+const NODE := 92.0
+
+var picked: RegionData
+
+var _nodes: Dictionary[StringName, Button] = {}
+var _places: Array[RegionData] = []
+var _detail: VBoxContainer
+var _go: Button
+
+
+func _init() -> void:
+	dim = 0.9
+
 
 func _fill() -> void:
-	column.add_child(UiStyle.label("어디로 내려갈까", UiStyle.HEAD_FONT, 44, UiStyle.GOLD))
-	column.add_child(UiStyle.gap(8))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 18)
-	column.add_child(row)
-	var latest: Button = null
-	for region in RegionData.ordered():
-		var button := _card(region)
-		row.add_child(button)
-		if region.is_open():
-			latest = button
-	if latest:
-		latest.grab_focus.call_deferred()
-	column.add_child(UiStyle.gap(10))
-	add_button("돌아가기", close)
+	_places = RegionData.ordered()
+	_places.append(Database.region(Run.ENDLESS))
+	column.add_child(UiStyle.label("심연의 지도", UiStyle.HEAD_FONT, UiStyle.SIZE_TITLE, UiStyle.GOLD))
+	column.add_child(UiStyle.rule())
+	var row := UiStyle.row(column, 20)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override(&"panel", UiStyle.panel(Color(0.045, 0.04, 0.07, 0.96), UiStyle.GOLD_DIM, true))
+	row.add_child(frame)
+	var map := Control.new()
+	map.custom_minimum_size = MAP
+	map.draw.connect(_draw_path.bind(map))
+	frame.add_child(map)
+	for i in _places.size():
+		_add_node(map, i)
+	var side := UiStyle.card(row, Vector2(700, MAP.y + 40))
+	_detail = UiStyle.column(side, 660, 10)
+	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var buttons := UiStyle.row(side, 14)
+	_go = UiStyle.primary(UiStyle.button("내려가기", func() -> void: go(picked.id)))
+	_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(_go)
+	var back := UiStyle.button("돌아가기", close)
+	back.custom_minimum_size.x = 200
+	buttons.add_child(back)
+	pick(_next_place())
+	_nodes[picked.id].grab_focus.call_deferred()
 
 
-func _card(region: RegionData) -> Button:
-	var open := region.is_open()
-	var card := UiStyle.button("", func() -> void:
-		close()
-		chosen.emit(region.id))
-	card.custom_minimum_size = Vector2(330, 470)
-	card.disabled = not open
-	card.set_meta(&"id", region.id)
-	var tone := region.accent if open else UiStyle.TEXT_DIM
-	card.add_theme_stylebox_override(&"normal", UiStyle.panel(Color(tone.r * 0.1, tone.g * 0.1, tone.b * 0.12, 0.95), tone.darkened(0.45)))
-	card.add_theme_stylebox_override(&"disabled", UiStyle.panel(Color(0.03, 0.03, 0.04, 0.9), Color(0.2, 0.2, 0.22)))
-	var lit := UiStyle.panel(Color(tone.r * 0.2, tone.g * 0.2, tone.b * 0.22, 0.97), tone)
-	for state: StringName in [&"hover", &"focus", &"pressed"]:
-		card.add_theme_stylebox_override(state, lit)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 20)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override(&"separation", 10)
-	card.add_child(box)
-	box.add_child(UiStyle.icon(region.icon if open else preload("res://assets/icons/padlock.svg"), 96, tone))
-	box.add_child(UiStyle.label(region.display_name, UiStyle.HEAD_FONT, 30, tone.lightened(0.25)))
-	var text := region.description
+## 아직 돌파하지 못한 가장 가까운 곳. 모두 돌파했으면 가장 깊은 곳.
+func _next_place() -> RegionData:
+	var latest := _places[0]
+	for place in _places:
+		if place.is_open():
+			latest = place
+			if not _is_done(place):
+				return place
+	return latest
+
+
+func _is_done(place: RegionData) -> bool:
+	return Profile.best_wave() > 0 if place.id == Run.ENDLESS else Profile.region_clears.get(String(place.id), 0) > 0
+
+
+## 아래로 갈수록 깊어지는 갈지자 길.
+func _spot(index: int) -> Vector2:
+	var step := (MAP.y - NODE) / (_places.size() - 1)
+	return Vector2(MAP.x * (0.44 if index % 2 == 0 else 0.56), NODE * 0.5 + step * index)
+
+
+func _draw_path(map: Control) -> void:
+	for i in _places.size():
+		var tone := _places[i].accent
+		var here := _spot(i)
+		# 깊이를 나타내는 옅은 띠.
+		map.draw_rect(Rect2(0, here.y - 34, MAP.x, 68), Color(tone, 0.045))
+		if i == 0:
+			continue
+		var from := _spot(i - 1)
+		var open := _places[i].is_open()
+		var color := UiStyle.GOLD if open else Color(0.3, 0.29, 0.34)
+		if open:
+			map.draw_line(from, here, Color(color, 0.25), 9.0, true)
+			map.draw_line(from, here, color, 2.5, true)
+		else:
+			map.draw_dashed_line(from, here, color, 2.0, 9.0)
+
+
+func _add_node(map: Control, index: int) -> void:
+	var place := _places[index]
+	var open := place.is_open()
+	var tone := place.accent if open else Color(0.4, 0.4, 0.46)
+	var button := UiStyle.button("", func() -> void:
+		if picked == place and place.is_open():
+			go(place.id)
+		else:
+			pick(place))
+	button.custom_minimum_size = Vector2.ONE * NODE
+	button.set_meta(&"id", place.id)
+	UiStyle.paint(button, Color(tone.r * 0.2, tone.g * 0.2, tone.b * 0.22, 1.0), tone.darkened(0.2), NODE * 0.3)
+	button.position = _spot(index) - Vector2.ONE * NODE * 0.5
+	map.add_child(button)
+	button.size = Vector2.ONE * NODE
+	var picture := UiStyle.icon(place.icon if open else preload("res://assets/icons/padlock.svg"), NODE - 34, tone.lightened(0.3))
+	picture.position = Vector2.ONE * 17
+	button.add_child(picture)
+	var label := UiStyle.column(map, 0, 0)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 길을 사이에 두고 이름은 바깥쪽에 쓴다.
+	var left := index % 2 == 0
+	label.custom_minimum_size.x = 270
+	label.position = _spot(index) + Vector2(-NODE * 0.5 - 286 if left else NODE * 0.5 + 16, -30)
+	var side := HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT
+	var title := UiStyle.label(place.display_name, UiStyle.HEAD_FONT, 23, tone.lightened(0.3) if open else UiStyle.TEXT_DIM)
+	title.horizontal_alignment = side
+	label.add_child(title)
+	var note := UiStyle.label(_note(place), UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, UiStyle.GOOD if open and not _is_done(place) else UiStyle.TEXT_DIM)
+	note.horizontal_alignment = side
+	label.add_child(note)
+	_nodes[place.id] = button
+
+
+func _note(place: RegionData) -> String:
+	if not place.is_open():
+		return "잠김"
+	if place.id == Run.ENDLESS:
+		return "최고 물결 %d" % Profile.best_wave() if Profile.best_wave() else "새로운 도전"
+	var clears: int = Profile.region_clears.get(String(place.id), 0)
+	return "돌파 %d회" % clears if clears else "다음 목적지"
+
+
+func pick(place: RegionData) -> void:
+	picked = place
+	for id in _nodes:
+		var box: OrnateBox = _nodes[id].get_theme_stylebox(&"normal")
+		box.halo = 1.0 if id == place.id else 0.0
+		box.line = 3.0 if id == place.id else 1.6
+		_nodes[id].queue_redraw()
+	_go.disabled = not place.is_open()
+	_go.text = "내려가기" if place.is_open() else "아직 닫혀 있다"
+	_show(place)
+
+
+func go(id: StringName) -> void:
+	if not Database.region(id).is_open():
+		Sfx.play(&"deny", -10.0)
+		return
+	close()
+	chosen.emit(id)
+
+
+func _show(place: RegionData) -> void:
+	UiStyle.clear(_detail)
+	var open := place.is_open()
+	var tone := place.accent if open else UiStyle.TEXT_DIM
+	var head := UiStyle.row(_detail, 18)
+	head.add_child(UiStyle.icon(place.icon if open else preload("res://assets/icons/padlock.svg"), 86, tone))
+	var names := UiStyle.column(head, 0, 2)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(UiStyle.text(place.display_name, tone.lightened(0.25), 34, UiStyle.HEAD_FONT))
+	names.add_child(UiStyle.text(place.subtitle, UiStyle.TEXT_DIM, 18))
+	_detail.add_child(_danger(place))
+	_detail.add_child(UiStyle.text(place.description, UiStyle.TEXT, 19))
 	if not open:
-		text = "%s의 주인을 쓰러뜨리면 길이 열린다." % Database.region(region.unlock_after).display_name
-	var body := UiStyle.label(text, UiStyle.BODY_FONT, 18, UiStyle.TEXT if open else UiStyle.TEXT_DIM)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = 280
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(body)
-	if open:
-		var clears: int = Profile.region_clears.get(String(region.id), 0)
-		var pages := PageData.of_region(region.id)
-		var found := pages.filter(func(page: PageData) -> bool: return Profile.pages.has(String(page.id))).size()
-		for line: String in ["돌파 %d회" % clears if clears else "아직 돌파하지 못했다", "기록 조각 %d / %d" % [found, pages.size()], "금화 ×%.1f   좋은 장비 ×%.1f" % [region.gold_mult, 1.0 + region.luck]]:
-			box.add_child(UiStyle.label(line, UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM))
-	return card
+		_show_condition(place)
+		return
+	if place.id == Run.ENDLESS:
+		_show_endless()
+		return
+	_detail.add_child(UiStyle.text("환경", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
+	var shown := 0
+	for index in maxi(place.stages, 1):
+		for id: StringName in place.gimmicks_of(index):
+			if shown < 4:
+				shown += 1
+				_detail.add_child(UiStyle.text("·  " + RoomGimmick.HINTS[id], UiStyle.TEXT, 17))
+	if shown == 0:
+		_detail.add_child(UiStyle.text("·  특별한 위험이 없다. 전투를 익히기 좋다", UiStyle.TEXT, 17))
+	_detail.add_child(UiStyle.text("보상", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
+	_detail.add_child(UiStyle.text("금화 ×%.1f    경험치 ×%.1f    좋은 장비 ×%.1f" % [place.gold_mult, place.xp_mult, 1.0 + place.luck], Color(0.65, 0.82, 1.0), 18))
+	var relics := Database.table("items").values().filter(func(i: ItemData) -> bool: return i.slot == "relic" and i.region == place.id)
+	var pages := PageData.of_region(place.id)
+	var gear := Database.table("items").values().filter(func(i: ItemData) -> bool: return i.region == place.id and i.slot != "relic").size()
+	_detail.add_child(UiStyle.text("유물 %d / %d    기록 조각 %d / %d%s" % [relics.filter(func(i: ItemData) -> bool: return Profile.relics_found.has(String(i.id))).size(), relics.size(),
+		pages.filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size(), pages.size(), "    고유 장비 %d종" % gear if gear else ""], UiStyle.TEXT, 18))
+
+
+## 위험도를 마름모로 보여준다.
+func _danger(place: RegionData) -> Control:
+	var level := _places.find(place) + 1
+	var node := Control.new()
+	node.custom_minimum_size = Vector2(400, 26)
+	node.draw.connect(func() -> void:
+		node.draw_string(UiStyle.BODY_FONT, Vector2(0, 19), "위험도", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiStyle.TEXT_DIM)
+		for i in _places.size():
+			OrnateBox._diamond(node.get_canvas_item(), Vector2(78 + i * 24, 13), 8.0, Color(0.95, 0.75 - 0.08 * i, 0.3) if i < level else Color(0.18, 0.17, 0.2)))
+	return node
+
+
+func _show_condition(place: RegionData) -> void:
+	var before := Database.region(place.unlock_after)
+	var boss := ""
+	for enemy: EnemyData in Database.table("enemies").values():
+		if enemy.region == before.id and enemy.rank >= EnemyData.Rank.BOSS:
+			boss = enemy.display_name
+	_detail.add_child(UiStyle.text("열리는 조건", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
+	_detail.add_child(UiStyle.text("◇  %s 돌파   0 / 1" % before.display_name, UiStyle.TEXT, 19))
+	if before.is_open():
+		_detail.add_child(UiStyle.text("그곳의 주인 %s 쓰러뜨리면 된다." % UiStyle.particle(boss, "을", "를"), UiStyle.TEXT_DIM, 17))
+	else:
+		_detail.add_child(UiStyle.text("먼저 앞의 지역들을 차례로 돌파해야 한다.", UiStyle.TEXT_DIM, 17))
+
+
+func _show_endless() -> void:
+	_detail.add_child(UiStyle.text("규칙", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
+	for text: String in ["물결마다 적이 더 강하고 많아진다", "다섯 물결마다 왕이 온다. 다른 왕의 기술까지 쓴다", "왕을 이기면 심연의 법칙이 하나씩 쌓인다", "그때 열리는 귀환의 문으로 나가면 금화를 모두 지킨다"]:
+		_detail.add_child(UiStyle.text("·  " + text, UiStyle.TEXT, 17))
+	_detail.add_child(UiStyle.text("직업별 최고 기록", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
+	var parts: PackedStringArray = []
+	for data in ClassMenu.ordered():
+		parts.append("%s %s" % [data.display_name, "%d" % Profile.best_wave(data.id) if Profile.best_wave(data.id) else "–"])
+	_detail.add_child(UiStyle.text("     ".join(parts), Color(0.65, 0.82, 1.0), 18))

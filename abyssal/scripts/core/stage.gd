@@ -6,6 +6,7 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
 var layout: DungeonLayout
 var player: Player
+var weather: RegionWeather
 
 @onready var dungeon: DungeonBuilder = $Dungeon
 @onready var camera_rig: CameraRig = $CameraRig
@@ -49,7 +50,13 @@ func _apply_region() -> void:
 	environment.fog_density = region.fog_density
 	$Moon.light_color = region.moon_color
 	$Moon.light_energy = region.moon_energy
-	var weather := RegionWeather.create(region.weather, player)
+	set_weather(region.weather)
+
+
+func set_weather(kind: RegionData.Weather) -> void:
+	if is_instance_valid(weather):
+		weather.queue_free()
+	weather = RegionWeather.create(kind, player)
 	if weather:
 		add_child(weather)
 

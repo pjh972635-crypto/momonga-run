@@ -147,7 +147,7 @@ func _apply(data: Dictionary) -> bool:
 		claimed.append(String(done))
 	history.clear()
 	for entry: Dictionary in data.get("history", []):
-		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1))})
+		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0))})
 	endless = {}
 	var records: Dictionary = data.get("endless", {})
 	for owner_class: String in records:

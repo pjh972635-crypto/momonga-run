@@ -78,6 +78,13 @@ func _populate() -> void:
 	_place_seal(rng)
 	Run.stats.rooms_total = combat_rooms.size()
 	ui.hud.minimap.setup(self)
+	_listen()
+	Sfx.music(region.music_ambient)
+	ui.hud.show_banner(region.display_name, region.subtitle)
+	_enter_chunk(layout.chunk_at(player.global_position))
+
+
+func _listen() -> void:
 	Events.room_locked.connect(func(_room: DungeonLayout.Room) -> void: in_combat = true)
 	Events.room_cleared.connect(_on_room_cleared)
 	Events.combatant_died.connect(_on_combatant_died)
@@ -87,9 +94,6 @@ func _populate() -> void:
 		camera_rig.look_at_event(boss, Boss.INTRO_TIME - 0.5))
 	Run.leveled_up.connect(_on_leveled_up)
 	Run.loot_gained.connect(_on_loot)
-	Sfx.music(region.music_ambient)
-	ui.hud.show_banner(region.display_name, region.subtitle)
-	_enter_chunk(layout.chunk_at(player.global_position))
 
 
 func _physics_process(_delta: float) -> void:
@@ -280,9 +284,14 @@ func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
 		_drop_relic(pos)
 
 
+## 전리품을 고를 지역.
+func _loot_region() -> StringName:
+	return region.id
+
+
 ## 지역 유물. 아직 없는 것을 먼저 준다.
 func _drop_relic(pos: Vector3) -> void:
-	var relic := ItemFactory.roll_relic(_loot_rng, region.id)
+	var relic := ItemFactory.roll_relic(_loot_rng, _loot_region())
 	if relic:
 		ItemDrop.drop(self, relic, pos * Vector3(1, 0, 1), _open_floor(pos, _loot_rng.randf() * TAU, 1.4))
 
@@ -298,7 +307,7 @@ func _open_floor(pos: Vector3, angle: float, distance: float) -> Vector3:
 func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 	var start := _loot_rng.randf() * TAU
 	for i in count:
-		var item := ItemFactory.roll(_loot_rng, luck, minimum, region.id)
+		var item := ItemFactory.roll(_loot_rng, luck, minimum, _loot_region())
 		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), _open_floor(pos, start + TAU * i / count, 2.0))
 
 

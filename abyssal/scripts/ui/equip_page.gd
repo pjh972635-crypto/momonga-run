@@ -75,8 +75,7 @@ func _bag_panel() -> void:
 		var chip := UiStyle.chip(FILTERS[i], func() -> void:
 			filter = i
 			_menu.refresh())
-		if i == filter:
-			chip.add_theme_color_override(&"font_color", UiStyle.GOLD)
+		UiStyle.select(chip, i == filter)
 		tools.add_child(chip)
 	tools.add_child(UiStyle.chip("쓸 수 있는 것만" if usable_only else "모든 직업", func() -> void:
 		usable_only = not usable_only

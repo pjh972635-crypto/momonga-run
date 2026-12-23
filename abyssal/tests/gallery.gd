@@ -47,6 +47,25 @@ func _go() -> void:
 				var worn: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 				if worn.is_empty() or ItemFactory.power(item) > ItemFactory.power(worn):
 					Profile.equip(item)
+		if shot == "endless":
+			EndlessStage.first_wave = int(OS.get_environment("WAVE"))
+			get_tree().change_scene_to_file(Router.ENDLESS)
+			await _wait(1.0)
+			var arena: EndlessStage = get_tree().current_scene
+			for id: StringName in AbyssLaw.TABLE.keys().slice(0, 3):
+				arena.laws[id] = 1
+			arena._prepare()
+			arena.rest_left = 0.0
+			var left := float(OS.get_environment("AT")) if OS.has_environment("AT") else 6.0
+			while left > 0.0:
+				arena.player.health = arena.player.max_health * 0.8
+				left -= get_process_delta_time()
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(OS.get_environment("OUT"), 0.92)
+			print("SHOT endless")
+			get_tree().quit()
+			return
 		get_tree().change_scene_to_file(Router.DUNGEON if shot in DUNGEON else Router.HUB)
 		await _wait(0.8)
 		await _setup(shot, get_tree().current_scene as Stage)

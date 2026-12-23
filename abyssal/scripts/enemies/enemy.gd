@@ -54,6 +54,11 @@ var affix: StringName = &""
 
 var _health_scale := 1.0
 var _attack_scale := 1.0
+## 끝없는 심연이 주는 힘: 공격을 쉬는 시간, 걸음, 재생, 정면이 아닌 곳에서도 줄어드는 피해.
+var pause_scale := 1.0
+var stride := 1.0
+var extra_regen := 0.0
+var armor := 0.0
 var _speed_scale := 1.0
 var _orbit := 1.0
 var _orbit_timer := 0.0
@@ -169,6 +174,12 @@ func scale_to(depth: int, region: RegionData) -> void:
 	var depth_scale := 1.0 + 0.06 * maxi(depth - 1, 0)
 	_health_scale = depth_scale * region.enemy_health
 	_attack_scale = depth_scale * region.enemy_attack
+
+
+## 지역의 배율 위에 더 얹는다. 태어나기 전에 부른다.
+func empower(more_health: float, more_attack: float) -> void:
+	_health_scale *= more_health
+	_attack_scale *= more_attack
 
 
 func affix_data() -> Dictionary:
@@ -330,7 +341,7 @@ func _steer(goal: Vector3, dt: float) -> void:
 		var gap := away.length()
 		if gap < SEPARATION and gap > 0.01:
 			apart += away.normalized() * (1.0 - gap / SEPARATION)
-	_move = _move.lerp((goal + apart * 0.9).limit_length(1.0) * data.move_speed * _speed_scale, 1.0 - exp(-9.0 * dt))
+	_move = _move.lerp((goal + apart * 0.9).limit_length(1.0) * data.move_speed * _speed_scale * stride, 1.0 - exp(-9.0 * dt))
 	move_with(_move, dt)
 
 
@@ -474,7 +485,7 @@ func _finish_attack() -> void:
 		_start_attack(_attack.follow_up)
 		return
 	director.release(self)
-	_pause = data.attack_pause * randf_range(0.7, 1.3) * affix_data().get("pause", 1.0)
+	_pause = data.attack_pause * randf_range(0.7, 1.3) * affix_data().get("pause", 1.0) * pause_scale
 	_enter(State.ENGAGE)
 
 
@@ -572,6 +583,7 @@ func _on_death(info: DamageInfo) -> void:
 
 ## 정면을 막는 적은 옆이나 뒤에서 때려야 한다. 공격을 마친 직후에는 정면도 열린다.
 func _absorb(dealt: float, info: DamageInfo) -> float:
+	dealt *= 1.0 - armor
 	if data.front_guard <= 0.0 or state in [State.STAGGER, State.RECOVER] or forward().dot(-info.direction) < 0.35:
 		return dealt
 	Sfx.play(&"block", -9.0)
@@ -601,9 +613,10 @@ func _hop_back(offset: Vector3) -> void:
 
 func _regenerate(dt: float) -> void:
 	_since_hurt += dt
-	if data.regen <= 0.0 or is_dead or _since_hurt < REGEN_DELAY or statuses.is_burning() or health >= max_health:
+	var rate := data.regen + extra_regen
+	if rate <= 0.0 or is_dead or _since_hurt < REGEN_DELAY or statuses.is_burning() or health >= max_health:
 		return
-	heal(max_health * data.regen * dt)
+	heal(max_health * rate * dt)
 	_regen_sparkle -= dt
 	if _regen_sparkle <= 0.0:
 		_regen_sparkle = 0.6

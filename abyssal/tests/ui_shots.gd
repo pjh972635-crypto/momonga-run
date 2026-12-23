@@ -62,7 +62,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "gear,stats,skills,builds,looks,quests,regions,enemies,relics,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "abyss,classes,gear,stats,skills,builds,looks,quests,regions,enemies,relics,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
@@ -72,6 +72,10 @@ func _run(stage: Stage) -> void:
 				var codex := CodexMenu.new()
 				codex.page = ["quests", "regions", "enemies", "relics", "pages", "history"].find(shot)
 				ui.show_modal(codex)
+			"abyss":
+				ui.show_modal(RegionMenu.new())
+			"classes":
+				ui.show_modal(ClassMenu.new())
 			"smith":
 				ui.show_modal(SmithMenu.new())
 			"set0", "set1", "set2", "set3":

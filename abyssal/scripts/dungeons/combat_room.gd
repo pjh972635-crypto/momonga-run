@@ -27,6 +27,8 @@ var _director := CombatDirector.new()
 var _members: Array[Enemy] = []
 var _spawning := false
 var _affixed := false
+## 문이 없어도 밖으로 나간 이를 들인다.
+var sealed := false
 
 
 func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data: EncounterData, player: Player) -> void:
@@ -65,7 +67,7 @@ func enemies_left() -> int:
 func _physics_process(_delta: float) -> void:
 	if state == State.WAITING and _bounds.has_point(Vector2(_player.global_position.x, _player.global_position.z)):
 		_begin()
-	elif state == State.FIGHTING and _gates and Engine.get_physics_frames() % 20 == 0:
+	elif state == State.FIGHTING and (_gates or sealed) and Engine.get_physics_frames() % 20 == 0:
 		_keep_inside()
 
 
@@ -136,10 +138,16 @@ func _spawn(group: Array, patrolling: bool) -> void:
 		_place(data, pos, EliteAffix.pick() if index == special else &"", patrolling)
 
 
+## 태어나기 직전의 적을 더 다듬는다.
+func _empower(_enemy: Enemy) -> void:
+	pass
+
+
 func _place(data: EnemyData, pos: Vector3, affix := &"", patrolling := false) -> Enemy:
 	var enemy: Enemy = (BOSS_SCENE if data.rank >= EnemyData.Rank.BOSS else ENEMY_SCENE).instantiate()
 	enemy.setup(data, _director)
 	enemy.scale_to(room.depth, Run.region())
+	_empower(enemy)
 	enemy.affix = affix
 	enemy.room = self
 	enemy.position = pos
@@ -190,7 +198,7 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	if who is not Enemy or not _members.has(who):
 		return
 	_members.erase(who)
-	if who is Boss:
+	if who is Boss and not _members.any(func(e: Enemy) -> bool: return e is Boss):
 		# 왕이 쓰러지면 소환된 망자도 무너진다.
 		for minion: Enemy in _members.duplicate():
 			minion.collapse()

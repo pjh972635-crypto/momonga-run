@@ -17,6 +17,7 @@ func _fill() -> void:
 	_class_data = player.class_data
 	choices = BoonData.offer(owned, player.effects, player.class_data.id, Run.rng)
 	if choices.is_empty():
+		Run.echo_power(Run.pending_choices)
 		Run.pending_choices = 0
 		close.call_deferred()
 		return

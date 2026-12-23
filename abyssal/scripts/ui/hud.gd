@@ -37,8 +37,8 @@ var _banner_time := 0.0
 var _banner_low := false
 var _hint_time := 16.0
 var _toasts: Array[Dictionary] = []
-var _boss: Boss
-var _boss_ghost := 1.0
+## 맞서고 있는 보스들: {boss, ghost}
+var _bosses: Array[Dictionary] = []
 var _xp := 0.0
 var _place := ""
 ## 환경 장치 예고: {title, advice, left, total, color}
@@ -112,8 +112,8 @@ func _on_toast(text: String, icon: Texture2D, color: Color) -> void:
 
 
 func _on_boss(boss: Boss) -> void:
-	_boss = boss
-	_boss_ghost = 1.0
+	_bosses = _bosses.filter(func(entry: Dictionary) -> bool: return is_instance_valid(entry.boss) and not entry.boss.is_dead)
+	_bosses.append({"boss": boss, "ghost": 1.0})
 	show_banner(boss.data.display_name, Run.region().boss_title)
 	_banner_low = true
 
@@ -173,8 +173,9 @@ func _process(delta: float) -> void:
 	_health = _player.health / _player.max_health
 	_health_ghost = maxf(_health, _health_ghost - delta * 0.35) if _hurt < 0.6 else _health_ghost
 	_xp = lerpf(_xp, float(Run.xp) / Run.xp_needed(), 1.0 - exp(-8.0 * delta))
-	if is_instance_valid(_boss):
-		_boss_ghost = maxf(_boss.health / _boss.max_health, _boss_ghost - delta * 0.2)
+	for entry in _bosses:
+		if is_instance_valid(entry.boss):
+			entry.ghost = maxf(entry.boss.health / entry.boss.max_health, entry.ghost - delta * 0.2)
 	for toast in _toasts:
 		toast.age += delta
 	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.age < TOAST_TIME)
@@ -305,7 +306,7 @@ func _draw_enemy_bars() -> void:
 			continue
 		var entry := _enemies[id]
 		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL or enemy.affix != &""
-		if enemy == _boss or (not elite and (Settings.values.enemy_bars == 2 or (Settings.values.enemy_bars == 0 and entry.shown <= 0.0))):
+		if enemy is Boss or (not elite and (Settings.values.enemy_bars == 2 or (Settings.values.enemy_bars == 0 and entry.shown <= 0.0))):
 			continue
 		var head: Vector3 = enemy.get_global_transform_interpolated().origin + Vector3.UP * (2.75 * enemy.data.model_scale)
 		if camera.is_position_behind(head):
@@ -434,9 +435,32 @@ func _draw_right(font: Font, pos: Vector2, text: String, font_size: int, color: 
 
 func _draw_progress() -> void:
 	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
+	if Run.is_endless():
+		_draw_endless(pos)
+		return
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), minimap.objective(), 18, UiStyle.GOLD)
+
+
+## 물결 번호, 최고 기록, 지금까지 쌓인 심연의 법칙.
+func _draw_endless(pos: Vector2) -> void:
+	var stage := get_tree().current_scene as EndlessStage
+	if stage == null:
+		return
+	_draw_right(UiStyle.HEAD_FONT, pos + Vector2(0, 8), "물결 %d" % maxi(stage.wave, 1), 32, UiStyle.GOLD_BRIGHT)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 34), "최고 %d" % maxi(Run.best_before, int(Run.stats.rooms)), 18, UiStyle.TEXT_DIM)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 60), stage.objective(), 18, UiStyle.GOLD)
+	var at := pos + Vector2(-34, 74)
+	for id in stage.laws:
+		var law: Dictionary = AbyssLaw.TABLE[id]
+		var cell := Rect2(at, Vector2(34, 34))
+		draw_rect(cell, Color(0.04, 0.04, 0.06, 0.85))
+		draw_texture_rect(law.icon, cell.grow(-5), false, law.color)
+		draw_rect(cell, Color(law.color, 0.7), false, 1.5)
+		if stage.laws[id] > 1:
+			_text(UiStyle.HEAD_FONT, at + Vector2(24, 34), str(stage.laws[id]), 17, UiStyle.TEXT)
+		at.x -= 40
 
 
 func _draw_gold() -> void:
@@ -449,19 +473,41 @@ func _draw_gold() -> void:
 
 
 func _draw_boss() -> void:
-	if not is_instance_valid(_boss) or _boss.is_dead:
-		return
-	var bar := Vector2(minf(size.x * (0.38 if Controls.touch else 0.46), 860.0), 20)
-	var pos := Vector2((size.x - bar.x) * 0.5, 74)
-	_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -14), _boss.data.display_name, 27, UiStyle.GOLD, true)
-	draw_rect(Rect2(pos - Vector2(4, 4), bar + Vector2(8, 8)), UiStyle.GOLD_DIM)
-	draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0.03, 0.02, 0.03))
-	draw_rect(Rect2(pos, Vector2(bar.x * _boss_ghost, bar.y)), Color(0.95, 0.78, 0.55))
-	draw_rect(Rect2(pos, Vector2(bar.x * _boss.health / _boss.max_health, bar.y)), Color(0.56, 0.1, 0.32))
-	_draw_status(_boss, pos + Vector2(0, bar.y + 14))
-	for threshold in _boss.data.phase_thresholds:
-		var x := pos.x + bar.x * threshold
-		draw_line(Vector2(x, pos.y - 3), Vector2(x, pos.y + bar.y + 3), UiStyle.GOLD, 2.0)
+	var at := 74.0
+	for entry in _bosses:
+		if is_instance_valid(entry.boss) and not entry.boss.is_dead:
+			_draw_boss_bar(entry.boss, entry.ghost, at)
+			at += 74.0
+
+
+func _draw_boss_bar(boss: Boss, ghost: float, top: float) -> void:
+	var bar := Vector2(minf(size.x * (0.38 if Controls.touch else 0.46), 860.0), 18)
+	var pos := Vector2((size.x - bar.x) * 0.5, top)
+	_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -13), boss.data.display_name, 27, UiStyle.GOLD_BRIGHT, true)
+	_gauge(pos, bar, boss.health / boss.max_health, ghost, Color(0.74, 0.1, 0.24), UiStyle.GOLD)
+	for side: float in [0.0, 1.0]:
+		OrnateBox._diamond(get_canvas_item(), pos + Vector2(bar.x * side + (18.0 if side else -18.0), bar.y * 0.5), 9.0, UiStyle.GOLD)
+	_draw_status(boss, pos + Vector2(0, bar.y + 14))
+	for i in boss.data.phase_thresholds.size():
+		var x := pos.x + bar.x * boss.data.phase_thresholds[i]
+		OrnateBox._diamond(get_canvas_item(), Vector2(x, pos.y + bar.y + 3), 6.0, UiStyle.GOLD_DIM if i < boss.phase else UiStyle.GOLD_BRIGHT)
+
+
+## 끝을 비스듬히 깎은 막대. 잔상, 채움, 윗면의 빛을 차례로 그린다.
+func _gauge(pos: Vector2, box: Vector2, ratio: float, ghost: float, color: Color, edge: Color) -> void:
+	var slant := box.y * 0.5
+	var shape := func(width: float, grow: float) -> PackedVector2Array:
+		return PackedVector2Array([pos + Vector2(-grow, -grow), pos + Vector2(width + grow + slant * 0.5, -grow), pos + Vector2(width + grow - slant * 0.5, box.y + grow), pos + Vector2(-grow + slant * 0.0, box.y + grow)])
+	draw_colored_polygon(shape.call(box.x, 4.0), Color(0, 0, 0, 0.55))
+	draw_colored_polygon(shape.call(box.x, 1.0), Color(0.05, 0.04, 0.06, 0.95))
+	if ghost > 0.004:
+		draw_colored_polygon(shape.call(box.x * ghost, 0.0), Color(0.98, 0.84, 0.62))
+	if ratio > 0.004:
+		var body: PackedVector2Array = shape.call(box.x * ratio, 0.0)
+		draw_polygon(body, PackedColorArray([color.lightened(0.22), color.lightened(0.22), color.darkened(0.35), color.darkened(0.35)]))
+	var frame: PackedVector2Array = shape.call(box.x, 3.0)
+	frame.append(frame[0])
+	draw_polyline(frame, edge, 1.6, true)
 
 
 func _draw_warning() -> void:

@@ -21,7 +21,7 @@ static func item(id: StringName) -> ItemData:
 
 
 static func region(id: StringName) -> RegionData:
-	return table("regions").get(id)
+	return table("regions").get(id, table("arenas").get(id))
 
 
 static func boon(id: StringName) -> BoonData:

@@ -74,6 +74,7 @@ func add_button(text: String, action: Callable, focus := false) -> Button:
 	node.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(node)
 	if focus:
+		UiStyle.primary(node)
 		node.grab_focus.call_deferred()
 	return node
 

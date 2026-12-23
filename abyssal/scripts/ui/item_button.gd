@@ -13,10 +13,15 @@ static func create(item: Dictionary, empty_text := "") -> ItemButton:
 	var fill := Color(border.r * 0.13, border.g * 0.13, border.b * 0.13, 0.9)
 	var box := UiStyle.panel(fill, border)
 	box.set_content_margin_all(4)
+	box.cut = 8.0
+	box.line = 2.2 if item else 1.2
 	node.add_theme_stylebox_override(&"normal", box)
 	node.add_theme_stylebox_override(&"disabled", box)
-	var hover: StyleBoxFlat = box.duplicate()
-	hover.set_border_width_all(3)
+	var hover := UiStyle.panel(fill.lightened(0.12), border.lightened(0.25))
+	hover.set_content_margin_all(4)
+	hover.cut = 8.0
+	hover.line = 2.6
+	hover.halo = 0.8
 	node.add_theme_stylebox_override(&"hover", hover)
 	node.add_theme_stylebox_override(&"pressed", hover)
 	if item:

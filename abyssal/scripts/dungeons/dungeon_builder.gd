@@ -78,6 +78,15 @@ func _begin_chunk(id: int) -> void:
 	_chunk = chunks[id]
 
 
+## 지어 둔 바닥과 벽의 색을 다른 지역의 것으로 바꾼다.
+func repaint(place: RegionData, color: Color) -> void:
+	_material.set_shader_parameter(&"tint", color)
+	_material.set_shader_parameter(&"glow_kind", place.glow)
+	_material.set_shader_parameter(&"glow_color", place.glow_color)
+	_material.set_shader_parameter(&"glow_amount", place.glow_amount)
+	_material.set_shader_parameter(&"cover_color", place.cover_color)
+
+
 func reveal(id: int) -> bool:
 	if chunks[id].visible:
 		return false

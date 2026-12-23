@@ -228,9 +228,7 @@ func _play_run() -> void:
 			if Profile.region_clears.has("origin"):
 				get_tree().quit()
 				return
-		for button: Button in hub.ui.modal.find_children("*", "Button", true, false):
-			if button.get_meta(&"id", &"") == place:
-				button.pressed.emit()
+		hub.ui.modal.go(place)
 
 
 func _physics_process(delta: float) -> void:

@@ -88,10 +88,14 @@ func receive_hit(info: DamageInfo) -> int:
 	return result
 
 
+## 회복량 배율. 끝없는 심연의 법칙이 줄인다.
+var mending := 1.0
+
+
 func heal(amount: float) -> void:
 	if is_dead:
 		return
-	health = minf(max_health, health + amount * statuses.healing())
+	health = minf(max_health, health + amount * statuses.healing() * mending)
 	health_changed.emit(health, max_health)
 
 

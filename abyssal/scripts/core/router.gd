@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const MENU := "res://scenes/main_menu.tscn"
 const DUNGEON := "res://scenes/dungeon.tscn"
+const ENDLESS := "res://scenes/endless.tscn"
 const HUB := "res://scenes/hub.tscn"
 
 var busy := false

@@ -14,6 +14,8 @@ func _init() -> void:
 func _fill() -> void:
 	var victory: bool = result.victory
 	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 66, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
+	if result.wave > 0 or result.region == Run.ENDLESS:
+		column.add_child(UiStyle.label("물결 %d 돌파" % result.wave + ("   새로운 기록!" if result.record else "   최고 %d" % Profile.best_wave(Profile.class_id)), UiStyle.HEAD_FONT, 34, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
 	var lost: int = result.gold_found - result.gold_kept
 	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.gap(12))
@@ -26,7 +28,7 @@ func _fill() -> void:
 	var rows := {
 		"탐험 시간": "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60],
 		"도달 레벨": str(result.level),
-		"돌파한 방": "%d / %d" % [stats.rooms, stats.rooms_total],
+		("돌파한 물결" if result.region == Run.ENDLESS else "돌파한 방"): "%d / %d" % [stats.rooms, stats.rooms_total],
 		"처치": str(stats.kills),
 		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),
 		"숨겨진 방 · 사건": "%d · %d" % [stats.secrets, stats.events],
@@ -54,7 +56,25 @@ func _fill() -> void:
 		column.add_child(items)
 	_news()
 	column.add_child(UiStyle.gap(20))
-	add_button("거점으로 귀환", Router.go.bind(Router.HUB), true)
+	_guide()
+	var buttons := UiStyle.row(column, 18)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	var back := UiStyle.primary(UiStyle.button("거점으로 귀환", Router.go.bind(Router.HUB)))
+	buttons.add_child(back)
+	back.grab_focus.call_deferred()
+	buttons.add_child(UiStyle.button("다시 도전" if not result.victory else "한 번 더", Router.go.bind(Router.ENDLESS if result.region == Run.ENDLESS else Router.DUNGEON)))
+
+
+## 돌파로 새 길이 열렸으면 어디로 가야 하는지 알려 준다.
+func _guide() -> void:
+	if not result.victory or result.region == Run.ENDLESS or Profile.region_clears.get(String(result.region), 0) != 1:
+		return
+	for place: RegionData in RegionData.ordered() + [Database.region(Run.ENDLESS)]:
+		if place.unlock_after == result.region:
+			var line := UiStyle.row(column, 14)
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			line.add_child(UiStyle.icon(place.icon, 46, place.accent))
+			line.add_child(UiStyle.label("새 길이 열렸다:  %s" % place.display_name, UiStyle.HEAD_FONT, 26, place.accent.lightened(0.25)))
 
 
 

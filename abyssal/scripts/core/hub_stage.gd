@@ -55,7 +55,7 @@ func _open_regions() -> void:
 	var menu := RegionMenu.new()
 	menu.chosen.connect(func(id: StringName) -> void:
 		Run.region_id = id
-		Router.go(Router.DUNGEON))
+		Router.go(Router.ENDLESS if id == Run.ENDLESS else Router.DUNGEON))
 	ui.show_modal(menu)
 
 

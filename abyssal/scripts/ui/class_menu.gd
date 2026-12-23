@@ -84,7 +84,7 @@ func _paged(row: HBoxContainer) -> void:
 func _turn(page: int) -> void:
 	_page = page
 	for i in _pages.size():
-		_pages[i].add_theme_color_override(&"font_color", UiStyle.GOLD if i == page else UiStyle.TEXT_DIM)
+		UiStyle.select(_pages[i], i == page)
 	if page == 0:
 		_show_left()
 	else:
@@ -109,7 +109,7 @@ func show_class(id: StringName) -> void:
 	_data = Database.player_class(id)
 	for tab in _tabs:
 		tab.set_pressed_no_signal(tab.get_meta(&"id") == id)
-		tab.add_theme_color_override(&"font_color", UiStyle.GOLD if tab.button_pressed else UiStyle.TEXT_DIM)
+		UiStyle.select(tab, tab.button_pressed)
 	_show_model()
 	if Controls.touch:
 		_turn(_page)
