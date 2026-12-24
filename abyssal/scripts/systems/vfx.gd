@@ -83,7 +83,10 @@ func warm_up(at: Vector3, data: ClassData) -> void:
 	sigil(at, data, 1.0)
 	class_burst(at, data)
 	beam(at, white)
-	for shader: Shader in [preload("res://shaders/synergy_ring.gdshader"), preload("res://shaders/zone.gdshader"), preload("res://shaders/portal.gdshader")]:
+	var shaders: Array[Shader] = [preload("res://shaders/synergy_ring.gdshader"), preload("res://shaders/zone.gdshader"), preload("res://shaders/portal.gdshader"), preload("res://shaders/trial_floor.gdshader")]
+	if data.id == &"abyssal":
+		shaders.append_array([preload("res://shaders/tentacle.gdshader"), preload("res://shaders/abyss_eye.gdshader")])
+	for shader in shaders:
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = PlaneMesh.new()
 		var material := ShaderMaterial.new()

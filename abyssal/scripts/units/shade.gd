@@ -65,6 +65,8 @@ func perform(attack: AttackData, skill: SkillData, delay: float) -> void:
 	if _delay >= 0.0:
 		# 앞의 칼질이 아직이면 지금 끝낸다.
 		_release()
+	# 돌진하던 중이면 그 자리에서 멈추고 새 동작을 따라 한다.
+	_dash = 0.0
 	_attack = attack
 	_skill = skill
 	_delay = delay

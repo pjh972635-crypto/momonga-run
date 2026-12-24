@@ -4,7 +4,7 @@ extends Node
 
 func _ready() -> void:
 	Profile.path = "user://test_hitch.json"
-	Profile.reset(&"mage")
+	Profile.reset(StringName(OS.get_environment("CLASS")) if OS.has_environment("CLASS") else &"mage")
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -28,6 +28,8 @@ func _ready() -> void:
 			"문양": func() -> void: Vfx.sigil(at, player.class_data, 0.3),
 			"폭발": func() -> void: Vfx.explosion(at, 2.0, Color.WHITE),
 		}
+		for floor_shader: String in ["trial_floor", "tentacle", "abyss_eye"]:
+			steps[floor_shader] = func() -> void: _paint(at, floor_shader)
 		for id: String in steps:
 			var spent: Array[int] = []
 			for lap in 2:
@@ -42,3 +44,14 @@ func _ready() -> void:
 					await get_tree().process_frame
 			print("HITCH %s 처음 %d ms, 다음 %d ms" % [id, spent[0], spent[1]])
 		get_tree().quit()).call_deferred()
+
+
+func _paint(at: Vector3, shader: String) -> void:
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = PlaneMesh.new()
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/%s.gdshader" % shader)
+	mesh.material_override = material
+	get_tree().current_scene.add_child(mesh)
+	mesh.global_position = at + Vector3.UP * 0.1
+	get_tree().create_timer(0.1).timeout.connect(mesh.queue_free)
