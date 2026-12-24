@@ -14,7 +14,7 @@ var _model: ModelPreview
 var _tabs: Array[Button] = []
 var _info: VBoxContainer
 var _left_box: VBoxContainer
-## 터치 화면은 글자를 크게 보이려고 설명을 세 쪽으로 나눈다.
+## 터치 화면은 글자를 크게 보이려고 설명을 네 쪽으로 나눈다.
 var _page := 0
 var _pages: Array[Button] = []
 
@@ -85,7 +85,7 @@ func _paged(row: HBoxContainer) -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 10)
 	side.add_child(tabs)
-	for title: String in ["소개", "스킬", "빌드"]:
+	for title: String in ["소개", "이야기", "스킬", "빌드"]:
 		var tab := UiStyle.button(title, _turn.bind(_pages.size()))
 		tab.custom_minimum_size = Vector2(150, 50)
 		tabs.add_child(tab)
@@ -100,6 +100,8 @@ func _turn(page: int) -> void:
 		UiStyle.select(_pages[i], i == page)
 	if page == 0:
 		_show_left()
+	elif page == 1:
+		_show_story()
 	else:
 		_show_right()
 
@@ -167,9 +169,9 @@ func _show_left() -> void:
 	_line(box, _data.display_name, 34 if Controls.touch else 58, UiStyle.GOLD, UiStyle.HEAD_FONT)
 	_line(box, _data.playstyle, 21, _data.power_color)
 	var story := StoryData.of(_data.id)
-	if story:
-		_line(box, "%s   %s" % [story.hero, story.epithet], 20, UiStyle.TEXT, UiStyle.HEAD_FONT)
-		_line(box, story.background, 18 if Controls.touch else 15, UiStyle.TEXT_DIM.lightened(0.15))
+	if story and not Controls.touch:
+		_line(box, "%s   %s" % [story.hero, story.epithet], 19, UiStyle.TEXT, UiStyle.HEAD_FONT)
+		_line(box, story.background, 15, UiStyle.TEXT_DIM.lightened(0.15))
 	_line(box, "난이도  " + STARS.substr(3 - _data.difficulty, 3), 19, UiStyle.TEXT_DIM)
 	_line(box, _data.description, 20)
 	_line(box, "+  " + _data.strength, 18, Color(0.6, 0.9, 0.6))
@@ -181,6 +183,21 @@ func _show_left() -> void:
 	_line(box, "고유 자원  " + _data.power_name, 23, _data.power_color, UiStyle.HEAD_FONT)
 	_line(box, Controls.hint(_data.power_note), 17, UiStyle.TEXT)
 	_line(box, Controls.hint(_data.secondary_note), 17, UiStyle.TEXT_DIM)
+
+
+## 터치 화면의 이야기 쪽: 누구이고, 누구와 함께, 어디서 시작하는가.
+func _show_story() -> void:
+	_clear(_info)
+	var story := StoryData.of(_data.id)
+	if story == null:
+		return
+	_line(_info, story.hero, 32, UiStyle.GOLD, UiStyle.HEAD_FONT)
+	_line(_info, story.epithet, 21, _data.power_color)
+	_line(_info, story.background, 21)
+	_info.add_child(UiStyle.gap(8))
+	_entry(story.partner_icon, story.partner, "함께 걷는 이", story.partner_note, story.partner_color)
+	var set: Dictionary = PrologueStage.SETS[_data.id]
+	_entry(preload("res://assets/icons/magic-gate.svg"), set.name, "이야기가 시작되는 곳", set.note, UiStyle.GOLD)
 
 
 func _stat_bar(box: Control, title: String, value: float, top: float) -> void:
@@ -199,7 +216,7 @@ func _show_right() -> void:
 	_clear(_info)
 	if not Controls.touch:
 		_line(_info, "스킬", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
-	for skill in _data.skills if not Controls.touch or _page == 1 else []:
+	for skill in _data.skills if not Controls.touch or _page == 2 else []:
 		var cost: PackedStringArray = ["대기 %d초" % roundi(skill.cooldown)]
 		if skill.stamina_cost > 0.0:
 			cost.append("기력 %d" % skill.stamina_cost)
@@ -208,7 +225,7 @@ func _show_right() -> void:
 		if skill.unlock_level > 1:
 			cost.append("Lv.%d 해금" % skill.unlock_level)
 		_entry(skill.icon, skill.display_name, "  ·  ".join(cost), skill.description, UiStyle.GOLD)
-	if Controls.touch and _page == 1:
+	if Controls.touch and _page == 2:
 		return
 	if not Controls.touch:
 		_info.add_child(UiStyle.gap(6))

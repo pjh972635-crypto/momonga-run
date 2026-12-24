@@ -106,6 +106,9 @@ func _run_touch() -> void:
 	if part in ["", "menu"]:
 		Router.go(Router.MENU)
 		await _test_main_menu(await _wait(MainMenu))
+		await _test_prologue(await _wait(PrologueStage))
+		if part == "":
+			Router.go(Router.DUNGEON)
 	else:
 		Profile.reset(&"mage")
 		Router.go(Router.DUNGEON)
@@ -142,12 +145,12 @@ func _test_main_menu(menu: MainMenu) -> void:
 	var overflow: PackedStringArray = []
 	for data in ClassMenu.ordered() if not _shots else []:
 		await _tap_button(data.display_name)
-		for page: String in ["소개", "스킬", "빌드"]:
+		for page: String in ["소개", "이야기", "스킬", "빌드"]:
 			await _tap_button(page)
 			await _ticks(3)
 			if classes._center.scale.x < 0.8 or not _fits(classes):
 				overflow.append("%s %s" % [data.id, page])
-	check("6개 직업의 설명 3쪽이 모두 화면에 들어옴", overflow.is_empty(), overflow)
+	check("모든 직업의 설명 4쪽이 모두 화면에 들어옴", overflow.is_empty(), overflow)
 	await _tap_button("빌드")
 	await _modal_shot(classes, "class_build")
 	await _tap_button("스킬")
@@ -155,6 +158,34 @@ func _test_main_menu(menu: MainMenu) -> void:
 	await _tap_button(Database.player_class(&"mage").display_name)
 	await _tap_button("이 직업으로 시작")
 	check("터치로 고른 직업", Profile.class_id == &"mage")
+
+
+## 첫 이야기: 손가락으로 대화를 넘기고, 메뉴에서 건너뛰어 마을로 간다.
+func _test_prologue(stage: PrologueStage) -> void:
+	await get_tree().create_timer(0.6).timeout
+	await _snap("prologue")
+	check("첫 이야기의 대화가 열린다", stage.ui.modal is TalkMenu)
+	var turns := 0
+	while stage.ui.is_open() and turns < 60:
+		turns += 1
+		await _tap(Vector2(700, 500))
+		await _ticks(3)
+	check("손가락으로 대화를 넘긴다", not stage.ui.is_open() and turns > 4, turns)
+	await _ticks(20)
+	await _tap(_spot_of(stage.ui.pad, &"pause"))
+	await get_tree().create_timer(0.5).timeout
+	check("메뉴에서 이야기를 건너뛴다", await _tap_button("건너뛰고"))
+	var hub: HubStage = await _wait(HubStage)
+	await get_tree().create_timer(0.6).timeout
+	check("건너뛰면 마을에서 시작한다", hub != null and Profile.has_seen("prologue"))
+	while hub.ui.is_open():
+		await _tap(Vector2(700, 500))
+		await _ticks(3)
+
+
+func _spot_of(pad: TouchControls, id: StringName) -> Vector2:
+	var spot: Vector3 = pad.buttons()[id]
+	return Vector2(spot.x, spot.y)
 
 
 func _test_buttons_layout() -> void:
@@ -319,9 +350,19 @@ func _test_hub(hub: HubStage) -> void:
 	_player = hub.player
 	_pad = hub.ui.pad
 	check("거점에서는 스킬 버튼 숨김", not _pad.buttons().has(&"skill_1"))
-	for station in hub.stations.slice(1):
-		_player.global_position = station.pos + (Vector3(1.6, 0, 0) if station.pos.x < -5.0 else Vector3(0, 0, 1.6))
-		await _ticks(30)
+	# 길드의 다섯 시설, 던전 문 하나, 길목석 하나, 사람 하나를 실제로 눌러 본다.
+	var picked: Array = hub.stations.slice(0, 5)
+	for title: String in [Database.region(&"crypt").display_name, "길목석"]:
+		picked.append(hub.stations.filter(func(s: Dictionary) -> bool: return s.title.contains(title))[0])
+	picked.append(hub.stations.filter(func(s: Dictionary) -> bool: return s.kind == &"npc")[0])
+	for station: Dictionary in picked:
+		# 사람이 곁에 서 있을 수 있으니 이름이 뜰 때까지 둘레를 돈다.
+		for turn in 8:
+			_player.global_position = station.pos + Vector3(0, 0, minf(station.reach - 0.4, 1.9)).rotated(Vector3.UP, TAU * turn / 8.0)
+			_player.velocity = Vector3.ZERO
+			await _ticks(20)
+			if hub.ui.hud.prompt == station.title:
+				break
 		check("안내 버튼: " + station.title, hub.ui.hud.prompt == station.title)
 		await _snap("hub_" + station.title)
 		await _tap(hub.ui.hud.prompt_rect().get_center() + hub.ui.hud.position)

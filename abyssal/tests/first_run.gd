@@ -1,5 +1,5 @@
 extends Node
-## 처음 켠 사람의 길을 실제 입력으로 따라간다: 새 게임 → 직업 → 첫걸음 안내 → 첫 전투.
+## 처음 켠 사람의 길을 실제 입력으로 따라간다: 새 게임 → 직업 → 직업마다의 첫 이야기 → 첫걸음 안내 → 첫 전투.
 ## 환경 변수: CLASS, OUT(사진 폴더). "-- --touch"로 휴대폰 조작을 본다.
 
 var _passed := 0
@@ -103,7 +103,25 @@ func _run() -> void:
 	await get_tree().scene_changed
 	while Router.busy:
 		await get_tree().process_frame
-	var stage := get_tree().current_scene as DungeonStage
+	var stage := get_tree().current_scene as PrologueStage
+	check("새 게임은 직업의 이야기에서 시작한다", stage != null and stage.region.display_name == PrologueStage.SETS[Profile.class_id].name)
+	while not stage.ui.is_open():
+		await get_tree().process_frame
+	await _wait(0.5)
+	await _snap()
+	# 대화도 실제 입력으로 넘긴다.
+	var turns := 0
+	while stage.ui.is_open() and turns < 60:
+		turns += 1
+		if Controls.touch:
+			_touch(0, Vector2(600, 600), true)
+			await _wait(0.05)
+			_touch(0, Vector2(600, 600), false)
+		else:
+			_mouse(MOUSE_BUTTON_LEFT, true)
+			_mouse(MOUSE_BUTTON_LEFT, false)
+		await _wait(0.1)
+	check("누르기만 해도 대화가 넘어간다", not stage.ui.is_open() and turns > 4, turns)
 	var coach := stage.ui.hud.coach
 	check("새 모험가에게 안내가 붙는다", is_instance_valid(coach))
 	var seen: Array[StringName] = []

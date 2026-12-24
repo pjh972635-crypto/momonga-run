@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/mage_star.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"scholar"
+display_name = "레온"
+role = "도감을 엮는 학자"
+place = &"guild"
+offset = Vector2(8.4,-9.6)
+facing = -30.0
+body = &"mage"
+idle = &"m/mage_idle"
+height = 0.98
+talk = "쉿. 아, 도서관이 아니었지. 버릇이라서. 만난 괴물과 주운 기록은 여기 전부 정리해 둘게.
+
+흩어진 기록을 읽어 봤어? 필체가 다 다른데 문장이 이어져. 마치 한 사람이 천 년 동안 여러 손을 빌려 쓴 것처럼.
+
+@void
+공허의 경계는 원래 없던 땅이래. 옛 지도에는 그 자리가 그냥 비어 있어. 지워진 게 아니라, 아직 안 그린 것처럼.
+
+@grove
+이르마라는 이름, 내가 읽던 동화책에 나와. 마지막 장이 찢겨 있었는데, 네 얘기를 듣고 나니 내가 써넣어도 될 것 같아."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"mage": "세라핀 선배?! 살아 있었어요? 마탑 명부에는… 아니, 됐어요. 연체료는 제가 다 냈어요.
+나: 삼만 이천 권을?
+…십 년 할부로요.", &"abyssal": "저기, 소매에서 방금 뭐가 인사했는데. 도감에 없는 종이야! 그려도 돼?
+나: 누누한테 물어봐요.
+…고개를 끄덕인 것 같아. 고개가 있다면."})
+service = &"codex"
+service_text = "도감을 펼친다"

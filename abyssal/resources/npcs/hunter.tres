@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/ranger_night.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"hunter"
+display_name = "스벤"
+role = "덫 놓는 사냥꾼"
+place = &"frost_village"
+offset = Vector2(-4.4,2.4)
+facing = 120.0
+body = &"ranger"
+idle = &"Idle"
+height = 1.04
+talk = "늑대 발자국 조심해. 앞발이 깊으면 뛰기 직전이야. 심연의 늑대도 버릇은 똑같더라고.
+
+돌진하는 놈은 벽을 등지고 유인해. 부딪히면 한참을 못 일어나. 내 갈비뼈 두 개 값짜리 조언이다.
+
+@frost
+네가 다녀간 뒤로 산에 진짜 늑대가 돌아왔어. 반갑긴 한데 내 덫을 자꾸 물고 가네."
+outfit = ExtResource("2")
