@@ -143,7 +143,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 	var number := {"pos": Ground.lifted(target.global_position) + Vector3.UP * 2.1, "age": 0.0, "drift": randf_range(-34, 34), "size": 30, "color": Color.WHITE, "text": ""}
 	match result:
 		DamageInfo.Result.HIT:
-			number.text = str(roundi(dealt))
+			number.text = str(roundi(dealt)) if dealt >= 0.5 else "막음"
 			if on_player:
 				number.color = Color(1.0, 0.32, 0.28)
 				_hurt = 1.0

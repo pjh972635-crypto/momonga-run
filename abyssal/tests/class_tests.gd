@@ -1163,6 +1163,10 @@ func test_warlock() -> void:
 	before = _lost(_foes[0])
 	await _secondary(30)
 	check("수확: 터지고 회복하고 비워짐", _lost(_foes[0]) - before > _player.attack_power * 2.4 and _player.health > hp and kit.curses(_foes[0]) == 0 and kit.value < 40.0, [_lost(_foes[0]) - before, _player.health - hp, kit.value])
+	var blow := DamageInfo.new()
+	blow.source = _foes[0]
+	kit.curse(_foes[0], 4)
+	check("저주받은 적의 공격은 약하다", is_equal_approx(kit.soften(100.0, blow), 90.0), kit.soften(100.0, blow))
 	var wall := Breakable.create(Node3D.new(), Vector3(1, 1, 1), 4, Color.WHITE)
 	_stage.add_child(wall)
 	kit.curse(wall, 3)

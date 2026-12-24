@@ -74,7 +74,7 @@ func begin(new_seed := 0) -> void:
 	pacts.clear()
 	income = {}
 	materials = {}
-	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0}
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0, "trials": 0, "counters": 0}
 	best_before = Profile.best_wave(Profile.class_id)
 	_open_before = CosmeticData.unlocked_ids()
 	_done_before = _done_goals()
@@ -210,7 +210,7 @@ func finish(victory: bool) -> Dictionary:
 	if victory and not is_endless():
 		Profile.wins += 1
 		Profile.record_clear(region_id)
-	for key: String in ["secrets", "events", "parries", "specials", "flawless"]:
+	for key: String in ["secrets", "events", "parries", "specials", "flawless", "trials", "counters"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
 	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() else 0, "difficulty": difficulty})

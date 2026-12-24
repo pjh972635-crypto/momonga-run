@@ -95,7 +95,7 @@ func succeed(reward: float) -> void:
 	Events.camera_shake.emit(0.5)
 	Vfx.explosion(boss.global_position, 3.4, Color(0.6, 0.85, 1.0))
 	if Run.active:
-		Run.stats["trials"] = int(Run.stats.get("trials", 0)) + 1
+		Run.stats.trials += 1
 	var user := boss
 	_close()
 	user.expose(reward)

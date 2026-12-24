@@ -34,6 +34,10 @@ static func release(user: Enemy, attack: AttackData, target: Combatant) -> void:
 				vent.erupt(host, _near(target.global_position, 6.5 if i > 0 else 0.4), 1.1 + i * 0.2, 0.13)
 		&"tide": _tide(host, user, target)
 		&"burrow":
+			# 표적이 벽에 붙어 있으면 솟을 자리가 벽 너머일 수 있다. 걸을 수 있는 곳으로 당긴다.
+			var way_out := NavigationServer3D.map_get_closest_point(user.get_world_3d().navigation_map, user.blast_spot)
+			if way_out.distance_to(user.blast_spot * Vector3(1, 0, 1)) < 6.0:
+				user.blast_spot = way_out * Vector3(1, 0, 1)
 			user.global_position = Vector3(user.blast_spot.x, user.global_position.y, user.blast_spot.z)
 			user.reset_physics_interpolation()
 			surface(user)

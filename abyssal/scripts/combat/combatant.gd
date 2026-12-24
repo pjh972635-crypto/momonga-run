@@ -31,6 +31,8 @@ var wade := 1.0
 
 ## 발밑 땅의 높이. 보이는 모습만 이만큼 들어 올린다.
 var lift := 0.0
+## 마지막으로 던전 바닥 위에 있던 자리.
+var _inside := Vector3.INF
 ## 스스로는 낭떠러지에서 내려서지 않는다. 떠밀리면 떨어진다.
 var careful := true
 
@@ -207,7 +209,19 @@ func move_with(desired: Vector3, dt: float) -> void:
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DAMPING * dt))
 	move_and_slide()
 	global_position.y = 0.0
+	_keep_inside()
 	_follow_ground(dt)
+
+
+## 순간이동이나 땅굴로 벽 너머에 나서면 마지막으로 바닥을 밟은 자리로 돌아온다. 밖에 남은 적은 방을 끝나지 않게 한다.
+func _keep_inside() -> void:
+	if Ground.layout == null:
+		return
+	if Ground.layout.cells.has(Ground.layout.cell_at(global_position)):
+		_inside = global_position
+	elif _inside != Vector3.INF:
+		global_position = _inside
+		reset_physics_interpolation()
 
 
 func _follow_ground(dt: float) -> void:

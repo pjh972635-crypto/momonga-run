@@ -10,10 +10,10 @@ CLASS = {
         "height": 1.02, "display_name": "흑마법사", "order": 8,
         "description": "저주를 겹겹이 걸고 한꺼번에 거두는 술사. 악마를 부리고, 모자란 힘은 제 피로 치른다.",
         "playstyle": "저주 · 수확 · 계약", "strength": "여러 적에게 건 저주를 한 번에 터뜨린다", "weakness": "체력을 대가로 쓰는 기술이 있다", "difficulty": 3,
-        "power_name": "영혼", "power_note": "저주받은 적이 다칠 때마다, 그리고 쓰러질 때 영혼이 모인다. 저주는 1겹마다 초당 공격력의 7%로 갉아먹는다.",
+        "power_name": "영혼", "power_note": "저주받은 적이 다칠 때마다, 그리고 쓰러질 때 영혼이 모인다. 저주는 1겹마다 초당 공격력의 7%로 갉아먹고, 그 적이 주는 피해를 2.5%씩 (최대 20%) 줄인다.",
         "power_max": 100.0, "power_color": G, "fx_color": G, "sigil_sides": 6.0,
         "secondary_note": "우클릭 영혼 수확: 영혼 25로 저주를 터뜨린다", "rim_color": (0.6, 0.85, 0.2),
-        "max_health": 100.0, "attack_power": 18.0, "defense": 6.0, "crit_chance": 0.08, "move_speed": 5.8, "poise": 16.0,
+        "max_health": 108.0, "attack_power": 18.0, "defense": 7.0, "crit_chance": 0.08, "move_speed": 5.8, "poise": 16.0,
         "dodge_distance": 4.6, "dodge_cost": 22.0, "idle_anim": "&m/warlock_idle", "dodge_anim": "&m/dodge_glide",
     },
     "combo": [

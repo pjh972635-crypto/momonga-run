@@ -79,7 +79,8 @@ func test_difficulty() -> void:
 ## 게임 안에 있는 것보다 많은 양을 요구하는 조건이 없어야 한다.
 func test_goals_reachable() -> void:
 	var count := func(table: String, filter: Callable) -> int: return Database.table(table).values().filter(filter).size()
-	var limits := {&"clear_all": RegionData.ordered().size(), &"classes": Database.table("classes").size(), &"species": Database.table("enemies").size(),
+	var limits := {&"gear": count.call("items", func(i: ItemData) -> bool: return i.slot in PlayerLook.SLOT_PARTS), &"sets": SetData.ordered().size(),
+		&"clear_all": RegionData.ordered().size(), &"classes": Database.table("classes").size(), &"species": Database.table("enemies").size(),
 		&"pages": Database.table("pages").size(), &"relics": count.call("items", func(i: ItemData) -> bool: return i.slot == "relic")}
 	var bad: Array = []
 	var goals: Array = Database.table("achievements").values() + Database.table("cosmetics").values()

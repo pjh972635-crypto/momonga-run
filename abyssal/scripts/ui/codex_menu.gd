@@ -245,7 +245,7 @@ func _sets(_host: Control) -> void:
 			entry(side, item.icon if known else UNKNOWN, chosen.color() if known else UiStyle.TEXT_DIM, item.display_name if known else "???", ItemFactory.SLOT_NAMES[slot], "", 46)
 	var home := Database.region(kit)
 	side.add_child(UiStyle.text(("%s에서 나온다." % (home.display_name if home.is_open() else "아직 닿지 못한 곳")) + (" 그곳의 무기, 목걸이, 반지도 부위로 센다." if chosen.has_extras() else "") if home else "어느 지역에서나 나온다.", UiStyle.TEXT_DIM, 17))
-	side.add_child(UiStyle.text("등급이 오르면 장식이 자란다. 겉모습은 거울에서 고른 외형이 먼저다.", UiStyle.TEXT_DIM, 17))
+	side.add_child(UiStyle.text("등급이 오르면 장식이 자란다. 외형을 따로 골라 두었다면 그 부위는 외형이 보인다.", UiStyle.TEXT_DIM, 17))
 
 
 func _has_gear(item: ItemData) -> bool:
@@ -304,7 +304,7 @@ func _history(_host: Control) -> void:
 	var right := UiStyle.card(row, Vector2(640, 0))
 	right.add_child(UiStyle.heading("모든 기록"))
 	for line: Array in [["탐험", Profile.runs], ["돌파", Profile.wins], ["처치", Goals.progress(&"kills")], ["특수 정예 처치", Goals.progress(&"specials")], ["완벽 방어·회피", Goals.progress(&"parries")],
-			["숨겨진 방", Goals.progress(&"secrets")], ["겪은 사건", Goals.progress(&"events")], ["피해 없이 이긴 보스전", Goals.progress(&"flawless")], ["장비 강화", Goals.progress(&"upgrades")], ["장비 분해", Goals.progress(&"dismantled")], ["장비 승급", Goals.progress(&"promotions")], ["각인", Goals.progress(&"imprints")], ["최고 물결", Profile.best_wave()]]:
+			["넘은 보스 시련", Goals.progress(&"trials")], ["맞받아친 공격", Goals.progress(&"counters")], ["숨겨진 방", Goals.progress(&"secrets")], ["겪은 사건", Goals.progress(&"events")], ["피해 없이 이긴 보스전", Goals.progress(&"flawless")], ["장비 강화", Goals.progress(&"upgrades")], ["장비 분해", Goals.progress(&"dismantled")], ["장비 승급", Goals.progress(&"promotions")], ["각인", Goals.progress(&"imprints")], ["최고 물결", Profile.best_wave()]]:
 		var entry_row := UiStyle.row(right)
 		entry_row.add_child(UiStyle.text(line[0], UiStyle.TEXT_DIM))
 		entry_row.add_child(UiStyle.label(str(line[1]), UiStyle.HEAD_FONT, 22))

@@ -5,6 +5,9 @@ const REAP_COST := 25.0
 const REAP_RANGE := 9.0
 const REAP_HEAL := 0.006
 const CURSE_DPS := 0.07
+## 저주 1겹마다 그 적에게서 받는 피해가 준다.
+const CURSE_WEAKEN := 0.025
+const WEAKEN_MAX := 0.2
 const CURSE_TIME := 6.0
 const CURSE_MAX := 6
 const TICK := 0.5
@@ -49,6 +52,12 @@ func curse(target: Combatant, stacks: int) -> void:
 			return 0.6 + 0.07 * curses(target) if _curses.has(id) else 0.0)
 	_curses[id].stacks = mini(_curses[id].stacks + stacks, curse_max())
 	_curses[id].left = CURSE_TIME
+
+
+func soften(dealt: float, info: DamageInfo) -> float:
+	if info.source is not Combatant:
+		return dealt
+	return dealt * (1.0 - minf(CURSE_WEAKEN * curses(info.source), WEAKEN_MAX))
 
 
 func _gnaw(dt: float) -> void:

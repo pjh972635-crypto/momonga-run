@@ -24,6 +24,8 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"pages":
 			return Profile.pages.size() if not target else PageData.of_region(target).filter(func(p: PageData) -> bool: return Profile.pages.has(String(p.id))).size()
 		&"relics": return Profile.relics_found.size()
+		&"gear": return Profile.gear_found.size()
+		&"sets": return SetData.ordered().filter(func(kit: SetData) -> bool: return kit.armor().values().all(func(i: ItemData) -> bool: return Profile.gear_found.has(String(i.id)))).size()
 		&"wins": return Profile.wins
 		&"endless": return Profile.best_wave()
 		&"runs": return Profile.runs
@@ -59,5 +61,9 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"endless": return "끝없는 심연 %d물결 돌파" % amount
 		&"promotions": return "장비 승급 %d번" % amount
 		&"imprints": return "각인 %d번 새기기" % amount
+		&"gear": return "방어구 %d종 발견" % amount
+		&"sets": return "장비 세트 %d벌 모으기" % amount
+		&"trials": return "보스 시련 %d번 넘기" % amount
+		&"counters": return "푸른 빛 %d번 맞받아치기" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

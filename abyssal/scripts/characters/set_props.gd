@@ -523,7 +523,9 @@ func _orbit() -> void:
 # --- 발밑 문양 ---
 
 func _sigil() -> void:
-	var line := Color(glow, glow.a * 0.55)
+	# 붉은 바닥은 위험하다는 뜻이다. 붉은 세트의 문양은 테두리 색으로 그린다.
+	var tone := Color(trim, 0.8) if kit in ["crypt", "ash", "sunken"] and glow.r > 0.9 else glow
+	var line := Color(tone, tone.a * 0.55)
 	var points := 3 + TONES.keys().find(kit)
 	for i in 24:
 		if i % 4 == 3:
@@ -533,4 +535,4 @@ func _sigil() -> void:
 		var a := TAU * i / points
 		b.shaft(_on([0, 0.86, 0.86], a), _on([0, 0.86, 0.86], a + TAU * 2.0 / points if points > 4 else a + TAU / points), 0.007, 0.007, 4, line, line)
 		var out := _on([0, 1.0, 1.0], a)
-		_leaf(out, out, out.cross(Vector3.UP), 0.2, 0.05, glow, line)
+		_leaf(out, out, out.cross(Vector3.UP), 0.2, 0.05, tone, line)

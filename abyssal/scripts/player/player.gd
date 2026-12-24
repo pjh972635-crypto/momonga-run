@@ -770,7 +770,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:
-	dealt = relics.absorb(dealt)
+	dealt = relics.absorb(kit.soften(dealt, info))
 	if shield <= 0.0:
 		return dealt
 	var blocked := minf(shield, dealt)

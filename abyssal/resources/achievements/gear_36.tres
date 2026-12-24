@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"gear_36"
+display_name = "아홉 벌의 갑옷"
+group = "collect"
+order = 71
+goal = &"gear"
+goal_amount = 36
+gold = 3000
+shards = 90

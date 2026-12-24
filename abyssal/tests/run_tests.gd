@@ -42,6 +42,7 @@ func _detach() -> void:
 	await test_attack()
 	await test_defense()
 	await test_enemy_states()
+	await test_keep_inside()
 	await test_effects()
 	await test_skills()
 	await test_equipment()
@@ -389,6 +390,20 @@ func test_attack() -> void:
 	await _clear_enemies()
 
 
+## 벽 너머로 순간이동한 몸은 돌아온다.
+func test_keep_inside() -> void:
+	await _clear_enemies()
+	_reset_player()
+	var foe := _spawn(&"skeleton_warrior", Vector3(0, 0, 3))
+	await ticks(60)
+	for who: Combatant in [foe, _player]:
+		var home := who.global_position
+		who.global_position = Vector3(-500, 0, -500)
+		await ticks(5)
+		check("밖으로 나간 %s 돌아옴" % ("적이" if who == foe else "플레이어가"), who.global_position.distance_to(home) < 2.0, who.global_position)
+	await _clear_enemies()
+
+
 func _enemy_hit(kind: DamageInfo.Kind, amount := 20.0, direction := Vector3.FORWARD) -> DamageInfo:
 	var info := DamageInfo.new()
 	info.amount = amount
@@ -453,6 +468,8 @@ func test_enemy_states() -> void:
 	_reset_player()
 	var center := _player.global_position
 	var enemy := _spawn(&"skeleton_minion", Vector3(-3, 0, -3), [center + Vector3(-3, 0, 0), center + Vector3(3, 0, 0), center + Vector3(0, 0, 3)])
+	# 멈춰 두지 않으면 던전 밖에서 저절로 돌아온다.
+	_player.set_physics_process(false)
 	_player.global_position = center + Vector3(400, 0, 0)
 	var walked := 0.0
 	var idle_seen := false
@@ -463,6 +480,7 @@ func test_enemy_states() -> void:
 		last = enemy.global_position
 		idle_seen = idle_seen or enemy.visual._anim.current_animation == "Idle_Combat"
 	check("순찰하며 돌아다님 (%.1fm)" % walked, walked > 2.0 and enemy.state == Enemy.State.PATROL)
+	_player.set_physics_process(true)
 	check("순찰 중 대기", idle_seen)
 	enemy.face_direction(center - enemy.global_position)
 	_player.global_position = center

@@ -74,6 +74,11 @@ func damage_multiplier() -> float:
 	return 1.0
 
 
+## 때린 상대에 따라 피해를 줄인다.
+func soften(dealt: float, _info: DamageInfo) -> float:
+	return dealt
+
+
 func taken_multiplier() -> float:
 	return 1.0
 

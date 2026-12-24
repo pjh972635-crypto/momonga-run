@@ -134,6 +134,7 @@ func _physics_process(delta: float) -> void:
 	var dt := local_delta(delta)
 	if dt <= 0.0:
 		return
+	_keep_inside()
 	_tick_status(dt)
 	var pace := 1.0 if is_dead else statuses.time_scale()
 	visual.set_time_scale(pace)
@@ -584,7 +585,7 @@ func _countered() -> void:
 	Events.camera_shake.emit(0.5)
 	Events.toast.emit("맞받아쳤다", null, COUNTER_COLOR)
 	if Run.active:
-		Run.stats["counters"] = int(Run.stats.get("counters", 0)) + 1
+		Run.stats.counters += 1
 	on_countered()
 
 

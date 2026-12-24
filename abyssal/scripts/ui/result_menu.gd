@@ -32,6 +32,7 @@ func _fill() -> void:
 		("돌파한 물결" if result.region == Run.ENDLESS else "돌파한 방"): "%d / %d" % [stats.rooms, stats.rooms_total],
 		"처치": str(stats.kills),
 		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),
+		"넘은 시련": str(stats.trials),
 		"숨겨진 방 · 사건": "%d · %d" % [stats.secrets, stats.events],
 		"최고 피해": str(roundi(stats.best_hit)),
 		"획득 금화": "+%d" % result.gold_kept,
