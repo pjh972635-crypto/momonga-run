@@ -171,7 +171,14 @@ func _check_cold_wave(gimmick: RoomGimmick, center: Vector3) -> void:
 	check("한파가 피해와 냉기를 줌", _hurt > 0.0 and _player.statuses.chill > 0.3, [_hurt, _player.statuses.chill])
 	_player.statuses = StatusEffects.new(_player)
 	_player._iframes = 0.0
-	_player.global_position = gimmick.braziers[0] + Vector3(1.6, 0, 0)
+	# 화로는 벽 가까이에도 선다. 던전 안쪽인 곁을 고른다.
+	var beside: Vector3 = gimmick.braziers[0]
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		if Ground.layout.cells.has(Ground.layout.cell_at(gimmick.braziers[0] + way * 1.6)):
+			beside = gimmick.braziers[0] + way * 1.6
+			print("    화로 곁: ", way, " / 오른쪽 칸 있음: ", Ground.layout.cells.has(Ground.layout.cell_at(gimmick.braziers[0] + Vector3.RIGHT * 1.6)))
+			break
+	_player.global_position = beside
 	_hurt = 0.0
 	gimmick.time_left = 0.05
 	await ticks(6)

@@ -1333,6 +1333,8 @@ func test_chainer() -> void:
 		await _dummies(near)
 		_player.crit_chance = 0.0
 		kit.bind(_foes[0], 1.0)
+		# 피해의 무작위 폭을 두 번 모두 같게 한다.
+		seed(7)
 		r[on] = _hit(_foes[0], _player.class_data.combo[0])
 	check("단단한 자물쇠 %d → %d" % r, r[1] > r[0] * 1.15)
 	for on in 2:
