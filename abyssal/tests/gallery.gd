@@ -105,6 +105,16 @@ func _setup(shot: String, stage: Stage) -> void:
 				var way := layout.ramps[ramp]
 				var at := DungeonLayout.to_world(ramp + way) if OS.has_environment("UP") else DungeonLayout.to_world(ramp) - Vector3(way.x, 0, way.y) * (0.0 if shot == "climb" else 3.4)
 				stage.player.global_position = at
+				if OS.has_environment("FOES"):
+					var side := Vector3(way.x, 0, way.y)
+					var spots := [at + side.cross(Vector3.UP) * 2.4, at - side * 6.5, at - side * 6.0 + side.cross(Vector3.UP) * 3.0]
+					var director := CombatDirector.new()
+					stage.add_child(director)
+					for i in 3:
+						var foe: Enemy = CombatRoom.ENEMY_SCENE.instantiate()
+						foe.setup(Database.enemy(StringName(OS.get_environment("FOES").split(",")[i % OS.get_environment("FOES").split(",").size()])), director)
+						foe.position = spots[i]
+						stage.add_child(foe)
 				break
 			stage.camera_rig.snap()
 			stage.ui.hud.clear_banner()

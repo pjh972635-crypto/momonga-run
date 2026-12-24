@@ -20,7 +20,7 @@ static func targets_in_arc(attacker: Combatant, reach: float, arc_deg: float, ma
 			var slack := asin(clampf(target.body_radius / distance, 0.0, 1.0))
 			if attacker.forward().angle_to(offset) > deg_to_rad(arc_deg * 0.5) + slack:
 				continue
-		elif attacker.forward().dot(offset) < -0.2:
+		elif arc_deg < 359.0 and attacker.forward().dot(offset) < -0.2:
 			continue
 		if not target.is_structure and not has_line_of_sight(attacker.get_world_3d(), attacker.global_position, target.global_position):
 			continue

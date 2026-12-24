@@ -126,7 +126,8 @@ func _decorate(room: DungeonLayout.Room) -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var spot := (origin + half * corner) * CELL
 		var pos := _up(Vector3(spot.x, 0, spot.y))
-		if layout.ramps.has(layout.cell_at(pos)):
+		# 좁은 길목이 될 낭떠러지와 계단 둘레에는 소품을 두지 않는다.
+		if layout.near_ledge(layout.cell_at(pos)):
 			continue
 		var roll := _rng.randf()
 		if roll < 0.62 and region.corner_props:
@@ -466,7 +467,8 @@ func _flush() -> void:
 		node.multimesh = multi
 		node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
 		# 바닥은 그림자를 받기만 한다. 타일끼리 드리울 그림자는 없다.
-		if is_floor:
+		# 계단과 난간은 작아서 그림자를 그릴 값이 없다.
+		if is_floor or piece in [region.stair_step, region.stair_post, region.ledge_trim]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_chunk.add_child(node)
 	_batches.clear()

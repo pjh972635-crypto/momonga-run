@@ -252,10 +252,19 @@ func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator
 		raised[spot[0]] = true
 		# 두 계단은 떨어뜨려 놓는다.
 		spots = spots.filter(func(s: Array) -> bool: return (Vector2(s[0]) - Vector2(spot[0])).length() > 1.5)
-	# 계단과 그 앞에는 기둥을 두지 않는다.
-	room.pillars.assign(room.pillars.filter(func(p: Vector2i) -> bool:
-		return not raised.has(p) and not ramps.keys().any(func(r: Vector2i) -> bool: return r - ramps[r] == p)))
+	# 기둥과 낭떠러지 사이가 좁으면 지나갈 수 없다.
+	room.pillars.assign(room.pillars.filter(func(p: Vector2i) -> bool: return not raised.has(p) and not near_ledge(p)))
 	return _doors_clear(room) and validate().is_empty()
+
+
+## 여덟 이웃 가운데 층이 다르거나 계단인 칸이 있는가.
+func near_ledge(cell: Vector2i) -> bool:
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			var other := cell + Vector2i(x, y)
+			if cells.get(other, -1) == cells.get(cell, -1) and (raised.has(other) != raised.has(cell) or (ramps.has(other) and raised.has(other))):
+				return true
+	return false
 
 
 ## 문 앞 칸은 모두 낮은 바닥이어야 한다.

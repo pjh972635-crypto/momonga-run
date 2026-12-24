@@ -39,6 +39,7 @@ func _detach() -> void:
 	await test_climb()
 	await test_ledge()
 	await test_drop()
+	await test_leap()
 	await test_reach()
 	await test_shove_off()
 	await test_chase()
@@ -142,6 +143,28 @@ func test_drop() -> void:
 	await ticks(25)
 	check("위에서는 뛰어내림 %.2f → %.2f" % [high, _player.lift], high - _player.lift > 1.5 and not Ground.is_raised(_player.global_position), _player.global_position)
 	check("다치지 않고, 내려찍은 자리의 적이 다침", _player.health == _player.max_health and _lost(foe) > 0.0, [_player.health, _player.max_health, _lost(foe)])
+
+
+## 도약 기술은 아래에서 2층으로 올라선다.
+func test_leap() -> void:
+	print("[도약]")
+	await _clear_enemies()
+	var leap: SkillData
+	for data: SkillData in Database.table("skills").values():
+		if data.kind == SkillData.Kind.SLAM and data.attack.lunge > 3.0:
+			leap = data
+			break
+	_put(_player, _edge + _out * 3.1)
+	_player.face_direction(-_out)
+	_player.input.aim_point = _edge - _out * 2.0
+	await ticks(2)
+	_player._skill = leap
+	_player._attack = leap.attack
+	_player._lunge = 4.5
+	_player._swung = false
+	_player._enter(Player.State.ATTACK)
+	await ticks(60)
+	check("도약 기술로 2층에 뛰어오름 (%s)" % leap.id, Ground.is_raised(_player.global_position) and _player.lift > Ground.height(_edge) - 0.1, _player.global_position)
 
 
 func test_reach() -> void:

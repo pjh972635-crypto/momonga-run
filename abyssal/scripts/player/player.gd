@@ -731,6 +731,11 @@ func taken_multiplier() -> float:
 	return kit.taken_multiplier() * relics.taken_multiplier() * augments.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
 
 
+## 도약 기술은 2층으로도 뛰어오른다.
+func _soars() -> bool:
+	return state == State.ATTACK and _skill != null and _skill.kind == SkillData.Kind.SLAM and _lunge > 2.0 and _time < _attack.windup
+
+
 ## 뛰어내린 자리를 내리찍는다.
 func _on_landed_down() -> void:
 	super()
@@ -855,6 +860,7 @@ func on_held() -> void:
 ## 순간이동.
 func warp_to(pos: Vector3) -> void:
 	global_position = pos * Vector3(1, 0, 1)
+	_floor = Ground.height(pos)
 	reset_physics_interpolation()
 
 

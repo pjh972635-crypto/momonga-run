@@ -147,7 +147,12 @@ func _check_slippery_ice(gimmick: RoomGimmick, center: Vector3) -> void:
 	for spot in [center, Vector3(gimmick._patches[0].x, 0, gimmick._patches[0].z)]:
 		_player.global_position = spot
 		_player.velocity = Vector3.ZERO
-		_player.input.move = Vector3.RIGHT
+		var way := Vector3.RIGHT
+		for i in 8:
+			way = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
+			if Ground.strolls(spot, spot + way * 3.0, 0.5):
+				break
+		_player.input.move = way
 		await ticks(12)
 		_player.input.move = Vector3.ZERO
 		var from := _player.global_position
@@ -499,6 +504,18 @@ func _mob() -> StringName:
 	return &""
 
 
+## 전투방에서 사방 4m가 평평한 자리.
+func _flat_spot() -> Vector3:
+	var room := _combat_room().room
+	for cell in _stage.layout.cells_of(room):
+		var pos := DungeonLayout.to_world(cell)
+		if range(8).all(func(i: int) -> bool:
+			var to := pos + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 3.5
+			return Ground.walkable(pos, to) and is_equal_approx(Ground.height(pos), Ground.height(to)) and MeleeQuery.has_line_of_sight(_stage.get_world_3d(), pos, to)):
+			return pos
+	return room.center()
+
+
 ## 각 공격을 직접 시켜 예고 -> 피해 -> 마무리까지 도는지 본다.
 func _try_attack(foe: Enemy, attack: AttackData) -> void:
 	# 앞 공격이 남긴 장판과 균열이 모두 끝나 1.5초 동안 아프지 않을 때 시작한다.
@@ -522,8 +539,15 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 	foe._pause = 0.0
 	foe._target = _player
 	var near := maxf(foe.body_radius + 0.9, minf(attack.reach * 0.6, 3.0) + attack.lunge * 0.6) if attack.kind == AttackData.Kind.MELEE else (minf(3.2, attack.aoe_radius * 0.7) if attack.special == &"detonate" else 3.2)
-	foe.global_position = here + Vector3(0, 0, -near)
-	foe.face_direction(Vector3.BACK)
+	# 낭떠러지나 벽이 끼지 않은 쪽에 세운다.
+	var side := Vector3.FORWARD
+	for i in 16:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		if Ground.strolls(here, here + way * near, foe.body_radius) and MeleeQuery.has_line_of_sight(_stage.get_world_3d(), here, here + way * (near + 0.5)):
+			side = way
+			break
+	foe.global_position = here + side * near
+	foe.face_direction(-side)
 	foe._start_attack(attack)
 	var early := 0.0
 	var limit := int((attack.windup + attack.active + attack.recovery + 4.0) * 60.0)
@@ -544,7 +568,7 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 		if _hurt > 0.0 and foe.state in [Enemy.State.ENGAGE, Enemy.State.RECOVER]:
 			break
 	check("%s/%s 피할 틈이 있음" % [foe.data.id, attack.id], early == 0.0)
-	check("%s/%s 맞음" % [foe.data.id, attack.id], _hurt > 0.0 or attack.special in [&"blink", &"ice_walls", &"counter", &"eggs"], [_hurt, Enemy.State.keys()[foe.state]])
+	check("%s/%s 맞음" % [foe.data.id, attack.id], _hurt > 0.0 or attack.special in [&"blink", &"ice_walls", &"counter", &"eggs"], [_hurt, Enemy.State.keys()[foe.state], here, foe.global_position, side, near, Ground.height(here), Ground.height(foe.global_position)])
 	if foe.is_dead:
 		check("스스로 터지는 공격만 쓰러짐", attack.special == &"detonate")
 		return
@@ -566,7 +590,7 @@ func test_monsters() -> void:
 		if data.region != _region.id or data.rank >= EnemyData.Rank.BOSS:
 			continue
 		_reset_player()
-		_player.global_position = _combat_room().room.center()
+		_player.global_position = _flat_spot()
 		var foe := _spawn(data.id, Vector3(0, 0, -3))
 		await ticks(80)
 		check("%s 등장" % data.id, (foe.is_targetable() or foe.buried) and foe.visual != null)

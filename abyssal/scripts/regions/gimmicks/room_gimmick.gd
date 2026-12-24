@@ -122,7 +122,7 @@ func _idle(_delta: float) -> void:
 func spots(count: int, gap := 3.5, edge := 0, off_path := false) -> Array[Vector3]:
 	var inner := room.rect.grow(-edge)
 	var middle := room.macro * DungeonLayout.PITCH
-	var cells := layout.cells_of(room).filter(func(cell: Vector2i) -> bool: return inner.has_point(cell) and cell != middle and not _is_corner(cell) and not (off_path and (cell.x == middle.x or cell.y == middle.y)))
+	var cells := layout.cells_of(room).filter(func(cell: Vector2i) -> bool: return inner.has_point(cell) and not layout.ramps.has(cell) and cell != middle and not _is_corner(cell) and not (off_path and (cell.x == middle.x or cell.y == middle.y)))
 	var found: Array[Vector3] = []
 	for i in 60:
 		if found.size() >= count or cells.is_empty():

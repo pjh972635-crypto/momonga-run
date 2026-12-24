@@ -200,7 +200,7 @@ func move_with(desired: Vector3, dt: float) -> void:
 	velocity = (desired * wade + _knock + drift) * Vector3(1, 0, 1)
 	if not is_dead:
 		# 위에서는 뛰어내릴 수 있지만 아래에서는 오르지 못한다.
-		var free := Ground.is_raised(global_position) and (not careful or _knock.length() > SHOVE_OFF)
+		var free := _soars() or Ground.is_raised(global_position) and (not careful or _knock.length() > SHOVE_OFF)
 		set_collision_mask_value(4, not free)
 	drift = Vector3.ZERO
 	wade = 1.0
@@ -229,6 +229,11 @@ func _follow_ground(dt: float) -> void:
 
 
 # --- 하위 클래스가 재정의 ---
+
+## 지금 낭떠러지를 뛰어넘을 만큼 높이 떠 있는가.
+func _soars() -> bool:
+	return false
+
 
 ## 낭떠러지를 벗어난 순간.
 func _on_drop(_height: float) -> void:
