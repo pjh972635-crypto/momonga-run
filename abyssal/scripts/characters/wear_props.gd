@@ -13,6 +13,12 @@ static var _cache: Dictionary[String, ArrayMesh] = {}
 static func node(piece: String, base: Color, trim: Color, glow := 0.0, scale := 1.0) -> MeshInstance3D:
 	if piece.begins_with(RegionProps.PREFIX):
 		return RegionProps.node(piece, scale)
+	if piece.begins_with(SetProps.PREFIX):
+		var made := MeshInstance3D.new()
+		made.mesh = SetProps.mesh(piece)
+		made.material_override = RegionProps.material(0.45)
+		made.scale = Vector3.ONE * scale
+		return made
 	var key := "%s|%s|%s|%s" % [piece, base.to_html(), trim.to_html(), glow]
 	if not _cache.has(key):
 		var brush := RegionProps.Brush.new(hash(piece))

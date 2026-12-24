@@ -10,3 +10,4 @@ display_name = "행군 장화"
 slot = "boots"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"move": 0.03, &"stamina": 5.0})
+look = &"mail"

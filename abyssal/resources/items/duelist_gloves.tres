@@ -10,3 +10,4 @@ display_name = "결투가의 장갑"
 slot = "gloves"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"crit": 0.03, &"haste": 0.02})
+look = &"mail"

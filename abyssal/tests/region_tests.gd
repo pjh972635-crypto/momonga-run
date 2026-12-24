@@ -144,13 +144,15 @@ func test_gimmicks() -> void:
 
 func _check_slippery_ice(gimmick: RoomGimmick, center: Vector3) -> void:
 	var stops := []
+	var dry := func(at: Vector3) -> bool: return gimmick._patches.all(func(p: Vector4) -> bool: return Vector2(at.x - p.x, at.z - p.z).length() > p.w + 0.4)
 	for spot in [center, Vector3(gimmick._patches[0].x, 0, gimmick._patches[0].z)]:
 		_player.global_position = spot
 		_player.velocity = Vector3.ZERO
 		var way := Vector3.RIGHT
 		for i in 8:
 			way = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
-			if Ground.strolls(spot, spot + way * 3.0, 0.5):
+			# 마른 바닥을 잴 때는 걷다가 빙판에 들어서지 않는 쪽을 고른다.
+			if Ground.strolls(spot, spot + way * 3.0, 0.5) and (spot != center or (dry.call(spot + way) and dry.call(spot + way * 2.0))):
 				break
 		_player.input.move = way
 		await ticks(12)

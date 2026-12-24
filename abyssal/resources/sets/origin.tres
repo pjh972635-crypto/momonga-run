@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/barbed-star.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin"
+display_name = "첫 별의 정복"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"attack": 3.5, &"crit": 0.02})
+four = Dictionary[StringName, float]({&"skill": 0.08, &"cdr": 0.04})
+power = "스킬을 세 번 쓰면 다음 타격에 별이 떨어진다"
+order = 8

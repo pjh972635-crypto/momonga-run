@@ -129,6 +129,11 @@ func hold_weapon(weapon: ItemData) -> void:
 		_tint(_hand_item, weapon.tint, weapon.glow)
 
 
+## 지금 손에 든 모델의 뿌리. 없으면 null.
+func held_item() -> Node3D:
+	return _hand_item.get_child(0) as Node3D if _hand_item else null
+
+
 ## 무기에 빛을 입힌다. 모델에 내장된 무기에도 통한다.
 func enchant(weapon: ItemData, color: Color, glow: float) -> void:
 	if _hand_item:

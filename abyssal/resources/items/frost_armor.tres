@@ -13,4 +13,4 @@ region = &"frost"
 mods = Dictionary[StringName, float]({&"defense": 13.0, &"max_health": 8.0})
 show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
 tint = Color(0.55, 0.85, 1.15, 1)
-look = &"frost_armor"
+look = &"frost"

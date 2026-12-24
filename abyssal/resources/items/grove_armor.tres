@@ -13,4 +13,4 @@ region = &"grove"
 mods = Dictionary[StringName, float]({&"defense": 20.0, &"max_health": 42.0})
 show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
 tint = Color(0.6, 0.9, 0.4, 1)
-look = &"grove_armor"
+look = &"grove"

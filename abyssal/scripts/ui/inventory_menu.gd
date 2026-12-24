@@ -74,6 +74,7 @@ func _sources() -> Dictionary:
 	var total := {}
 	for slot: String in Profile.equipped:
 		Stats.merge(total, ItemFactory.mods(Profile.equipped[slot]))
+	Stats.merge(total, SetData.mods_of(Profile.equipped))
 	return total
 
 
@@ -81,6 +82,11 @@ func _run_notes(box: VBoxContainer) -> void:
 	for slot: String in Profile.equipped:
 		if Profile.equipped[slot].effect:
 			entry(box, ItemFactory.data(Profile.equipped[slot]).icon, ItemFactory.color(Profile.equipped[slot]), ItemFactory.title(Profile.equipped[slot]), "", ItemFactory.effect_text(Profile.equipped[slot]), 40)
+	var found := SetData.count(Profile.equipped)
+	for kit in SetData.ordered():
+		if found.get(kit.id, 0) >= SetData.SMALL:
+			var full: bool = found[kit.id] >= SetData.FULL
+			entry(box, kit.icon, kit.color(), kit.display_name, "%d부위" % (SetData.FULL if full else SetData.SMALL), kit.text(SetData.SMALL) + ("\n" + kit.text(SetData.FULL) if full else ""), 40)
 	for pact in Run.pacts:
 		var parts: PackedStringArray = []
 		for stat: String in pact.mods:

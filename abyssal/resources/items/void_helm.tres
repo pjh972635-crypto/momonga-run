@@ -13,4 +13,4 @@ region = &"void"
 mods = Dictionary[StringName, float]({&"attack": 2.2, &"skill": 0.05})
 show_nodes = Array[String](["Knight_Helmet"])
 tint = Color(0.6, 0.4, 1.05, 1)
-look = &"void_helm"
+look = &"void"

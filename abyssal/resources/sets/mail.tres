@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather-vest.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"mail"
+display_name = "떠돌이의 여장"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"stamina": 8.0, &"move": 0.02})
+four = Dictionary[StringName, float]({&"haste": 0.04, &"stamina_regen": 0.1})
+power = ""
+order = 0

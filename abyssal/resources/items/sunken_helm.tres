@@ -13,4 +13,4 @@ region = &"sunken"
 mods = Dictionary[StringName, float]({&"max_health": 20.0, &"stamina": 10.0})
 show_nodes = Array[String](["Knight_Helmet"])
 tint = Color(0.45, 1.0, 0.9, 1)
-look = &"sunken_helm"
+look = &"sunken"

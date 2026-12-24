@@ -70,6 +70,7 @@ var _worn_state := 0
 ## 활성화된 빌드.
 var active_builds: Array[StringName] = []
 var relics: RelicEffects
+var sets: SetEffects
 var augments: AugmentEffects
 ## 뛰어내려 찍는 충격의 남은 대기시간.
 var _plunge_wait := 0.0
@@ -139,6 +140,8 @@ func _ready() -> void:
 	add_child(boon_effects)
 	relics = RelicEffects.new()
 	add_child(relics)
+	sets = SetEffects.new()
+	add_child(sets)
 	augments = AugmentEffects.new()
 	add_child(augments)
 	add_child(SynergyAura.new())
@@ -159,6 +162,7 @@ func refresh_stats() -> void:
 	effects.clear()
 	skill_ranks.clear()
 	active_builds.clear()
+	sets.equip(SetData.complete(Profile.equipped))
 	fusions.clear()
 	for slot: String in Profile.equipped:
 		var effect: String = Profile.equipped[slot].effect
@@ -504,6 +508,7 @@ func _try_skill() -> bool:
 	_start_attack(attack, skill)
 	kit.on_skill(skill)
 	relics.on_skill()
+	sets.on_skill()
 	augments.on_skill(_skill_index)
 	return true
 
@@ -723,7 +728,7 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * augments.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * sets.damage_multiplier() * augments.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
 
 
@@ -761,7 +766,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 		if not info.is_proc and not info.label:
 			info.label = "고지"
 	kit.modify_hit(info, target)
-	info.amount *= relics.against(target) * augments.against(target)
+	info.amount *= relics.against(target) * sets.against(target) * augments.against(target)
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:
@@ -829,6 +834,7 @@ func _on_hurt(info: DamageInfo) -> void:
 	_iframes = maxf(_iframes, HURT_IFRAMES)
 	kit.on_hurt(info)
 	relics.on_hurt()
+	sets.on_hurt()
 	augments.on_hurt()
 	_combo_index = 0
 	Sfx.play(&"player_hurt", -4.0)

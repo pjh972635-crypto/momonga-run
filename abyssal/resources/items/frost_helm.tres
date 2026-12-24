@@ -13,4 +13,4 @@ region = &"frost"
 mods = Dictionary[StringName, float]({&"defense": 6.0, &"max_health": 9.0})
 show_nodes = Array[String](["Knight_Helmet"])
 tint = Color(0.55, 0.85, 1.15, 1)
-look = &"frost_helm"
+look = &"frost"

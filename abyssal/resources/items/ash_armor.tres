@@ -13,4 +13,4 @@ region = &"ash"
 mods = Dictionary[StringName, float]({&"defense": 22.0, &"max_health": 20.0})
 show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
 tint = Color(1.05, 0.62, 0.35, 1)
-look = &"ash_armor"
+look = &"ash"

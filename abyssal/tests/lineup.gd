@@ -40,11 +40,16 @@ func _ready() -> void:
 			if mode == "gear":
 				for slot in {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}:
 					worn[slot] = {"base": {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}[slot]}
-			elif mode in ["frost", "sunken", "void", "ash", "grove", "origin"]:
+			elif mode in ["mail", "plate", "crypt", "frost", "sunken", "void", "ash", "grove", "origin"]:
 				for slot: String in {"armor": 0, "helm": 0, "gloves": 0, "boots": 0}:
 					var base := "%s_%s" % [mode, slot]
 					if Database.item(base):
 						worn[Database.item(base).slot] = {"base": base}
+				if mode in ["mail", "plate"]:
+					for slot: String in ["armor", "helmet", "gloves", "boots"]:
+						for found: ItemData in Database.table("items").values():
+							if found.slot == slot and found.look == StringName(mode):
+								worn[slot] = {"base": String(found.id)}
 				var weapon := "%s_%s" % [mode, data.id]
 				if Database.item(weapon):
 					worn.weapon = {"base": weapon}
@@ -60,6 +65,7 @@ func _ready() -> void:
 				worn.relic = {"base": String(Database.table("items").values().filter(func(d: ItemData) -> bool: return d.slot == "relic")[i].id)}
 				for slot: String in worn:
 					worn[slot].rarity = int(OS.get_environment("TIER"))
+					worn[slot].upgrade = int(OS.get_environment("UP")) if OS.has_environment("UP") else 0
 			PlayerLook.new(visual, data).refresh(worn, looks)
 			visual.loop(data.idle_anim)
 	await get_tree().create_timer(1.0).timeout

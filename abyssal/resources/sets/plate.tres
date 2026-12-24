@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/breastplate.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"plate"
+display_name = "수비대의 갑주"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"defense": 5.0})
+four = Dictionary[StringName, float]({&"max_health": 12.0, &"resist": 0.05})
+power = ""
+order = 1

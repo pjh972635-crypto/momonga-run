@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/snowflake-2.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost"
+display_name = "만년빙의 유산"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"defense": 6.0, &"max_health": 6.0})
+four = Dictionary[StringName, float]({&"cdr": 0.04})
+power = "맞으면 둘레를 얼린다 (6초마다)"
+order = 3

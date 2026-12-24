@@ -13,4 +13,4 @@ region = &"sunken"
 mods = Dictionary[StringName, float]({&"defense": 13.0, &"max_health": 18.0})
 show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
 tint = Color(0.45, 1.0, 0.9, 1)
-look = &"sunken_armor"
+look = &"sunken"

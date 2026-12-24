@@ -13,4 +13,4 @@ region = &"grove"
 mods = Dictionary[StringName, float]({&"max_health": 36.0, &"cdr": 0.05})
 show_nodes = Array[String](["Knight_Helmet"])
 tint = Color(0.6, 0.9, 0.4, 1)
-look = &"grove_helm"
+look = &"grove"

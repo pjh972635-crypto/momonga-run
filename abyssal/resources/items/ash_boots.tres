@@ -11,3 +11,4 @@ slot = "boots"
 icon = ExtResource("r1")
 region = &"ash"
 mods = Dictionary[StringName, float]({&"move": 0.05, &"defense": 9.0, &"max_health": 10.0})
+look = &"ash"

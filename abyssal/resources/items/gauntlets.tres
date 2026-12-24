@@ -10,3 +10,4 @@ display_name = "강철 건틀릿"
 slot = "gloves"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"attack": 1.5, &"defense": 2.0})
+look = &"plate"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/vines.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"grove"
+display_name = "살아 있는 숲"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"max_health": 30.0})
+four = Dictionary[StringName, float]({&"lifesteal": 0.012})
+power = "체력이 절반 아래로 떨어지면 6초에 걸쳐 30%를 되찾는다 (20초마다)"
+order = 7

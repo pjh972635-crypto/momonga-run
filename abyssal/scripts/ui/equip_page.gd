@@ -61,6 +61,12 @@ func _equipment_panel() -> void:
 			_wire(button, item, true)
 		grid.add_child(button)
 	box.add_child(UiStyle.label("장비 전투력  %d" % total, UiStyle.BODY_FONT, UiStyle.SIZE_BODY))
+	var found := SetData.count(Profile.equipped)
+	for kit in SetData.ordered():
+		if found.get(kit.id, 0) >= SetData.SMALL:
+			var line := UiStyle.row(box, 8)
+			line.add_child(UiStyle.icon(kit.icon, 24, kit.color()))
+			line.add_child(UiStyle.label("%s %d / %d" % [kit.display_name, mini(found[kit.id], SetData.FULL), SetData.FULL], UiStyle.BODY_FONT, UiStyle.SIZE_NOTE, kit.color().lightened(0.2)))
 
 
 func _bag_panel() -> void:
@@ -252,12 +258,38 @@ func show_detail(item: Dictionary, worn: bool) -> void:
 	if Controls.touch:
 		_add_actions(item, worn)
 	_describe(item)
+	_set_lines(item, worn)
 	if worn:
 		return
 	var current: Dictionary = Profile.equipped.get(Profile.slot_for(item), {})
 	if current:
 		_compare(item, current)
 	_detail.add_child(UiStyle.text("분해하면 조각 %d    팔면 금화 %d" % [ItemFactory.shard_value(item), ItemFactory.sell_price(item)], UiStyle.TEXT_DIM, UiStyle.SIZE_NOTE))
+
+
+## 이 장비의 세트. 입고 있거나 입었을 때 몇 부위가 되는지 함께 보여준다.
+func _set_lines(item: Dictionary, worn: bool) -> void:
+	var kit := SetData.of(item)
+	if kit == null:
+		return
+	var after := Profile.equipped.duplicate()
+	if not worn and Profile.can_equip(item):
+		after[Profile.slot_for(item)] = item
+	var have: int = SetData.count(after).get(kit.id, 0)
+	_detail.add_child(UiStyle.rule())
+	var head := UiStyle.row(_detail, 8)
+	head.add_child(UiStyle.icon(kit.icon, 26, kit.color()))
+	head.add_child(UiStyle.text("%s  %d / %d" % [kit.display_name, mini(have, SetData.FULL), SetData.FULL], kit.color().lightened(0.2), 20, UiStyle.HEAD_FONT))
+	for pieces: int in [SetData.SMALL, SetData.FULL]:
+		_detail.add_child(UiStyle.text("%d부위  %s" % [pieces, kit.text(pieces)], UiStyle.TEXT if have >= pieces else UiStyle.TEXT_DIM, 17))
+	if worn:
+		return
+	var before := SetData.count(Profile.equipped)
+	for id: StringName in before:
+		var now: int = SetData.count(after).get(id, 0)
+		if now < before[id] and (before[id] == SetData.FULL or before[id] == SetData.SMALL):
+			var other: SetData = Database.table("sets")[id]
+			_detail.add_child(UiStyle.text("바꾸면 %s %d부위 효과가 풀린다" % [other.display_name, before[id]], UiStyle.BAD, 17))
 
 
 ## 바꿔 끼우면 달라지는 수치만 모아 보여준다.

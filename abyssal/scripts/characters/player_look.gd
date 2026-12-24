@@ -4,37 +4,15 @@ extends RefCounted
 ## 게임, 직업 선택, 캐릭터 창, 분신이 모두 이것을 쓴다.
 
 const HATS: Array[String] = ["Mage_Hat", "Knight_Helmet", "Barbarian_Hat"]
-## 장비 look -> {부위: [조각, 바탕색, 테두리색, 빛, 크기]}
-const GEAR := {
-	&"mail": {"shoulder": ["pauldron", WearProps.STEEL, WearProps.LEATHER, 0.0, 1.0]},
-	&"plate": {"shoulder": ["pauldron_heavy", WearProps.STEEL, WearProps.GOLD, 0.0, 1.0]},
-	&"frost_armor": {"shoulder": ["gen_ice_shoulder", Color.WHITE, Color.WHITE, 0.0, 0.95]},
-	&"sunken_armor": {"shoulder": ["gen_coral_shoulder", Color.WHITE, Color.WHITE, 0.0, 0.95]},
-	&"void_armor": {"shoulder": ["gen_void_shoulder", Color.WHITE, Color.WHITE, 0.0, 0.95]},
-	&"ash_armor": {"shoulder": ["gen_ember_shoulder", Color.WHITE, Color.WHITE, 0.0, 1.0]},
-	&"grove_armor": {"shoulder": ["gen_wood_shoulder", Color.WHITE, Color.WHITE, 0.0, 0.9]},
-	&"origin_armor": {"shoulder": ["gen_star_shoulder", Color.WHITE, Color.WHITE, 0.0, 1.0]},
-	&"ash_helm": {"head": ["gen_ember_crown", Color.WHITE, Color.WHITE, 0.0, 0.72]},
-	&"grove_helm": {"head": ["gen_antlers", Color.WHITE, Color.WHITE, 0.0, 0.62]},
-	&"origin_helm": {"head": ["gen_star_crown", Color.WHITE, Color.WHITE, 0.0, 0.46]},
-	&"ash_gloves": {"arm": ["bracer", Color(0.42, 0.26, 0.2), Color(1.0, 0.5, 0.16), 1.6, 1.05]},
-	&"grove_gloves": {"arm": ["bracer", Color(0.3, 0.24, 0.17), Color(0.62, 0.95, 0.3), 1.0, 1.05]},
-	&"ash_boots": {"leg": ["greave", Color(0.5, 0.34, 0.22), Color(1.0, 0.5, 0.16), 1.4, 1.05]},
-	&"origin_boots": {"leg": ["greave", Color(0.2, 0.22, 0.36), Color(1.0, 0.84, 0.5), 1.6, 1.05]},
-	&"guard_helm": {"head": ["circlet", WearProps.STEEL, Color(0.8, 0.3, 0.25), 0.2, 1.0]},
-	&"knight_helm": {"head": ["circlet", WearProps.GOLD, Color(0.4, 0.65, 1.0), 0.8, 1.0]},
-	&"frost_helm": {"head": ["gen_ice_crown", Color.WHITE, Color.WHITE, 0.0, 0.72]},
-	&"sunken_helm": {"head": ["gen_coral_crown", Color.WHITE, Color.WHITE, 0.0, 0.72]},
-	&"void_helm": {"head": ["gen_void_crown", Color.WHITE, Color.WHITE, 0.0, 0.72]},
-	&"gauntlets": {"arm": ["bracer", WearProps.STEEL, WearProps.GOLD, 0.0, 1.0]},
-	&"duelist_gloves": {"arm": ["bracer", WearProps.LEATHER, WearProps.STEEL, 0.0, 0.92]},
-	&"frost_gloves": {"arm": ["bracer", Color(0.4, 0.62, 0.85), Color(0.7, 0.92, 1.0), 0.8, 1.0]},
-	&"sunken_gloves": {"arm": ["bracer", Color(0.2, 0.46, 0.46), Color(1.0, 0.55, 0.5), 0.4, 1.0]},
-	&"iron_boots": {"leg": ["greave", WearProps.STEEL, WearProps.GOLD, 0.0, 1.0]},
-	&"march_boots": {"leg": ["greave", WearProps.LEATHER, WearProps.STEEL, 0.0, 0.94]},
-	&"frost_boots": {"leg": ["greave", Color(0.4, 0.62, 0.85), Color(0.7, 0.92, 1.0), 0.8, 1.0]},
-	&"void_boots": {"leg": ["greave", Color(0.2, 0.14, 0.32), Color(0.7, 0.35, 1.0), 1.4, 1.0]},
+## 부위 장비가 몸의 어디를 바꾸는가. 모양은 SetProps가 세트별로 만든다.
+const SLOT_PARTS := {"armor": ["chest", "hips", "shoulder"], "gloves": ["arm"], "boots": ["leg"], "helmet": ["head"]}
+## 지역마다 전용으로 만든 투구: [조각, 크기]. 없는 세트는 SetProps의 관을 쓴다.
+const CROWNS := {
+	"frost": ["gen_ice_crown", 0.72], "sunken": ["gen_coral_crown", 0.72], "void": ["gen_void_crown", 0.72],
+	"ash": ["gen_ember_crown", 0.72], "grove": ["gen_antlers", 0.62], "origin": ["gen_star_crown", 0.46],
 }
+## 옷자락이 넓은 직업은 허리 갑옷도 그만큼 벌어진다.
+const HIP_SPREAD := {&"mage": 1.16, &"cleric": 1.16, &"warlock": 1.16, &"abyssal": 1.12, &"rogue": 1.08, &"ranger": 1.08, &"chainer": 1.08}
 ## 투구가 얹히는 높이. 모델마다 머리 모양이 다르다.
 const HEAD_TOP := {&"knight": 0.66, &"mage": 0.66, &"rogue": 0.74, &"ranger": 0.66, &"cleric": 0.66, &"berserker": 0.7, &"abyssal": 0.72, &"shade": 0.72, &"warlock": 0.7, &"chainer": 0.68}
 
@@ -82,9 +60,11 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 			visual.set_part_visible(part, true)
 			shown_parts.append(part)
 		tiers[slot] = int(equipped[slot].get("rarity", 0))
-		var made: Dictionary = GEAR.get(item.look if item.look else item.id, {})
-		for part: String in made:
-			pieces[part] = _dignify(made[part], tiers[slot])
+		for part: String in SLOT_PARTS.get(item.slot, []):
+			pieces[part] = [SetProps.piece(String(item.look), part, tiers[slot]), 1.0 + 0.02 * tiers[slot], String(item.look)]
+			if part == "head" and CROWNS.has(String(item.look)):
+				pieces[part][0] = CROWNS[String(item.look)][0]
+				pieces[part][1] *= CROWNS[String(item.look)][1]
 	_accent(pieces.has("shoulder"))
 	_gear(pieces, picks.has("head"))
 	if picks.has("head"):
@@ -94,6 +74,9 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 	else:
 		_signature()
 	_trinkets(equipped, tiers)
+	var complete := SetData.complete(equipped)
+	if complete and not picks.has("aura"):
+		_resonance(String(complete))
 	var best: int = tiers.values().max() if tiers else 0
 	if picks.has("aura"):
 		_aura(picks.aura)
@@ -105,19 +88,10 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 	elif weapon and tiers.get("weapon", 0) >= 2:
 		# 고른 무기 외형이 없으면 등급이 높을수록 날이 빛난다.
 		var tier: int = tiers.weapon
-		visual.enchant(weapon, weapon.tint.lerp(ItemFactory.RARITY_COLORS[tier], 0.16 + 0.06 * (tier - 2)), weapon.glow + [0.12, 0.24, 0.4, 0.6][tier - 2])
+		visual.enchant(weapon, weapon.tint.lerp(ItemFactory.RARITY_COLORS[tier], 0.1 + 0.04 * (tier - 2)), weapon.glow + [0.06, 0.12, 0.2, 0.3][tier - 2])
+	if weapon:
+		_weapon_life(weapon, tiers.weapon, int(equipped.weapon.get("upgrade", 0)))
 	visual.refresh_overlay()
-
-
-## 등급이 높을수록 테두리가 등급 색으로 빛나고 조금 커진다.
-func _dignify(piece: Array, tier: int) -> Array:
-	if tier < 2:
-		return piece
-	var out := piece.duplicate()
-	out[2] = (out[2] as Color).lerp(ItemFactory.RARITY_COLORS[tier], 0.45 + 0.1 * (tier - 2))
-	out[3] = maxf(out[3], [0.5, 0.9, 1.4, 2.0][tier - 2])
-	out[4] *= 1.0 + 0.04 * (tier - 1)
-	return out
 
 
 ## 뒷모습만 봐도 직업을 알 수 있게 하는 등 장식. 등 외형을 고르면 자리를 내준다.
@@ -145,6 +119,57 @@ func _trinkets(equipped: Dictionary, tiers: Dictionary) -> void:
 	if equipped.has("relic"):
 		var tint := ItemFactory.data(equipped.relic).tint
 		_wear("chest", "charm", Vector3.ZERO, WearProps.GOLD, tint if tint != Color.WHITE else ItemFactory.RARITY_COLORS[tiers.relic], 1.3)
+
+
+## 무기에서 세트의 빛깔이 피어오르고(영웅 이상, 또는 +5), 강화할수록 조각이 날을 돈다.
+func _weapon_life(weapon: ItemData, tier: int, upgrade: int) -> void:
+	if tier < 3 and upgrade < 5:
+		return
+	var held := visual.held_item()
+	if held == null:
+		return
+	var box := AABB()
+	for node: MeshInstance3D in held.find_children("*", "MeshInstance3D", true, false):
+		var way := held.global_transform.affine_inverse() * node.global_transform
+		box = way * node.get_aabb() if box.size == Vector3.ZERO else box.merge(way * node.get_aabb())
+	var kit := String(weapon.region) if SetProps.TONES.has(String(weapon.region)) else "plate"
+	var motes := CPUParticles3D.new()
+	motes.mesh = Vfx.sized_soft_mesh()
+	motes.amount = 5 + tier + upgrade / 2
+	motes.lifetime = 0.9
+	motes.local_coords = false
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	motes.emission_box_extents = box.size * 0.4
+	motes.position = box.get_center()
+	motes.gravity = Vector3(0, 0.9, 0)
+	motes.initial_velocity_max = 0.25
+	motes.scale_amount_min = 0.07
+	motes.scale_amount_max = 0.17
+	motes.color = Color(SetProps.color(kit), 0.8)
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	held.add_child(motes)
+	if upgrade < 5:
+		return
+	var ring := WearProps.node("set_%s_orbit_%d" % [kit, 0 if upgrade < 8 else 1 if upgrade < 10 else 2], Color.WHITE, Color.WHITE)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 가장 긴 쪽을 날로 보고, 손에서 먼 쪽 3분의 2 자리에서 돈다.
+	var axis := box.size.max_axis_index()
+	var long := Vector3.ZERO
+	long[axis] = 1.0
+	var far := box.get_center() + long * box.size[axis] * 0.2 * signf(box.get_center()[axis] + 0.001)
+	ring.transform = Transform3D(Basis(Quaternion(Vector3.UP, long)), far)
+	held.add_child(ring)
+	ring.create_tween().set_loops().tween_method(func(a: float) -> void: ring.basis = Basis(long, a) * Basis(Quaternion(Vector3.UP, long)), 0.0, TAU, 3.0)
+
+
+## 네 부위를 갖추면 발밑에 세트의 문양이 천천히 돈다.
+func _resonance(kit: String) -> void:
+	var mark := WearProps.node("set_%s_sigil_0" % kit, Color.WHITE, Color.WHITE)
+	mark.position.y = 0.05
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(mark)
+	_worn.append(mark)
+	mark.create_tween().set_loops().tween_property(mark, "rotation:y", TAU, 14.0).as_relative()
 
 
 ## 전설 이상을 입으면 등급 색 빛이 오른다. 많이 갖출수록 짙다.
@@ -234,20 +259,21 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 	const BONES := {"shoulder": "shoulder", "arm": "lowerarm", "leg": "lowerleg"}
 	for part: String in BONES:
 		if pieces.has(part):
-			_pair.callv([BONES[part]] + pieces[part])
-	# 투구 모델이 있는 기사는 모델이 대신 보여 준다. 고깔모자는 그대로 둔다.
-	if pieces.has("head") and not crowned and data.id not in [&"knight", &"mage"]:
-		var look: Array = pieces.head
-		_wear("head", look[0], Vector3(0, HEAD_TOP[data.id], 0), look[1], look[2], look[3], look[4])
-	elif data.id == &"knight" and pieces.has("head") and not crowned and String(pieces.head[0]).begins_with(RegionProps.PREFIX):
-		_wear("head", pieces.head[0], Vector3(0, 0.84, 0), Color.WHITE, Color.WHITE, 0.0, 0.7)
-	if pieces.has("head") and not crowned and data.id == &"knight" and not String(pieces.head[0]).begins_with(RegionProps.PREFIX):
-		_wear("head", "plume", Vector3(0, 1.0, 0.0), (pieces.head[2] as Color).darkened(0.1), pieces.head[2], pieces.head[3] * 0.5, 1.15)
-	elif pieces.has("head") and not crowned and data.id == &"mage":
-		# 고깔모자의 챙 위에 두른다.
-		var look: Array = pieces.head
-		var made := String(look[0]).begins_with(RegionProps.PREFIX)
-		_wear("head", look[0], Vector3(0, 0.6, 0), look[1], look[2], look[3], 0.78 if made else 0.86)
+			_pair(BONES[part], pieces[part][0], Color.WHITE, Color.WHITE, 0.0, pieces[part][1])
+	if pieces.has("chest"):
+		_wear("chest", pieces.chest[0])
+		var skirt := _wear("hips", pieces.hips[0])
+		var spread: float = HIP_SPREAD.get(data.id, 1.0)
+		skirt.scale = Vector3(spread, 1.0, spread)
+	if pieces.has("head") and not crowned:
+		# 얼굴을 가리지 않게 저마다의 머리 모양 위에 얹는다. 기사는 투구 위, 마법사는 챙 위.
+		var lift: float = {&"knight": 0.86, &"mage": 0.6, &"berserker": 0.86, &"shade": 0.86}.get(data.id, HEAD_TOP[data.id])
+		_wear("head", pieces.head[0], Vector3(0, lift, 0), Color.WHITE, Color.WHITE, 0.0, pieces.head[1] * {&"mage": 1.06, &"knight": 1.1, &"berserker": 1.08, &"shade": 1.1}.get(data.id, 1.0))
+		if data.id == &"knight":
+			visual.set_part_visible("Knight_Helmet", true)
+			shown_parts.append("Knight_Helmet")
+			var hue := SetProps.color(pieces.head[2])
+			_wear("head", "plume", Vector3(0, 1.0, 0.0), hue.darkened(0.25), hue, 0.3, 1.15)
 	for hat in _parts:
 		if _parts[hat] or shown_parts.has(hat):
 			visual.set_part_visible(hat, not crowned)

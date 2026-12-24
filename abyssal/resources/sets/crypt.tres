@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/horned-skull.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"crypt"
+display_name = "묘지기의 수의"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"attack": 2.0})
+four = Dictionary[StringName, float]({&"max_health": 8.0})
+power = "적을 쓰러뜨릴 때마다 피해가 3%씩, 최대 15%까지 늘어난다 (7초)"
+order = 2

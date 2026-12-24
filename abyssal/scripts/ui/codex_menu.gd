@@ -12,6 +12,7 @@ const SIDE := 330.0
 ## 보고 있던 지역과 의뢰 갈래는 창을 닫아도 남는다.
 static var place := &"crypt"
 static var group := "journey"
+static var kit := &"crypt"
 
 
 func _init() -> void:
@@ -21,11 +22,11 @@ func _init() -> void:
 
 func _tabs() -> Array:
 	var ready_count := AchievementData.waiting()
-	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["지역", _regions], ["몬스터", _enemies], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
+	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["지역", _regions], ["몬스터", _enemies], ["장비 세트", _sets], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
 
 
 ## 왼쪽 목록에서 하나를 고르고 오른쪽에서 자세히 보는 틀. 오른쪽 칸을 돌려준다.
-func _side_list(entries: Array, accent := UiStyle.GOLD_DIM) -> VBoxContainer:
+func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 84.0) -> VBoxContainer:
 	var row := columns(18)
 	var side := UiStyle.card(row, Vector2(SIDE, 0))
 	side.get_parent().size_flags_horizontal = Control.SIZE_FILL
@@ -34,7 +35,7 @@ func _side_list(entries: Array, accent := UiStyle.GOLD_DIM) -> VBoxContainer:
 		var button := UiStyle.chip("", func() -> void:
 			one.pick.call()
 			refresh.call_deferred(), SIDE - 40)
-		button.custom_minimum_size.y = 84
+		button.custom_minimum_size.y = tall
 		UiStyle.select(button, one.on)
 		side.add_child(button)
 		var line := UiStyle.row(button, 12)
@@ -209,6 +210,46 @@ func _enemies(_host: Control) -> void:
 			inner.add_child(UiStyle.text("체력 %d   공격 %d   방어 %d%s" % [data.max_health * region.enemy_health, data.attack_power * region.enemy_attack, data.defense, "   신성에 약함" if data.undead else ""], Color(0.65, 0.8, 1.0), 16))
 		elif kills:
 			inner.add_child(UiStyle.text("%d마리 더 잡으면 능력치를 알 수 있다." % (STUDY - kills), UiStyle.TEXT_DIM, 15))
+
+
+## 세트를 골라 지금 직업에게 입혀 본다. 아직 얻지 못한 부위는 이름을 가린다.
+func _sets(_host: Control) -> void:
+	var entries := []
+	for one in SetData.ordered():
+		var pieces := one.armor()
+		var have := pieces.values().filter(func(i: ItemData) -> bool: return _has_gear(i)).size()
+		entries.append({"name": one.display_name, "icon": one.icon, "color": one.color(), "on": one.id == kit, "note": "찾은 방어구 %d / %d" % [have, pieces.size()], "pick": func() -> void: kit = one.id, "hot": have == pieces.size()})
+	var chosen: SetData = Database.table("sets")[kit]
+	var box := _side_list(entries, chosen.color().darkened(0.45), 66)
+	box.add_child(UiStyle.heading(chosen.display_name, chosen.color().lightened(0.25)))
+	var row := UiStyle.row(box, 26)
+	var worn := {}
+	for slot: String in Profile.equipped:
+		if slot == "weapon":
+			worn[slot] = Profile.equipped[slot]
+	var parts := chosen.armor()
+	for slot: String in parts:
+		worn[slot] = {"base": String(parts[slot].id), "rarity": 4}
+	var model := ModelPreview.create(Vector2(480, 600))
+	row.add_child(model)
+	model.present(Database.player_class(Profile.class_id), worn, {})
+	var side := UiStyle.column(row, 520, 14)
+	for pieces: int in [SetData.SMALL, SetData.FULL]:
+		side.add_child(UiStyle.text("%d부위" % pieces, chosen.color().lightened(0.25), 21, UiStyle.HEAD_FONT))
+		side.add_child(UiStyle.text(chosen.text(pieces), UiStyle.TEXT, 19))
+	side.add_child(UiStyle.rule())
+	for slot: String in ItemFactory.SLOTS:
+		if parts.has(slot):
+			var item: ItemData = parts[slot]
+			var known := _has_gear(item)
+			entry(side, item.icon if known else UNKNOWN, chosen.color() if known else UiStyle.TEXT_DIM, item.display_name if known else "???", ItemFactory.SLOT_NAMES[slot], "", 46)
+	var home := Database.region(kit)
+	side.add_child(UiStyle.text(("%s에서 나온다." % (home.display_name if home.is_open() else "아직 닿지 못한 곳")) + (" 그곳의 무기, 목걸이, 반지도 부위로 센다." if chosen.has_extras() else "") if home else "어느 지역에서나 나온다.", UiStyle.TEXT_DIM, 17))
+	side.add_child(UiStyle.text("등급이 오르면 장식이 자란다. 겉모습은 거울에서 고른 외형이 먼저다.", UiStyle.TEXT_DIM, 17))
+
+
+func _has_gear(item: ItemData) -> bool:
+	return Profile.gear_found.has(String(item.id)) or Profile.owns(item.id)
 
 
 func _relics(host: Control) -> void:

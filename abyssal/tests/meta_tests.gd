@@ -128,7 +128,7 @@ func test_dressing() -> void:
 		for item: ItemData in Database.table("items").values():
 			if ItemFactory.usable_by(item, data.id) and item.slot in ["helmet", "armor", "gloves", "boots"]:
 				look.refresh({"weapon": kit.weapon, item.slot: {"base": String(item.id)}}, {})
-				var gear := PlayerLook.GEAR.has(item.look if item.look else item.id) or item.show_nodes
+				var gear := SetProps.TONES.has(String(item.look)) or item.slot == "weapon" or item.slot not in PlayerLook.SLOT_PARTS
 				if not gear:
 					check("%s의 겉모습" % item.id, false)
 		look.refresh(kit, {})

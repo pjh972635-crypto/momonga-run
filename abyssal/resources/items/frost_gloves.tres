@@ -11,3 +11,4 @@ slot = "gloves"
 icon = ExtResource("r1")
 region = &"frost"
 mods = Dictionary[StringName, float]({&"attack": 2.0, &"crit": 0.02})
+look = &"frost"

@@ -13,4 +13,4 @@ region = &"origin"
 mods = Dictionary[StringName, float]({&"defense": 28.0, &"max_health": 36.0, &"attack": 2.4})
 show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
 tint = Color(1.05, 0.9, 0.6, 1)
-look = &"origin_armor"
+look = &"origin"

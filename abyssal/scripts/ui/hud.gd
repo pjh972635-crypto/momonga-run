@@ -513,6 +513,9 @@ func status_list() -> Array:
 		list.append([preload("res://assets/icons/droplets.svg"), Color(0.85, 0.9, 0.25), -1.0, "부식 %d" % state.corrosion])
 	if state.heat > 0.02:
 		list.append([preload("res://assets/icons/sun.svg"), Color(1.0, lerpf(0.8, 0.25, state.heat), 0.2), -1.0, "열기 %d%%" % roundi(state.heat * 100.0)])
+	var garb := _player.sets.status()
+	if garb:
+		list.append(garb)
 	if _player.relics.gear > 0:
 		list.append([preload("res://assets/icons/gears.svg"), Color(1.0, 0.7, 0.35), -1.0, "톱니 %d" % _player.relics.gear])
 	for pact in Run.pacts:

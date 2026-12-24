@@ -11,3 +11,4 @@ slot = "helmet"
 icon = ExtResource("i")
 mods = Dictionary[StringName, float]({&"defense": 5.0, &"max_health": 6.0})
 show_nodes = Array[String](["Knight_Helmet"])
+look = &"plate"
