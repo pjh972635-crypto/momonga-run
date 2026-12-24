@@ -21,7 +21,7 @@ func _draw() -> void:
 		return
 	for id: int in hud._enemies:
 		var enemy := instance_from_id(id) as Enemy
-		if enemy == null or enemy == hud._boss or hud._enemies[id].shown <= 0.0:
+		if enemy == null or enemy is Boss or hud._enemies[id].shown <= 0.0:
 			continue
 		var pos := camera.unproject_position(enemy.global_position + Vector3.UP * 2.75 * enemy.data.model_scale) - Vector2(55, 0)
 		draw_rect(Rect2(pos - Vector2(3, 3), Vector2(116, 16)), Color(0, 0, 0, 0.75))
@@ -32,12 +32,12 @@ func _draw() -> void:
 		var color: Color = number.color
 		color.a = clampf((1.0 - t) * 3.0, 0.0, 1.0)
 		_label(camera.unproject_position(number.pos) + Vector2(number.drift * t, -100.0 * (1.0 - pow(1.0 - t, 3.0))), number.text, int(number.size * pop * 1.7), color)
-	var boss := hud._boss
+	var boss: Boss = hud._bosses[0].boss if hud._bosses else null
 	if is_instance_valid(boss) and not boss.is_dead:
 		var bar := Vector2(760, 24)
 		var pos := Vector2((size.x - bar.x) * 0.5, 390)
 		_label(pos + Vector2(bar.x * 0.5, -18), boss.data.display_name, 42, UiStyle.GOLD)
 		draw_rect(Rect2(pos - Vector2(4, 4), bar + Vector2(8, 8)), UiStyle.GOLD_DIM)
 		draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0.03, 0.02, 0.03))
-		draw_rect(Rect2(pos, Vector2(bar.x * hud._boss_ghost, bar.y)), Color(0.95, 0.78, 0.55))
+		draw_rect(Rect2(pos, Vector2(bar.x * (hud._bosses[0].ghost if hud._bosses else 1.0), bar.y)), Color(0.95, 0.78, 0.55))
 		draw_rect(Rect2(pos, Vector2(bar.x * boss.health / boss.max_health, bar.y)), Color(0.7, 0.1, 0.32))

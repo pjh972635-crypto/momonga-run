@@ -87,10 +87,10 @@ func _detach() -> void:
 	for i in start + length + 10:
 		clock[0] = i
 		# 마무리 장면: 보스가 나타나면 체력을 HP 비율로 낮춘다.
-		if OS.has_environment("HP") and is_instance_valid(hud._boss) and not hud._boss.has_meta(&"cut") and hud._boss.is_targetable():
-			hud._boss.set_meta(&"cut", true)
-			hud._boss.phase = hud._boss.data.phase_thresholds.size() + 1
-			hud._boss.health = hud._boss.max_health * float(_env("HP", "1"))
+		if OS.has_environment("HP") and is_instance_valid(_foe(hud)) and not _foe(hud).has_meta(&"cut") and _foe(hud).is_targetable():
+			_foe(hud).set_meta(&"cut", true)
+			_foe(hud).phase = _foe(hud).data.phase_thresholds.size() + 1
+			_foe(hud).health = _foe(hud).max_health * float(_env("HP", "1"))
 		if i == start:
 			RenderingServer.render_loop_enabled = true
 			first = Engine.get_frames_drawn()
@@ -103,7 +103,7 @@ func _detach() -> void:
 		for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 			if not foe.is_dead and (near == null or foe.global_position.distance_to(_player.global_position) < near.global_position.distance_to(_player.global_position)):
 				near = foe
-		if near and not (hud._boss and near != hud._boss):
+		if near and not (_foe(hud) and near != _foe(hud)):
 			rig.look_at_event(near, 0.3)
 			# 둘을 잇는 선이 화면에서 세로가 되게 천천히 돌리고, 멀어지면 물러난다.
 			var line := (_player.global_position - near.global_position) * Vector3(1, 0, 1)
@@ -114,7 +114,11 @@ func _detach() -> void:
 		if _stage.ui.is_open() and _stage.ui.modal is LevelUpMenu:
 			_stage.ui.modal.choose(0)
 		if i % 15 == 0 and i >= start:
-			print("T %.1f hp %.2f foes %d boss %s" % [float(i - start) / 30.0, _player.health / _player.max_health, get_tree().get_nodes_in_group(&"enemies").size(), hud._boss.health / hud._boss.max_health if is_instance_valid(hud._boss) else -1.0])
+			print("T %.1f hp %.2f foes %d boss %s" % [float(i - start) / 30.0, _player.health / _player.max_health, get_tree().get_nodes_in_group(&"enemies").size(), _foe(hud).health / _foe(hud).max_health if is_instance_valid(_foe(hud)) else -1.0])
 		await get_tree().process_frame
 	print("CUT ", start, " ", length, " frames ", Engine.get_process_frames())
 	get_tree().quit()
+
+
+func _foe(hud: Hud) -> Boss:
+	return hud._bosses[0].boss if hud._bosses else null

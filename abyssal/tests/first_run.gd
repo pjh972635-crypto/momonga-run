@@ -142,12 +142,18 @@ func _run() -> void:
 		enemy.collapse()
 	Events.room_cleared.emit(room)
 	stage.in_combat = false
-	await _wait(3.5)
+	while stage.ui.hud.banner_left() > 0.0:
+		await get_tree().process_frame
 	var item := ItemFactory.create(Database.player_class(Profile.class_id).start_items[0], 1, RandomNumberGenerator.new())
 	Run.add_item(item)
 	await _wait(0.5)
 	check("첫 장비에서 모험가 창을 알린다", is_instance_valid(coach) and coach.current_title().contains("새 장비"), "")
 	await _snap()
+	Run.pending_choices = 0
+	if stage.ui.is_open():
+		stage.ui.modal.close()
+	while stage.ui.hud.banner_left() > 0.0:
+		await get_tree().process_frame
 	coach._tip_left = 0.05
 	await _wait(0.4)
 	check("한 번 마친 안내는 저장된다", Profile.coached and not is_instance_valid(coach))

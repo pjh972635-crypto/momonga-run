@@ -699,6 +699,16 @@ func test_death_and_restart() -> void:
 	var growth := (Performance.get_monitor(Performance.MEMORY_STATIC) - baseline) / 1048576.0
 	check("일곱 지역 반복 진입 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
 	check("재시작하면 탐험 상태 초기화", Run.level == 1 and Run.gold == 0 and Run.boons.is_empty())
+	# 돌파한 순간 남은 독이나 날아오던 화살에 쓰러지면 정산이 두 번 되어 결과 화면이 비었다.
+	var last := get_tree().current_scene as DungeonStage
+	last._complete()
+	var wins := Profile.wins
+	last.player.drain(99999.0)
+	last.player.receive_hit(_death_blow())
+	last._complete()
+	last._on_player_died()
+	await get_tree().create_timer(2.6).timeout
+	check("돌파한 뒤에는 쓰러지지 않고 정산도 한 번뿐", not last.player.is_dead and Profile.wins == wins and last.ui.modal is ResultMenu and last.ui.modal.result.get("victory", false), last.player.health)
 	check("고아 노드 없음", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) < 5, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
 

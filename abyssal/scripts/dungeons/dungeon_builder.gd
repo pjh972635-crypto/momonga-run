@@ -376,6 +376,9 @@ func _flush() -> void:
 		node.name = piece
 		node.multimesh = multi
 		node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
+		# 바닥은 그림자를 받기만 한다. 타일끼리 드리우면 이음매를 따라 점선이 생기고 그리기도 는다.
+		if region.floors.has(piece) or piece in [region.corridor_floor, region.under_piece]:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_chunk.add_child(node)
 	_batches.clear()
 

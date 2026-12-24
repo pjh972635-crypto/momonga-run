@@ -66,7 +66,7 @@ func face_direction(dir: Vector3, max_step := TAU) -> void:
 
 
 func receive_hit(info: DamageInfo) -> int:
-	if is_dead:
+	if is_dead or safe:
 		return DamageInfo.Result.EVADED
 	if is_instance_valid(info.source):
 		info.source.prepare_hit(info, self)
@@ -92,6 +92,8 @@ func receive_hit(info: DamageInfo) -> int:
 	return result
 
 
+## 모든 일이 끝나 더는 다치지 않는다. 돌파한 뒤 남은 독에 쓰러지면 안 된다.
+var safe := false
 ## 회복량 배율. 끝없는 심연의 법칙이 줄인다.
 var mending := 1.0
 
@@ -118,7 +120,7 @@ func _tick_status(delta: float) -> void:
 ## 경직도 무적 시간도 주지 않는 피해. 지속 피해와 위험한 바닥이 쓴다.
 func drain(amount: float, source: Combatant = null) -> void:
 	amount = minf(amount, health)
-	if amount <= 0.0 or is_dead:
+	if amount <= 0.0 or is_dead or safe:
 		return
 	health -= amount
 	health_changed.emit(health, max_health)

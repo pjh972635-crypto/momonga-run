@@ -398,7 +398,7 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 
 
 func _complete() -> void:
-	if player.is_dead:
+	if player.is_dead or not Run.active:
 		return
 	player.play_victory()
 	Events.run_completed.emit()
@@ -408,6 +408,8 @@ func _complete() -> void:
 
 
 func _on_player_died() -> void:
+	if not Run.active:
+		return
 	Sfx.music(&"", 1.0)
 	var result := Run.finish(false)
 	Engine.time_scale = 0.35

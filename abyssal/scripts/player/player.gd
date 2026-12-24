@@ -360,6 +360,7 @@ func is_busy() -> bool:
 
 
 func play_victory() -> void:
+	safe = true
 	_enter(State.LOCKED)
 	visual.once(&"Cheer")
 
