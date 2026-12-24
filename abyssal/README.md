@@ -1,6 +1,6 @@
 # ABYSSAL : THE LOST DEPTHS
 
-Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 지금 버전은 0.5.0이다.
+Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 지금 버전은 1.0.0이다.
 
 ## 실행
 Godot 4.6.3에서 `project.godot`를 열고 F5. 빌드는 `godot --headless --export-release Windows build/windows/Abyssal.exe`.
@@ -17,7 +17,7 @@ WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Spa
 - `resources/regions/` 지역 수치, `scripts/regions/` 지역 장치와 소품. 적, 공격, 조우, 장비는 `region` 값으로 지역에 묶인다
 - `resources/cosmetics/`, `resources/achievements/` 외형과 의뢰
 - `scripts/endless/` 끝없는 심연, `resources/materials/` 재료
-- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0)
+- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0), `docs/update4/` (1.0.0)
 
 ## 검증
 ```
@@ -29,6 +29,7 @@ godot --headless --fixed-fps 60 res://tests/meta_tests.tscn                # 외
 WHERE=hub godot --headless res://tests/ui_shots.tscn                       # 창이 화면을 넘는지
 CLASS=mage CAMPAIGN=1 RUNS=30 godot --headless --fixed-fps 60 res://tests/cycle.tscn  # 성장하며 지역을 차례로
 PART=flow godot --headless --fixed-fps 60 res://tests/endless_tests.tscn     # 무한 모드 (plan, flow, boss)
+CLASS=mage godot --headless --fixed-fps 60 res://tests/first_run.tscn          # 첫 탐험 안내
 godot --headless res://tests/load_times.tscn                               # 지역 입장 시간과 메모리
 ```
 웹에서 바로 하기: https://pjh972635-crypto.github.io/momonga-run/abyssal-web/
