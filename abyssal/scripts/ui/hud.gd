@@ -597,7 +597,7 @@ func _draw_whereabouts() -> void:
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [world_map.stage.whereabouts(), DayTime.title(Profile.hour)], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "◆ " + world_map.stage.objective(), 18, UiStyle.GOLD)
 	if step:
-		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50), "◉ %s의 발자취" % WorldPlan.PLACES[step.place].name, 16, StoryData.of(Profile.class_id).partner_color.lightened(0.2))
+		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50), ("◉ %s의 그늘" if step.has("foil") else "◉ %s의 발자취") % WorldPlan.PLACES[step.place].name, 16, StoryData.of(Profile.class_id).partner_color.lightened(0.2))
 		pos.y += 22
 	# 다 한 부탁이 먼저 보인다.
 	asked.sort_custom(func(a: RequestData, b: RequestData) -> bool: return a.is_ready() and not b.is_ready())

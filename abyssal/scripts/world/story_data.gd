@@ -29,6 +29,8 @@ const LEAN := {"+": 1, "-": -1, "=": 0}
 @export var partner_color := Color(0.7, 0.85, 1.0)
 ## 세계에 남은 발자취: "곳|제목"을 ;로 잇는다. 대사는 trail.1, trail.2 …
 @export var trail := ""
+## 지난날의 그늘: "곳|이름". 대사는 foil.meet, foil.half, foil.won
+@export var foil := ""
 @export_multiline var script_text := ""
 
 var _scenes: Dictionary[String, Array] = {}
@@ -38,6 +40,8 @@ var _scenes: Dictionary[String, Array] = {}
 const TRAIL_AFTER: Array[int] = [1, 3, 6]
 ## 발자취 하나를 되짚을 때마다 그 직업의 공격과 체력이 이만큼 는다.
 const TRAIL_POWER := 0.02
+## 그늘을 넘어서면 더해지는 힘.
+const FOIL_POWER := 0.04
 
 
 ## 이 직업으로 돌파한 지역의 수.
@@ -48,6 +52,18 @@ static func won(class_id: StringName = Profile.class_id) -> int:
 ## 되짚은 발자취의 수.
 static func trails(class_id: StringName = Profile.class_id) -> int:
 	return range(1, TRAIL_AFTER.size() + 1).filter(func(i: int) -> bool: return Profile.has_seen("trail.%d" % i, class_id)).size()
+
+
+## 이야기를 되짚어 얻은 힘의 비율.
+static func resolve(class_id: StringName = Profile.class_id) -> float:
+	return trails(class_id) * TRAIL_POWER + (FOIL_POWER if Profile.has_seen("foil.won", class_id) else 0.0)
+
+
+## 지난날의 그늘이 기다리는가: {place, title, scene}. 아니면 빈 사전.
+func next_foil() -> Dictionary:
+	if trails(id) < TRAIL_AFTER.size() or Profile.has_seen("foil.won", id):
+		return {}
+	return {"place": StringName(foil.get_slice("|", 0)), "title": foil.get_slice("|", 1), "scene": "foil.meet", "foil": true}
 
 
 static func of(class_id: StringName) -> StoryData:
@@ -70,6 +86,8 @@ func is_known(scene: String) -> bool:
 		return Profile.has_seen("prologue", id)
 	if scene.begins_with("ending."):
 		return Profile.has_seen("ink.after", id) and scene == ("ending.light" if Profile.story.get(String(id), {}).get("mind", 0) >= 0 else "ending.dark")
+	if scene == "foil.half":
+		return Profile.has_seen("foil.won", id)
 	var region := scene.get_slice(".", 0)
 	return Profile.has_seen(scene, id) or (scene.get_slice(".", 1) in ["arrive", "rest", "boss", "half", "trace"] and Profile.has_seen(region + ".won", id))
 
@@ -95,6 +113,7 @@ func chapters() -> Array[Dictionary]:
 	out.append({"id": "road", "name": "길 위에서", "icon": preload("res://assets/icons/boot-prints.svg"), "scenes": sights})
 	var steps := trail.split(";", false)
 	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})
+	out.append({"id": "foil", "name": "지난날의 그늘", "icon": preload("res://assets/icons/two-shadows.svg"), "scenes": [["foil.meet", foil.get_slice("|", 1)], ["foil.half", "흔들리며"], ["foil.won", "보내며"]]})
 	out.append({"id": "walk", "name": "나란히 걸으며", "icon": partner_icon, "scenes": WALKS.keys().map(func(w: String) -> Array: return ["walk." + w, WALKS[w]])})
 	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})
 	return out

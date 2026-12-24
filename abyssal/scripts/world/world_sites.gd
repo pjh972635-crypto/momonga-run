@@ -15,7 +15,7 @@ const SOLID: Dictionary[String, Variant] = {
 	"gate_ash": Vector2(4.6, 1.2), "gate_grove": Vector2(4.4, 0.8), "gate_ink": Vector2(3.2, 0.3),
 	"ice_crystal_large": 1.1, "frozen_statue": 0.9, "sunken_statue": 0.9, "statue_head": 0.9, "obelisk": 0.8, "void_crystal": 0.6, "astrolabe": 1.0,
 	"ink_pine": 0.6, "ink_stone": 1.0, "war_wreck": 1.2, "ruin_pillar": 0.9, "giant_mushroom": 0.7, "coral": 0.7, "broken_giant": 1.3, "origin_pillar": 0.8,
-	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "telescope": 0.7, "fallen_star": 1.1, "wish_line": Vector2(1.7, 0.2), "spring_rock": Vector2(1.9, 0.9), "sunken_pillar": 0.9,
+	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "trilith": Vector2(2.0, 0.6), "telescope": 0.7, "fallen_star": 1.1, "wish_line": Vector2(1.7, 0.2), "spring_rock": Vector2(1.9, 0.9), "sunken_pillar": 0.9,
 }
 
 const SITES: Dictionary[StringName, Array] = {

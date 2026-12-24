@@ -6,6 +6,10 @@ uniform vec3 tint : source_color = vec3(0.45, 0.8, 1.0);
 uniform float glow = 0.5;
 // 이 높이 아래가 흩어진다. 손에 든 것은 0으로 둔다.
 uniform float fade = 0.8;
+// 그림이 없는 것(코드로 만든 무기)은 꼭짓점 색의 명암을 쓴다.
+uniform bool painted = false;
+// 1에 가까울수록 속은 어둡고 가장자리만 빛난다.
+uniform float gloom = 0.0;
 varying vec3 at;
 varying float base_y;
 
@@ -35,11 +39,11 @@ void fragment() {
 	if (up < 1.0 && torn > up * 1.25 + 0.05) {
 		discard;
 	}
-	float light = dot(texture(skin, UV).rgb, vec3(0.3, 0.59, 0.11));
+	float light = dot(painted ? COLOR.rgb : texture(skin, UV).rgb, vec3(0.3, 0.59, 0.11));
 	float shade = smoothstep(0.05, 0.75, light);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	ALBEDO = mix(tint * 0.16, mix(tint, vec3(1.0), 0.45), shade);
+	ALBEDO = mix(tint * 0.16, mix(tint, vec3(1.0), 0.45), shade) * (1.0 - gloom * 0.85);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
-	EMISSION = tint * glow * (0.12 + 0.5 * shade * shade + edge * 0.9 + (1.0 - up) * 0.5);
+	EMISSION = tint * glow * (0.12 + 0.5 * shade * shade * (1.0 - gloom * 0.7) + edge * (0.9 + gloom * 0.9) + (1.0 - up) * 0.5);
 }

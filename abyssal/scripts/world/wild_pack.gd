@@ -18,6 +18,8 @@ const HEALTH_STEP := 0.32
 const ATTACK := 0.6
 const ATTACK_STEP := 0.14
 const NIGHT := 1.2
+## 가려진 채 이만큼 멈춰 있으면 자리를 옮긴다.
+const SEEP := 1.6
 ## 밤의 군주: 밤마다 한 공터를 차지하는 이름난 정예. 반쯤 무너지면 밤을 불러들인다.
 const LORDS: Dictionary[StringName, String] = {
 	&"crypt": "등불을 삼킨 자", &"frost": "이름을 얼리는 자", &"sunken": "밀물의 장례꾼", &"void": "별을 세는 눈",
@@ -58,6 +60,8 @@ var _waiting: Array[EnemyData] = []
 var _pause := 0.0
 var _fallen := 0
 var _ground: WorldData
+var _seen := {}
+var _stuck := {}
 
 
 static func create(index: int, home: Vector3, place: RegionData, ground: WorldData) -> WildPack:
@@ -138,6 +142,7 @@ func tick(delta: float, player: Player, safe: bool) -> void:
 				_place(_waiting.pop_front())
 			for enemy in members:
 				_bring_back(enemy)
+			_seep(delta, player)
 			if lord and not _called and members and members[0].health < members[0].max_health * 0.5:
 				_call_night()
 			if gap > REST or (safe and engaged()) or player.is_dead:
@@ -192,6 +197,29 @@ func _bring_back(enemy: Enemy) -> void:
 	Vfx.dust(enemy.global_position, 6)
 
 
+## 바위나 배 뒤에 걸려 선 이는 땅으로 스며들었다가 나를 볼 수 있는 자리에서 솟는다.
+func _seep(delta: float, player: Player) -> void:
+	for enemy in members:
+		var at := enemy.global_position
+		if enemy.state != Enemy.State.ENGAGE or enemy.data.move_speed <= 0.5 or at.distance_to(_seen.get(enemy, Vector3.INF)) > 0.35 or MeleeQuery.has_line_of_sight(get_world_3d(), at, player.global_position):
+			_seen[enemy] = at
+			_stuck[enemy] = 0.0
+			continue
+		_stuck[enemy] += delta
+		if _stuck[enemy] < SEEP:
+			continue
+		_stuck[enemy] = 0.0
+		for i in 16:
+			var spot := player.global_position * Vector3(1, 0, 1) + Vector3(3.6 + i % 2, 0, 0).rotated(Vector3.UP, TAU * i / 16.0)
+			if _ground.openness(Vector2(spot.x, spot.z)) > 1.0 and get_parent().terrain.is_clear(Vector2(spot.x, spot.z), 0.9) and MeleeQuery.has_line_of_sight(get_world_3d(), spot, player.global_position):
+				Vfx.dust(at, 10)
+				enemy.global_position = spot
+				enemy.reset_physics_interpolation()
+				enemy.face_direction(player.global_position - spot)
+				Vfx.dust(spot, 10)
+				break
+
+
 ## 흩어지지 않은 무리는 땅으로 스며들었다가 다시 돌아온다.
 func sleep() -> void:
 	for enemy in members:
@@ -199,6 +227,8 @@ func sleep() -> void:
 			Vfx.dust(enemy.global_position, 8)
 			enemy.queue_free()
 	members.clear()
+	_seen.clear()
+	_stuck.clear()
 	_waiting.clear()
 	if _director:
 		_director.queue_free()
@@ -217,6 +247,8 @@ func _on_died(who: Combatant, _info: DamageInfo) -> void:
 		return
 	# 쓰러진 이는 곧 사라지므로 명단에서 뺀다.
 	members.erase(who)
+	_seen.erase(who)
+	_stuck.erase(who)
 	_fallen += 1
 	if _fallen < _total or state != State.AWAKE:
 		return

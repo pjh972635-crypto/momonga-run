@@ -30,6 +30,8 @@ var roads: Array[RoadEvent] = []
 ## 밤의 군주와, 그가 차지한 공터의 본래 무리
 var lord: WildPack
 var _seat: WildPack
+## 지난날의 그늘. 발자취를 모두 되짚어야 나타난다.
+var foil: Foil
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -301,6 +303,7 @@ func _trail() -> void:
 	var story := StoryData.of(Profile.class_id)
 	step = story.next_trail() if story else {}
 	if step.is_empty():
+		_foil(story)
 		return
 	var pos := WorldPlan.flat(_free_spot(step.place))
 	var mark := TrailMark.create(story.partner_icon, story.partner_color)
@@ -308,6 +311,65 @@ func _trail() -> void:
 	add_child(mark)
 	var tag := tags.add(pos + Vector3.UP * 2.5, step.title, story.partner_color.lightened(0.3))
 	stations.append({"title": step.title, "pos": pos, "reach": 2.3, "kind": &"trail", "action": _walk_trail.bind(mark, tag)})
+
+
+## 발자취를 모두 되짚은 이 앞에 그날의 자기가 선다.
+func _foil(story: StoryData) -> void:
+	step = story.next_foil() if story else {}
+	if step.is_empty() or foil:
+		return
+	foil = Foil.summon(self, story, _arena(step.place))
+	foil.cleared.connect(_on_foil_won)
+	add_child(foil)
+
+
+## 겨루기 좋은 자리: 그곳에서 숲과 물건으로부터 가장 멀리 트인 데.
+func _arena(place: StringName) -> Vector2:
+	var home: Dictionary = WorldPlan.PLACES[place]
+	var best := _free_spot(place)
+	var wide := 0.0
+	for ring: float in [0.25, 0.4, 0.55]:
+		for i in 16:
+			var pos: Vector2 = home.pos + Vector2.from_angle(TAU * i / 16.0) * home.radius * ring
+			if stations.any(func(s: Dictionary) -> bool: return Vector2(s.pos.x, s.pos.z).distance_to(pos) < s.reach + 1.2):
+				continue
+			var gap := 1.5
+			while gap < 6.0 and terrain.is_clear(pos, gap):
+				gap += 0.5
+			# 카메라와의 사이에 큰 것이 있으면 싸움이 가려진다.
+			var open := minf(terrain.data.openness(pos), gap) - (0.0 if terrain.is_clear(pos + Vector2(2.6, 2.6), 1.6) else 2.0)
+			if gap > 1.5 and open > wide:
+				wide = open
+				best = pos
+	return best
+
+
+func _on_foil_won(_pack: WildPack) -> void:
+	var story := StoryData.of(Profile.class_id)
+	var name_ := foil.title()
+	Sfx.play(&"secret", -1.0)
+	await get_tree().create_timer(1.6).timeout
+	if not is_inside_tree() or player.is_dead:
+		return
+	talk(story.lines("foil.won"), func() -> void:
+		Profile.see("foil.won")
+		Profile.shards += 30
+		Profile.add_mastery(150)
+		Profile.tally("foils")
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var item := ItemFactory.roll(rng, Database.region(&"grove").luck, 3, &"grove")
+		if Run.add_item(item):
+			Events.toast.emit(ItemFactory.title(item), ItemFactory.data(item).icon, ItemFactory.color(item))
+		Profile.save()
+		player.refresh_stats()
+		tags.tags.erase(foil.tag)
+		foil.queue_free()
+		foil = null
+		step = {}
+		_quiet = 6.0
+		ui.hud.show_banner(name_, "지난날을 보내 주었다")
+		Events.toast.emit("%s의 공격과 체력 +%d%%   조각 +30" % [story.hero, roundi(StoryData.FOIL_POWER * 100.0)], story.partner_icon, story.partner_color), [], foil.guest)
 
 
 ## 시설과 사람에게 가리지 않는 빈 자리.
@@ -686,6 +748,8 @@ func _rivals() -> Array[WildPack]:
 	var out := packs.duplicate()
 	if lord:
 		out.append(lord)
+	if foil:
+		out.append(foil)
 	for event in roads:
 		if event.pack:
 			out.append(event.pack)

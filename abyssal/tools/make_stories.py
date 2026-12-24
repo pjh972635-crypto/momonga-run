@@ -4,7 +4,7 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGIONS = ["crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"]
-NEED = ["road.save", "road.lost", "road.trade", "prologue.open", "prologue.guide", "prologue.look", "prologue.fight", "prologue.end", "world", "ending.light", "ending.dark"] + [f"{r}.{s}" for r in REGIONS for s in ("arrive", "rest", "boss", "half", "after", "trace")] + [f"{k}.{i}" for k in ("camp", "trail") for i in (1, 2, 3)] + [f"walk.{w}" for w in ["night", "dawn", "snow", "coast", "dust", "grove", "void", "lord", "won", "fallen"]]
+NEED = ["foil.meet", "foil.half", "foil.won", "road.save", "road.lost", "road.trade", "prologue.open", "prologue.guide", "prologue.look", "prologue.fight", "prologue.end", "world", "ending.light", "ending.dark"] + [f"{r}.{s}" for r in REGIONS for s in ("arrive", "rest", "boss", "half", "after", "trace")] + [f"{k}.{i}" for k in ("camp", "trail") for i in (1, 2, 3)] + [f"walk.{w}" for w in ["night", "dawn", "snow", "coast", "dust", "grove", "void", "lord", "won", "fallen"]]
 
 
 def quote(text):
@@ -32,7 +32,7 @@ def main():
         fields = [
             'script = ExtResource("1")', f'id = &"{name}"', f'hero = {quote(info["hero"])}', f'epithet = {quote(info["epithet"])}',
             f'background = {quote(info["background"])}', f'partner = {quote(info["partner"])}', f'partner_note = {quote(info["partner_note"])}',
-            'partner_icon = ExtResource("2")', f'partner_color = Color({", ".join(color)}, 1)', f'trail = {quote(info["trail"])}', f"script_text = {quote(body)}",
+            'partner_icon = ExtResource("2")', f'partner_color = Color({", ".join(color)}, 1)', f'trail = {quote(info["trail"])}', f'foil = {quote(info["foil"])}', f"script_text = {quote(body)}",
         ]
         with open(os.path.join(out, name + ".tres"), "w", encoding="utf-8") as file:
             file.write('[gd_resource type="Resource" script_class="StoryData" load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/world/story_data.gd" id="1"]\n[ext_resource type="Texture2D" path="res://assets/icons/' + info["partner_icon"] + '.svg" id="2"]\n\n[resource]\n' + "\n".join(fields) + "\n")

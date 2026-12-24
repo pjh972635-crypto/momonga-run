@@ -190,7 +190,7 @@ func refresh_stats() -> void:
 		for fusion in FusionData.of(class_data.id):
 			if fusion.is_awake(Run.boons):
 				fusions.append(fusion.id)
-	var walked := StoryData.trails(class_data.id) * StoryData.TRAIL_POWER
+	var walked := StoryData.resolve(class_data.id)
 	if walked > 0.0:
 		Stats.merge(mods, {&"attack_pct": walked, &"max_health": roundf(class_data.max_health * walked)})
 	for buff: Dictionary in buffs.values():
