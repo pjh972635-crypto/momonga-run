@@ -39,7 +39,7 @@ func _detach() -> void:
 ## 움직이지 않는 튼튼한 표적. 처음부터 전투 상태다.
 func _dummies(spots: Array, health := 5000.0, id := &"skeleton_warrior") -> void:
 	await _clear_enemies()
-	for node in get_tree().get_nodes_in_group(&"companions") + get_tree().get_nodes_in_group(&"decoys"):
+	for node in get_tree().get_nodes_in_group(&"companions") + get_tree().get_nodes_in_group(&"decoys") + get_tree().get_nodes_in_group(&"allies"):
 		node.queue_free()
 	for node in _stage.get_children():
 		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile:
@@ -437,6 +437,7 @@ func test_knight() -> void:
 	_player.receive_hit(_incoming(8.0))
 	check("되받아치기: 최대 4, 완벽 방어로 가득", _player.kit.value == 4.0, _player.kit.value)
 	_player.input.guard_held = false
+	await _squire_checks()
 	var wide := [Vector3(0, 0, 1.9), Vector3(0, 0, -2.2)]
 	var plain: float = await _measure(counter.call(3.0), {}, wide)
 	var judged: float = await _measure(counter.call(3.0), {&"kn_judge": 1}, wide)
@@ -870,3 +871,41 @@ func test_berserker() -> void:
 	_boons({&"be_hunger": 1})
 	_player.health = _player.max_health * 0.4
 	check("굶주림: 흡혈 두 배", is_equal_approx(kit.leech_multiplier(), 2.0))
+
+
+func _squire_checks() -> void:
+	_boons({&"kn_aegis": 1, &"kn_fortress": 1, &"kn_bastion": 1})
+	await _dummies([Vector3(0, 0, 5.0)])
+	await ticks(5)
+	var kit := _player.kit
+	var squire: Squire = kit.get("squire")
+	check("철벽 수호자: 수습 기사 합류", &"bulwark" in _player.active_builds and is_instance_valid(squire))
+	await ticks(150)
+	check("수습 기사가 적과 싸운다 (%.0f)" % _lost(_foes[0]), _lost(_foes[0]) > 0.0)
+	_foes[0].global_position = squire.global_position + Vector3(1.6, 0, 0)
+	check("가까운 적은 수습 기사를 노린다", _foes[0]._pick_target() == squire)
+	squire.heal(9999.0)
+	var blow := _incoming(40.0)
+	var before := squire.health
+	squire.receive_hit(blow)
+	var bare := before - squire.health
+	squire.heal(9999.0)
+	_player.global_position = squire.global_position + Vector3(2, 0, 0)
+	kit.value = 0.0
+	_player.input.guard_held = true
+	await ticks(20)
+	before = squire.health
+	squire.receive_hit(_incoming(40.0))
+	check("방패를 들면 동료 피해를 대신 막는다 (%.1f → %.1f)" % [bare, before - squire.health], before - squire.health < bare * 0.3)
+	check("대신 막으면 반격력이 쌓인다", kit.value >= 1.0, kit.value)
+	_player.input.guard_held = false
+	await ticks(10)
+	squire.drain(99999.0)
+	await ticks(2)
+	check("쓰러지면 표적에서 빠진다", squire.is_dead and not squire.is_in_group(&"allies"))
+	squire._time = Squire.REVIVE_TIME
+	await ticks(80)
+	check("다시 일어나 합류한다", not squire.is_dead and squire.state == Squire.State.FOLLOW or squire.state == Squire.State.SWING, squire.state)
+	_boons({})
+	await ticks(5)
+	check("빌드가 풀리면 떠난다", not is_instance_valid(kit.get("squire")))

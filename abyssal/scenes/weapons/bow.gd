@@ -15,6 +15,7 @@ var _line := ImmediateMesh.new()
 var _string_material := StandardMaterial3D.new()
 var _skeleton: Skeleton3D
 var _hand := -1
+var _anim: AnimationPlayer
 
 
 func _ready() -> void:
@@ -56,20 +57,33 @@ func _ready() -> void:
 	_skeleton = node
 	if _skeleton:
 		_hand = _skeleton.find_bone("handslot.r")
+		_anim = _skeleton.get_node_or_null(^"../../AnimationPlayer")
 
 
+## 직접 만든 활 동작에서는 화살을 놓는 순간까지 당긴다. 나머지는 손의 자리로 짐작한다.
 func _process(_delta: float) -> void:
-	# 들고 다닐 때는 옆구리에 눕히고, 겨누는 자세(손의 Z축이 위를 향한다)에서는 세운다.
-	if _skeleton:
-		var up := (get_parent() as Node3D).global_basis.z.normalized().dot(Vector3.UP)
-		rotation.x = smoothstep(0.15, 0.75, up) * PI * 0.5
-	var rest := Vector3(0, 0, -0.1)
-	var nock := rest
+	var nock := Vector3(0, 0, -0.1)
 	if _skeleton and _hand >= 0:
-		var hand := to_local(_skeleton.global_transform * _skeleton.get_bone_global_pose(_hand).origin)
-		# 오른손이 시위 뒤쪽 가까이에 있을 때만 당긴다.
-		if hand.z < 0.0 and hand.z > -1.1 and absf(hand.y) < 0.6 and absf(hand.x) < 0.72:
-			nock = Vector3(hand.x * 0.8, hand.y * 0.8, maxf(hand.z, -PULL_MAX))
+		var slot := get_parent() as Node3D
+		var hand := _skeleton.global_transform * _skeleton.get_bone_global_pose(_hand).origin
+		var clip := _anim.assigned_animation if _anim else &""
+		if String(clip).begins_with("m/"):
+			var motion := _anim.get_animation(clip)
+			var drawing: bool = motion.has_meta(&"draw") and _anim.current_animation_position <= motion.get_meta(&"hit")
+			# 활대는 손이 쥔 방향 그대로 두고, 배가 겨누는 쪽을 보게 돌린다.
+			var aim := slot.global_position - hand if drawing else _skeleton.global_basis.z
+			var local := slot.global_basis.inverse() * aim
+			rotation = Vector3(0, atan2(local.x, local.z), 0)
+			if drawing:
+				var pull := to_local(hand)
+				nock = Vector3(pull.x, pull.y, clampf(pull.z, -PULL_MAX, -0.1))
+		else:
+			# 들고 다닐 때는 옆구리에 눕히고, 겨누는 자세(손의 Z축이 위를 향한다)에서는 세운다.
+			var up := slot.global_basis.z.normalized().dot(Vector3.UP)
+			rotation = Vector3(smoothstep(0.15, 0.75, up) * PI * 0.5, 0, 0)
+			var near := to_local(hand)
+			if near.z < 0.0 and near.z > -1.1 and absf(near.y) < 0.5 and absf(near.x) < 0.5:
+				nock = Vector3(near.x * 0.5, near.y * 0.5, maxf(near.z, -PULL_MAX))
 	_line.clear_surfaces()
 	_line.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _string_material)
 	for tip: Vector3 in [Vector3(0, HALF, -0.0), Vector3(0, -HALF, -0.0)]:

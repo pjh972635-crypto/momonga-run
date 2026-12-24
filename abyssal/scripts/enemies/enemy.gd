@@ -260,6 +260,11 @@ func _pick_target() -> Combatant:
 	for decoy: Combatant in get_tree().get_nodes_in_group(&"decoys"):
 		if not decoy.is_dead and global_position.distance_to(decoy.global_position) < DECOY_RANGE:
 			best = decoy
+	if best is Player:
+		# 기사의 동료가 훨씬 가까이 있으면 그쪽을 먼저 친다.
+		for ally: Combatant in get_tree().get_nodes_in_group(&"allies"):
+			if global_position.distance_to(ally.global_position) < global_position.distance_to(best.global_position) * 0.65:
+				best = ally
 	return best
 
 

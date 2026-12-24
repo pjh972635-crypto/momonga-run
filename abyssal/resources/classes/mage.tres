@@ -18,11 +18,15 @@
 [ext_resource type="Resource" path="res://resources/builds/frost.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/storm.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/icons/wave-strike.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/mage.res" id="body"]
 
 [resource]
 script = ExtResource("s")
 id = &"mage"
 model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.92, "chest": 0.98})
+height = 1.0
 kit = ExtResource("kit")
 combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
 secondary = ExtResource("sec")

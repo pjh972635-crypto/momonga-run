@@ -17,11 +17,15 @@
 [ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b2"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/quiver_back.tscn" id="q"]
 [ext_resource type="Texture2D" path="res://assets/icons/heavy-arrow.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/ranger.res" id="body"]
 
 [resource]
 script = ExtResource("s")
 id = &"ranger"
 model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.91, "chest": 0.96})
+height = 1.01
 kit = ExtResource("kit")
 combo = Array[ExtResource("ad")]([ExtResource("c0")])
 secondary = ExtResource("sec")

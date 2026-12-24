@@ -5,7 +5,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.position = Vector3(0, 4.2, 9.4)
 	cam.look_at(Vector3(0, 1.1, 0))
-	cam.fov = 47
+	cam.fov = 47 if OS.get_environment("MODE").contains(",") else 31
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 30, 0)
 	sun.light_energy = 1.3

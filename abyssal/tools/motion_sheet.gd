@@ -8,7 +8,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = names.size() * 2.75
-	cam.position = Vector3(0, 12.0 if true else 0.0, 20)
+	cam.position = Vector3(0, 12, 20)
 	cam.look_at(Vector3(0, 0.9, 0))
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 30, 0)
@@ -29,7 +29,7 @@ func _ready() -> void:
 			var visual := CharacterVisual.new()
 			add_child(visual)
 			visual.position = Vector3((col - (cols - 1) * 0.5) * 2.5, 0, 0) - tilt * (row - (names.size() - 1) * 0.5) * 2.75
-			visual.rotation.y = 1.3 if OS.has_environment("SIDE") else 0.45
+			visual.rotation.y = 1.5 if OS.has_environment("SIDE") else 0.45
 			visual.dress(data, Database.item(data.start_items[0]))
 			var clip := visual._anim.get_animation("m/" + names[row])
 			visual._anim.play("m/" + names[row])

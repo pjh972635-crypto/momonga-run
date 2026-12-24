@@ -30,7 +30,7 @@ static func spawn(player: Player, pos: Vector3, seconds: float) -> Decoy:
 	decoy.global_position = pos * Vector3(1, 0, 1)
 	decoy.reset_physics_interpolation()
 	var data := player.class_data
-	decoy.visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, COLOR)
+	decoy.visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, COLOR, data.height, data.body)
 	decoy.visual.decorate(data)
 	PlayerLook.new(decoy.visual, data).refresh(Profile.equipped, Profile.looks_of(data.id))
 	decoy.visual.make_ghost(COLOR)

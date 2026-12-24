@@ -87,6 +87,11 @@ func tick(_dt: float) -> void:
 	pass
 
 
+## 지키는 동료가 맞을 공격을 대신 막았을 때.
+func on_covered(_ally: Combatant) -> void:
+	pass
+
+
 func modify_hit(_info: DamageInfo, _target: Combatant) -> void:
 	pass
 

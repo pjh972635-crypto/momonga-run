@@ -300,7 +300,7 @@ func test_real_input() -> void:
 	check("달리기 애니메이션", _player.visual._anim.current_animation == "Running_A")
 	_key(KEY_W, false)
 	await ticks(12)
-	check("정지 시 대기 애니메이션", _player.visual._anim.current_animation == "Idle")
+	check("정지 시 대기 애니메이션", _player.visual._anim.current_animation == String(_player.class_data.idle_anim))
 	Settings.bind_key(&"dodge", KEY_C)
 	_key(KEY_C, true)
 	await ticks(3)

@@ -11,6 +11,8 @@ func _init() -> void:
 		var entry: Dictionary = table[name]
 		var clip := baker.bake(entry.keys, entry.spin, entry.loop)
 		clip.set_meta(&"hit", entry.hit)
+		if name in ["ranger_shot", "ranger_aimed", "ranger_explosive", "ranger_rain"]:
+			clip.set_meta(&"draw", true)
 		library.add_animation(name, clip)
 	var error := ResourceSaver.save(library, "res://assets/characters/motions/motions.res", ResourceSaver.FLAG_COMPRESS)
 	print("BAKED ", table.size(), " error=", error)

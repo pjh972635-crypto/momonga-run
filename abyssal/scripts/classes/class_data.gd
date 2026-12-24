@@ -33,6 +33,11 @@ extends Resource
 
 @export_group("Model")
 @export var model: PackedScene
+## 전용 옷까지 붙은 몸. 비우면 모델의 기본 몸을 쓴다.
+@export var body: Mesh
+## 뼈 이름 -> 크기. 체형을 직업마다 다르게 한다.
+@export var build: Dictionary[String, float] = {}
+@export var height := 1.0
 @export var hidden_nodes: Array[String] = []
 ## 같은 몸체의 색을 바꿀 때 쓰는 텍스처.
 @export var texture: Texture2D

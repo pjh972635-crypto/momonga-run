@@ -18,11 +18,15 @@
 [ext_resource type="Resource" path="res://resources/builds/rampage.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/leech.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/icons/screaming.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/berserker.res" id="body"]
 
 [resource]
 script = ExtResource("s")
 id = &"berserker"
 model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.8, "chest": 1.17, "hand.r": 1.08, "hand.l": 1.08})
+height = 1.05
 kit = ExtResource("kit")
 combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
 secondary = ExtResource("sec")

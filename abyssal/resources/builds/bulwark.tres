@@ -7,6 +7,6 @@
 script = ExtResource("s")
 id = &"bulwark"
 display_name = "철벽 수호자"
-description = "막아내며 보호막을 두르고 버틴다."
+description = "막아내며 버틴다. 수습 기사가 합류해 함께 싸우고, 방패를 든 동안 그가 받을 공격까지 대신 막는다."
 icon = ExtResource("i")
 bonus = Dictionary[StringName, float]({&"defense": 15.0, &"resist": 0.08})

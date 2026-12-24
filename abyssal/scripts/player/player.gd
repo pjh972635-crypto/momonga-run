@@ -120,7 +120,7 @@ func _ready() -> void:
 	cooldowns.resize(class_data.skills.size())
 	cooldowns.fill(0.0)
 	visual = $Visual
-	visual.setup(class_data.model, class_data.hidden_nodes, class_data.right_hand, class_data.left_hand, class_data.rim_color)
+	visual.setup(class_data.model, class_data.hidden_nodes, class_data.right_hand, class_data.left_hand, class_data.rim_color, class_data.height, class_data.body)
 	visual.decorate(class_data)
 	look = PlayerLook.new(visual, class_data)
 	kit = class_data.kit.new()

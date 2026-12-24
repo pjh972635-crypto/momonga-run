@@ -20,11 +20,15 @@
 [ext_resource type="Texture2D" path="res://assets/characters/Cleric_texture.png" id="tx"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/halo.tscn" id="h"]
 [ext_resource type="Texture2D" path="res://assets/icons/fire-ring.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/cleric.res" id="body"]
 
 [resource]
 script = ExtResource("s")
 id = &"cleric"
 model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.91, "chest": 1.0})
+height = 1.01
 kit = ExtResource("kit")
 combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
 secondary = ExtResource("sec")

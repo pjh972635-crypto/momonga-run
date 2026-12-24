@@ -5,7 +5,12 @@ const COUNTER_POWER := 0.65
 const AEGIS_RATIO := 0.08
 const MOMENTUM_TIME := 3.0
 
+const COVER_REST := 0.5
+
+var squire: Squire
+
 var _momentum := 0.0
+var _cover_rest := 0.0
 
 
 func status_text() -> String:
@@ -36,12 +41,43 @@ func on_guarded(_info: DamageInfo, perfect: bool) -> void:
 		value = minf(maximum, value + 1.0)
 	changed.emit()
 	if fx(&"kn_aegis"):
-		player.add_shield(player.max_health * AEGIS_RATIO * fx(&"kn_aegis"))
+		var amount := player.max_health * AEGIS_RATIO * fx(&"kn_aegis")
+		player.add_shield(amount)
+		if is_instance_valid(squire) and not squire.is_dead:
+			squire.mend(amount)
+
+
+## 동료를 대신 막아도 반격력이 쌓인다.
+func on_covered(ally: Combatant) -> void:
+	if _cover_rest > 0.0:
+		return
+	_cover_rest = COVER_REST
+	value = minf(maximum, value + 1.0)
+	changed.emit()
+	Vfx.lightning(player.global_position + Vector3.UP, ally.global_position + Vector3.UP)
+	Sfx.play(&"block", -8.0)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(squire):
+		squire.queue_free()
+
+
+## 철벽 수호자가 완성되면 수습 기사가 합류한다.
+func _muster() -> void:
+	var wanted := &"bulwark" in player.active_builds and not player.is_dead
+	if wanted and not is_instance_valid(squire):
+		squire = Squire.summon(player)
+	elif not wanted and is_instance_valid(squire) and not player.is_dead:
+		squire.queue_free()
+		squire = null
 
 
 func tick(dt: float) -> void:
 	maximum = data.power_max + fx(&"kn_counter")
 	_momentum = maxf(0.0, _momentum - dt)
+	_cover_rest = maxf(0.0, _cover_rest - dt)
+	_muster()
 
 
 func damage_multiplier() -> float:

@@ -20,11 +20,15 @@
 [ext_resource type="Resource" path="res://resources/builds/phantom.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/characters/Assassin_texture.png" id="tx"]
 [ext_resource type="Texture2D" path="res://assets/icons/backstab.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/rogue.res" id="body"]
 
 [resource]
 script = ExtResource("s")
 id = &"rogue"
 model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.92, "chest": 0.94})
+height = 0.99
 kit = ExtResource("kit")
 combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3")])
 secondary = ExtResource("sec")

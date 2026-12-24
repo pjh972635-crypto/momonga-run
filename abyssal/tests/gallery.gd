@@ -95,6 +95,9 @@ func _setup(shot: String, stage: Stage) -> void:
 			# CLASS의 스킬 SKILL(0~3)을 쓰고 AT초 뒤를 찍는다.
 			Run.level = 10
 			stage.camera_rig.zoom = 0.62
+			if OS.has_environment("SQUIRE"):
+				Run.boons = {&"kn_aegis": 1, &"kn_fortress": 1, &"kn_bastion": 1}
+				Run.boons_changed.emit()
 			stage.ui.hud.clear_banner()
 			for left in 12:
 				await get_tree().physics_frame

@@ -27,7 +27,7 @@ var _flinch := 0.0
 var _legs_set: Array[Dictionary] = []
 
 
-func setup(_model: PackedScene, _hidden_nodes: Array[String], _right: PackedScene, _left: PackedScene, rim: Color, model_scale := 1.0) -> void:
+func setup(_model: PackedScene, _hidden_nodes: Array[String], _right: PackedScene, _left: PackedScene, rim: Color, model_scale := 1.0, _whole: Mesh = null) -> void:
 	root = Node3D.new()
 	root.scale = Vector3.ONE * model_scale
 	add_child(root)

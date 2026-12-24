@@ -47,13 +47,19 @@ var _squash_speed := 0.0
 var _base_scale := 1.0
 
 
-func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedScene, left_hand: PackedScene, rim: Color, model_scale := 1.0) -> void:
+func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedScene, left_hand: PackedScene, rim: Color, model_scale := 1.0, body: Mesh = null) -> void:
 	root = model.instantiate() as Node3D
+	_unify(model, body)
 	root.scale = Vector3.ONE * model_scale
 	_base_scale = model_scale
 	add_child(root)
 	for node_name in hidden_nodes:
 		set_part_visible(node_name, false)
+	var cape := root.find_child("*_Cape", true, false) as Node3D
+	if cape:
+		# 전용 옷의 부푼 치마 위로 흘러내리게 밑단을 뒤로 뺀다.
+		cape.rotation.x += 0.2 if body else 0.0
+		cape.position.z -= 0.05 if body else 0.0
 	attach("handslot.r", right_hand)
 	attach("handslot.l", left_hand)
 	_anim = root.get_node("AnimationPlayer")
@@ -65,6 +71,33 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	_overlay.shader = OVERLAY
 	_overlay.set_shader_parameter(&"rim_color", rim)
 	_apply_overlay(root)
+
+
+## 여러 조각으로 나뉜 몸을 미리 합쳐 둔 한 덩어리로 바꾼다. 직업은 전용 옷까지 붙은 몸을 쓴다.
+## 합친 몸은 tools/bake_bodies.gd가 만든다. 조각마다 따로 그리지 않아 그리기 횟수가 크게 준다.
+func _unify(model: PackedScene, body: Mesh) -> void:
+	if body == null:
+		var path := "res://assets/characters/bodies/%s.res" % model.resource_path.get_file().get_basename()
+		if not ResourceLoader.exists(path):
+			return
+		body = load(path)
+	var skeleton := root.find_child("Skeleton3D", true, false) as Skeleton3D
+	var materials := {}
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin:
+			var material := mesh.mesh.surface_get_material(0)
+			materials[material.resource_name] = material
+			mesh.free()
+	for i in body.get_surface_count():
+		if body.surface_get_material(i) == null:
+			body.surface_set_material(i, materials[(body as ArrayMesh).surface_get_name(i)])
+	var whole := MeshInstance3D.new()
+	whole.name = "Body"
+	whole.mesh = body
+	whole.skin = body.get_meta(&"skin")
+	skeleton.add_child(whole)
+	whole.owner = root
+	whole.skeleton = ^".."
 
 
 func _apply_overlay(node: Node) -> void:
@@ -80,7 +113,7 @@ func set_part_visible(part: String, shown: bool) -> void:
 
 ## 직업 데이터만으로 메뉴/분신용 모습을 갖춘다.
 func dress(data: ClassData, weapon: ItemData) -> void:
-	setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, data.rim_color)
+	setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, data.rim_color, data.height, data.body)
 	decorate(data)
 	if weapon:
 		for part in weapon.show_nodes:
@@ -92,6 +125,10 @@ func dress(data: ClassData, weapon: ItemData) -> void:
 func decorate(data: ClassData) -> void:
 	if data.texture:
 		apply_texture(data.texture)
+	var skeleton := root.find_child("Skeleton3D", true, false) as Skeleton3D
+	for bone in data.build:
+		# 동작에는 크기 트랙이 없으므로 한 번 정하면 그대로 남는다.
+		skeleton.set_bone_pose_scale(skeleton.find_bone(bone), Vector3.ONE * data.build[bone])
 	for bone in data.attachments:
 		fixtures[bone] = attach(bone, data.attachments[bone])
 	for part in data.part_scale:
