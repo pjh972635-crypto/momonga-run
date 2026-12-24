@@ -85,6 +85,8 @@ func _populate() -> void:
 	Sfx.music(region.music_ambient)
 	ui.hud.show_banner(region.display_name, region.subtitle)
 	_enter_chunk(layout.chunk_at(player.global_position))
+	if not Profile.coached:
+		ui.hud.coach = Coach.start(self)
 
 
 func _listen() -> void:
@@ -358,7 +360,7 @@ func _open_floor(pos: Vector3, angle: float, distance: float) -> Vector3:
 func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 	var start := _loot_rng.randf() * TAU
 	for i in count:
-		var item := ItemFactory.roll(_loot_rng, luck, minimum, _loot_region())
+		var item := ItemFactory.roll(_loot_rng, luck + Run.rules().luck, minimum, _loot_region())
 		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), _open_floor(pos, start + TAU * i / count, 2.0))
 
 

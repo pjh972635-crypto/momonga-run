@@ -3,7 +3,7 @@ extends Node
 ## 메뉴는 실제 버튼을 누르고, 던전은 봇이 플레이한다.
 ## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
 ## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 일곱 지역을 모두 돌파하면 끝난다.
-## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS GOD=1(피해 무시, 화면 점검용)
+## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS DIFFICULTY=0..2 GOD=1(피해 무시, 화면 점검용)
 
 var _clock := 0.0
 var _shots := OS.get_environment("SHOTS")
@@ -26,8 +26,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(int(_env("SEED", 1)))
 	DungeonStage.forced_seed = int(_env("SEED", 1))
-	Profile.path = "user://test_%s_%s_%s.json" % [_class(), OS.get_environment("SKILL"), OS.get_environment("SEED")]
+	Profile.path = "user://test_%s_%s_%s.json" % [_class(), OS.get_environment("SKILL"), OS.get_environment("SEED") + OS.get_environment("DIFFICULTY")]
 	Profile.exists = false
+	# 난이도는 새 게임이 처음으로 되돌린 뒤에 고른다.
+	Profile.changed.connect(func() -> void: Profile.difficulty = int(_env("DIFFICULTY", 1)))
 	Events.room_cleared.connect(func(room: DungeonLayout.Room) -> void:
 		var player: Player = get_tree().get_first_node_in_group(&"player")
 		_log.append("%s@%.0f lv%d hp%.0f/%.0f" % ["SCETRBHVX"[room.type], Run.stats.time, Run.level, player.health, player.max_health]))

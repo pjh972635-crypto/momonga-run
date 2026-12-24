@@ -11,7 +11,17 @@ const DEATH_GOLD_LOSS := 0.5
 const ENDLESS := &"endless"
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
 
+const NIGHTMARE := 2
+## 적의 체력·공격과 얻는 금화·장비의 배율. 가운데가 기준이다. 끝없는 심연은 언제나 가운데로 한다.
+const DIFFICULTIES: Array[Dictionary] = [
+	{"name": "이야기", "note": "적이 덜 아프고 빨리 쓰러진다. 금화가 조금 적다", "health": 0.8, "attack": 0.6, "gold": 0.85, "luck": 0.0},
+	{"name": "모험", "note": "본래의 심연", "health": 1.0, "attack": 1.0, "gold": 1.0, "luck": 0.0},
+	{"name": "악몽", "note": "적이 훨씬 단단하고 아프다. 금화와 좋은 장비가 늘어난다", "health": 1.35, "attack": 1.4, "gold": 1.5, "luck": 0.5},
+]
+
 var active := false
+## 이번 탐험의 난이도. 들어갈 때 정해져 도중에 바뀌지 않는다.
+var difficulty := 1
 ## 다음 탐험에서 갈 지역. 거점의 지도에서 고른다.
 var region_id: StringName = &"crypt"
 var run_seed := 0
@@ -40,6 +50,7 @@ var _done_before: Array[StringName] = []
 
 func begin(new_seed := 0) -> void:
 	active = true
+	difficulty = 1 if is_endless() else Profile.difficulty
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
@@ -63,6 +74,10 @@ func _done_goals() -> Array[StringName]:
 		if goal.is_done():
 			ids.append(goal.id)
 	return ids
+
+
+func rules() -> Dictionary:
+	return DIFFICULTIES[difficulty]
 
 
 func region() -> RegionData:
@@ -110,7 +125,7 @@ func add_xp(amount: int) -> void:
 
 
 func add_gold(amount: int, source := "사건") -> void:
-	var gained := roundi(amount * region().gold_mult) if amount > 0 else amount
+	var gained := roundi(amount * region().gold_mult * rules().gold) if amount > 0 else amount
 	gold += gained
 	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
@@ -172,8 +187,8 @@ func finish(victory: bool) -> Dictionary:
 	for key: String in ["secrets", "events", "parries", "specials", "flawless"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
-	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() else 0})
+	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() else 0, "difficulty": difficulty})
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record}
+	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record}

@@ -139,8 +139,8 @@ func _spawn(group: Array, patrolling: bool) -> void:
 
 
 ## 태어나기 직전의 적을 더 다듬는다.
-func _empower(_enemy: Enemy) -> void:
-	pass
+func _empower(enemy: Enemy) -> void:
+	enemy.empower(Run.rules().health, Run.rules().attack)
 
 
 func _place(data: EnemyData, pos: Vector3, affix := &"", patrolling := false) -> Enemy:

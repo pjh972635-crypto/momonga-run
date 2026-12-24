@@ -14,6 +14,8 @@ var _nodes: Dictionary[StringName, Button] = {}
 var _places: Array[RegionData] = []
 var _detail: VBoxContainer
 var _go: Button
+var _levels: HBoxContainer
+var _level_note: Label
 
 
 func _init() -> void:
@@ -38,6 +40,7 @@ func _fill() -> void:
 	var side := UiStyle.card(row, Vector2(700, MAP.y + 40))
 	_detail = UiStyle.column(side, 660, 10)
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_add_levels(side)
 	var buttons := UiStyle.row(side, 14)
 	_go = UiStyle.primary(UiStyle.button("내려가기", func() -> void: go(picked.id)))
 	_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -47,6 +50,28 @@ func _fill() -> void:
 	buttons.add_child(back)
 	pick(_next_place())
 	_nodes[picked.id].grab_focus.call_deferred()
+
+
+## 난이도는 언제든 바꿀 수 있고, 들어갈 때 정해진다.
+func _add_levels(side: Control) -> void:
+	_levels = UiStyle.row(side, 10)
+	for i in Run.DIFFICULTIES.size():
+		var level := UiStyle.button(Run.DIFFICULTIES[i].name, func() -> void:
+			Profile.difficulty = i
+			Profile.save()
+			_mark_level())
+		level.custom_minimum_size = Vector2(0, 50)
+		level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_levels.add_child(level)
+	_level_note = UiStyle.text("", UiStyle.TEXT_DIM.lightened(0.15), 17)
+	side.add_child(_level_note)
+	_mark_level()
+
+
+func _mark_level() -> void:
+	for i in _levels.get_child_count():
+		UiStyle.select(_levels.get_child(i), i == Profile.difficulty)
+	_level_note.text = Run.DIFFICULTIES[Profile.difficulty].note
 
 
 ## 아직 돌파하지 못한 가장 가까운 곳. 모두 돌파했으면 가장 깊은 곳.
@@ -128,7 +153,8 @@ func _note(place: RegionData) -> String:
 	if place.id == Run.ENDLESS:
 		return "최고 물결 %d" % Profile.best_wave() if Profile.best_wave() else "새로운 도전"
 	var clears: int = Profile.region_clears.get(String(place.id), 0)
-	return "돌파 %d회" % clears if clears else "다음 목적지"
+	var hard: int = Profile.nightmares.get(String(place.id), 0)
+	return ("돌파 %d회" % clears + ("    악몽 %d회" % hard if hard else "")) if clears else "다음 목적지"
 
 
 func pick(place: RegionData) -> void:
@@ -139,6 +165,8 @@ func pick(place: RegionData) -> void:
 		box.line = 3.0 if id == place.id else 1.6
 		_nodes[id].queue_redraw()
 	_go.disabled = not place.is_open()
+	_levels.visible = place.is_open() and place.id != Run.ENDLESS
+	_level_note.visible = _levels.visible
 	_go.text = "내려가기" if place.is_open() else "아직 닫혀 있다"
 	_show(place)
 

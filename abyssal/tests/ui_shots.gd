@@ -11,6 +11,7 @@ func _ready() -> void:
 	seed(3)
 	Profile.path = "user://test_ui.json"
 	Profile.reset(StringName(_env("CLASS", "knight")))
+	Profile.coached = true
 	_fill_profile()
 	Run.region_id = StringName(_env("REGION", "crypt"))
 	DungeonStage.forced_seed = 5

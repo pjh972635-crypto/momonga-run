@@ -168,7 +168,7 @@ func _swing() -> void:
 	_enter(State.SWING)
 	_hit_done = false
 	visual.attack(_attack, 0.8)
-	Sfx.play(&"swing_light", -18.0, 0.15)
+	Sfx.play(&"swing", -14.0, 0.15)
 
 
 func _process_swing(dt: float) -> void:

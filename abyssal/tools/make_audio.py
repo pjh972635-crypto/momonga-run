@@ -33,9 +33,24 @@ def verb(x, d=1.0, wet=.25, hi=4000):
     ir = filt(noise(d) * dec(d, 5 / d), hi=hi); ir /= np.sqrt((ir ** 2).sum())
     out = fftconvolve(np.pad(x, (0, len(ir))), ir)[:len(x) + len(ir)]
     return np.pad(x, (0, len(ir))) + out * wet
+PHONE = 400  # 휴대폰 스피커가 제대로 내지 못하는 낮은 소리의 경계(Hz)
+def loud(x):  # 0.1초 창에서 가장 큰 순간의 크기(dB)
+    w = SR // 10
+    return 10 * np.log10((np.convolve(x ** 2, np.ones(w) / w, "same") if len(x) > w else np.mean(x ** 2, keepdims=True)).max() + 1e-12)
+def carry(x, limit=8.0):
+    """낮은 소리에 배음을 얹는다. 귀는 배음만 듣고도 원래의 낮은 음을 떠올린다. 작은 스피커에서 limit dB보다 많이 줄지 않게 한다."""
+    s = butter(4, PHONE, "high", fs=SR, output="sos"); x = x / np.abs(x).max()
+    env = sosfilt(butter(1, 30, "low", fs=SR, output="sos"), np.abs(x)) + 1e-4
+    push = np.tanh(3.5 * x / env.clip(.05)) * env          # 크기는 따라가고 파형만 각지게
+    push = filt(sosfilt(s, push + .5 * np.abs(push)), hi=2600)
+    for amount in np.arange(0, 4, .1):
+        out = x + push * amount
+        if loud(out) - loud(sosfilt(s, out)) <= limit: break
+    return out
 def save(name, x, peak=.85):
-    x = x / np.abs(x).max() * peak
+    x = carry(x); x = x / np.abs(x).max() * peak
     n = min(len(x), 400); x[-n:] *= np.linspace(1, 0, n)
+    x[:66] *= np.linspace(0, 1, 66)  # 1.5ms. 파형 중간에서 시작하면 딱 소리가 난다
     with wave.open(f"{OUT}/{name}.wav", "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((x * 32767).astype("<i2").tobytes())
@@ -284,6 +299,9 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] in REGIONS):  # 이름을 준 지역의 음악만
         for name in sys.argv[1:]: region_music(name)
+        sys.exit()
+    if sys.argv[1:] == ["sfx"]:  # 음악은 두고 효과음만
+        sfx(); region_sfx(); new_sfx()
         sys.exit()
     if sys.argv[1:] == ["new"]:
         new_sfx()

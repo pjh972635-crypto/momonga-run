@@ -65,6 +65,7 @@ func _fill() -> void:
 		board.add_child(items)
 	_news()
 	_guide()
+	_ease()
 	var buttons := UiStyle.row(column, 18)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	var back := UiStyle.primary(UiStyle.button("거점으로 귀환", Router.go.bind(Router.HUB)))
@@ -84,6 +85,18 @@ func _guide() -> void:
 			line.add_child(UiStyle.icon(place.icon, 46, place.accent))
 			line.add_child(UiStyle.label("새 길이 열렸다:  %s" % place.display_name, UiStyle.HEAD_FONT, 26, place.accent.lightened(0.25)))
 
+
+## 거듭 쓰러지면 더 쉬운 길이 있다는 것을 알려 준다.
+func _ease() -> void:
+	if result.victory or result.region == Run.ENDLESS or result.get("difficulty", 1) == 0:
+		return
+	var falls := 0
+	for entry in Profile.history:
+		if entry.victory or entry.wave > 0:
+			break
+		falls += 1
+	if falls >= 2:
+		column.add_child(UiStyle.label("심연의 지도에서 난이도를 '%s'로 낮출 수 있다. 얻은 것은 그대로 이어진다." % Run.DIFFICULTIES[0].name, UiStyle.BODY_FONT, 20, Color(0.7, 0.85, 1.0)))
 
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.

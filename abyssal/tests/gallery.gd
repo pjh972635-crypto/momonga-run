@@ -11,6 +11,7 @@ func _ready() -> void:
 	DungeonStage.forced_seed = 2
 	Profile.path = "user://gallery_%s%s.json" % [OS.get_environment("SHOT"), OS.get_environment("CLASS")]
 	Profile.reset(StringName(OS.get_environment("CLASS")) if OS.has_environment("CLASS") else &"knight")
+	Profile.coached = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for i in 26:

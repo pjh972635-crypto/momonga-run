@@ -19,6 +19,11 @@ func _ready() -> void:
 		voice.bus = &"Sfx"
 		add_child(voice)
 		_voices.append(voice)
+	# 여러 소리가 한꺼번에 겹쳐도 깨지지 않게 막는다.
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	limiter.release = 0.12
+	AudioServer.add_bus_effect(0, limiter)
 
 
 func play(sound: StringName, volume_db := 0.0, pitch_jitter := 0.08) -> void:
@@ -60,4 +65,4 @@ func music(track: StringName, fade := 1.5) -> void:
 	var current := _music[track]
 	current.volume_db = -40.0
 	current.play()
-	create_tween().tween_property(current, "volume_db", -9.0, fade)
+	create_tween().tween_property(current, "volume_db", -6.0 if Controls.touch else -9.0, fade)

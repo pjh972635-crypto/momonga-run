@@ -37,8 +37,43 @@ func _run() -> void:
 	test_bag_tools()
 	await test_full_bag()
 	await test_comforts()
+	test_difficulty()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+func test_difficulty() -> void:
+	Profile.reset()
+	Run.region_id = &"crypt"
+	var gains: Array[int] = []
+	var hits: Array[float] = []
+	var health: Array[float] = []
+	for level in 3:
+		Profile.difficulty = level
+		Run.begin(5)
+		# 들어간 뒤에 바꿔도 이번 탐험은 그대로다.
+		Profile.difficulty = 1
+		Run.add_gold(100)
+		gains.append(Run.gold)
+		var enemy := preload("res://scenes/enemy.tscn").instantiate() as Enemy
+		enemy.setup(Database.enemy(&"skeleton_warrior") if Database.enemy(&"skeleton_warrior") else Database.table("enemies").values()[0], null)
+		enemy.scale_to(1, Run.region())
+		enemy.empower(Run.rules().health, Run.rules().attack)
+		hits.append(enemy._attack_scale)
+		health.append(enemy._health_scale)
+		enemy.free()
+	check("난이도가 오를수록 금화·체력·공격이 커진다", gains[0] < gains[1] and gains[1] < gains[2] and health[0] < 1.0 and is_equal_approx(health[1], 1.0) and health[2] > 1.2 and hits[0] < hits[1] and hits[1] < hits[2], [gains, health, hits])
+	Profile.difficulty = 2
+	Run.begin(5)
+	Run.finish(true)
+	Profile.load_from_disk()
+	check("악몽 돌파와 고른 난이도가 저장된다", Profile.difficulty == 2 and Profile.nightmares.get("crypt", 0) == 1 and Profile.history[0].difficulty == 2, [Profile.difficulty, Profile.nightmares])
+	Run.region_id = Run.ENDLESS
+	Run.begin(5)
+	check("끝없는 심연은 난이도를 타지 않는다", Run.difficulty == 1)
+	Run.active = false
+	Run.region_id = &"crypt"
+	Profile.reset()
 
 
 ## 게임 안에 있는 것보다 많은 양을 요구하는 조건이 없어야 한다.
@@ -113,7 +148,7 @@ func test_claims() -> void:
 
 func test_save() -> void:
 	Profile.tally("secrets", 3)
-	Profile.record_run({"region": "frost", "class": "mage", "victory": true, "time": 200, "kills": 30, "gold": 88, "level": 5, "wave": 0})
+	Profile.record_run({"region": "frost", "class": "mage", "victory": true, "time": 200, "kills": 30, "gold": 88, "level": 5, "wave": 0, "difficulty": 1})
 	Profile.save()
 	var before := [Profile.looks.duplicate(true), Profile.totals.duplicate(), Profile.claimed.duplicate(), Profile.history.duplicate(true)]
 	Profile.looks = {}

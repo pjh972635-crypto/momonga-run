@@ -12,7 +12,7 @@ static func info(target: Combatant, player_ratio: float, from: Vector3, knockbac
 	hit.kind = DamageInfo.Kind.AREA
 	hit.is_proc = true
 	hit.blockable = false
-	var ratio := player_ratio
+	var ratio := player_ratio * float(Run.rules().attack)
 	if target is Enemy:
 		ratio = ENEMY_RATIO
 		if target.data.rank >= EnemyData.Rank.BOSS:

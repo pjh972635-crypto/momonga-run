@@ -57,6 +57,9 @@ var _warning := {}
 ## 화면 아래 중앙에 띄울 상호작용 안내.
 var prompt := ""
 
+## 첫걸음 안내가 떠 있으면 아래쪽 조작 설명을 감춘다.
+var coach: Coach
+
 var minimap := Minimap.new()
 ## 화면 가장자리 어둠. HUD가 노치를 피해 줄어도 화면 전체를 덮는다.
 var overlay := ColorRect.new()
@@ -103,6 +106,10 @@ func show_banner(title: String, sub := "") -> void:
 	_banner_sub = sub
 	_banner_time = BANNER_TIME
 	_banner_low = false
+
+
+func banner_left() -> float:
+	return _banner_time
 
 
 func clear_banner() -> void:
@@ -684,7 +691,7 @@ func _draw_hints() -> void:
 		_text(UiStyle.HEAD_FONT, Vector2(size.x * 0.5, size.y * 0.72), prompt, 28, Color(1.0, 0.9, 0.66), true)
 	if Settings.values.show_fps:
 		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, 24), "%d FPS · 3D %d%%" % [Engine.get_frames_per_second(), roundi(get_viewport().scaling_3d_scale * 100.0)], 17, Color(0.7, 1.0, 0.75), true)
-	if _hint_time <= 0.0:
+	if _hint_time <= 0.0 or is_instance_valid(coach):
 		return
 	if Controls.touch:
 		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동, 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)

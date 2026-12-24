@@ -37,6 +37,12 @@ var claimed: Array[String] = []
 var history: Array[Dictionary] = []
 ## 끝없는 심연 기록. 직업 id -> {wave, kills, time}
 var endless: Dictionary = {}
+## 첫걸음 안내를 마쳤는가.
+var coached := false
+## 고른 난이도. Run.DIFFICULTIES의 순서.
+var difficulty := 1
+## 악몽으로 돌파한 지역 id -> 횟수
+var nightmares: Dictionary = {}
 ## 장비를 분해해 얻는 조각.
 var shards := 0
 ## 재료 id -> 개수
@@ -68,6 +74,9 @@ func reset(first_class: StringName = &"knight") -> void:
 	endless = {}
 	shards = 0
 	materials = {}
+	coached = false
+	difficulty = 1
+	nightmares = {}
 	save()
 	changed.emit()
 
@@ -94,7 +103,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -173,6 +182,10 @@ func _apply(data: Dictionary) -> bool:
 	# 지역이 하나뿐이던 때의 승리는 모두 지하묘지 돌파다.
 	if version == 1 and wins > 0:
 		region_clears = {"crypt": wins}
+	# 안내가 생기기 전의 저장본은 이미 해 본 사람의 것이다.
+	coached = bool(data.get("coached", runs > 0))
+	difficulty = clampi(int(data.get("difficulty", 1)), 0, Run.DIFFICULTIES.size() - 1)
+	nightmares = _ints(_map(data.get("nightmares")))
 	shards = int(data.get("shards", 0))
 	materials = _ints(_map(data.get("materials")))
 	pages.clear()
@@ -188,7 +201,7 @@ func _apply(data: Dictionary) -> bool:
 	history.clear()
 	for raw_entry: Variant in _list(data.get("history")):
 		var entry := _map(raw_entry)
-		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0))})
+		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0)), "difficulty": clampi(int(entry.get("difficulty", 1)), 0, Run.DIFFICULTIES.size() - 1)})
 	endless = {}
 	var records: Dictionary = _map(data.get("endless"))
 	for owner_class: String in records:
@@ -475,6 +488,8 @@ func mastery_progress() -> Vector2i:
 
 func record_clear(region: StringName) -> void:
 	region_clears[String(region)] = region_clears.get(String(region), 0) + 1
+	if Run.difficulty == Run.NIGHTMARE:
+		nightmares[String(region)] = nightmares.get(String(region), 0) + 1
 
 
 func record_kill(enemy_id: StringName) -> void:

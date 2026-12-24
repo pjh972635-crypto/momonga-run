@@ -242,9 +242,13 @@ func _draw() -> void:
 	_draw_aim()
 	_draw_stick()
 	var all := buttons()
+	var wanted := _hud.coach.wanted() if is_instance_valid(_hud.coach) else &""
 	for id in all:
 		var spot := all[id]
 		var center := Vector2(spot.x, spot.y)
+		if id == wanted:
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.007)
+			draw_circle(center, spot.z + 8.0 + pulse * 6.0, Color(UiStyle.GOLD_BRIGHT, 0.2 + 0.2 * pulse), true, -1.0, true)
 		if String(id).begins_with("skill_"):
 			_draw_skill(center, spot.z, int(String(id).trim_prefix("skill_")) - 1, is_held(id))
 			continue
