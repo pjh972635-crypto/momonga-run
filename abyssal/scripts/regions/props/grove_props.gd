@@ -3,10 +3,10 @@ class_name GroveProps
 
 const BARK := Color(0.26, 0.19, 0.17)
 const MOSS := Color(0.24, 0.4, 0.17)
-const LEAF := Color(0.34, 0.62, 0.24)
+const LEAF := Color(0.33, 0.5, 0.27)
 const FLESH := Color(0.62, 0.27, 0.33)
 const PALE := Color(0.86, 0.72, 0.62)
-const SPORE := Color(0.7, 1.0, 0.32)
+const SPORE := Color(0.66, 0.84, 0.44)
 const PETAL := Color(0.92, 0.32, 0.58)
 
 

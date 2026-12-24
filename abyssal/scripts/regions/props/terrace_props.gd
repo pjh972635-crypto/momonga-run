@@ -20,7 +20,7 @@ const STEPS := {
 	"sunken": [Color(0.16, 0.34, 0.34), Color(0.36, 0.6, 0.55), Color(0.85, 0.8, 0.6, 0.05)],
 	"void": [Color(0.13, 0.11, 0.17), Color(0.33, 0.29, 0.4), Color(0.66, 0.5, 0.8, 0.45)],
 	"ash": [Color(0.2, 0.16, 0.15), Color(0.42, 0.35, 0.32), Color(1.0, 0.5, 0.18, 0.45)],
-	"grove": [Color(0.2, 0.15, 0.1), Color(0.42, 0.33, 0.2), Color(0.55, 0.8, 0.3, 0.12)],
+	"grove": [Color(0.2, 0.15, 0.1), Color(0.42, 0.33, 0.2), Color(0.48, 0.56, 0.36, 0.04)],
 	"ink": [Color(0.12, 0.12, 0.13), Color(0.62, 0.59, 0.52), Color(0.6, 0.13, 0.1, 0.1)],
 	"origin": [Color(0.14, 0.145, 0.19), Color(0.36, 0.37, 0.45), Color(0.84, 0.73, 0.48, 0.3)],
 }
@@ -146,7 +146,7 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 			b.mound(0.25, 0.2, 6, _g(EMBER, 0.9), _g(Color(1.0, 0.8, 0.35), 1.0), Vector3(0, 0.8, 0))
 		"post_grove":
 			b.shaft(Vector3.ZERO, Vector3(0.05, 0.75, 0), 0.24, 0.1, 6, _g(BARK), _g(BARK.lightened(0.15)), 0.9)
-			b.ball(Vector3(0.05, 0.82, 0), Vector3(0.36, 0.2, 0.36), _g(Color(0.35, 0.75, 0.3), 0.3), _g(Color(0.75, 1.0, 0.45), 0.8), 8, 4)
+			b.ball(Vector3(0.05, 0.82, 0), Vector3(0.36, 0.2, 0.36), _g(Color(0.34, 0.52, 0.3), 0.15), _g(Color(0.72, 0.84, 0.52), 0.45), 8, 4)
 		"post_origin":
 			b.shaft(Vector3.ZERO, Vector3(0, 0.6, 0), 0.24, 0.16, 6, _g(NIGHT), _g(NIGHT.lightened(0.15)))
 			b.shaft(Vector3(0, 0.6, 0), Vector3(0, 0.66, 0), 0.24, 0.24, 6, _g(GOLD, 0.8), _g(GOLD, 0.8))
