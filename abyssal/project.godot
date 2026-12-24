@@ -21,6 +21,7 @@ Profile="*res://scripts/systems/profile.gd"
 Run="*res://scripts/systems/run.gd"
 Sfx="*res://scripts/systems/sfx.gd"
 Vfx="*res://scripts/systems/vfx.gd"
+Ground="*res://scripts/systems/ground.gd"
 Router="*res://scripts/core/router.gd"
 
 [display]
@@ -38,6 +39,7 @@ window/handheld/orientation=4
 3d_physics/layer_1="world"
 3d_physics/layer_2="player"
 3d_physics/layer_3="enemy"
+3d_physics/layer_4="ledge"
 
 [physics]
 
@@ -55,6 +57,14 @@ textures/vram_compression/import_etc2_astc=true
 cutout_player={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
+}
+ground_map={
+"type": "sampler2D",
+"value": ""
+}
+ground_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
 }
 cutout_camera={
 "type": "vec3",

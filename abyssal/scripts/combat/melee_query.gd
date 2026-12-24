@@ -4,6 +4,8 @@ class_name MeleeQuery
 const WORLD := 1
 const PLAYER := 2
 const ENEMY := 4
+## 낮은 쪽에서만 막히는 낭떠러지.
+const LEDGE := 8
 
 
 static func targets_in_arc(attacker: Combatant, reach: float, arc_deg: float, mask: int) -> Array[Combatant]:
@@ -21,6 +23,9 @@ static func targets_in_arc(attacker: Combatant, reach: float, arc_deg: float, ma
 		elif attacker.forward().dot(offset) < -0.2:
 			continue
 		if not target.is_structure and not has_line_of_sight(attacker.get_world_3d(), attacker.global_position, target.global_position):
+			continue
+		# 한 층 차이가 나면 칼이 닿지 않는다.
+		if Ground.apart(attacker.global_position, target.global_position):
 			continue
 		found.append(target)
 	return found

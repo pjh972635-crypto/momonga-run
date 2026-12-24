@@ -61,6 +61,11 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 @export var scatter: Dictionary[String, float] = {}
 ## 바닥 아래에 매다는 조각. 떠 있는 지역에서 쓴다.
 @export var under_piece := ""
+## 계단과 낭떠러지를 쌓는 돌, 디딤돌, 계단 양옆의 기둥, 2층 가장자리의 테.
+@export var stair_piece := "wall"
+@export var stair_step := "gen_step_crypt"
+@export var stair_post := ""
+@export var ledge_trim := ""
 
 @export_group("Layout")
 @export var combat_rooms := Vector2i(2, 3)
@@ -76,6 +81,12 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 ## 막마다 다른 환경 장치. 비어 있으면 gimmicks를 쓴다.
 @export var stage_gimmicks: Array[Dictionary] = []
 
+## 다음 방으로 갈수록 내려가는가(-1), 올라가는가(1), 들쭉날쭉한가(0).
+@export var climb := -1
+@export var climb_chance := 0.6
+## 방 안에 2층이 있을 확률과 모양.
+@export var terrace_chance := 0.75
+@export var terrace_styles: Dictionary[String, float] = {"north": 1.0, "corner": 1.0}
 @export_group("Rules")
 ## 전투방에 놓이는 환경 장치와 확률. 한 방에 최대 두 개.
 @export var gimmicks: Dictionary[StringName, float] = {}

@@ -1,11 +1,16 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/ground.gdshaderinc"
 // 바닥 공격 예고. 평면 하나로 부채꼴 / 원 / 직선을 그린다.
 uniform int shape = 0; // 0 부채꼴, 1 원, 2 직선, 3 소환진
 uniform float progress = 0.0;
 uniform float arc = 2.0;
 uniform vec4 color : source_color = vec4(1.0, 0.2, 0.1, 1.0);
 uniform float fade = 1.0;
+
+void vertex() {
+	VERTEX = drape(MODEL_MATRIX, VERTEX, 0.05);
+}
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;

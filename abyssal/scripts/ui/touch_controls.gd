@@ -323,15 +323,15 @@ func _draw_aim() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or _player.input == null:
 		return
-	var here := _player.get_global_transform_interpolated().origin
+	var here := Ground.feet(_player)
 	if _pull:
 		var from := camera.unproject_position(here)
-		var to := camera.unproject_position(Vector3(_player.input.aim_point.x, here.y, _player.input.aim_point.z))
+		var to := camera.unproject_position(Ground.lifted(_player.input.aim_point * Vector3(1, 0, 1)))
 		draw_line(from, to, Color(UiStyle.GOLD, 0.55), 5.0, true)
 		draw_circle(to, 13.0, Color(1.0, 0.9, 0.6, 0.8), false, 4.0, true)
 	elif is_instance_valid(_player.input.target):
 		var foe := _player.input.target
-		var feet := foe.get_global_transform_interpolated().origin
+		var feet := Ground.feet(foe)
 		var ring := PackedVector2Array()
 		for i in 25:
 			ring.append(camera.unproject_position(feet + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0) * (foe.body_radius + 0.35)))

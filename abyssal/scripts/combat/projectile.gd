@@ -22,6 +22,7 @@ var is_proc := false
 var pierce_gain := 1.0
 var _power := 1.0
 var _struck: Array[Combatant] = []
+var _lift := 0.0
 
 
 static func launch(host: Node, shooter: Combatant, attack: AttackData, model: PackedScene, direction: Vector3, mask: int) -> Projectile:
@@ -42,6 +43,7 @@ static func launch(host: Node, shooter: Combatant, attack: AttackData, model: Pa
 		projectile._life = attack.max_range / attack.projectile_speed
 	host.add_child(projectile)
 	projectile.global_position = shooter.global_position + Vector3.UP * 1.0 + direction * 0.7
+	projectile._lift_from(shooter)
 	projectile._aim(direction)
 	projectile.reset_physics_interpolation()
 	return projectile
@@ -144,8 +146,35 @@ func _aim(direction: Vector3) -> void:
 	rotation.y = atan2(direction.x, direction.z)
 
 
+## 판정은 평면에서 하고 모습만 땅을 따라 오르내린다. 절벽을 넘을 때도 부드럽게 휜다.
+func _follow_ground(delta: float) -> void:
+	# 조금 앞의 땅을 보고 미리 떠오른다.
+	var goal := Ground.height(global_position + _direction * 0.7)
+	var by := goal - _lift if delta <= 0.0 else (goal - _lift) * (1.0 - exp(-_attack.projectile_speed * 0.9 * delta))
+	if absf(by) < 0.0001:
+		return
+	_lift += by
+	for child in get_children():
+		if child is Node3D:
+			child.position.y += by
+
+
+func _lift_from(shooter: Combatant) -> void:
+	_lift = shooter.lift
+	for child in get_children():
+		if child is Node3D:
+			child.position.y += _lift
+	child_entered_tree.connect(_on_child)
+
+
+func _on_child(child: Node) -> void:
+	if child is Node3D:
+		child.position.y += _lift
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
+	_follow_ground(delta)
 	if _age > _life:
 		if _attack.explode_radius > 0.0:
 			_explode()

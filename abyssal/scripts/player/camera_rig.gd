@@ -30,7 +30,7 @@ func _ready() -> void:
 
 
 func snap() -> void:
-	_focus = target.global_position
+	_focus = target.global_position + Vector3.UP * target.lift
 	_process(0.0)
 
 
@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	_clock += delta
-	var body := target.get_global_transform_interpolated().origin
+	var body := Ground.feet(target)
 	var lead := Vector3.ZERO
 	if target.input and target.state != Player.State.LOCKED and not target.is_dead:
 		lead = ((target.input.aim_point - body) * Vector3(1, 0, 1) * look_ahead).limit_length(max_look_ahead)
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 	var speed := follow_speed
 	if _event_time > 0.0 and is_instance_valid(_event):
 		_event_time -= delta
-		goal = body.lerp(_event.global_position, 0.6)
+		goal = body.lerp(Ground.lifted(_event.global_position), 0.6)
 		speed = 3.0
 	_focus = _focus.lerp(goal, 1.0 - exp(-speed * delta))
 	_trauma = maxf(0.0, _trauma - delta * 1.9)

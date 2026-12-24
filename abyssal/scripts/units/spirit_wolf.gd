@@ -23,6 +23,7 @@ var _path_timer := 0.0
 var _path: PackedVector3Array = []
 
 var _body := Node3D.new()
+var _lift := 0.0
 var _head := Node3D.new()
 var _jaw := Node3D.new()
 var _tail := Node3D.new()
@@ -45,6 +46,7 @@ func _ready() -> void:
 	add_to_group(&"companions")
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	collision_layer = 0
+	set_meta(&"grounded", true)
 	collision_mask = MeleeQuery.WORLD
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -192,12 +194,16 @@ func _process_hunt(delta: float) -> void:
 		_turn(velocity, delta)
 	else:
 		velocity = velocity.lerp(Vector3.ZERO, 1.0 - exp(-10.0 * delta))
+	var before := global_position
+	set_collision_mask_value(4, not Ground.is_raised(before))
 	move_and_slide()
 	global_position.y = 0.0
+	var ground := Ground.height(global_position)
+	_lift += (ground - _lift) * (1.0 - exp(-20.0 * delta))
 
 
 func _route(goal: Vector3, delta: float) -> Vector3:
-	if MeleeQuery.has_line_of_sight(get_world_3d(), global_position, goal):
+	if MeleeQuery.has_line_of_sight(get_world_3d(), global_position, goal) and Ground.strolls(global_position, goal, 0.45):
 		return ((goal - global_position) * Vector3(1, 0, 1)).normalized()
 	_path_timer -= delta
 	if _path_timer <= 0.0:
@@ -239,7 +245,7 @@ func _animate(delta: float) -> void:
 	for i in 4:
 		var phase := _stride + (PI if i in [1, 2] else 0.0)
 		_legs[i].rotation.x = sin(phase) * 0.95 * swing
-	_body.position.y = 0.62 + absf(sin(_stride)) * 0.09 * swing + sin(Time.get_ticks_msec() * 0.003) * 0.012
+	_body.position.y = _lift + 0.62 + absf(sin(_stride)) * 0.09 * swing + sin(Time.get_ticks_msec() * 0.003) * 0.012
 	_tail.rotation = Vector3(0.25 * swing, sin(Time.get_ticks_msec() * 0.007) * 0.35, 0)
 	var lunge := 0.0
 	if _bite >= 0.0:

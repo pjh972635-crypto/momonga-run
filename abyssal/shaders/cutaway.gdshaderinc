@@ -7,6 +7,12 @@ uniform float cutout_radius = 1.9;
 // 가려진 적도 드러낸다. xyz = 몸 중심, w = 반경 (0이면 사용 안 함)
 uniform vec4 reveal[8];
 
+// 이 조각이 선 바닥의 높이. 던전 묶음은 INSTANCE_CUSTOM.y로 알려 주고(z = 1), 낱개는 발밑의 땅을 읽는다.
+#include "res://shaders/ground.gdshaderinc"
+float base_height(vec4 custom, mat4 model) {
+	return custom.z > 0.5 ? custom.y : ground_at(model[3].xz);
+}
+
 // 카메라와 대상 사이의 원통 안쪽이면 1에 가깝다.
 float cut_amount(vec3 pos, vec3 origin, float radius) {
 	vec3 axis = cutout_camera - origin;
@@ -17,11 +23,11 @@ float cut_amount(vec3 pos, vec3 origin, float radius) {
 	return 1.0 - smoothstep(radius * 0.6, radius, distance(pos, origin + axis * t));
 }
 
-bool is_cut(vec3 pos, float front, vec2 pixel) {
-	if (pos.y <= 0.3) {
+bool is_cut(vec3 pos, float base, float front, vec2 pixel) {
+	if (pos.y - base <= 0.3) {
 		return false;
 	}
-	if (front > 0.5 && pos.y > cut_height) {
+	if (front > 0.5 && pos.y - base > cut_height) {
 		return true;
 	}
 	float cut = cut_amount(pos, cutout_player + vec3(0.0, 0.9, 0.0), cutout_radius);

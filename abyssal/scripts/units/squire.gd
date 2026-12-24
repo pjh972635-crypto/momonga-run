@@ -146,7 +146,7 @@ func _process_follow(dt: float) -> void:
 
 func _route(goal: Vector3, dt: float) -> Vector3:
 	var straight := ((goal - global_position) * Vector3(1, 0, 1)).normalized()
-	if MeleeQuery.has_line_of_sight(get_world_3d(), global_position, goal):
+	if MeleeQuery.has_line_of_sight(get_world_3d(), global_position, goal) and Ground.strolls(global_position, goal, body_radius):
 		return straight
 	_path_timer -= dt
 	if _path_timer <= 0.0:

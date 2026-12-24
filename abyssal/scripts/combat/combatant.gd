@@ -6,6 +6,10 @@ signal health_changed(current: float, maximum: float)
 
 const KNOCKBACK_DAMPING := 9.0
 const MAX_DRIFT := 5.5
+const GRAVITY := 34.0
+const DROP := 0.8
+## 이보다 세게 밀리면 낭떠러지 밖으로 떨어진다.
+const SHOVE_OFF := 3.0
 
 var max_health := 100.0
 var health := 100.0
@@ -25,6 +29,13 @@ var drift := Vector3.ZERO
 ## 물속처럼 걸음을 늦추는 배율. 매 이동마다 1로 돌아간다.
 var wade := 1.0
 
+## 발밑 땅의 높이. 보이는 모습만 이만큼 들어 올린다.
+var lift := 0.0
+## 스스로는 낭떠러지에서 내려서지 않는다. 떠밀리면 떨어진다.
+var careful := true
+
+var _fall := 0.0
+var _floor := 0.0
 var _facing := 0.0
 var _hitstop := 0.0
 var _knock := Vector3.ZERO
@@ -32,6 +43,29 @@ var _knock := Vector3.ZERO
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	child_entered_tree.connect(_on_child)
+	_settle.call_deferred()
+
+
+## 태어난 자리의 높이로 곧바로 올린다.
+func _settle() -> void:
+	_floor = Ground.height(global_position)
+	_raise(_floor - lift)
+
+
+## 나중에 붙는 것은 부모의 지금 높이에서 시작한다.
+func _on_child(child: Node) -> void:
+	if child is Node3D and child is not CollisionShape3D and lift != 0.0:
+		child.position.y += lift
+
+
+func _raise(by: float) -> void:
+	if by == 0.0:
+		return
+	lift += by
+	for child in get_children():
+		if child is Node3D and child is not CollisionShape3D:
+			child.position.y += by
 
 
 ## 히트스톱을 반영한 이 개체만의 시간. 정지 중이면 0.
@@ -164,14 +198,47 @@ func shove(force: Vector3) -> void:
 ## 이동과 넉백을 합쳐 실제로 움직인다.
 func move_with(desired: Vector3, dt: float) -> void:
 	velocity = (desired * wade + _knock + drift) * Vector3(1, 0, 1)
+	if not is_dead:
+		# 위에서는 뛰어내릴 수 있지만 아래에서는 오르지 못한다.
+		var free := Ground.is_raised(global_position) and (not careful or _knock.length() > SHOVE_OFF)
+		set_collision_mask_value(4, not free)
 	drift = Vector3.ZERO
 	wade = 1.0
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DAMPING * dt))
 	move_and_slide()
 	global_position.y = 0.0
+	_follow_ground(dt)
+
+
+func _follow_ground(dt: float) -> void:
+	var ground := Ground.height(global_position)
+	var drop := _floor - ground
+	_floor = ground
+	if drop > DROP and not is_dead:
+		_on_drop(drop)
+	if lift - ground > 0.35 and (_fall > 0.0 or drop > DROP):
+		_fall += GRAVITY * dt
+		_raise(maxf(ground - lift, -_fall * dt))
+		return
+	if _fall > 0.0:
+		_fall = 0.0
+		if not is_dead:
+			_on_landed_down()
+	# 계단은 바로 따라가고, 순간이동으로 올라선 높이는 짧게 잇는다.
+	_raise((ground - lift) * (1.0 if absf(ground - lift) < 0.3 else 1.0 - exp(-22.0 * dt)))
 
 
 # --- 하위 클래스가 재정의 ---
+
+## 낭떠러지를 벗어난 순간.
+func _on_drop(_height: float) -> void:
+	pass
+
+
+## 뛰어내리거나 떨어져 땅에 닿은 순간.
+func _on_landed_down() -> void:
+	Vfx.dust(global_position, 8)
+
 
 ## 내가 때린 타격이 상대에게 닿기 직전. 직업 효과가 피해를 바꾼다.
 func prepare_hit(_info: DamageInfo, _target: Combatant) -> void:

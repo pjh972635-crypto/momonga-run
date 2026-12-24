@@ -10,6 +10,7 @@ uniform float enchant_glow = 0.0;
 varying vec3 world_pos;
 varying vec4 paint;
 varying float front_wall;
+varying float base_y;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -22,11 +23,12 @@ void vertex() {
 	VERTEX.y += sin(TIME * 0.8 + origin.x + origin.z * 0.7) * UV2.y;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	front_wall = INSTANCE_CUSTOM.x;
+	base_y = base_height(INSTANCE_CUSTOM, MODEL_MATRIX);
 }
 
 void fragment() {
 	bool main_camera = distance(INV_VIEW_MATRIX[3].xyz, cutout_camera) < 0.5;
-	if (main_camera && is_cut(world_pos, front_wall, FRAGCOORD.xy)) {
+	if (main_camera && is_cut(world_pos, base_y, front_wall, FRAGCOORD.xy)) {
 		discard;
 	}
 	// 계단 현상 제거(MSAA)가 가장자리 색을 0 아래로 밀면 pow가 깨져 화면에 흰 점이 번진다.

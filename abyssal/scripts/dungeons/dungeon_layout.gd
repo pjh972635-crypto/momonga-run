@@ -8,6 +8,8 @@ const CELL := 4.0
 const PITCH := 10
 const NEIGHBORS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 const CORRIDOR := 1000
+## 한 층의 높이. 계단 한 칸이 이만큼 오른다.
+const STEP := 1.9
 
 enum RoomType { START, COMBAT, ELITE, TREASURE, REST, BOSS, HUB, EVENT, SECRET }
 enum EdgeKind { WALL, DOORWAY, GATE, SEAL }
@@ -65,6 +67,12 @@ var edges: Array[Edge] = []
 ## 숨겨진 방으로 가는 통로. 봉인을 풀기 전에는 보이지 않는다.
 var secret_corridor := -1
 var secret_open := false
+## 셀 -> 몇 층인가. 계단 칸은 낮은 쪽의 층이다.
+var levels: Dictionary[Vector2i, int] = {}
+## 계단 칸 -> 올라가는 방향
+var ramps: Dictionary[Vector2i, Vector2i] = {}
+## 방 안의 2층과 그리로 오르는 계단.
+var raised: Dictionary[Vector2i, bool] = {}
 
 
 static func to_world(cell: Vector2i) -> Vector3:
@@ -142,7 +150,158 @@ func _finish(rng: RandomNumberGenerator) -> bool:
 	for room in rooms:
 		_place_pillars(room, rng)
 	_stamp()
+	_set_levels(rng)
+	for room in rooms:
+		_raise_terrace(room, rng)
 	return true
+
+
+# --- 높낮이 ---
+
+## 방마다 층을 정하고, 층이 다른 방 사이의 통로에 계단을 놓는다.
+func _set_levels(rng: RandomNumberGenerator) -> void:
+	var floors := {rooms[0].id: 0}
+	for i in corridors.size():
+		var from := rooms[corridors[i].x]
+		var to := rooms[corridors[i].y]
+		var a := from.macro * PITCH
+		var b := to.macro * PITCH
+		var way := (b - a).sign()
+		var lane: Array[Vector2i] = []
+		var cell := a
+		while cell != b:
+			if cells[cell] == CORRIDOR + i:
+				lane.append(cell)
+			cell += way
+		var change := 0
+		if to.type != RoomType.SECRET and lane.size() >= 1 and rng.randf() < _region.climb_chance:
+			change = _region.climb if _region.climb != 0 else [-1, 1][rng.randi() % 2]
+		floors[to.id] = floors[from.id] + change
+		var middle := lane.size() / 2
+		for k in lane.size():
+			levels[lane[k]] = floors[from.id] if k < middle else floors[to.id]
+		if change != 0:
+			levels[lane[middle]] = mini(floors[from.id], floors[to.id])
+			ramps[lane[middle]] = way * change
+	for room in rooms:
+		for cell in cells_of(room, true):
+			levels[cell] = floors[room.id]
+
+
+## 전투방 안에 계단으로 오르는 2층을 만든다. 길이 막히는 모양은 버리고 다른 모양을 써 본다.
+func _raise_terrace(room: Room, rng: RandomNumberGenerator) -> void:
+	if room.type not in [RoomType.COMBAT, RoomType.ELITE] or mini(room.rect.size.x, room.rect.size.y) < 5 or rng.randf() > _region.terrace_chance:
+		return
+	var styles := _region.terrace_styles.keys()
+	for attempt in 14:
+		var weights: PackedFloat32Array = []
+		for key: String in styles:
+			weights.append(_region.terrace_styles[key])
+		var top := _terrace_cells(room, styles[rng.rand_weighted(weights)], rng)
+		var before := [levels.duplicate(), ramps.duplicate(), raised.duplicate(), room.pillars.duplicate()]
+		if _apply_terrace(room, top, rng):
+			return
+		levels.assign(before[0])
+		ramps.assign(before[1])
+		raised.assign(before[2])
+		room.pillars.assign(before[3])
+
+
+## 카메라에서 먼 북쪽과 서쪽에만 올린다. 앞쪽에 올리면 뒤의 싸움을 가린다.
+func _terrace_cells(room: Room, style: String, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var from := room.rect.position
+	var size := room.rect.size
+	var box := Rect2i()
+	match style:
+		"north": box = Rect2i(from, Vector2i(size.x, rng.randi_range(1, 2 if size.y >= 7 else 1)))
+		"west": box = Rect2i(from, Vector2i(rng.randi_range(1, 2 if size.x >= 7 else 1), size.y))
+		"corner": box = Rect2i(from, Vector2i(rng.randi_range(2, 3), rng.randi_range(2, 3)))
+		"gallery": box = Rect2i(from + Vector2i(size.x / 2 + 1, 0), Vector2i(size.x - size.x / 2 - 1, rng.randi_range(1, 2)))
+		"island": box = Rect2i(from + Vector2i(rng.randi_range(1, 2), rng.randi_range(1, 2)), Vector2i(2, 2))
+		"ell": box = Rect2i(from, Vector2i(size.x, 1))
+	var found: Array[Vector2i] = []
+	for cell in cells_of(room, true):
+		if box.has_point(cell) or (style == "ell" and cell.x == from.x):
+			found.append(cell)
+	return found
+
+
+func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator) -> bool:
+	if top.is_empty():
+		return false
+	var base := levels[top[0]]
+	for cell in top:
+		levels[cell] = base + 1
+		raised[cell] = true
+	# 계단은 2층에서 낮은 바닥으로 내민다. 양옆은 낮은 바닥이거나 벽이어야 한다.
+	var spots: Array = []
+	for cell in top:
+		for dir in NEIGHBORS:
+			var ramp := cell - dir
+			var foot := ramp - dir
+			var side := Vector2i(dir.y, dir.x)
+			if room.rect.has_point(ramp) and not raised.has(ramp) and room.rect.has_point(foot) and not raised.has(foot) and not raised.has(ramp + side) and not raised.has(ramp - side):
+				spots.append([ramp, dir])
+	if spots.is_empty():
+		return false
+	for i in 2 if top.size() >= 4 and rng.randf() < 0.65 else 1:
+		if spots.is_empty():
+			break
+		var spot: Array = spots.pop_at(rng.randi() % spots.size())
+		ramps[spot[0]] = spot[1]
+		raised[spot[0]] = true
+		# 두 계단은 떨어뜨려 놓는다.
+		spots = spots.filter(func(s: Array) -> bool: return (Vector2(s[0]) - Vector2(spot[0])).length() > 1.5)
+	# 계단과 그 앞에는 기둥을 두지 않는다.
+	room.pillars.assign(room.pillars.filter(func(p: Vector2i) -> bool:
+		return not raised.has(p) and not ramps.keys().any(func(r: Vector2i) -> bool: return r - ramps[r] == p)))
+	return _doors_clear(room) and validate().is_empty()
+
+
+## 문 앞 칸은 모두 낮은 바닥이어야 한다.
+func _doors_clear(room: Room) -> bool:
+	for cell in cells_of(room, true):
+		if not raised.has(cell):
+			continue
+		for dir in NEIGHBORS:
+			if cells.get(cell + dir, room.id) != room.id:
+				return false
+	return true
+
+
+## 이 칸의 dir 쪽 가장자리가 몇 층 높이인가. 계단의 옆면은 어디와도 이어지지 않는다.
+func _edge_level(cell: Vector2i, dir: Vector2i) -> int:
+	if not ramps.has(cell):
+		return levels.get(cell, 0)
+	var up := ramps[cell]
+	return levels[cell] + 1 if dir == up else levels[cell] if dir == -up else -999
+
+
+## 옆 칸으로 걸어갈 수 있는가. 낭떠러지면 아니다.
+func passable(cell: Vector2i, dir: Vector2i) -> bool:
+	if not ramps.has(cell) and not ramps.has(cell + dir):
+		return levels.get(cell, 0) == levels.get(cell + dir, 0)
+	var here := _edge_level(cell, dir)
+	return here != -999 and here == _edge_level(cell + dir, -dir)
+
+
+func cell_at(pos: Vector3) -> Vector2i:
+	return Vector2i(roundi(pos.x / CELL), roundi(pos.z / CELL))
+
+
+## 셀 바닥의 높이. 계단은 낮은 쪽이다.
+func base_of(cell: Vector2i) -> float:
+	return levels.get(cell, 0) * STEP
+
+
+## 그 자리 바닥의 높이.
+func height_at(pos: Vector3) -> float:
+	var cell := cell_at(pos)
+	var ground: float = levels.get(cell, 0) * STEP
+	if ramps.has(cell):
+		var up := ramps[cell]
+		ground += clampf(((pos.x / CELL - cell.x) * up.x + (pos.z / CELL - cell.y) * up.y) + 0.5, 0.0, 1.0) * STEP
+	return ground
 
 
 func _branch(from: Room, types: Array, rng: RandomNumberGenerator) -> bool:
@@ -332,7 +491,7 @@ func validate() -> PackedStringArray:
 		var cell: Vector2i = queue.pop_back()
 		for dir in NEIGHBORS:
 			var other := cell + dir
-			if not cells.has(other) or seen.has(other) or blocked.has(other):
+			if not cells.has(other) or seen.has(other) or blocked.has(other) or not passable(cell, dir):
 				continue
 			# 방과 다른 구역은 통로를 통해서만 이어져야 한다.
 			if cells[other] != cells[cell] and cells[other] < CORRIDOR and cells[cell] < CORRIDOR:

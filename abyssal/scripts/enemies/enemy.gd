@@ -9,6 +9,7 @@ const SPAWN_TIME := 1.15
 const STAGGER_TIME := 0.55
 const PARRY_STAGGER_TIME := 1.5
 const POISE_REGEN_DELAY := 2.0
+const FALL_DAMAGE := 0.12
 const PATH_INTERVAL := 0.25
 const SEPARATION := 1.5
 const DECOY_RANGE := 11.0
@@ -224,7 +225,8 @@ func _process_patrol(dt: float) -> void:
 		visual.loop(data.idle_anim)
 		_patrol_wait -= dt
 		if _patrol_wait <= 0.0:
-			_patrol_goal = _patrol_points.pick_random()
+			var near := _patrol_points.filter(func(p: Vector3) -> bool: return Ground.walkable(global_position, p))
+			_patrol_goal = near.pick_random() if near else global_position
 			_patrol_wait = randf_range(1.0, 3.0)
 			_time = 0.0
 		return
@@ -277,10 +279,13 @@ func _process_engage(dt: float) -> void:
 	var offset := (_target.global_position - global_position) * Vector3(1, 0, 1)
 	var distance := offset.length()
 	var sees := MeleeQuery.has_line_of_sight(get_world_3d(), global_position, _target.global_position)
+	# 보이더라도 사이에 낭떠러지가 있으면 계단으로 돌아간다.
+	var reaches := sees and Ground.walkable(global_position, _target.global_position)
+	var walks := reaches and Ground.strolls(global_position, _target.global_position, body_radius)
 
 	if _pause <= 0.0 and sees:
 		var attack := _choose_attack(distance)
-		if attack and director.request(self):
+		if attack and (reaches or attack.kind != AttackData.Kind.MELEE) and director.request(self):
 			_start_attack(attack)
 			return
 	if _evade_wait <= 0.0 and data.evade > 0.0 and distance < 3.2 and _target is Player and _target.state == Player.State.ATTACK:
@@ -291,12 +296,12 @@ func _process_engage(dt: float) -> void:
 	var goal := Vector3.ZERO
 	if data.retreat_distance > 0.0 and distance < data.retreat_distance:
 		goal = -offset.normalized()
-	elif not sees or distance > data.hold_distance + 0.6 or (wants_attack and not _in_any_range(distance)):
-		goal = _path_direction(dt) if not sees else offset.normalized()
+	elif not walks or distance > data.hold_distance + 0.6 or (wants_attack and not _in_any_range(distance)):
+		goal = _path_direction(dt) if not walks else offset.normalized()
 	else:
 		goal = _circle(offset, distance, dt)
 	_steer(goal, dt)
-	if goal.length() > 0.1 and (distance > data.hold_distance or not sees):
+	if goal.length() > 0.1 and (distance > data.hold_distance or not walks):
 		face_direction(_move, 7.0 * dt)
 	else:
 		face_direction(offset, 7.0 * dt)
@@ -375,6 +380,9 @@ func _choose_attack(distance: float) -> AttackData:
 
 
 func _start_attack(attack: AttackData) -> void:
+	# 노리던 분신이 이미 사라졌을 수 있다.
+	if not is_instance_valid(_target):
+		_target = _pick_target()
 	_attack = attack
 	_swings = 0
 	_hit_done = false
@@ -508,6 +516,23 @@ func on_landed(target: Combatant, dealt: float) -> void:
 		Vfx.explosion(global_position, 0.8, trait_data.color)
 	if trait_data.has("chill"):
 		target.statuses.add_chill(trait_data.chill)
+
+
+## 높은 곳에서 치면 더 아프다.
+func prepare_hit(info: DamageInfo, target: Combatant) -> void:
+	if Ground.above(self, target):
+		info.amount *= Ground.HIGH_GROUND
+
+
+## 떠밀려 떨어지면 다치고 비틀거린다.
+func _on_landed_down() -> void:
+	super()
+	if data.rank >= EnemyData.Rank.MINIBOSS:
+		return
+	drain(max_health * FALL_DAMAGE, _target if is_instance_valid(_target) and _target is Player else null)
+	if not is_dead:
+		_stagger(1.1)
+	Sfx.play(&"hit_heavy", -7.0)
 
 
 # --- 피격 ---

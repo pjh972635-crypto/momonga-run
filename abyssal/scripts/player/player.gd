@@ -33,6 +33,7 @@ const SHIELD_HOLD := 6.0
 const SECONDARY_COOLDOWN := 0.35
 const RANGED_ASSIST_DEG := 13.0
 ## 도약 강타의 최고 높이.
+const PLUNGE_WAIT := 3.0
 const LEAP_HEIGHT := 1.3
 const INTERRUPT_COOLDOWN := 1.0
 const LEECH_CAP := 0.035
@@ -70,6 +71,8 @@ var _worn_state := 0
 var active_builds: Array[StringName] = []
 var relics: RelicEffects
 var augments: AugmentEffects
+## 뛰어내려 찍는 충격의 남은 대기시간.
+var _plunge_wait := 0.0
 ## 깨어난 융합 시너지.
 var fusions: Array[StringName] = []
 ## 빙판 위에 있으면 1. 매 이동마다 0으로 돌아간다.
@@ -116,6 +119,7 @@ var _refreshing_buffs := false
 
 func _ready() -> void:
 	super()
+	careful = false
 	add_to_group(&"player")
 	statuses.freeze_time = FREEZE_TIME
 	statuses.freeze_immunity = 6.0
@@ -320,6 +324,7 @@ func _physics_process(delta: float) -> void:
 	_tick_status(dt)
 	warcry_left = maxf(0.0, warcry_left - dt)
 	_secondary_wait = maxf(0.0, _secondary_wait - dt)
+	_plunge_wait = maxf(0.0, _plunge_wait - dt)
 	_tick_buffs(dt)
 	_tick_shield(dt)
 	kit.tick(dt)
@@ -380,7 +385,7 @@ func play_victory() -> void:
 func _enter(next: State) -> void:
 	# 회피와 통과 돌진이 끄는 충돌을 되돌린다.
 	collision_mask |= MeleeQuery.ENEMY
-	visual.position.y = 0.0
+	visual.position.y = lift
 	state = next
 	_time = 0.0
 
@@ -594,7 +599,7 @@ func _process_attack(dt: float) -> void:
 		lunge += forward() * _lunge / (_attack.windup - lunge_start) * speed
 		if _skill and _skill.kind == SkillData.Kind.SLAM and _lunge > 2.0:
 			var air := (_time - lunge_start) / (_attack.windup - lunge_start)
-			visual.position.y = LEAP_HEIGHT * 4.0 * air * (1.0 - air)
+			visual.position.y = lift + LEAP_HEIGHT * 4.0 * air * (1.0 - air)
 	elif _skill and _skill.kind == SkillData.Kind.CHARGE and _time >= _attack.windup and _time < _attack.windup + _attack.active:
 		lunge = forward() * _skill.magnitude / _attack.active * speed
 		_iframes = maxf(_iframes, 0.1)
@@ -606,7 +611,7 @@ func _process_attack(dt: float) -> void:
 		return
 	if not _swung:
 		_swung = true
-		visual.position.y = 0.0
+		visual.position.y = lift
 		_release()
 	if _time < _attack.windup + _attack.active:
 		if _attack.kind == AttackData.Kind.MELEE and (_skill == null or _skill.kind in [SkillData.Kind.STRIKE, SkillData.Kind.CHARGE]):
@@ -726,6 +731,17 @@ func taken_multiplier() -> float:
 	return kit.taken_multiplier() * relics.taken_multiplier() * augments.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
 
 
+## 뛰어내린 자리를 내리찍는다.
+func _on_landed_down() -> void:
+	super()
+	visual.pulse(-0.9)
+	Sfx.play(&"hit_heavy", -9.0)
+	if _plunge_wait > 0.0:
+		return
+	_plunge_wait = PLUNGE_WAIT
+	boon_effects.blast.call_deferred(global_position, 2.6, 1.0, Color(1.0, 0.85, 0.55), AttackData.Element.NONE, 0.0, 30.0)
+
+
 func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 	# 원소 반응
 	if info.element == AttackData.Element.FIRE and target.statuses.chill > 0.2:
@@ -735,6 +751,10 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 	elif info.element == AttackData.Element.LIGHTNING and target.statuses.is_burning():
 		info.amount *= OVERCHARGE
 		info.label = "과전"
+	if Ground.above(self, target):
+		info.amount *= Ground.HIGH_GROUND
+		if not info.is_proc and not info.label:
+			info.label = "고지"
 	kit.modify_hit(info, target)
 	info.amount *= relics.against(target) * augments.against(target)
 

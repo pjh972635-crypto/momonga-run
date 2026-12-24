@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/ground.gdshaderinc"
 // 바닥의 환경 장치: 0 빙판, 1 흐르는 물, 2 균열 발판, 3 소용돌이, 4 온기, 5 차오른 물, 6 용암, 7 독안개, 8 고리 물결, 9 그늘
 uniform int style = 0;
 uniform vec3 color : source_color = vec3(0.5, 0.8, 1.0);
@@ -18,6 +19,10 @@ float noise(vec2 p) {
 }
 
 void vertex() {
+	// 차오른 물(5)은 땅을 따라 굽지 않고 평평하게 남는다.
+	if (style != 5) {
+		VERTEX = drape(MODEL_MATRIX, VERTEX, 0.045);
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

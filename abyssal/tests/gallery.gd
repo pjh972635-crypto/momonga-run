@@ -2,13 +2,13 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick", "terrace", "climb"]
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(5)
-	DungeonStage.forced_seed = 2
+	DungeonStage.forced_seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 2
 	Profile.path = "user://gallery_%s%s.json" % [OS.get_environment("SHOT"), OS.get_environment("CLASS")]
 	Profile.reset(StringName(OS.get_environment("CLASS")) if OS.has_environment("CLASS") else &"knight")
 	Profile.coached = true
@@ -90,6 +90,27 @@ func _setup(shot: String, stage: Stage) -> void:
 			stage.player.global_position = room.center() + Vector3(3.5, 0, 3.5)
 			stage.player.reset_physics_interpolation()
 			var time := float(OS.get_environment("AT")) if OS.has_environment("AT") else 2.0
+			while time > 0.0:
+				stage.player.health = stage.player.max_health * 0.8
+				time -= get_process_delta_time()
+				await get_tree().process_frame
+		"terrace", "climb":
+			# 2층이 있는 전투방 / 통로의 계단. UP=1이면 위에 선다.
+			var layout := dungeon.layout
+			for id in dungeon.dungeon.chunks:
+				dungeon.dungeon.reveal(id)
+			for ramp in layout.ramps:
+				if layout.raised.has(ramp) != (shot == "terrace"):
+					continue
+				var way := layout.ramps[ramp]
+				var at := DungeonLayout.to_world(ramp + way) if OS.has_environment("UP") else DungeonLayout.to_world(ramp) - Vector3(way.x, 0, way.y) * (0.0 if shot == "climb" else 3.4)
+				stage.player.global_position = at
+				break
+			stage.camera_rig.snap()
+			stage.ui.hud.clear_banner()
+			if OS.has_environment("WIDE"):
+				stage.camera_rig.zoom = float(OS.get_environment("WIDE"))
+			var time := float(OS.get_environment("AT")) if OS.has_environment("AT") else 1.5
 			while time > 0.0:
 				stage.player.health = stage.player.max_health * 0.8
 				time -= get_process_delta_time()

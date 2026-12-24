@@ -90,5 +90,5 @@ func _seek(player: Player) -> Combatant:
 func _mouse_ground_point(camera: Camera3D, player: Player) -> Vector3:
 	var mouse := get_viewport().get_mouse_position()
 	var ray := camera.project_ray_normal(mouse)
-	var hit: Variant = Plane(Vector3.UP, player.global_position.y + 0.8).intersects_ray(camera.project_ray_origin(mouse), ray)
-	return hit if hit != null else player.global_position + player.forward()
+	var hit := Ground.pick(camera.project_ray_origin(mouse), ray, player.lift)
+	return hit if hit != Vector3.INF else player.global_position + player.forward()

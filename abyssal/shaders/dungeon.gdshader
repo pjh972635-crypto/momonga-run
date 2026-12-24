@@ -15,6 +15,7 @@ uniform float glow_amount = 0.0;
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying float front_wall;
+varying float base_y;
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -66,11 +67,12 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
 	front_wall = INSTANCE_CUSTOM.x;
+	base_y = base_height(INSTANCE_CUSTOM, MODEL_MATRIX);
 }
 
 void fragment() {
 	bool main_camera = distance(INV_VIEW_MATRIX[3].xyz, cutout_camera) < 0.5;
-	if (main_camera && is_cut(world_pos, front_wall, FRAGCOORD.xy)) {
+	if (main_camera && is_cut(world_pos, base_y, front_wall, FRAGCOORD.xy)) {
 		discard;
 	}
 	if (FRONT_FACING) {
@@ -87,7 +89,7 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS, 0.95, cover);
 		}
 		if (glow_kind == 1) {
-			float low = 1.0 - smoothstep(0.0, 4.5, world_pos.y);
+			float low = 1.0 - smoothstep(0.0, 4.5, world_pos.y - base_y);
 			EMISSION = glow_color * glow_amount * 0.6 * caustic(world_pos.xz * 1.15 + world_pos.y * 0.6, TIME * 0.55) * (0.3 + 0.7 * up) * low;
 			ROUGHNESS = mix(0.55, 0.3, up);
 		} else if (glow_kind == 2) {

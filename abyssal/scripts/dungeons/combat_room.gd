@@ -39,7 +39,8 @@ func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data
 	_player = player
 	add_child(_director)
 	for cell in layout.cells_of(room):
-		_spawn_points.append(DungeonLayout.to_world(cell))
+		if not layout.ramps.has(cell):
+			_spawn_points.append(DungeonLayout.to_world(cell))
 	var corner := (Vector2(room.rect.position) - Vector2(0.5, 0.5)) * DungeonLayout.CELL
 	_bounds = Rect2(corner, Vector2(room.rect.size) * DungeonLayout.CELL).grow(-ENTRY_MARGIN)
 	Events.combatant_died.connect(_on_combatant_died)
@@ -133,7 +134,7 @@ func _spawn(group: Array, patrolling: bool) -> void:
 	for index in group.size():
 		var data: EnemyData = group[index]
 		var is_boss := data.rank >= EnemyData.Rank.BOSS
-		var pos := room.center() if is_boss else _pick_spawn(used)
+		var pos := room.center() if is_boss else _pick_spawn(used, data.retreat_distance > 0.0)
 		used.append(pos)
 		_place(data, pos, EliteAffix.pick() if index == special else &"", patrolling)
 
@@ -172,7 +173,8 @@ func join(data: EnemyData, pos: Vector3) -> Enemy:
 	return _place(data, Vector3(flat.x, 0, flat.y))
 
 
-func _pick_spawn(used: Array[Vector3]) -> Vector3:
+## 멀리서 쏘는 적은 2층을 좋아한다.
+func _pick_spawn(used: Array[Vector3], shooter := false) -> Vector3:
 	var best := _spawn_points[0]
 	var best_score := -INF
 	for point in _spawn_points:
@@ -185,6 +187,8 @@ func _pick_spawn(used: Array[Vector3]) -> Vector3:
 		var local := (Vector2(point.x, point.z) - _bounds.get_center()).abs() / (_bounds.size * 0.5)
 		if minf(local.x, local.y) > 0.75:
 			score -= 30.0
+		if shooter and Ground.is_raised(pos):
+			score += 5.0
 		for other in used:
 			if pos.distance_to(other) < SPAWN_SPACING:
 				score -= 20.0

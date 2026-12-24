@@ -29,6 +29,8 @@ var _reveal: PackedVector4Array = []
 const SHADOW_LIGHTS := 2
 
 var _body: StaticBody3D
+## 2층의 낭떠러지. 낮은 쪽에 선 이만 막는다.
+var _ledges: StaticBody3D
 var _chunk: Node3D
 var _lights: Array[OmniLight3D] = []
 var _light_base: Array[float] = []
@@ -58,6 +60,11 @@ func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = n
 	_body.collision_layer = MeleeQuery.WORLD
 	_body.collision_mask = 0
 	add_child(_body)
+	_ledges = StaticBody3D.new()
+	_ledges.collision_layer = MeleeQuery.LEDGE
+	_ledges.collision_mask = 0
+	add_child(_ledges)
+	Ground.use(layout, get_parent())
 	var ids: Array[int] = []
 	for room in layout.rooms:
 		ids.append(room.id)
@@ -72,9 +79,12 @@ func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = n
 		_build_floor(id)
 		_build_edges(id)
 		_build_corners(id)
+		_build_heights(id)
 		if id < DungeonLayout.CORRIDOR:
 			_decorate(layout.rooms[id])
 		_flush()
+		# 이제부터 이 구역에 놓이는 것은 그 자리의 높이로 올라간다.
+		chunk.set_meta(&"ground", true)
 
 
 ## 이후의 배치가 들어갈 구역을 고른다.
@@ -108,14 +118,16 @@ func hide_all() -> void:
 ## 방 종류에 맞는 소품. 문이 있는 중심선은 비워 둔다.
 func _decorate(room: DungeonLayout.Room) -> void:
 	for cell in room.pillars:
-		add_prop(region.pillar, DungeonLayout.to_world(cell), _rng.randi_range(0, 3) * 90.0, 0.8)
+		add_prop(region.pillar, _at(cell), _rng.randi_range(0, 3) * 90.0, 0.8)
 	if room.type == DungeonLayout.RoomType.HUB:
 		return
 	var half := Vector2(room.rect.size) * 0.5 - Vector2(0.52, 0.52)
 	var origin := Vector2(room.rect.position) + Vector2(room.rect.size) * 0.5 - Vector2(0.5, 0.5)
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var spot := (origin + half * corner) * CELL
-		var pos := Vector3(spot.x, 0, spot.y)
+		var pos := _up(Vector3(spot.x, 0, spot.y))
+		if layout.ramps.has(layout.cell_at(pos)):
+			continue
 		var roll := _rng.randf()
 		if roll < 0.62 and region.corner_props:
 			var props := region.corner_props.keys()
@@ -126,7 +138,7 @@ func _decorate(room: DungeonLayout.Room) -> void:
 	if room.type == DungeonLayout.RoomType.BOSS:
 		for side: Vector2 in [Vector2(-1, -0.45), Vector2(-1, 0.45), Vector2(-0.45, -1), Vector2(0.45, -1)]:
 			var spot := (origin + half * side) * CELL
-			add_candles(Vector3(spot.x, 0, spot.y))
+			add_candles(_up(Vector3(spot.x, 0, spot.y)))
 	_scatter(room)
 
 
@@ -134,6 +146,8 @@ func _decorate(room: DungeonLayout.Room) -> void:
 func _scatter(room: DungeonLayout.Room) -> void:
 	var middle := room.macro * DungeonLayout.PITCH
 	for cell in layout.cells_of(room):
+		if layout.ramps.has(cell):
+			continue
 		for piece: String in region.scatter:
 			if _rng.randf() < region.scatter[piece]:
 				var offset := Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(-1.5, 1.5))
@@ -141,13 +155,14 @@ func _scatter(room: DungeonLayout.Room) -> void:
 					offset.x = signf(offset.x) * 1.7
 				if cell.y == middle.y:
 					offset.z = signf(offset.z) * 1.7
-				_batch(piece, DungeonLayout.to_world(cell) + offset, _rng.randf_range(0, 360))
+				_batch(piece, _at(cell) + offset, _rng.randf_range(0, 360))
 
 
 ## 소품 배치 이후에 호출해야 장애물이 길찾기에 반영된다.
 func bake() -> void:
 	var mesh := NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = MeleeQuery.WORLD | MeleeQuery.LEDGE
 	mesh.agent_radius = 0.75
 	mesh.agent_height = 1.75
 	mesh.agent_max_climb = 0.25
@@ -194,14 +209,17 @@ func _build_floor(id: int) -> void:
 	for cell in layout.cells:
 		if layout.cells[cell] != id:
 			continue
-		var pos := DungeonLayout.to_world(cell)
+		var pos := _at(cell)
+		_box(DungeonLayout.to_world(cell) + Vector3(0, -0.5, 0), Vector3(CELL, 1.0, CELL), 0.0)
+		if layout.ramps.has(cell):
+			_stairs(cell)
+			continue
 		var tile: String = _pick(region.floors)
 		if id >= DungeonLayout.CORRIDOR and region.corridor_floor and _rng.randf() < 0.5:
 			tile = region.corridor_floor
 		if region.under_piece:
 			_batch(region.under_piece, pos, _rng.randi_range(0, 3) * 90.0)
 		_batch(tile, pos, _rng.randi_range(0, 3) * 90.0)
-		_box(pos + Vector3(0, -0.5, 0), Vector3(CELL, 1.0, CELL), 0.0)
 
 
 func _build_edges(id: int) -> void:
@@ -209,11 +227,12 @@ func _build_edges(id: int) -> void:
 	for edge in layout.edges:
 		if edge.chunk != id:
 			continue
-		var pos := edge.position()
+		var flat := edge.position()
+		var pos := flat + Vector3.UP * layout.base_of(edge.cell)
 		var angle := edge.angle()
 		if edge.kind == DungeonLayout.EdgeKind.WALL:
 			_batch(_pick(region.walls), pos, rad_to_deg(angle), edge.faces_camera)
-			_box(pos + Vector3.UP * 2.0, Vector3(CELL, 4.0, 1.0), angle)
+			_box(flat + Vector3.UP * 2.0, Vector3(CELL, 4.0, 1.0), angle)
 			if not edge.faces_camera and id < DungeonLayout.CORRIDOR:
 				torch_counter += 1
 				if torch_counter % 3 == 1:
@@ -227,10 +246,11 @@ func _build_edges(id: int) -> void:
 		var side := (CELL * 0.5 + DOOR_HALF) * 0.5
 		for direction in [-1.0, 1.0]:
 			var offset := Vector3(side * direction, 2.0, 0).rotated(Vector3.UP, angle)
-			_box(pos + offset, Vector3(CELL * 0.5 - DOOR_HALF, 4.0, 1.0), angle)
+			_box(flat + offset, Vector3(CELL * 0.5 - DOOR_HALF, 4.0, 1.0), angle)
 		if edge.kind == DungeonLayout.EdgeKind.GATE:
 			var gate := Gate.new()
-			gate.position = pos
+			gate.position = flat
+			Ground.raise.call_deferred(gate, pos.y)
 			gate.rotation.y = angle
 			_chunk.add_child(gate)
 			gates.get_or_add(id, []).append(gate)
@@ -257,7 +277,74 @@ func _build_corners(id: int) -> void:
 			vertical = vertical or edge.dir.x != 0
 			front = front and edge.faces_camera
 		if horizontal and vertical:
-			_batch(region.corner_pillar, Vector3(corner.x, 0, corner.y) * CELL * 0.5, 0.0, front)
+			var tall := {}
+			for edge: DungeonLayout.Edge in corners[corner]:
+				tall[layout.levels.get(edge.cell, 0)] = true
+			for level: int in tall:
+				_batch(region.corner_pillar, Vector3(corner.x * CELL * 0.5, level * DungeonLayout.STEP, corner.y * CELL * 0.5), 0.0, front)
+
+
+## 셀 한가운데의 바닥.
+func _at(cell: Vector2i) -> Vector3:
+	return DungeonLayout.to_world(cell) + Vector3.UP * layout.base_of(cell)
+
+
+func _up(flat: Vector3) -> Vector3:
+	return flat + Vector3.UP * layout.height_at(flat)
+
+
+const STAIR_STEPS := 7
+
+## 계단 한 칸: 돌덩이 여럿을 점점 높게 쌓는다.
+func _stairs(cell: Vector2i) -> void:
+	var up := layout.ramps[cell]
+	var way := Vector3(up.x, 0, up.y)
+	var angle := atan2(way.x, way.z)
+	var deep := CELL / STAIR_STEPS
+	var wide := 0.9 if layout.raised.has(cell) else 1.0
+	for i in STAIR_STEPS:
+		var tall := DungeonLayout.STEP * (i + 0.5) / STAIR_STEPS + 0.05
+		var pos := _at(cell) + way * (-CELL * 0.5 + deep * (i + 0.5))
+		_block(region.stair_piece, pos, angle, Vector3(wide * 0.99, (tall - 0.05) / 4.0, deep * 0.96))
+		_block(region.stair_step, pos + Vector3.UP * tall, angle, Vector3(wide, 1.0, deep / 0.571))
+	if region.stair_post and layout.raised.has(cell):
+		for side in [-1.0, 1.0]:
+			_batch(region.stair_post, _at(cell) - way * CELL * 0.44 + way.cross(Vector3.UP) * side * CELL * 0.44, rad_to_deg(angle))
+
+
+## 낭떠러지의 벽면과, 낮은 쪽을 막는 얇은 띠.
+func _build_heights(id: int) -> void:
+	for cell in layout.raised:
+		if layout.cells[cell] != id:
+			continue
+		for dir in DungeonLayout.NEIGHBORS:
+			var other := cell + dir
+			if layout.cells.get(other, -1) != id or layout.passable(cell, dir):
+				continue
+			var stair := layout.ramps.has(cell)
+			if not stair and layout.raised.has(other) and not layout.ramps.has(other):
+				continue
+			var out := Vector3(dir.x, 0, dir.y)
+			var edge := DungeonLayout.to_world(cell) + out * CELL * 0.5
+			var angle := atan2(out.x, out.z)
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(CELL, 4.0, 0.4)
+			shape.shape = box
+			shape.position = edge - out * 0.2 + Vector3.UP * 2.0
+			shape.rotation.y = angle
+			_ledges.add_child(shape)
+			if stair:
+				continue
+			var foot := edge - out * 0.24 + Vector3.UP * layout.base_of(other)
+			_block(region.stair_piece, foot, angle, Vector3(1.0, (DungeonLayout.STEP - 0.02) / 4.0, 0.5))
+			if region.ledge_trim:
+				_batch(region.ledge_trim, edge + Vector3.UP * layout.base_of(cell), rad_to_deg(angle))
+
+
+## 조각 하나를 눌러서 쌓는다.
+func _block(piece: String, pos: Vector3, angle: float, size: Vector3) -> void:
+	_batches.get_or_add(piece, []).append([Transform3D(Basis(Vector3.UP, angle).scaled_local(size), pos), false])
 
 
 func _torch(pos: Vector3, angle: float) -> void:
@@ -318,7 +405,7 @@ func add_prop(piece: String, pos: Vector3, angle_deg: float, radius := 0.0) -> v
 		cylinder.radius = radius
 		cylinder.height = 3.0
 		shape.shape = cylinder
-		shape.position = pos + Vector3.UP * 1.5
+		shape.position = Vector3(pos.x, 1.5, pos.z)
 		_body.add_child(shape)
 
 
@@ -373,7 +460,7 @@ func _flush() -> void:
 			# 바닥은 아주 조금 겹쳐 깐다. 꼭 맞대면 타일 사이로 아래의 어둠이 점선처럼 비친다.
 			multi.set_instance_transform(i, items[i][0].scaled_local(Vector3(1.004, 1.0, 1.004)) if is_floor else items[i][0])
 			multi.set_instance_color(i, Color.WHITE)
-			multi.set_instance_custom_data(i, Color(1.0 if items[i][1] else 0.0, 0, 0, 0))
+			multi.set_instance_custom_data(i, Color(1.0 if items[i][1] else 0.0, items[i][0].origin.y, 1, 0))
 		var node := MultiMeshInstance3D.new()
 		node.name = piece
 		node.multimesh = multi
@@ -418,7 +505,7 @@ func reveal_enemies(near: Vector3) -> void:
 		if i < living.size():
 			var body := living[i].get_global_transform_interpolated().origin
 			var big: float = living[i].data.model_scale
-			_reveal[i] = Vector4(body.x, 0.9 * big, body.z, 1.25 * big)
+			_reveal[i] = Vector4(body.x, living[i].lift + 0.9 * big, body.z, 1.25 * big)
 		else:
 			_reveal[i] = Vector4.ZERO
 	_material.set_shader_parameter(&"reveal", _reveal)

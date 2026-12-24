@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/ground.gdshaderinc"
 // 깨어난 시너지마다 한 조각씩 밝아지는 발밑의 고리. 신화를 얻으면 안쪽에 별이 돈다.
 uniform vec3 colors[9] : source_color;
 uniform int lit = 0;
@@ -7,6 +8,10 @@ uniform float myth = 0.0;
 uniform float surge = 0.0;
 
 float line(float d, float w) { return 1.0 - smoothstep(0.0, w, abs(d)); }
+
+void vertex() {
+	VERTEX = drape(MODEL_MATRIX, VERTEX, 0.055);
+}
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;

@@ -120,7 +120,7 @@ func clear_banner() -> void:
 
 func _on_healed(amount: float) -> void:
 	if amount >= 2.0:
-		_numbers.append({"pos": _player.global_position + Vector3.UP * 2.3, "age": 0.0, "drift": randf_range(-20, 20), "size": 24, "color": Color(0.5, 1.0, 0.55), "text": "+%d" % roundi(amount)})
+		_numbers.append({"pos": Ground.lifted(_player.global_position) + Vector3.UP * 2.3, "age": 0.0, "drift": randf_range(-20, 20), "size": 24, "color": Color(0.5, 1.0, 0.55), "text": "+%d" % roundi(amount)})
 
 
 func _on_toast(text: String, icon: Texture2D, color: Color) -> void:
@@ -140,7 +140,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 	if result == DamageInfo.Result.HIT and _enemies.has(target.get_instance_id()):
 		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
 	var on_player := target == _player
-	var number := {"pos": target.global_position + Vector3.UP * 2.1, "age": 0.0, "drift": randf_range(-34, 34), "size": 30, "color": Color.WHITE, "text": ""}
+	var number := {"pos": Ground.lifted(target.global_position) + Vector3.UP * 2.1, "age": 0.0, "drift": randf_range(-34, 34), "size": 30, "color": Color.WHITE, "text": ""}
 	match result:
 		DamageInfo.Result.HIT:
 			number.text = str(roundi(dealt))
@@ -180,7 +180,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 
 func _on_status_damage(target: Combatant, amount: float) -> void:
 	if Settings.values.numbers == 0 or target == _player:
-		_numbers.append({"pos": target.global_position + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
+		_numbers.append({"pos": Ground.lifted(target.global_position) + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
 	if _enemies.has(target.get_instance_id()):
 		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
 
@@ -369,7 +369,7 @@ func _draw_enemy_bars() -> void:
 		var elite: bool = enemy.data.rank > EnemyData.Rank.NORMAL or enemy.affix != &""
 		if enemy is Boss or (not elite and (Settings.values.enemy_bars == 2 or (Settings.values.enemy_bars == 0 and entry.shown <= 0.0))):
 			continue
-		var head: Vector3 = enemy.get_global_transform_interpolated().origin + Vector3.UP * (2.75 * enemy.data.model_scale)
+		var head: Vector3 = Ground.feet(enemy) + Vector3.UP * (2.75 * enemy.data.model_scale)
 		if camera.is_position_behind(head):
 			continue
 		var bar := Vector2(118, 8) if elite else Vector2(74, 6)

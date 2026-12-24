@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/ground.gdshaderinc"
 // 기술을 쓸 때 발밑에 번지는 직업 문양. sides가 별의 꼭짓점 수다.
 uniform vec3 color : source_color = vec3(1.0);
 uniform float sides = 6.0;
@@ -13,6 +14,10 @@ float poly(vec2 p, float n, float turn) {
 	float a = atan(p.x, p.y) + turn;
 	float s = TAU / n;
 	return cos(floor(0.5 + a / s) * s - a) * length(p);
+}
+
+void vertex() {
+	VERTEX = drape(MODEL_MATRIX, VERTEX, 0.06);
 }
 
 void fragment() {
