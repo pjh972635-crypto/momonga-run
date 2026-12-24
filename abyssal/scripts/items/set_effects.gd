@@ -17,6 +17,8 @@ const GROVE_TIME := 6.0
 const GROVE_HEAL := 0.3
 const GROVE_LINE := 0.5
 const ORIGIN_STARS := 3
+const INK_WAIT := 0.6
+const INK_POWER := 0.6
 
 var player: Player
 ## 갖춘 세트. 없으면 빈 이름.
@@ -111,10 +113,23 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 		if _hits >= ASH_HITS:
 			_hits = 0
 			target.statuses.burn(player, player.attack_power * StatusEffects.BURN_RATIO, StatusEffects.BURN_TIME)
+	elif active == &"ink" and info.is_crit and wait <= 0.0:
+		wait = INK_WAIT
+		_ink_echo(target.global_position, info.direction)
 	elif active == &"origin" and stacks >= ORIGIN_STARS:
 		stacks = 0
 		player.boon_effects.blast.call_deferred(target.global_position, 2.4, 2.2, SetProps.color("origin"), AttackData.Element.NONE, 0.0, 40.0)
 		Sfx.play(&"zap", -6.0)
+
+
+## 먹 그림자가 같은 자리를 한 번 더 벤다.
+func _ink_echo(at: Vector3, way: Vector3) -> void:
+	get_tree().create_timer(0.22, false, true).timeout.connect(func() -> void:
+		if player.is_dead or not player.is_inside_tree():
+			return
+		var side := way.normalized() * 1.6
+		Vfx.ink_cut(player.get_parent(), at - side, at + side)
+		player.boon_effects.blast(at, 1.5, INK_POWER, Color(0.8, 0.76, 0.67), AttackData.Element.NONE, 0.0, 14.0))
 
 
 func _on_death(who: Combatant, info: DamageInfo) -> void:

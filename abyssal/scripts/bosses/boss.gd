@@ -42,7 +42,8 @@ func _physics_process(delta: float) -> void:
 	if is_channeling():
 		_tick_status(delta)
 		if not is_dead:
-			visual.loop(&"Spellcasting")
+			if not visual.is_acting():
+				visual.loop(trial.pose)
 			move_with(Vector3.ZERO, delta)
 		return
 	super(delta)

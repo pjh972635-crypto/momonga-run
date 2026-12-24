@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"clear_ink"
+display_name = "먹빛 여백 돌파"
+group = "region"
+order = 58
+goal = &"clear"
+goal_amount = 1
+gold = 2000
+shards = 80
+goal_target = &"ink"

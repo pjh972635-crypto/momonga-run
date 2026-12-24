@@ -703,19 +703,19 @@ func test_death_and_restart() -> void:
 	check("사망 화면 표시", _stage.ui.is_open() and _stage.ui.modal is ResultMenu)
 	var baseline := 0.0
 	var nodes := 0
-	# 일곱 지역을 두 바퀴 돈다. 첫 바퀴는 자원을 읽어 두는 몫이다.
-	var regions: Array[StringName] = [&"frost", &"sunken", &"void", &"ash", &"grove", &"origin", &"crypt"]
-	for i in 14:
+	# 여덟 지역을 두 바퀴 돈다. 첫 바퀴는 자원을 읽어 두는 몫이다.
+	var regions: Array[StringName] = [&"frost", &"sunken", &"void", &"ash", &"grove", &"origin", &"ink", &"crypt"]
+	for i in 16:
 		Router.busy = false
-		Run.region_id = regions[i % 7]
+		Run.region_id = regions[i % 8]
 		get_tree().change_scene_to_file(Router.DUNGEON)
 		await get_tree().scene_changed
 		await ticks(20)
-		if i == 6:
+		if i == 7:
 			baseline = Performance.get_monitor(Performance.MEMORY_STATIC)
 			nodes = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var growth := (Performance.get_monitor(Performance.MEMORY_STATIC) - baseline) / 1048576.0
-	check("일곱 지역 반복 진입 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
+	check("여덟 지역 반복 진입 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
 	check("재시작하면 탐험 상태 초기화", Run.level == 1 and Run.gold == 0 and Run.boons.is_empty())
 	# 돌파한 순간 남은 독이나 날아오던 화살에 쓰러지면 정산이 두 번 되어 결과 화면이 비었다.
 	var last := get_tree().current_scene as DungeonStage

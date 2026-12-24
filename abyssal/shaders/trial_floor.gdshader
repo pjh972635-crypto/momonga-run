@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/ground.gdshaderinc"
-// 보스 시련의 바닥. 0: 안전한 원만 남긴 위험 지대, 1: 해와 달로 갈린 두 땅, 2: 모여드는 문양
+// 보스 시련의 바닥. 0: 안전한 원만 남긴 위험 지대, 1: 해와 달로 갈린 두 땅, 2: 모여드는 문양, 3: 차오르는 먹과 여백
 uniform int mode = 0;
 uniform float progress = 0.0;
 uniform float fade = 1.0;
@@ -65,6 +65,19 @@ void fragment() {
 			tint = mix(tint, vec3(1.0, 0.12, 0.06), hit * (0.7 + 0.3 * progress));
 			a += hit * (0.12 + 0.35 * progress * cracks + 0.2 * progress);
 		}
+	} else if (mode == 3) {
+		// 먹이 바깥에서 차올라 빈 원 하나만 남는다.
+		float d = distance(at, safe.xy) - safe.z;
+		float wob = 0.16 * sin(atan(at.x - safe.x, at.y - safe.y) * 7.0 + TIME * 1.7) + 0.1 * sin(atan(at.x - safe.x, at.y - safe.y) * 13.0 - TIME * 2.3);
+		float flood = smoothstep(-0.02, 0.1, d + wob * 0.5) * step(mix(reach * 1.5, 0.0, progress), d + wob);
+		float swirl = 0.5 + 0.5 * sin(at.x * 0.9 + sin(at.y * 1.1 + TIME * 0.5) * 1.6 + TIME * 0.4);
+		tint = mix(color.rgb, vec3(0.2, 0.2, 0.23), swirl * 0.35);
+		float ring = line(d + wob * 0.5, 0.11);
+		tint = mix(tint, vec3(1.0, 0.16, 0.08), ring * 0.85);
+		a = max(flood * 0.84, ring);
+		float glow = (1.0 - smoothstep(-0.3, 0.0, d)) * 0.16;
+		tint = mix(tint, other.rgb, step(a, glow));
+		a = max(a, glow);
 	} else {
 		float turn = atan(p.x, p.y);
 		float pull = fract(r * 0.35 + TIME * 0.7);

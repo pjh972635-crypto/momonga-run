@@ -860,6 +860,22 @@ func test_relics() -> void:
 			_player.relics._on_death(foe, _enemy_hit(DamageInfo.Kind.MELEE, 1.0))
 			await ticks(5)
 			check("송곳니: 독이 번짐", near.statuses.poison_stacks > 0)
+		&"ink":
+			_wear(&"relic_stamp")
+			var fresh := _player.relics.against(foe)
+			foe.health = foe.max_health * 0.4
+			check("낙관: 성한 적에게 강함", is_equal_approx(fresh, 1.25) and _player.relics.against(foe) == 1.0, fresh)
+			foe.health = foe.max_health
+			_wear(&"relic_brush")
+			_player.global_position = foe.global_position - Vector3(0, 0, 2)
+			var behind := await _relic_foe(Vector3(0, 0, 5))
+			behind.set_physics_process(false)
+			behind.global_position = foe.global_position + Vector3(0, 0, 3)
+			var before := behind.health
+			for i in 6:
+				_deal(foe, 1.0)
+			await ticks(5)
+			check("붓: 여섯 번째에 줄을 벰", behind.health < before, before - behind.health)
 		&"origin":
 			_player.health = _player.max_health
 			_wear(&"relic_first_star")

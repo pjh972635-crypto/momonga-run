@@ -14,6 +14,10 @@ static func begin(user: Enemy, attack: AttackData, target: Combatant) -> void:
 		&"solar_flare": _solar_flare(user, attack)
 		&"deep_freeze": _deep_freeze(user, attack)
 		&"whirlpool": user.get_parent().add_child(PullField.create(user, 9.0, 3.3, attack.windup, Color(0.3, 0.9, 0.9)))
+		&"iai": _iai_aim(user, attack, target)
+		&"line": _line(user, attack, target)
+		&"lanes": _lanes(user, attack, target)
+		&"in_out": _in_out(user, attack)
 		&"collapse": user.get_parent().add_child(PullField.create(user, 9.0, 3.6, attack.windup, Color(0.7, 0.3, 1.0)))
 
 
@@ -57,6 +61,10 @@ static func release(user: Enemy, attack: AttackData, target: Combatant) -> void:
 		&"clouds":
 			for i in attack.special_count:
 				_cloud(host, _near(target.global_position, 5.0 if i > 0 else 0.3), 0.8 + i * 0.15, attack.linger)
+		&"iai": _iai_go(user, attack)
+		&"cross": _cross(host, user, target, attack)
+		&"shades": _shades(host, user, target, attack)
+		&"after": InkShade.strike(host, user, user.global_position, user.global_position + user.forward() * 7.0, 0.15, attack, 0.8)
 		&"elements": _elements(host, user, target, attack)
 		&"rift_lines":
 			var rift := preload("res://scripts/regions/gimmicks/rift_burst.gd")
@@ -73,6 +81,104 @@ static func landed(user: Enemy, attack: AttackData, target: Combatant) -> void:
 			target.statuses.hold(0.75)
 			Vfx.shatter(target.global_position, Color(0.4, 0.6, 0.2), 8)
 		&"drain": user.heal(user.max_health * 0.05)
+
+
+# --- 먹 ---
+
+## 겨눈 줄을 먼저 긋고, 몸이 그 줄을 따라 지나간다.
+static func _iai_aim(user: Enemy, attack: AttackData, target: Combatant) -> void:
+	var from := user.global_position * Vector3(1, 0, 1)
+	var way := ((target.global_position - from) * Vector3(1, 0, 1)).normalized()
+	if way.length() < 0.5:
+		way = user.forward()
+	var long := clampf(from.distance_to(target.global_position) + 3.5, 6.0, 13.0)
+	var end := from
+	for i in range(1, ceili(long) + 1):
+		var next := from + way * minf(i, long)
+		if not MeleeQuery.has_line_of_sight(user.get_world_3d(), from, next) or not Ground.walkable(from, next):
+			break
+		end = next
+	if end.distance_to(from) < 2.0:
+		end = from + way * 2.0
+	user.dash_to = end
+	var stroke := InkStroke.draw(user.get_parent(), user, from, end, 1.9, attack.windup, attack)
+	stroke.bound = attack
+	stroke.cut.connect(func(result: int) -> void:
+		# 지나가는 칼을 흘리면 주인이 비틀거린다.
+		if result == DamageInfo.Result.PARRIED and is_instance_valid(user) and not user.is_dead:
+			user._stagger(Enemy.PARRY_STAGGER_TIME))
+
+
+static func _iai_go(user: Enemy, attack: AttackData) -> void:
+	var spot := NavigationServer3D.map_get_closest_point(user.get_world_3d().navigation_map, user.dash_to) * Vector3(1, 0, 1)
+	if spot.distance_to(user.dash_to) > 2.5:
+		return
+	user.create_tween().tween_property(user, "global_position", spot, 0.1)
+	Vfx.dust(user.global_position, 12, Color(0.05, 0.05, 0.07, 0.8))
+
+
+## 표적을 꿰뚫는 획 하나.
+static func _line(user: Enemy, attack: AttackData, target: Combatant) -> void:
+	var from := user.global_position * Vector3(1, 0, 1)
+	var way := ((target.global_position - from) * Vector3(1, 0, 1)).normalized()
+	InkStroke.draw(user.get_parent(), user, from + way * 0.6, from + way * 16.0, 1.5, attack.windup, attack).bound = attack
+
+
+## 나란한 줄. 홀수 줄이 먼저 베이고 짝수 줄이 뒤따른다.
+static func _lanes(user: Enemy, attack: AttackData, target: Combatant) -> void:
+	var host := user.get_parent()
+	var way := Vector3.FORWARD.rotated(Vector3.UP, (randi() % 4) * PI * 0.25 + 0.1)
+	var side := way.cross(Vector3.UP)
+	var mid := target.global_position * Vector3(1, 0, 1)
+	const WIDE := 2.5
+	for i in attack.special_count:
+		var at := mid + side * (i - (attack.special_count - 1) * 0.5) * WIDE
+		InkStroke.draw(host, user, at - way * 11.0, at + way * 11.0, WIDE * 0.94, attack.windup + (0.0 if i % 2 else 1.0), attack)
+
+
+## 표적을 지나는 십자와, 이어지는 빗금 십자.
+static func _cross(host: Node3D, user: Enemy, target: Combatant, attack: AttackData) -> void:
+	var mid := (target.global_position + target.velocity * 0.25) * Vector3(1, 0, 1)
+	var base := randf() * PI
+	for i in attack.special_count:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, base + PI * 0.5 * i + (PI * 0.25 if i >= 2 else 0.0))
+		InkStroke.draw(host, user, mid - way * 8.0, mid + way * 8.0, 1.6, 0.85 + (i / 2) * 0.6, attack)
+
+
+## 안이 먼저 터지고 곧바로 바깥이 터진다. 밖으로 나갔다가 안으로 든다.
+static func _in_out(user: Enemy, attack: AttackData) -> void:
+	const INNER := 4.0
+	const OUTER := 10.0
+	var host := user.get_parent() as Node3D
+	var center := user.global_position * Vector3(1, 0, 1)
+	var color := attack.blast_color
+	Vfx.telegraph(null, center, Vfx.GroundShape.CIRCLE, Vector2.ONE * INNER * 2.0, 360, attack.windup, color)
+	Vfx.telegraph(null, center, Vfx.GroundShape.RING, Vector2.ONE * OUTER * 2.0, INNER / OUTER, attack.windup + 1.0, color)
+	for ring in 2:
+		host.get_tree().create_timer(attack.windup + ring, false, true).timeout.connect(func() -> void:
+			if not is_instance_valid(user) or user.is_dead or not host.is_inside_tree():
+				return
+			Sfx.play(&"explosion", -1.0)
+			Events.camera_shake.emit(0.45)
+			Vfx.explosion(center, INNER if ring == 0 else OUTER * 0.8, color)
+			var player := user.get_tree().get_first_node_in_group(&"player") as Player
+			var far := center.distance_to(player.global_position * Vector3(1, 0, 1))
+			if (far < INNER) if ring == 0 else (far >= INNER and far < OUTER):
+				var info := DamageInfo.from_attack(attack, user, player.global_position)
+				info.kind = DamageInfo.Kind.AREA
+				player.receive_hit(info))
+
+
+## 잔상 여럿이 둘러싸고 하나씩 베고 지나간다.
+static func _shades(host: Node3D, user: Enemy, target: Combatant, attack: AttackData) -> void:
+	var here := target.global_position * Vector3(1, 0, 1)
+	var turn := randf() * TAU
+	for i in attack.special_count:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, turn + i * 2.4)
+		var from := here + out * 6.5
+		if not MeleeQuery.has_line_of_sight(host.get_world_3d(), here, from):
+			from = here + out * 3.5
+		InkShade.strike(host, user, from, here - out * 6.0, i * 0.5, attack)
 
 
 # --- 땅속으로 ---

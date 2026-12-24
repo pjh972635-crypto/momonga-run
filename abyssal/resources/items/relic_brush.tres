@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-brandish.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"relic_brush"
+display_name = "마르지 않는 붓"
+slot = "relic"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 2.8, &"crit": 0.02})
+effect = &"relic_brush"

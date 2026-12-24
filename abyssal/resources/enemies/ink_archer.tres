@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="a"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Rogue_Hooded.scn" id="m"]
+[ext_resource type="Resource" path="res://resources/attacks/inkbow_line.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/attacks/inkbow_fan.tres" id="k1"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_archer"
+display_name = "획을 쏘는 자"
+region = &"ink"
+lore = "바닥에 획이 그어지면 그 줄 전체가 베인다. 옆으로 한 걸음이면 산다."
+attacks = Array[ExtResource("a")]([ExtResource("k0"), ExtResource("k1")])
+model = ExtResource("m")
+look = &"ink_archer"
+skin = Color(0.85, 0.85, 0.867, 1)
+hidden_nodes = Array[String](["Knife_Offhand", "1H_Crossbow", "Knife", "Throwable", "Rogue_Cape"])
+max_health = 70.0
+attack_power = 15.0
+idle_anim = &"Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+spawn_anim = &"Spawn_Ground"
+rim_color = Color(0.75, 0.7, 0.6, 1)
+debris_color = Color(0.08, 0.08, 0.1, 1)
+spawn_color = Color(0.85, 0.3, 0.22, 1)
+undead = false
+death_sound = &"warp"
+poise = 10.0
+move_speed = 3.7
+hold_distance = 9.0
+retreat_distance = 4.8
+attack_pause = 1.5
+ranged = true
+health_orb_chance = 0.35
+xp = 20
+gold = 10
+item_chance = 0.09

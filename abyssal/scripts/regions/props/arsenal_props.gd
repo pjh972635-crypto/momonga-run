@@ -12,6 +12,7 @@ const SETS := {
 	"void": [Color(0.24, 0.16, 0.42), Color(0.55, 0.4, 0.85), Color(0.86, 0.36, 1.0), 2.0],
 	"ash": [Color(0.32, 0.25, 0.24), Color(0.84, 0.55, 0.26), Color(1.0, 0.48, 0.12), 2.0],
 	"grove": [Color(0.32, 0.24, 0.17), Color(0.42, 0.68, 0.28), Color(0.95, 0.36, 0.62), 1.6],
+	"ink": [Color(0.1, 0.1, 0.12), Color(0.66, 0.14, 0.11), Color(0.86, 0.83, 0.74), 0.7],
 	"origin": [Color(0.18, 0.2, 0.34), Color(0.98, 0.8, 0.45), Color(0.55, 0.75, 1.0), 2.2],
 }
 
@@ -252,6 +253,11 @@ static func crest(b: RegionProps.Brush, kit: String, at: Vector3, s: float, meta
 				var way := Vector3(cos(turn), 0.5, sin(turn))
 				b.tri(at + way.rotated(Vector3.UP, 0.5) * 0.08 * s, at + way * 0.28 * s, at + way.rotated(Vector3.UP, -0.5) * 0.08 * s, trim, light, trim)
 				b.tri(at + way.rotated(Vector3.UP, -0.5) * 0.08 * s, at + way * 0.28 * s, at + way.rotated(Vector3.UP, 0.5) * 0.08 * s, trim, light, trim)
+		"ink":
+			# 먹을 머금은 붓끝
+			b.shaft(at - Vector3.UP * 0.16 * s, at - Vector3.UP * 0.08 * s, 0.07 * s, 0.1 * s, 8, trim, trim)
+			b.shaft(at - Vector3.UP * 0.08 * s, at + Vector3.UP * 0.06 * s, 0.1 * s, 0.13 * s, 9, light, light)
+			b.shaft(at + Vector3.UP * 0.06 * s, at + Vector3(0.05, 0.36, 0) * s, 0.13 * s, 0.0, 9, metal, metal)
 		"origin":
 			for ring in 2:
 				var turn := Basis(Vector3(1, 0, 0), PI * 0.5) if ring == 0 else Basis(Vector3(0.3, 0, 1).normalized(), 1.1)
@@ -320,6 +326,9 @@ static func _reaver(b: RegionProps.Brush, kit: String, metal: Color, trim: Color
 				b.box(Vector3(0.05, 0.4 + i * 0.26, 0), Vector3(0.14, 0.03, 0.085), light, Basis(Vector3.BACK, 0.5 - 0.35 * (i % 2)))
 		"grove":
 			b.limb([Vector3(-0.05, 0.14, 0.05), Vector3(0.12, 0.5, 0.05), Vector3(-0.1, 0.86, 0.05), Vector3(0.14, 1.2, 0.05), Vector3(0.05, 1.5, 0.04)] as Array[Vector3], [0.035, 0.032, 0.028, 0.02, 0.0] as Array[float], 5, trim, light)
+		"ink":
+			for i in 3:
+				b.limb([Vector3(-0.02, 0.4 + i * 0.4, 0.045), Vector3(0.09, 0.48 + i * 0.4, 0.05), Vector3(0.02, 0.6 + i * 0.4, 0.045)] as Array[Vector3], [0.012, 0.035, 0.0] as Array[float], 4, light, light)
 		"origin":
 			for i in 5:
 				b.crystal(Vector3(0.04 + i * 0.012, 0.36 + i * 0.24, 0), Vector3.UP, 0.13, 0.05, trim, light)

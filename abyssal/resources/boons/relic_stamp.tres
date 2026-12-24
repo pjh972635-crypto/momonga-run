@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/rune-stone.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_stamp"
+display_name = "첫 낙관"
+description = "체력이 70% 이상 남은 적에게 주는 피해가 25% 늘어난다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"fury"])
+relic = true
+effect = &"relic_stamp"
+tier = 1

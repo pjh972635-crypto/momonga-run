@@ -109,6 +109,21 @@ func _setup(kind: RegionData.Weather) -> void:
 			scale_amount_max = 0.17
 			color = Color.WHITE
 			color_initial_ramp = _mix([Color(1.6, 1.3, 0.8), Color(0.7, 1.0, 1.7), Color(1.4, 0.7, 1.6)])
+		RegionData.Weather.PETALS:
+			amount = int(120 * density)
+			lifetime = 7.0
+			emission_box_extents = Vector3(17, 1.5, 15)
+			position.y = 4.0
+			direction = Vector3(0.8, -0.6, 0.3)
+			spread = 30.0
+			gravity = Vector3.ZERO
+			initial_velocity_min = 0.5
+			initial_velocity_max = 1.5
+			scale_amount_min = 0.07
+			scale_amount_max = 0.2
+			color = Color.WHITE
+			# 먹 재와 붉은 매화 꽃잎.
+			color_initial_ramp = _mix([Color(0.07, 0.07, 0.08, 0.85), Color(0.2, 0.2, 0.22, 0.7), Color(0.07, 0.07, 0.08, 0.85), Color(0.75, 0.16, 0.13, 0.95)])
 	preprocess = lifetime
 
 

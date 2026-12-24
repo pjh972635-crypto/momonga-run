@@ -8,7 +8,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float saturation = 1.0;
 uniform vec3 cover_color : source_color = vec3(1.0);
 uniform float cover_amount = 0.0;
-// 0 없음, 1 물결 빛, 2 균열, 3 얼음, 4 용암 틈, 5 살아 있는 땅, 6 태초의 문양
+// 0 없음, 1 물결 빛, 2 균열, 3 얼음, 4 용암 틈, 5 살아 있는 땅, 6 태초의 문양, 7 번진 먹
 uniform int glow_kind = 0;
 uniform vec3 glow_color : source_color = vec3(0.0);
 uniform float glow_amount = 0.0;
@@ -137,6 +137,16 @@ void fragment() {
 			float star = step(0.985, hash(floor(world_pos.xz * 5.0))) * (0.4 + 0.6 * sin(TIME * 2.0 + hash(floor(world_pos.xz * 5.0) + 1.0) * 40.0));
 			EMISSION = glow_color * glow_amount * up * (max(ring, spoke) * lit + max(star, 0.0) * 0.8);
 			ROUGHNESS = mix(ROUGHNESS, 0.35, up);
+		} else if (glow_kind == 7) {
+			// 한지 위에 번진 먹. 빛나지 않는다.
+			vec2 q = world_pos.xz * 0.27;
+			float field = noise(q + 0.55 * noise(world_pos.xz * 0.85)) * 0.8 + noise(world_pos.xz * 1.6) * 0.2;
+			float wash = smoothstep(0.5, 0.56, field);
+			float pool = 1.0 - smoothstep(0.0, 0.022, abs(field - 0.525));
+			vec2 way = vec2(world_pos.x + world_pos.z, world_pos.x - world_pos.z) * 0.7071;
+			float dry = smoothstep(0.62, 0.7, noise(vec2(way.x * 0.35, way.y * 7.0))) * smoothstep(0.6, 0.68, noise(way * vec2(0.12, 0.3) + 9.0));
+			base *= 1.0 - up * glow_amount * clamp(wash * 0.25 + pool * 0.34 + dry * 0.3, 0.0, 0.6);
+			ROUGHNESS = mix(ROUGHNESS, 0.45, wash * up);
 		}
 		ALBEDO = base;
 	} else {

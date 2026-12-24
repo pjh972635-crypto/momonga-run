@@ -23,6 +23,11 @@ const STAR_WAIT := 5.0
 const NAME_POWER := 0.25
 const NAME_GUARD := 0.12
 const NAME_LINE := 0.8
+const BRUSH_HITS := 6
+const BRUSH_REACH := 8.0
+const BRUSH_POWER := 1.1
+const STAMP_LINE := 0.7
+const STAMP_POWER := 0.25
 const WORLDS: Array[AttackData.Element] = [AttackData.Element.FIRE, AttackData.Element.ICE, AttackData.Element.LIGHTNING, AttackData.Element.POISON]
 
 var player: Player
@@ -32,6 +37,7 @@ var hourglass_spent := false
 var pearl_ready := false
 
 var _hits := 0
+var _strokes := 0
 var _still := 0.0
 ## 톱니가 맞물린 횟수.
 var gear := 0
@@ -89,7 +95,10 @@ func damage_multiplier() -> float:
 
 
 func against(target: Combatant) -> float:
-	return 1.0 + CHILLED_BONUS if has(&"relic_frostheart") and target.statuses.chill > 0.05 else 1.0
+	var bonus := CHILLED_BONUS if has(&"relic_frostheart") and target.statuses.chill > 0.05 else 0.0
+	if has(&"relic_stamp") and target.health >= target.max_health * STAMP_LINE:
+		bonus += STAMP_POWER
+	return 1.0 + bonus
 
 
 func taken_multiplier() -> float:
@@ -159,11 +168,32 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 		if _hits >= CONCH_HITS:
 			_hits = 0
 			_tide(target)
+	if has(&"relic_brush"):
+		_strokes += 1
+		if _strokes >= BRUSH_HITS:
+			_strokes = 0
+			_brush.call_deferred(target.global_position)
 	if has(&"relic_echo") and randf() < ECHO_CHANCE:
 		get_tree().create_timer(0.28, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(target) and not target.is_dead and not player.is_dead:
 				Vfx.explosion(target.global_position, 0.9, Color(0.7, 0.35, 1.0))
 				player.boon_effects.strike(target, 0.5))
+
+
+## 표적을 꿰뚫는 획을 그어 줄 위의 적을 모두 벤다.
+func _brush(through: Vector3) -> void:
+	if player.is_dead:
+		return
+	var from := player.global_position * Vector3(1, 0, 1)
+	var way := ((through - from) * Vector3(1, 0, 1)).normalized()
+	if way.length() < 0.5:
+		way = player.forward()
+	var to := from + way * BRUSH_REACH
+	Vfx.ink_cut(player.get_parent(), from, to)
+	Sfx.play(&"swing_heavy", -8.0)
+	for target in MeleeQuery.targets_in_circle(player.get_world_3d(), from + way * BRUSH_REACH * 0.5, BRUSH_REACH * 0.6, MeleeQuery.ENEMY):
+		if InkStroke.across(from, to, target.global_position, 1.3):
+			player.boon_effects.strike(target, BRUSH_POWER)
 
 
 func _tide(target: Combatant) -> void:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_portrait"
+region = &"ink"
+title = "그리다 만 초상"
+text = "벽에 걸린 족자 속 얼굴이 당신을 닮았다. 눈만 비어 있다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "눈을 그려 넣는다", "note": "체력 30%를 잃고 능력 두 개를 고른다", "hp": 0.3, "boon": 2, "say": "그림이 눈을 떴다"}, {"label": "낙관을 떼어 간다", "note": "특수 정예와 싸운다", "ambush": true, "say": "붉은 자국이 일어섰다"}, {"label": "족자를 말아 둔다", "note": "금화 90", "gold": 90, "say": "먹이 마르는 소리가 났다"}])

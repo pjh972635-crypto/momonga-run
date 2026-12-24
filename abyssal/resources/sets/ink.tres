@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shadow-follower.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink"
+display_name = "묵객의 도포"
+icon = ExtResource("i")
+two = Dictionary[StringName, float]({&"attack": 3.8, &"crit": 0.025})
+four = Dictionary[StringName, float]({&"crit_dmg": 0.18, &"stamina": 14.0})
+power = "치명타가 터지면 먹 그림자가 같은 자리를 한 번 더 벤다"
+order = 9

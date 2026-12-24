@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://shaders/ground.gdshaderinc"
 // 바닥 공격 예고. 평면 하나로 부채꼴 / 원 / 직선을 그린다.
-uniform int shape = 0; // 0 부채꼴, 1 원, 2 직선, 3 소환진
+uniform int shape = 0; // 0 부채꼴, 1 원, 2 직선, 3 소환진, 4 고리(arc가 안쪽 반지름의 비율)
 uniform float progress = 0.0;
 uniform float arc = 2.0;
 uniform vec4 color : source_color = vec4(1.0, 0.2, 0.1, 1.0);
@@ -20,6 +20,11 @@ void fragment() {
 		float edge = smoothstep(0.55, 1.0, abs(p.x));
 		float len = 1.0 - UV.y;
 		a = (0.14 + 0.4 * edge + 0.35 * step(1.0 - UV.y, progress)) * (1.0 - smoothstep(0.7, 1.0, len)) * step(abs(p.x), 1.0);
+	} else if (shape == 4) {
+		float band = step(r, 0.985) * step(arc, r);
+		float rim = smoothstep(0.93, 0.98, r) + 1.0 - smoothstep(0.0, 0.035, r - arc);
+		float front = mix(arc, 1.0, progress);
+		a = band * (0.14 + 0.6 * rim + 0.24 * step(r, front) + 0.35 * (1.0 - smoothstep(0.0, 0.06, abs(r - front))));
 	} else {
 		float ang = abs(atan(p.x, p.y));
 		float inside = step(r, 0.985);

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/event_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_seller"
+region = &"ink"
+title = "먹을 파는 노인"
+text = "노인이 벼루를 밀어 놓는다. 한 방울이면 칼도 붓도 된다고 한다."
+weight = 1.0
+choices = Array[Dictionary]([{"label": "먹을 산다", "note": "금화 180을 내고 영웅 등급 이상의 장비", "gold": -180, "item": 3, "say": "먹이 칼의 모양으로 굳었다"}, {"label": "차를 얻어 마신다", "note": "금화 60을 내고 능력 하나를 고른다", "gold": -60, "boon": 1, "say": "쓴맛 뒤에 생각이 맑아졌다"}, {"label": "지나친다", "note": "아무 일도 없다", "say": "노인은 처음부터 없었다"}])

@@ -34,7 +34,7 @@ func _fill_profile() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for i in 26:
-		var region: StringName = [&"crypt", &"frost", &"sunken", &"void", &"ash", &"grove", &"origin"][i % 7]
+		var region: StringName = [&"crypt", &"frost", &"sunken", &"void", &"ash", &"grove", &"origin", &"ink"][i % 8]
 		Profile.add_item(ItemFactory.roll(rng, 1.2, 0, region))
 	Profile.add_item(ItemFactory.roll_relic(rng, &"frost"))
 	for item in Profile.bag.duplicate():

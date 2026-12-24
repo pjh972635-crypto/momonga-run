@@ -35,6 +35,8 @@ var _telegraph: Node3D
 var _blasts: Array[GroundBlast] = []
 ## 첫 폭발 자리. 땅속에 들어간 적이 이곳으로 솟는다. 느려진 적보다 폭발이 먼저 끝날 수 있어 따로 기억한다.
 var blast_spot := Vector3.ZERO
+## 먹선을 따라 지나갈 곳.
+var dash_to := Vector3.ZERO
 var _patrol_points: Array[Vector3] = []
 var _patrol_goal := Vector3.ZERO
 var _patrol_wait := 0.0

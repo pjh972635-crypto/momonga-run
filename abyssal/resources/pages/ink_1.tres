@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_1"
+region = &"ink"
+order = 0
+title = "첫 번째 화첩"
+text = "심연은 파인 것이 아니라 그려진 것이다. 누군가 종이를 펴고, 가장 어두운 색부터 풀었다."

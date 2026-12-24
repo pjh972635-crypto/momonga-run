@@ -6,6 +6,7 @@ const DARK := Color(0.16, 0.13, 0.14)
 const THEMES := {
 	"ash": [Color(0.34, 0.27, 0.26), Color(0.86, 0.58, 0.28), Color(1.0, 0.5, 0.14), 2.0],
 	"grove": [Color(0.34, 0.24, 0.19), Color(0.42, 0.68, 0.28), Color(0.95, 0.36, 0.62), 1.6],
+	"ink": [Color(0.1, 0.1, 0.12), Color(0.66, 0.14, 0.11), Color(0.86, 0.83, 0.74), 0.7],
 	"origin": [Color(0.2, 0.22, 0.36), Color(0.98, 0.8, 0.45), Color(0.55, 0.75, 1.0), 2.2],
 }
 
@@ -41,6 +42,10 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 					for side in [-1.0, 1.0]:
 						b.limb([Vector3(0, 0.85, 0), Vector3(side * 0.26, 1.1, 0), Vector3(side * 0.22, 1.42, 0), Vector3(side * 0.02, 1.52, 0)] as Array[Vector3], [0.06, 0.055, 0.04, 0.0] as Array[float], 5, metal, trim)
 					b.ball(Vector3(0, 1.22, 0), Vector3(0.14, 0.18, 0.14), light, light, 7, 5)
+				"ink":
+					b.shaft(Vector3(0, 0.95, 0), Vector3(0, 1.08, 0), 0.08, 0.1, 8, trim, trim)
+					b.shaft(Vector3(0, 1.08, 0), Vector3(0, 1.26, 0), 0.1, 0.14, 9, light, light)
+					b.shaft(Vector3(0, 1.26, 0), Vector3(0.05, 1.7, 0), 0.14, 0.0, 9, metal, metal)
 				"origin":
 					for i in 12:
 						var a0 := TAU * i / 12.0
@@ -63,6 +68,14 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 					for i in 9:
 						var out := Vector3(sin(i * 2.4), 0.5 - i * 0.12, cos(i * 2.4)).normalized()
 						b.shaft(Vector3(0, 0.98, 0) + out * 0.2, Vector3(0, 0.98, 0) + out * 0.42, 0.05, 0.0, 4, metal, light)
+				"ink":
+					# 도장 모양의 철퇴
+					b.box(Vector3(0, 1.0, 0), Vector3(0.36, 0.5, 0.36), metal)
+					b.box(Vector3(0, 1.27, 0), Vector3(0.4, 0.07, 0.4), trim)
+					b.box(Vector3(0, 0.76, 0), Vector3(0.42, 0.06, 0.42), trim)
+					for side in [-1.0, 1.0]:
+						b.box(Vector3(0, 1.0, side * 0.185), Vector3(0.05, 0.3, 0.02), light)
+						b.box(Vector3(0, 1.04, side * 0.185), Vector3(0.22, 0.05, 0.02), light)
 				"origin":
 					b.ball(Vector3(0, 1.0, 0), Vector3.ONE * 0.17, light, light, 7, 5)
 					for i in 6:
@@ -83,6 +96,9 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 							var at := Vector3(0, side * (0.2 + i * 0.18), 0.22 - i * 0.05)
 							b.tri(at, at + Vector3(0.12, side * 0.1, 0.16), at + Vector3(0, side * 0.2, 0.06), trim, light, trim)
 							b.tri(at, at + Vector3(-0.12, side * 0.1, 0.16), at + Vector3(0, side * 0.2, 0.06), trim, light, trim)
+					"ink":
+						b.limb([tip, tip + Vector3(0, side * 0.2, -0.04), tip + Vector3(0, side * 0.32, 0.12)] as Array[Vector3], [0.045, 0.035, 0.0] as Array[float], 5, metal, light)
+						b.shaft(Vector3(0, side * 0.36, 0.18), Vector3(0, side * 0.46, 0.13), 0.06, 0.06, 6, trim, trim)
 					"origin":
 						b.crystal(tip, Vector3(0, side, 0.3), 0.36, 0.06, trim, light)
 						b.crystal(Vector3(0, side * 0.3, 0.24), Vector3(0, side * 0.6, 1), 0.3, 0.05, trim, light)
@@ -123,6 +139,19 @@ static func _blade(b: RegionProps.Brush, theme: String, metal: Color, trim: Colo
 					b.shaft(next, next + Vector3(-wide * 0.95, wide * 0.7, 0), 0.03, 0.0, 4, metal, light)
 				previous = next
 			b.limb([Vector3(0.05, 0.1, 0.05), Vector3(-0.04, 0.16 + length * 0.25, wide * 0.8), Vector3(0.1, 0.16 + length * 0.5, -wide * 0.6), Vector3(0.12, 0.16 + length * 0.7, wide * 0.3)] as Array[Vector3], [0.03, 0.03, 0.025, 0.0] as Array[float], 5, trim, trim)
+		"ink":
+			# 날이 하얗게 빈 먹칼.
+			b.shaft(Vector3(0, 0.1, 0), Vector3(0, 0.15, 0), wide * 1.2, wide * 1.2, 8, trim, trim)
+			var last := Vector3(0, 0.15, 0)
+			for i in range(1, 8):
+				var a := i / 7.0
+				var next := Vector3(wide * 1.3 * a * a, 0.15 + length * 1.12 * a, 0)
+				var was := wide * (1.0 - 0.5 * (a - 1.0 / 7.0))
+				b.box((last + next) * 0.5, Vector3(was * 0.9, last.distance_to(next) * 1.03, 0.05), metal, Basis(Vector3.BACK, -atan2(next.x - last.x, next.y - last.y)))
+				var tilt := Basis(Vector3.BACK, -atan2(next.x - last.x, next.y - last.y))
+				b.box((last + next) * 0.5 + tilt * Vector3(was * 0.6, 0, 0), Vector3(was * 0.34, last.distance_to(next) * 1.03, 0.022), light, tilt)
+				last = next
+			b.shaft(Vector3(0, -hold, 0), Vector3(0.05, -hold - 0.28, 0.03), 0.028, 0.01, 5, trim, trim)
 		_:
 			# 별빛 두 갈래 칼날.
 			b.crystal(Vector3(0, 0.12, 0), Vector3(1, 0.35, 0), wide * 2.2, 0.05, trim, trim)

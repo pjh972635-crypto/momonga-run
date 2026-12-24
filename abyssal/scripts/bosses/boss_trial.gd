@@ -10,6 +10,9 @@ const KINDS := {
 	&"dance": preload("res://scripts/bosses/trials/dance_trial.gd"),
 	&"tether": preload("res://scripts/bosses/trials/tether_trial.gd"),
 	&"clones": preload("res://scripts/bosses/trials/clone_trial.gd"),
+	&"strokes": preload("res://scripts/bosses/trials/stroke_trial.gd"),
+	&"duel": preload("res://scripts/bosses/trials/duel_trial.gd"),
+	&"blank": preload("res://scripts/bosses/trials/blank_trial.gd"),
 	&"halves": preload("res://scripts/bosses/trials/halves_trial.gd"),
 }
 const REACH := 13.0
@@ -27,6 +30,8 @@ var gauge_color := Color(0.45, 0.75, 1.0)
 var title := ""
 var advice := ""
 var over := false
+## 시련에 매달린 보스의 몸짓.
+var pose := &"Spellcasting"
 
 
 static func open(kind: StringName, user: Boss) -> BossTrial:

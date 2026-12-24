@@ -252,12 +252,18 @@ func once(anim: StringName, duration := 0.0, blend := 0.06) -> void:
 
 ## 타격 프레임이 정확히 windup 뒤에 오도록 재생 속도를 맞춘다.
 func attack(data: AttackData, haste := 1.0) -> void:
+	var anim := _resolve(data.anim)
 	_anim.stop(true)
-	_anim.play(data.anim, 0.05)
-	var end := data.anim_end_time if data.anim_end_time > 0.0 else _anim.get_animation(data.anim).length
+	_anim.play(anim, 0.05)
+	var end := data.anim_end_time if data.anim_end_time > 0.0 else _anim.get_animation(anim).length
 	_hit_at = data.anim_hit_time
 	_follow_speed = clampf((end - data.anim_hit_time) / maxf(data.active + data.recovery, 0.05), 0.4, 2.2) * haste
 	_set_speed(data.anim_hit_time / data.windup * haste)
+
+
+## 한 번짜리 몸짓을 하는 중인가.
+func is_acting() -> bool:
+	return _anim != null and _anim.is_playing() and _anim.get_animation(_anim.current_animation).loop_mode == Animation.LOOP_NONE
 
 
 func anim_position() -> float:

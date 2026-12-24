@@ -5,7 +5,7 @@ const SLASH := preload("res://shaders/slash.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
 const GROUND := preload("res://shaders/ground_fx.gdshader")
 
-enum GroundShape { SECTOR, CIRCLE, LINE, RUNE }
+enum GroundShape { SECTOR, CIRCLE, LINE, RUNE, RING }
 
 const WARM_FRAMES := 4
 
@@ -171,6 +171,31 @@ func bones(pos: Vector3, dir: Vector3) -> void:
 	_start(p)
 
 
+## 아군이 긋는 먹 획. 잠깐 보였다 사라지고 판정은 없다.
+func ink_cut(host: Node, from: Vector3, to: Vector3, wide := 1.3) -> void:
+	var way := (to - from) * Vector3(1, 0, 1)
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(wide, way.length())
+	plane.subdivide_depth = ceili(way.length())
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.set_meta(&"grounded", true)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/ink_stroke.gdshader")
+	paint.set_shader_parameter(&"seed", randf() * 40.0)
+	paint.set_shader_parameter(&"aspect", way.length() / wide)
+	paint.set_shader_parameter(&"rim_color", Vector3(0.85, 0.8, 0.68))
+	mesh.material_override = paint
+	host.add_child(mesh)
+	mesh.global_position = (from + to) * 0.5 * Vector3(1, 0, 1)
+	mesh.rotation.y = atan2(-way.x, -way.z)
+	var tween := mesh.create_tween()
+	tween_param(tween, paint, &"draw", 0.0, 1.0, 0.09)
+	tween_param(tween, paint, &"fade", 1.0, 0.0, 0.32)
+	tween.tween_callback(mesh.queue_free)
+
+
 func dust(pos: Vector3, amount := 8, color := Color(0.42, 0.4, 0.42, 0.35)) -> void:
 	var p := _burst(pos + Vector3.UP * 0.15, amount, 0.55)
 	p.mesh = _soft_mesh
@@ -219,7 +244,7 @@ func telegraph(parent: Node3D, pos: Vector3, shape: GroundShape, size: Vector2, 
 	var material := ShaderMaterial.new()
 	material.shader = GROUND
 	material.set_shader_parameter(&"shape", shape)
-	material.set_shader_parameter(&"arc", deg_to_rad(arc_deg))
+	material.set_shader_parameter(&"arc", arc_deg if shape == GroundShape.RING else deg_to_rad(arc_deg))
 	material.set_shader_parameter(&"color", color)
 	mesh.material_override = material
 	mesh.position = pos + Vector3.UP * 0.09

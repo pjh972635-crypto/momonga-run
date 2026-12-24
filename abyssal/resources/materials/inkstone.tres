@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/droplets.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"inkstone"
+display_name = "마르지 않는 먹"
+lore = "갈아도 줄지 않고, 닦아도 지워지지 않는다."
+icon = ExtResource("i")
+color = Color(0.62, 0.6, 0.62, 1)
+region = &"ink"
+order = 8
+mods = Dictionary[StringName, float]({&"crit_dmg": 0.1})

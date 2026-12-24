@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_2"
+region = &"ink"
+order = 1
+title = "두 번째 화첩"
+text = "묘지도 바다도 태양도 한 붓에서 나왔다. 그린 이는 자기 이름만은 적지 않았다."

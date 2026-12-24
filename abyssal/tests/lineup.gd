@@ -40,7 +40,7 @@ func _ready() -> void:
 			if mode == "gear":
 				for slot in {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}:
 					worn[slot] = {"base": {"armor": "plate", "helmet": "knight_helm", "gloves": "gauntlets", "boots": "iron_boots"}[slot]}
-			elif mode in ["mail", "plate", "crypt", "frost", "sunken", "void", "ash", "grove", "origin"]:
+			elif mode in ["mail", "plate", "crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"]:
 				for slot: String in {"armor": 0, "helm": 0, "gloves": 0, "boots": 0}:
 					var base := "%s_%s" % [mode, slot]
 					if Database.item(base):

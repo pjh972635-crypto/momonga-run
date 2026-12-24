@@ -14,6 +14,7 @@ const TONES := {
 	"void": [Color(0.17, 0.13, 0.26), Color(0.09, 0.07, 0.15), Color(0.44, 0.3, 0.68), Color(0.72, 0.36, 1.0), 1.6],
 	"ash": [Color(0.66, 0.45, 0.22), Color(0.27, 0.19, 0.17), Color(0.9, 0.68, 0.32), Color(1.0, 0.5, 0.14), 1.7],
 	"grove": [Color(0.36, 0.27, 0.18), Color(0.22, 0.17, 0.12), Color(0.38, 0.6, 0.24), Color(0.68, 1.0, 0.34), 1.2],
+	"ink": [Color(0.13, 0.13, 0.15), Color(0.07, 0.07, 0.085), Color(0.8, 0.76, 0.67), Color(0.78, 0.17, 0.13), 0.5],
 	"origin": [Color(0.8, 0.82, 0.9), Color(0.2, 0.22, 0.42), Color(0.96, 0.78, 0.4), Color(1.0, 0.92, 0.66), 1.7],
 }
 
@@ -203,6 +204,18 @@ func _chest() -> void:
 				var at := Vector3(lerpf(-0.3, 0.3, t), lerpf(-0.22, 0.1, t), 0.5 - absf(t - 0.5) * 0.4)
 				_leaf(at, Vector3(b.rng.randf_range(-0.6, 0.6), 0.6 if i % 2 else -0.7, 0.5), Vector3(1, 0.4, 0), 0.13, 0.05, trim, trim.lightened(0.25))
 			b.ball(Vector3(0.02, -0.05, 0.5), Vector3.ONE * (0.045 + 0.012 * stage), glow, glow, 6, 4)
+		"ink":
+			# 겹쳐 여민 도포와 흰 동정, 붉은 낙관.
+			for turn: float in [0.0, PI]:
+				_shell(TORSO, turn - wide, turn + wide, 7, dark, base)
+			for side: float in [-1.0, 1.0]:
+				var front: float = 0.012 if side > 0 else 0.0
+				# 오른섶이 위로 덮인다. 왼섶은 만나는 데서 속으로 들어간다.
+				var reach: float = 1.0 if side > 0 else 0.3
+				b.limb([Vector3(side * 0.2, 0.12, 0.33), Vector3(side * 0.08, 0.0, 0.44 + front), Vector3(-side * 0.1 * reach, -0.16 * reach, 0.45 + front), Vector3(-side * 0.2 * reach, -0.29 * reach, 0.41 + front)] as Array[Vector3], [0.03, 0.036, 0.034, 0.026] as Array[float], 5, trim, trim)
+			b.box(Vector3(0.24, 0.0, 0.385), Vector3(0.11, 0.11, 0.05), glow)
+			for i in stage + 1:
+				b.limb([Vector3(-0.22 + i * 0.07, -0.1, 0.42), Vector3(-0.2 + i * 0.07, -0.42 - 0.06 * i, 0.47), Vector3(-0.24 + i * 0.08, -0.66 - 0.05 * i, 0.44)] as Array[Vector3], [0.012, 0.016, 0.0] as Array[float], 4, glow, glow)
 		"origin":
 			for turn: float in [0.0, PI]:
 				_shell(TORSO, turn - wide, turn + wide, 7, dark, base, trim)
@@ -264,6 +277,11 @@ func _hips() -> void:
 				_leaf(_on([0.17, 0.42, 0.4], a), Vector3(sin(a) * 0.5, -1, cos(a) * 0.5), Vector3(cos(a), 0, -sin(a)), 0.34 if i % 2 else 0.25, 0.075, trim.darkened(0.25), trim if i % 2 else trim.lightened(0.2))
 			b.ball(Vector3(0.12, 0.17, 0.43), Vector3(0.07, 0.045, 0.07), glow, glow, 7, 4)
 			b.ball(Vector3(0.02, 0.15, 0.45), Vector3(0.045, 0.03, 0.045), glow, glow, 6, 4)
+		"ink":
+			# 길게 갈라진 도포 자락
+			for a: float in [-0.45, 0.45, 1.25, -1.25, 2.05, -2.05, 2.8, -2.8]:
+				_plate(a, 0.24, 0.42 + 0.04 * stage, 0.12, base, dark, trim if stage > 0 else Color.TRANSPARENT)
+			_rim([0.17, 0.45, 0.43], 0.0, TAU, 14, 0.035, glow)
 		"origin":
 			for a: float in [-0.65, 0.65, 1.55, -1.55, 2.5, -2.5]:
 				_plate(a, 0.22, 0.32, 0.1, base, dark, trim)
@@ -368,6 +386,13 @@ func _shoulder() -> void:
 			for i in 6 + stage * 2:
 				var a := TAU * i / (6.0 + stage * 2)
 				_leaf(Vector3(sin(a) * 0.2, 0.02, cos(a) * 0.2), Vector3(sin(a), 0.25, cos(a)), Vector3(cos(a), 0, -sin(a)), 0.2, 0.06, trim.darkened(0.2), trim.lightened(0.1))
+		"ink":
+			for row in 2 + stage / 2:
+				for i in 7:
+					var a := (i - 3) * 0.44
+					var out := Vector3(sin(a), 0, cos(a) * 0.9)
+					_leaf(out * (0.1 + row * 0.05) + Vector3(0, 0.02 + row * 0.08, 0), out + Vector3(0, 0.75, 0), Vector3(cos(a), 0, -sin(a)), 0.25, 0.07, dark, base.lerp(trim, 0.12 + 0.12 * row))
+			_band(-0.04, 0.2, 0.024, glow)
 		"origin":
 			for i in 2:
 				b.mound(0.3 - i * 0.07, 0.17, 6, dark if i == 0 else base.darkened(0.1), base, Vector3(0, -0.03 + i * 0.09, 0))
@@ -423,6 +448,10 @@ func _arm() -> void:
 				var a := i * TAU / 4.0
 				b.limb([Vector3(sin(a) * 0.18, -0.02, cos(a) * 0.18), Vector3(sin(a + 0.7) * 0.2, 0.12, cos(a + 0.7) * 0.2), Vector3(sin(a + 1.3) * 0.17, 0.27, cos(a + 1.3) * 0.17)] as Array[Vector3], [0.03, 0.035, 0.015] as Array[float], 5, base, trim.darkened(0.15))
 				_spike(Vector3(sin(a + 0.7) * 0.2, 0.12, cos(a + 0.7) * 0.2), Vector3(sin(a + 0.7), -0.4, cos(a + 0.7)), 0.12 + 0.03 * stage, 0.025, trim, glow)
+		"ink":
+			for i in 4 + stage:
+				_band(-0.02 + i * 0.055, 0.19 - i * 0.008, 0.02, trim if i % 2 else base)
+			_leaf(Vector3(0, 0.2, 0.15), Vector3(0.2, -1, 0.9), Vector3.RIGHT, 0.2 + 0.05 * stage, 0.045, glow, glow)
 		"origin":
 			_band(0.02, 0.2, 0.025, trim)
 			_band(0.24, 0.17, 0.02, trim)
@@ -479,6 +508,10 @@ func _leg() -> void:
 				_leaf(Vector3(sin(a) * 0.15, 0.04, cos(a) * 0.15), Vector3(sin(a) * 0.6, -1, cos(a) * 0.6), Vector3(cos(a), 0, -sin(a)), 0.17, 0.05, trim.darkened(0.25), trim)
 			b.limb([Vector3(-0.14, 0.02, 0), Vector3(0, 0.08, -0.17), Vector3(0.15, 0.13, 0)] as Array[Vector3], [0.02, 0.028, 0.02] as Array[float], 5, base, base.lightened(0.1))
 			b.ball(Vector3(0.05, 0.13, -0.17), Vector3.ONE * 0.03, glow, glow, 6, 4)
+		"ink":
+			for i in 3 + stage:
+				_band(-0.1 + i * 0.05, 0.158, 0.014, trim if i % 2 else dark)
+			_gem(Vector3(0, 0.0, -0.165), 0.035, glow)
 		"origin":
 			_band(0.0, 0.153, 0.022, trim)
 			_gem(Vector3(0, 0.05, -0.16), 0.06, glow)
@@ -524,7 +557,7 @@ func _orbit() -> void:
 
 func _sigil() -> void:
 	# 붉은 바닥은 위험하다는 뜻이다. 붉은 세트의 문양은 테두리 색으로 그린다.
-	var tone := Color(trim, 0.8) if kit in ["crypt", "ash", "sunken"] and glow.r > 0.9 else glow
+	var tone := Color(trim, 0.8) if kit == "ink" or (kit in ["crypt", "ash", "sunken"] and glow.r > 0.9) else glow
 	var line := Color(tone, tone.a * 0.55)
 	var points := 3 + TONES.keys().find(kit)
 	for i in 24:

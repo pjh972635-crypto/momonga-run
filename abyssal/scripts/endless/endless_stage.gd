@@ -142,13 +142,19 @@ func _rebuild() -> void:
 
 ## 줍지 못한 것은 챙겨 간다. 가방이 차 있으면 새 무대에 함께 떨어진다.
 func _gather_drops() -> void:
+	var broken := 0
 	for drop: Node3D in get_tree().get_nodes_in_group(&"drops"):
 		if drop is ItemDrop:
 			if not Run.add_item(drop.item):
-				ItemDrop.drop(self, drop.item, _start_position(), Vector3(_loot_rng.randf_range(-3, 3), 0, -1.5))
+				# 가방이 가득 차 못 주운 장비는 끝없이 쌓이므로 조각으로 바꾼다.
+				broken += ItemFactory.shard_value(drop.item)
+				Profile.tally("dismantled")
 		elif drop is LorePage:
 			Profile.add_page(drop.data.id)
 		drop.queue_free()
+	if broken:
+		Profile.shards += broken
+		Events.toast.emit("가방이 가득 차 장비를 조각 %d개로 바꿨다" % broken, null, UiStyle.GOLD)
 
 
 func _clear_gimmicks() -> void:

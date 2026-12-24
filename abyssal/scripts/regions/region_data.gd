@@ -2,8 +2,8 @@ class_name RegionData
 extends Resource
 ## 지역 하나의 환경, 규칙, 소리. 새 지역은 이 리소스와 같은 region을 가진 조우로 추가한다.
 
-enum Glow { NONE, CAUSTIC, RIFT, ICE, LAVA, BIO, ORIGIN }
-enum Weather { NONE, SNOW, BUBBLES, MOTES, ASH, SPORES, STARS }
+enum Glow { NONE, CAUSTIC, RIFT, ICE, LAVA, BIO, ORIGIN, INK }
+enum Weather { NONE, SNOW, BUBBLES, MOTES, ASH, SPORES, STARS, PETALS }
 enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 
 @export var id: StringName

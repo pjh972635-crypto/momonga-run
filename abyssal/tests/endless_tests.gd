@@ -44,7 +44,7 @@ func test_plan() -> void:
 	check("마지막 지역을 넘어야 열림", not Database.region(Run.ENDLESS).is_open())
 	Profile.region_clears["origin"] = 1
 	check("돌파하면 열림", Database.region(Run.ENDLESS).is_open())
-	check("지역 목록에는 섞이지 않음", RegionData.ordered().size() == 7)
+	check("지역 목록에는 섞이지 않음", RegionData.ordered().size() == 8)
 	var same := WavePlan.build(12, 99)
 	var again := WavePlan.build(12, 99)
 	check("시드가 같으면 같은 물결", str(same.groups) == str(again.groups) and same.gimmicks == again.gimmicks)
@@ -64,7 +64,7 @@ func test_plan() -> void:
 				if enemy.rank >= EnemyData.Rank.BOSS:
 					bosses[enemy.id] = true
 					ok_groups = ok_groups and WavePlan.is_boss_wave(wave)
-	check("일곱 지역이 모두 나옴", themes.size() == 7, themes.keys())
+	check("여덟 지역이 모두 나옴", themes.size() == 8, themes.keys())
 	check("모든 왕이 나옴", bosses.size() == WavePlan.monsters(&"", EnemyData.Rank.BOSS, EnemyData.Rank.FINAL_BOSS).size(), bosses.keys())
 	check("무리 크기가 알맞음", ok_groups)
 	check("체력이 계속 오름", rising)

@@ -21,6 +21,7 @@ const STEPS := {
 	"void": [Color(0.14, 0.1, 0.24), Color(0.32, 0.24, 0.5), Color(0.8, 0.45, 1.0, 0.8)],
 	"ash": [Color(0.2, 0.16, 0.15), Color(0.42, 0.35, 0.32), Color(1.0, 0.5, 0.18, 0.45)],
 	"grove": [Color(0.2, 0.15, 0.1), Color(0.42, 0.33, 0.2), Color(0.55, 0.8, 0.3, 0.12)],
+	"ink": [Color(0.12, 0.12, 0.13), Color(0.62, 0.59, 0.52), Color(0.6, 0.13, 0.1, 0.1)],
 	"origin": [Color(0.12, 0.13, 0.22), Color(0.3, 0.32, 0.48), Color(1.0, 0.82, 0.42, 0.8)],
 }
 
@@ -97,6 +98,21 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 				b.shaft(Vector3(x, 0.1, 0.05), Vector3(x + b.rng.randf_range(-0.25, 0.25), 0.1 - long, 0.2), 0.08, 0.02, 5, _g(BARK), _g(MOSS), 0.4, 0.0, 0.03)
 				if i % 2 == 0:
 					b.ball(Vector3(x, 0.2, -0.1), Vector3(0.15, 0.1, 0.15), _g(MOSS.darkened(0.2)), _g(Color(0.7, 1.0, 0.4), 0.5), 6, 3)
+		"ledge_ink":
+			# 기와를 얹은 단 끝
+			b.box(Vector3(0, 0.05, -0.1), Vector3(4.0, 0.12, 0.42), _g(InkProps.INK))
+			for i in 9:
+				var x := -1.78 + i * 0.445
+				b.shaft(Vector3(x, 0.15, -0.26), Vector3(x, 0.07, 0.17), 0.075, 0.09, 5, _g(InkProps.INK.lightened(0.05)), _g(InkProps.INK.lightened(0.14)))
+			b.box(Vector3(0, -0.32, 0.03), Vector3(4.0, 0.05, 0.05), _g(InkProps.SEAL))
+		"post_ink":
+			b.box(Vector3(0, 0.12, 0), Vector3(0.42, 0.24, 0.42), _g(InkProps.WASH.darkened(0.3)))
+			b.shaft(Vector3(0, 0.24, 0), Vector3(0, 0.8, 0), 0.09, 0.08, 6, _g(InkProps.WOOD), _g(InkProps.WOOD))
+			b.box(Vector3(0, 0.98, 0), Vector3(0.3, 0.34, 0.3), _g(Color(0.95, 0.75, 0.5), 0.9))
+			for x in [-0.15, 0.15]:
+				for z in [-0.15, 0.15]:
+					b.box(Vector3(x, 0.98, z), Vector3(0.05, 0.38, 0.05), _g(InkProps.INK))
+			b.shaft(Vector3(0, 1.16, 0), Vector3(0, 1.36, 0), 0.34, 0.03, 4, _g(InkProps.INK), _g(InkProps.INK))
 		"ledge_origin":
 			b.box(Vector3(0, 0.06, -0.12), Vector3(4.0, 0.14, 0.36), _g(NIGHT))
 			b.box(Vector3(0, 0.13, 0.03), Vector3(4.0, 0.03, 0.05), _g(GOLD, 0.9))

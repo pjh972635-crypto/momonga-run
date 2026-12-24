@@ -211,6 +211,7 @@ REGIONS = {
     "ash": dict(root=40, scale=(0, 1, 4, 5, 7, 8, 10, 12), chords=((0, 7, 12, 16), (1, 8, 13, 17), (-2, 5, 10, 13), (0, 4, 7, 12)), bpm=(112, 146), kind="brass"),
     "grove": dict(root=43, scale=(0, 2, 3, 6, 7, 8, 11, 12), chords=((0, 7, 11, 15), (-1, 6, 8, 14), (3, 6, 11, 18), (0, 3, 8, 12)), bpm=(90, 124), kind="marimba"),
     "origin": dict(root=36, scale=(0, 2, 4, 7, 9, 11, 12, 14), chords=((0, 7, 14, 16), (-3, 4, 9, 16), (5, 9, 12, 19), (-5, 2, 11, 14)), bpm=(126, 152), kind="choir"),
+    "ink": dict(root=38, scale=(0, 2, 5, 7, 9, 12, 14, 17), chords=((0, 7, 12, 14), (-3, 4, 9, 12), (-5, 2, 7, 14), (0, 5, 7, 12)), bpm=(108, 148), kind="harp"),
     "endless": dict(root=38, scale=(0, 1, 3, 6, 7, 8, 11, 12), chords=((0, 6, 7, 12), (1, 7, 8, 13), (-1, 5, 11, 12), (3, 6, 12, 15)), bpm=(138, 160), kind="glass"),
 }
 
@@ -270,7 +271,7 @@ def region_music(name):
         beat = 60 / p["bpm"][boss]; bar = beat * 4; bars = 24 if boss else 16; n = int(bar * bars * SR); L = np.zeros(2 * n); R = np.zeros(2 * n)
         kick = sweep(.36, 135, 40, 2) * dec(.36, 10); snap = filt(noise(.2), 700, 5200) * dec(.2, 25) + .6 * sweep(.2, 215, 125) * dec(.2, 21)
         hat = filt(noise(.05), 6500) * dec(.05, 88); tom = sweep(.35, 165, 70, 1.5) * dec(.35, 11); boom = sweep(1.0, 92, 30, 2) * dec(1.0, 4)
-        kicks = {"frost": (0, 1.5, 2, 3.25), "sunken": (0, .75, 2, 2.75), "void": (0, .5, 1.75, 2.5, 3.25), "ash": (0, .75, 1.5, 2.25, 3), "grove": (0, 1.25, 2, 3.5), "origin": (0, .5, 1.5, 2, 2.75, 3.5), "endless": (0, .5, 1, 1.75, 2.25, 3, 3.5)}[name]
+        kicks = {"frost": (0, 1.5, 2, 3.25), "sunken": (0, .75, 2, 2.75), "void": (0, .5, 1.75, 2.5, 3.25), "ash": (0, .75, 1.5, 2.25, 3), "grove": (0, 1.25, 2, 3.5), "origin": (0, .5, 1.5, 2, 2.75, 3.5), "ink": (0, 1, 1.5, 2.5, 3.5), "endless": (0, .5, 1, 1.75, 2.25, 3, 3.5)}[name]
         for b in range(bars):
             o = b * bar; chord = p["chords"][(b // 2) % 4]; low = root + chord[0]; full = not boss or b >= 4
             for k in kicks if full else (0, 2): add(kick, o + k * beat, .5, .9)

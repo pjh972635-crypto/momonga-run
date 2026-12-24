@@ -7,6 +7,7 @@ const KINDS := {
 	&"poison": {"style": 7, "color": Color(0.55, 0.9, 0.2), "damage": 0.0, "element": AttackData.Element.POISON, "power": 1.0},
 	&"acid": {"style": 5, "color": Color(0.75, 0.95, 0.25), "damage": 0.02, "element": AttackData.Element.CORROSION, "power": 1.0},
 	&"frost": {"style": 0, "color": Color(0.45, 0.75, 1.0), "damage": 0.0, "element": AttackData.Element.ICE, "power": 0.16},
+	&"ink": {"style": 5, "color": Color(0.05, 0.05, 0.07), "damage": 0.03, "element": AttackData.Element.ICE, "power": 0.1},
 	&"rift": {"style": 3, "color": Color(0.7, 0.3, 1.0), "damage": 0.05, "element": AttackData.Element.NONE, "power": 0.0},
 }
 const TICK := 0.6

@@ -4,11 +4,23 @@ class_name EnemyLook
 const HANDS := {
 	&"trident": "gen_spear_trident", &"void_spear": "gen_spear_void", &"ice_club": "gen_ice_club", &"scythe": "gen_void_scythe",
 	&"sun_blade": "gen_sun_blade", &"thorn_club": "gen_thorn_club", &"star_blade": "gen_star_blade", &"star_staff": "gen_star_staff",
+	&"ink_blade": "gen_ink_blade", &"ink_brush": "gen_ink_brush",
+}
+
+
+## 색을 뺀 옷. 이 위에 skin을 곱한다.
+const CLOTHES := {
+	&"ink_blade": preload("res://assets/characters/outfits/ink_rogue.png"), &"ink_archer": preload("res://assets/characters/outfits/ink_rogue.png"),
+	&"ink_mask": preload("res://assets/characters/outfits/ink_rogue.png"), &"ink_painter": preload("res://assets/characters/outfits/ink_rogue.png"),
+	&"ink_scribe": preload("res://assets/characters/outfits/ink_mage.png"),
+	&"ink_guard": preload("res://assets/characters/outfits/ink_knight.png"), &"ink_general": preload("res://assets/characters/outfits/ink_knight.png"),
 }
 
 
 static func apply(visual: CharacterVisual, data: EnemyData, affix: Dictionary) -> void:
 	if visual.root:
+		if CLOTHES.has(data.look):
+			visual.apply_texture(CLOTHES[data.look])
 		if data.skin != Color.WHITE or data.skin_glow > 0.0:
 			visual.tint_skin(data.skin, data.skin_glow)
 		_dress(visual, data.look)
@@ -74,6 +86,36 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 			_wear(visual, "head", "gen_star_crown", Vector3(0, 0.55, 0), 0.75)
 			_wear(visual, "chest", "gen_star_halo", Vector3(0, 0.2, -0.4), 0.7)
 			_hold(visual, &"star_blade", 1.05)
+		&"ink_blade":
+			_wear(visual, "head", "gen_ink_hat", Vector3(0, 0.84, 0), 0.92)
+			_shoulders(visual, "gen_ink_shoulder", 1.7)
+			_hold(visual, &"ink_blade", 0.72)
+		&"ink_archer":
+			_shoulders(visual, "gen_ink_shoulder", 1.6)
+			_wear(visual, "head", "gen_ink_satgat", Vector3(0, 0.8, -0.04), 0.98)
+		&"ink_scribe":
+			_wear(visual, "head", "gen_ink_hat", Vector3(0, 0.86, 0), 0.88)
+			_wear(visual, "chest", "gen_ink_scroll_back", Vector3(0, 0.05, -0.3), 0.8)
+			_hold(visual, &"ink_brush", 0.85)
+		&"ink_mask":
+			_wear(visual, "head", "gen_ink_mask", Vector3(0, 0.38, 0.5), 1.3)
+			_shoulders(visual, "gen_ink_shoulder", 1.4)
+			_hold(visual, &"ink_blade", 0.52)
+		&"ink_guard":
+			_shoulders(visual, "gen_ink_shoulder", 2.0)
+			_wear(visual, "chest", "gen_ink_shield", Vector3(-0.12, -0.3, 0.62), 0.95)
+			_hold(visual, &"ink_brush", 0.8)
+		&"ink_general":
+			_shoulders(visual, "gen_ink_shoulder", 1.6)
+			_wear(visual, "head", "gen_ink_hat", Vector3(0, 1.0, 0), 0.95)
+			_wear(visual, "chest", "gen_ink_seal", Vector3(0, 0.02, 0.36), 1.0)
+			_hold(visual, &"ink_blade", 0.92)
+		&"ink_painter":
+			_shoulders(visual, "gen_ink_shoulder", 1.35)
+			_wear(visual, "head", "gen_ink_satgat", Vector3(0, 0.62, 0), 0.86)
+			_wear(visual, "chest", "gen_ink_scroll_back", Vector3(0, 0.1, -0.34), 1.0)
+			_wear(visual, "hips", "gen_ink_robe", Vector3(0, 0.0, 0), 1.0)
+			_hold(visual, &"ink_blade", 0.98)
 		&"frost_boss":
 			_golem(visual, "ice")
 			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.38, 0), 0.95)

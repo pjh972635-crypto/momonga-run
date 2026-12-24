@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-brandish.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_brush"
+display_name = "마르지 않는 붓"
+description = "여섯 번째 타격마다 표적을 꿰뚫는 획이 그어져 줄 위의 적을 모두 벤다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"fury"])
+relic = true
+effect = &"relic_brush"
+tier = 1

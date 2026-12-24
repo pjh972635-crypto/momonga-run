@@ -9,7 +9,7 @@ const SLOT_PARTS := {"armor": ["chest", "hips", "shoulder"], "gloves": ["arm"], 
 ## 지역마다 전용으로 만든 투구: [조각, 크기]. 없는 세트는 SetProps의 관을 쓴다.
 const CROWNS := {
 	"frost": ["gen_ice_crown", 0.72], "sunken": ["gen_coral_crown", 0.72], "void": ["gen_void_crown", 0.72],
-	"ash": ["gen_ember_crown", 0.72], "grove": ["gen_antlers", 0.62], "origin": ["gen_star_crown", 0.46],
+	"ash": ["gen_ember_crown", 0.72], "grove": ["gen_antlers", 0.62], "origin": ["gen_star_crown", 0.46], "ink": ["gen_ink_hat", 0.8],
 }
 ## 옷자락이 넓은 직업은 허리 갑옷도 그만큼 벌어진다.
 const HIP_SPREAD := {&"mage": 1.16, &"cleric": 1.16, &"warlock": 1.16, &"abyssal": 1.12, &"rogue": 1.08, &"ranger": 1.08, &"chainer": 1.08}
@@ -269,6 +269,9 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 	if pieces.has("head") and not crowned:
 		# 얼굴을 가리지 않게 저마다의 머리 모양 위에 얹는다. 기사는 투구 위, 마법사는 챙 위.
 		var lift: float = {&"knight": 0.86, &"mage": 0.6, &"berserker": 0.86, &"shade": 0.86}.get(data.id, HEAD_TOP[data.id])
+		if pieces.head[2] == "ink":
+			# 갓은 이마 위에 얹힌다.
+			lift += 0.07
 		_wear("head", pieces.head[0], Vector3(0, lift, 0), Color.WHITE, Color.WHITE, 0.0, pieces.head[1] * {&"mage": 1.06, &"knight": 1.1, &"berserker": 1.08, &"shade": 1.1}.get(data.id, 1.0))
 		if data.id == &"knight":
 			visual.set_part_visible("Knight_Helmet", true)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather-boot.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_boots"
+display_name = "종이를 걷는 신"
+slot = "boots"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"move": 0.075, &"stamina": 18.0, &"defense": 13.0})
+look = &"ink"

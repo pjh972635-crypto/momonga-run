@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/gloves.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_gloves"
+display_name = "붓을 쥔 손"
+slot = "gloves"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 4.6, &"crit": 0.055, &"cdr": 0.035})
+look = &"ink"
