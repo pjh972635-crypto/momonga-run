@@ -585,6 +585,10 @@ func _try_attack(foe: Enemy, attack: AttackData) -> void:
 			side = way
 			break
 	foe.global_position = here + side * near
+	# 2층에서 옮겨 왔으면 떨어져 비틀거리므로 바닥에 바로 세운다.
+	foe._floor = Ground.height(foe.global_position)
+	foe._fall = 0.0
+	foe._raise(foe._floor - foe.lift)
 	foe.face_direction(-side)
 	foe._start_attack(attack)
 	var early := 0.0

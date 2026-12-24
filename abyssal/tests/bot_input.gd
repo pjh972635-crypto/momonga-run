@@ -19,6 +19,8 @@ var _trial_seen := 0.0
 var _retreat := 0.0
 var _retreat_wait := 0.0
 var _escape_dir := Vector3.ZERO
+## 정한 방은 끝낼 때까지 바꾸지 않는다. 거리가 같은 두 방 사이를 오락가락하지 않게.
+var _bound_room := -1
 
 
 func poll(player: Player) -> void:
@@ -204,9 +206,12 @@ func _next_goal(player: Player) -> Vector3:
 		var cost := room.center().distance_to(player.global_position) + room.depth * 20.0
 		if room.type == DungeonLayout.RoomType.BOSS:
 			cost += 10000.0
+		if room.id == _bound_room:
+			cost -= 60.0
 		if cost < best_cost:
 			best_cost = cost
 			best = room
+	_bound_room = best.id if best else -1
 	# 보스 전에 숨겨진 방을 연다.
 	if best and best.type == DungeonLayout.RoomType.BOSS and stage.seal and not stage.seal.is_open and stage.seal.kind != RegionData.Seal.FLOODGATE:
 		var from := stage.seal.global_transform * Vector3(0, 0, 1.3)
