@@ -122,7 +122,7 @@ func _idle(_delta: float) -> void:
 func spots(count: int, gap := 3.5, edge := 0, off_path := false) -> Array[Vector3]:
 	var inner := room.rect.grow(-edge)
 	var middle := room.macro * DungeonLayout.PITCH
-	var cells := layout.cells_of(room).filter(func(cell: Vector2i) -> bool: return inner.has_point(cell) and not layout.ramps.has(cell) and cell != middle and not _is_corner(cell) and not (off_path and (cell.x == middle.x or cell.y == middle.y)))
+	var cells := layout.cells_of(room).filter(func(cell: Vector2i) -> bool: return inner.has_point(cell) and not layout.ramps.has(cell) and cell != middle and not _is_corner(cell) and not _is_doorway(cell) and not (off_path and (cell.x == middle.x or cell.y == middle.y)))
 	var found: Array[Vector3] = []
 	for i in 60:
 		if found.size() >= count or cells.is_empty():
@@ -131,6 +131,11 @@ func spots(count: int, gap := 3.5, edge := 0, off_path := false) -> Array[Vector
 		if found.all(func(other: Vector3) -> bool: return other.distance_to(pos) >= gap):
 			found.append(pos)
 	return found
+
+
+## 문이나 통로와 맞닿은 칸. 여기에 단단한 것이 서면 좁은 입구가 막힌다.
+func _is_doorway(cell: Vector2i) -> bool:
+	return DungeonLayout.NEIGHBORS.any(func(dir: Vector2i) -> bool: return layout.cells.has(cell + dir) and not room.rect.has_point(cell + dir))
 
 
 ## 구석에는 부딪히는 소품이 있다.

@@ -43,6 +43,7 @@ func _detach() -> void:
 	await test_reach()
 	await test_shove_off()
 	await test_chase()
+	await test_perched()
 	await test_shots()
 	await test_lifted_nodes()
 	print("%s TERRAIN TESTS passed=%d failed=%d" % [Run.region_id, _passed, _failed])
@@ -229,6 +230,25 @@ func test_chase() -> void:
 			reached = true
 			break
 	check("벼랑 아래의 적도 계단을 찾아 돌아옴", reached, foe.global_position)
+
+
+## 걷지 못하는 적이 2층 끝에 있어도 아래의 플레이어를 두고 멈춰 있지 않는다.
+func test_perched() -> void:
+	print("[2층의 붙박이 적]")
+	await _clear_enemies()
+	var worm := _spawn(&"dune_wyrm", Vector3.ZERO)
+	await ticks(60)
+	worm.global_position = _edge + _out * 1.0
+	_put(_player, _edge + _out * 2.9)
+	await ticks(2)
+	check("한 층 떨어져 있음", Ground.apart(worm.global_position, _player.global_position))
+	var acted := false
+	for i in 600:
+		_player.health = _player.max_health
+		await ticks(1)
+		acted = acted or worm.state == Enemy.State.WINDUP
+	check("닿지 않으면 다른 수를 씀", acted)
+	await _clear_enemies()
 
 
 func test_shots() -> void:

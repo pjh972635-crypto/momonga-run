@@ -31,6 +31,7 @@ func _detach() -> void:
 		if target == _player:
 			_hurt += dealt)
 	if part in ["", "place"]:
+		test_doorways()
 		await test_gimmicks()
 		await test_secret()
 		await test_events()
@@ -161,6 +162,28 @@ func _check_slippery_ice(gimmick: RoomGimmick, center: Vector3) -> void:
 		await ticks(20)
 		stops.append(from.distance_to(_player.global_position))
 	check("빙판에서 더 미끄러짐", stops[1] > stops[0] * 1.5, stops)
+
+
+## 장치의 단단한 것이 입구를 막지 않는다.
+func test_doorways() -> void:
+	var bad := 0
+	var tried := 0
+	for number in 30:
+		var layout := DungeonLayout.generate(number + 1, _region)
+		for room in layout.rooms:
+			var gimmick := RoomGimmick.new()
+			gimmick.layout = layout
+			gimmick.room = room
+			gimmick.rng = RandomNumberGenerator.new()
+			gimmick.rng.seed = number
+			for pos in gimmick.spots(4):
+				tried += 1
+				var cell := layout.cell_at(pos)
+				for dir in DungeonLayout.NEIGHBORS:
+					if layout.cells.has(cell + dir) and not room.rect.has_point(cell + dir):
+						bad += 1
+			gimmick.free()
+	check("장치 자리 %d곳이 입구를 막지 않음" % tried, tried > 100 and bad == 0, bad)
 
 
 func _check_cold_wave(gimmick: RoomGimmick, center: Vector3) -> void:

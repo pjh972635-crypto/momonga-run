@@ -287,8 +287,8 @@ func _process_engage(dt: float) -> void:
 	var walks := reaches and Ground.strolls(global_position, _target.global_position, body_radius)
 
 	if _pause <= 0.0 and sees:
-		var attack := _choose_attack(distance)
-		if attack and (reaches or attack.kind != AttackData.Kind.MELEE) and director.request(self):
+		var attack := _choose_attack(distance, reaches)
+		if attack and director.request(self):
 			_start_attack(attack)
 			return
 	if _evade_wait <= 0.0 and data.evade > 0.0 and distance < 3.2 and _target is Player and _target.state == Player.State.ATTACK:
@@ -366,11 +366,15 @@ func _in_any_range(distance: float) -> bool:
 	return data.attacks.any(func(a: AttackData) -> bool: return distance >= a.min_range and distance <= a.max_range)
 
 
-func _choose_attack(distance: float) -> AttackData:
+## reaches가 거짓이면 낭떠러지 너머라 근접 공격이 닿지 않는다. 걷지 못하는 적은 그때 거리를 가리지 않고 쏘거나 자리를 옮긴다.
+func _choose_attack(distance: float, reaches := true) -> AttackData:
 	var options: Array[AttackData] = []
 	var total := 0.0
 	for attack in data.attacks:
-		if phase < attack.min_phase or distance < attack.min_range or distance > attack.max_range or _cooldowns.get(attack.id, 0.0) > 0.0:
+		if not reaches and attack.kind == AttackData.Kind.MELEE:
+			continue
+		var nearest := attack.min_range if reaches or data.move_speed > 0.0 else 0.0
+		if phase < attack.min_phase or distance < nearest or distance > attack.max_range or _cooldowns.get(attack.id, 0.0) > 0.0:
 			continue
 		options.append(attack)
 		total += attack.weight

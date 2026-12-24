@@ -56,7 +56,7 @@ func poll(player: Player) -> void:
 	if player.class_data.combo[0].kind == AttackData.Kind.PROJECTILE:
 		_kite(player, target, distance, clear, delta)
 		return
-	if distance > 1.8:
+	if distance > 1.8 or Ground.apart(player.global_position, target.global_position):
 		_walk(player, target.global_position)
 		_unstick(player, delta)
 	elif target.is_targetable():
