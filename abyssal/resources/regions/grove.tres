@@ -64,6 +64,7 @@ terrace_chance = 0.8
 terrace_styles = Dictionary[String, float]({"corner": 1.2, "island": 1.0, "west": 0.6, "ridge": 0.6})
 enemy_health = 9.8
 enemy_attack = 3.4
+boss_health = 1.25
 stair_post = "gen_post_grove"
 ledge_trim = "gen_ledge_grove"
 stair_step = "gen_step_grove"

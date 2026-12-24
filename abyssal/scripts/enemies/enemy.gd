@@ -181,7 +181,7 @@ func _enter(next: State) -> void:
 ## 깊은 방일수록 단단하고 아프다. 패턴이 난이도의 중심이므로 폭은 작게 둔다.
 func scale_to(depth: int, region: RegionData) -> void:
 	var depth_scale := 1.0 + 0.06 * maxi(depth - 1, 0)
-	_health_scale = depth_scale * region.enemy_health
+	_health_scale = depth_scale * region.enemy_health * (region.boss_health if data.rank == EnemyData.Rank.BOSS else 1.0)
 	_attack_scale = depth_scale * region.enemy_attack
 
 

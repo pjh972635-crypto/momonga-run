@@ -95,6 +95,8 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 ## 적의 체력과 공격력 배율.
 @export var enemy_health := 1.0
 @export var enemy_attack := 1.0
+## 보스의 체력에만 더 얹는 배율. 뒤 지역의 보스가 시련을 다 보이기 전에 쓰러지지 않게.
+@export var boss_health := 1.0
 @export var luck := 0.0
 @export var gold_mult := 1.0
 @export var xp_mult := 1.0

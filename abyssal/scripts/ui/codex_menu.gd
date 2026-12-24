@@ -207,7 +207,7 @@ func _enemies(_host: Control) -> void:
 		var inner := entry(UiStyle.column(grid, 590), preload("res://assets/icons/horned-skull.svg") if kills else UNKNOWN, region.accent if kills else UiStyle.TEXT_DIM, data.display_name if kills else "???",
 			("%s   " % RANKS[data.rank] if RANKS.has(data.rank) else "") + "%d 처치" % kills if kills else "", data.lore if kills else "아직 만나지 못했다.", 46)
 		if kills >= STUDY or (kills and data.rank >= EnemyData.Rank.ELITE):
-			inner.add_child(UiStyle.text("체력 %d   공격 %d   방어 %d%s" % [data.max_health * region.enemy_health, data.attack_power * region.enemy_attack, data.defense, "   신성에 약함" if data.undead else ""], Color(0.65, 0.8, 1.0), 16))
+			inner.add_child(UiStyle.text("체력 %d   공격 %d   방어 %d%s" % [data.max_health * region.enemy_health * (region.boss_health if data.rank == EnemyData.Rank.BOSS else 1.0), data.attack_power * region.enemy_attack, data.defense, "   신성에 약함" if data.undead else ""], Color(0.65, 0.8, 1.0), 16))
 		elif kills:
 			inner.add_child(UiStyle.text("%d마리 더 잡으면 능력치를 알 수 있다." % (STUDY - kills), UiStyle.TEXT_DIM, 15))
 
