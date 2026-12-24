@@ -6,7 +6,8 @@ from PIL import Image
 SRC = "assets/characters/"
 OUT = SRC + "outfits/"
 BASE = {"knight": "Knight_knight_texture", "mage": "Mage_mage_texture", "rogue": "Assassin_texture",
-        "ranger": "Rogue_rogue_texture", "cleric": "Cleric_texture", "berserker": "Barbarian_barbarian_texture"}
+        "ranger": "Rogue_rogue_texture", "cleric": "Cleric_texture", "berserker": "Barbarian_barbarian_texture",
+        "abyssal": "Mage_mage_texture", "shade": "Knight_knight_texture"}
 # 이름: (옷감 색상, 채도, 밝기), 금속에 곱할 색, 가죽에 곱할 색
 SETS = {
     "knight_black": ((45, .62, .85), (.42, .42, .5), (.45, .4, .42)),
@@ -27,6 +28,14 @@ SETS = {
     "berserker_ash": ((0, .1, .7), (.55, .55, .58), (.5, .48, .48)),
     "berserker_storm": ((210, .75, 1.0), (.8, .95, 1.25), (.65, .65, .8)),
     "berserker_inferno": ((8, .95, 1.1), (.6, .48, .45), (.6, .4, .36)),
+    "abyssal": ((190, .72, .72), (.7, 1.15, 1.05), (.55, .72, .75)),
+    "abyssal_coral": ((8, .62, .95), (1.2, .95, .85), (.75, .6, .6)),
+    "abyssal_pearl": ((176, .22, 1.35), (1.15, 1.2, 1.2), (.85, .9, .95)),
+    "abyssal_ink": ((258, .7, .5), (.75, .6, 1.1), (.4, .38, .52)),
+    "shade": ((268, .6, .42), (.5, .45, .68), (.42, .36, .46)),
+    "shade_crimson": ((350, .9, .6), (.55, .42, .45), (.5, .32, .34)),
+    "shade_silver": ((222, .22, .85), (1.15, 1.18, 1.3), (.6, .6, .7)),
+    "shade_jade": ((158, .75, .55), (.55, .75, .66), (.42, .5, .44)),
 }
 
 
@@ -71,5 +80,7 @@ for name, (cloth, metal, leather) in SETS.items():
     if owner == "cleric":
         out = ivory(out)
     picture = Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8"))
-    picture.resize((256, 256), Image.BOX).save(OUT + name + ".png", optimize=True)
+    # 밑줄이 없는 이름은 그 직업의 기본 옷이다.
+    where = OUT + name if "_" in name else SRC + name.capitalize() + "_texture"
+    picture.resize((256, 256), Image.BOX).save(where + ".png", optimize=True)
 print(len(SETS), "outfits")

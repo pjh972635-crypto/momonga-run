@@ -39,6 +39,8 @@ static func release(player: Player, skill: SkillData, attack: AttackData) -> voi
 			SnareTrap.place(player, attack, ground_point(player, attack))
 		SkillData.Kind.SUMMON:
 			_summon(player, skill, attack)
+		SkillData.Kind.KIT:
+			player.kit.cast(skill, attack)
 		_:
 			Vfx.slash(player.visual, attack, attack.reach + 0.2)
 
@@ -50,6 +52,8 @@ static func _burst(player: Player, attack: AttackData) -> void:
 
 ## 앞쪽(또는 자기 발밑) 원형 충격.
 static func slam(player: Player, attack: AttackData) -> void:
+	if attack.aoe_radius <= 0.0:
+		return # 판정을 직업 모듈이 직접 낸다.
 	var center := player.global_position + (Vector3.ZERO if attack.aoe_on_self else player.forward() * 1.4)
 	Vfx.explosion(center, attack.aoe_radius, attack.trail_color)
 	Events.camera_shake.emit(attack.shake)
@@ -64,7 +68,7 @@ static func shoot(player: Player, attack: AttackData) -> void:
 			angle = deg_to_rad(attack.spread_deg) * (float(i) / (attack.projectile_count - 1) - 0.5)
 		var shot := Projectile.launch(player.get_parent(), player, attack, attack.projectile_model, player.forward().rotated(Vector3.UP, angle), MeleeQuery.ENEMY)
 		if attack.projectile_model == null:
-			shot.make_orb(attack.trail_color, attack.projectile_radius * 0.75)
+			player.kit.paint_shot(shot, attack)
 		player.kit.on_projectile(shot, attack)
 
 

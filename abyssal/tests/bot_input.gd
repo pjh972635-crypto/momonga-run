@@ -87,6 +87,8 @@ func _use_kit(player: Player, foes: Array[Enemy], target: Enemy, distance: float
 			SkillData.Kind.ZONE, SkillData.Kind.GROUND, SkillData.Kind.TRAP:
 				use = distance < 3.0 if attack.aoe_on_self else distance < attack.max_range - 1.0 and clear
 				use = use and (foes.size() > 1 or tough)
+			SkillData.Kind.KIT:
+				use = distance < (2.6 if attack.aoe_on_self else attack.max_range - 1.0) and clear
 			_:
 				use = distance < attack.max_range - 1.5 and clear
 		if use:
@@ -101,6 +103,8 @@ func _use_kit(player: Player, foes: Array[Enemy], target: Enemy, distance: float
 		&"ranger": fire = clear and distance < 14.0 and target.health > player.attack_power * 1.5
 		&"cleric": fire = close > 0 and player.kit.value > (45.0 if player.health < player.max_health * 0.7 else 65.0)
 		&"berserker": fire = close > 0 and player.kit.value >= 95.0
+		&"abyssal": fire = clear and distance < 8.0 and (foes.size() > 1 or tough) and player.kit.value > 45.0
+		&"shade": fire = distance < 6.0 and clear and (player.kit.partner() == null or player.kit.partner().left() < 0.6)
 	guard_held = fire
 	return fire
 

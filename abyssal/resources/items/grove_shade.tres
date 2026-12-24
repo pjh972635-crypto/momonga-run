@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/curvy-knife.svg" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/reaver_grove.tscn" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"grove_shade"
+display_name = "가시덩굴 대검"
+slot = "weapon"
+icon = ExtResource("1")
+region = &"grove"
+mods = Dictionary[StringName, float]({&"attack": 12.0, &"lifesteal": 0.012})
+classes = Array[StringName]([&"shade"])
+hand_model = ExtResource("2")
+hand_scale = 1.0

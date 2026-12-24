@@ -498,6 +498,24 @@ func class_burst(pos: Vector3, data: ClassData) -> void:
 			p.initial_velocity_min = 4.5
 			p.initial_velocity_max = 8.0
 			p.gravity = Vector3(0, -16.0, 0)
+		&"abyssal":
+			# 물방울처럼 천천히 떠오르며 흔들린다.
+			p.spread = 30.0
+			p.lifetime = 1.0
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 2.4
+			p.orbit_velocity_min = -0.25
+			p.orbit_velocity_max = 0.25
+			p.scale_amount_max = 0.28
+		&"shade":
+			# 바닥을 기는 검은 안개.
+			p.spread = 180.0
+			p.flatness = 0.95
+			p.lifetime = 0.8
+			p.initial_velocity_min = 1.5
+			p.initial_velocity_max = 3.4
+			p.scale_amount_max = 0.8
+			p.color = Color(data.fx_color * 0.7, 0.6)
 	_start(p)
 
 

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"abyssal_3"
+kind = 1
+anim = &"m/abyssal_3"
+anim_hit_time = 0.28
+windup = 0.28
+active = 0.05
+recovery = 0.36
+cancel_after = 0.14
+damage_mult = 1.5
+projectile_speed = 12.0
+projectile_radius = 0.55
+max_range = 12.0
+explode_radius = 1.9
+knockback = 2.5
+poise_damage = 20.0
+hitstop = 0.04
+lunge = 0.0
+move_factor = 0.2
+shake = 0.15
+swing_sound = &"swing_heavy"
+trail_color = Color(0.45, 0.4, 1.0, 1)

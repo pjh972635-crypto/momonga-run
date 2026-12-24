@@ -146,6 +146,9 @@ func _setup(shot: String, stage: Stage) -> void:
 			if which.begins_with("c"):
 				# c0~c3: 기본 공격
 				stage.player._start_attack(stage.player.class_data.combo[int(which.substr(1))])
+			elif which == "s":
+				# 우클릭 공격. PRE가 있으면 그 전에 스킬을 먼저 쓴다.
+				stage.player._try_secondary()
 			else:
 				stage.player._skill_index = int(which)
 				stage.player._try_skill()

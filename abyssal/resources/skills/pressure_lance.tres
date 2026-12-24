@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/droplets.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_pressure_lance.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"pressure_lance"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "심해 창"
+description = "무거운 물줄기를 창처럼 쏘아 줄지어 선 적을 꿰뚫는다."
+kind = 4
+cooldown = 5.0
+stamina_cost = 16.0
+unlock_level = 1

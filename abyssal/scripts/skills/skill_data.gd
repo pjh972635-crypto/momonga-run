@@ -3,8 +3,9 @@ extends Resource
 ## 액티브 스킬. 판정과 모션은 AttackData를 재사용한다.
 
 ## STRIKE 근접, CHARGE 돌진, SLAM 내려찍기, WARCRY 함성, SHOOT 투사체, CHAIN 연쇄,
-## GROUND 지점 폭격, ZONE 지속 장판, BUFF 강화, HEAL 회복, DECOY 분신, TRAP 덫, SUMMON 소환
-enum Kind { STRIKE, CHARGE, SLAM, WARCRY, SHOOT, CHAIN, GROUND, ZONE, BUFF, HEAL, DECOY, TRAP, SUMMON }
+## GROUND 지점 폭격, ZONE 지속 장판, BUFF 강화, HEAL 회복, DECOY 분신, TRAP 덫, SUMMON 소환,
+## KIT 직업 모듈의 cast()가 직접 처리
+enum Kind { STRIKE, CHARGE, SLAM, WARCRY, SHOOT, CHAIN, GROUND, ZONE, BUFF, HEAL, DECOY, TRAP, SUMMON, KIT }
 
 @export var id: StringName
 @export var display_name := ""

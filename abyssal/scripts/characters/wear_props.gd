@@ -180,6 +180,35 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 			b.shaft(Vector3(-0.34, 1.45, -0.42), Vector3(0.34, 1.45, -0.42), 0.03, 0.03, 5, trim, trim)
 			b.box(Vector3(0, 1.08, -0.43), Vector3(0.58, 0.72, 0.03), base)
 			b.box(Vector3(0, 1.1, -0.43), Vector3(0.24, 0.24, 0.05), trim, Basis(Vector3.BACK, PI * 0.25))
+		"tentacles":
+			# 등에서 돋아 어깨 너머로 휘어 오르는 촉수 넷
+			for side in [-1.0, 1.0]:
+				for i in 2:
+					var w := 0.55 + i * 0.28
+					var h := 0.95 - i * 0.55
+					var points: Array[Vector3] = [Vector3(side * 0.12, 0.1 - i * 0.16, -0.32), Vector3(side * w * 0.6, h * 0.35, -0.62), Vector3(side * w, h * 0.7, -0.55), Vector3(side * (w + 0.06), h, -0.32), Vector3(side * (w - 0.1), h + 0.13, -0.2)]
+					b.limb(points, [0.09, 0.078, 0.058, 0.036, 0.0] as Array[float], 6, base, base.lightened(0.2))
+					for k in 3:
+						b.ball(points[k + 1].lerp(points[k + 2], 0.3) + Vector3(0, 0, 0.055), Vector3.ONE * (0.034 - k * 0.006), trim, trim, 5, 3)
+		"lantern":
+			# 이마에서 늘어진 초롱
+			b.float_amount = 0.03
+			b.limb([Vector3(0.5, 0.5, -0.3), Vector3(0.62, 0.86, -0.16), Vector3(0.66, 0.92, 0.1), Vector3(0.66, 0.74, 0.2)] as Array[Vector3], [0.03, 0.024, 0.02, 0.014] as Array[float], 5, base, base)
+			b.ball(Vector3(0.66, 0.62, 0.2), Vector3(0.09, 0.11, 0.09), trim, trim, 7, 5)
+		"eclipse_ring":
+			var mid := Vector3(0, 0.66, -0.74)
+			for i in 22:
+				var a := TAU * i / 22.0
+				var c := TAU * (i + 1) / 22.0
+				# 한쪽이 두꺼운 초승달 고리
+				var thick := 0.022 + 0.055 * pow(0.5 - 0.5 * cos(a + 0.7), 1.5)
+				b.shaft(mid + Vector3(sin(a), cos(a), 0) * 0.5, mid + Vector3(sin(c), cos(c), 0) * 0.5, thick, thick, 5, trim, trim)
+			for i in 7:
+				var a := -1.5 + i * 0.5
+				b.shaft(mid + Vector3(sin(a), cos(a), 0) * 0.55, mid + Vector3(sin(a), cos(a), 0) * (0.86 - 0.12 * (i % 2)), 0.045, 0.0, 4, base, trim)
+		"shade_eyes":
+			for side in [-1.0, 1.0]:
+				b.box(Vector3(side * 0.19, 0.47, 0.6), Vector3(0.19, 0.062, 0.06), base, Basis(Vector3.BACK, side * 0.32) * Basis(Vector3.UP, side * 0.3))
 
 
 static func _ring(b: RegionProps.Brush, center: Vector3, radius: float, thick: float, sides: int, color: Color) -> void:

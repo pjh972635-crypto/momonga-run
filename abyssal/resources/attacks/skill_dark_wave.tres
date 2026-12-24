@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_dark_wave"
+kind = 1
+anim = &"m/shade_wave"
+anim_hit_time = 0.26
+windup = 0.26
+active = 0.05
+recovery = 0.36
+cancel_after = 0.12
+damage_mult = 2.0
+projectile_speed = 14.0
+projectile_radius = 0.95
+pierce = 9
+max_range = 9.0
+knockback = 4.0
+poise_damage = 26.0
+lunge = 0.0
+hitstop = 0.04
+shake = 0.25
+swing_sound = &"swing_heavy"
+trail_color = Color(0.5, 0.2, 0.95, 1)

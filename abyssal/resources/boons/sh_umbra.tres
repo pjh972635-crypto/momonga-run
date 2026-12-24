@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/ringed-planet.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"sh_umbra"
+display_name = "본그림자"
+description = "월식 갑주가 깨지거나 끝날 때 둘레 4m가 터진다. 공격력의 220%."
+icon = ExtResource("1")
+tags = Array[StringName]([&"lunar"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"shade"])
+effect = &"sh_umbra"
+tier = 2

@@ -34,13 +34,16 @@ func _fill() -> void:
 	if not Controls.touch:
 		column.add_child(UiStyle.label("직업 선택", UiStyle.HEAD_FONT, 38, UiStyle.GOLD))
 		column.add_child(UiStyle.rule())
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override(&"separation", 10)
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	# 직업이 많으므로 한 줄에 다섯씩 두 줄로 놓는다.
+	var tabs := GridContainer.new()
+	tabs.columns = ceili(ordered().size() / 2.0)
+	tabs.add_theme_constant_override(&"h_separation", 10)
+	tabs.add_theme_constant_override(&"v_separation", 6 if Controls.touch else 8)
+	tabs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(tabs)
 	for data in ordered():
 		var tab := UiStyle.button(data.display_name, show_class.bind(data.id))
-		tab.custom_minimum_size = Vector2(180 if Controls.touch else 216, 58)
+		tab.custom_minimum_size = Vector2(196 if Controls.touch else 224, 50)
 		tab.icon = data.skills[0].icon
 		tab.expand_icon = true
 		tab.add_theme_constant_override(&"icon_max_width", 34)

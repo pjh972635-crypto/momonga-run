@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/vortex.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_trench.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"trench"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "해구"
+description = "바닥이 꺼지며 소용돌이가 4초 동안 둘레의 적을 빨아들이고, 닫히며 터진다."
+kind = 13
+cooldown = 26.0
+stamina_cost = 26.0
+unlock_level = 5
+magnitude = 4.0

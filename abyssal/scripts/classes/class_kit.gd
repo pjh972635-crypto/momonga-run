@@ -141,12 +141,22 @@ func on_projectile(_shot: Projectile, _attack: AttackData) -> void:
 	pass
 
 
+## 전용 모델이 없는 투사체의 모습.
+func paint_shot(shot: Projectile, attack: AttackData) -> void:
+	shot.make_orb(attack.trail_color, attack.projectile_radius * 0.75)
+
+
 ## 스킬 공격을 쓰기 직전에 변형한다. attack은 복사본이므로 마음대로 바꿔도 된다.
 func tune_skill(_skill: SkillData, _attack: AttackData) -> void:
 	pass
 
 
 func on_skill(_skill: SkillData) -> void:
+	pass
+
+
+## 종류가 KIT인 스킬이 나가는 순간.
+func cast(_skill: SkillData, _attack: AttackData) -> void:
 	pass
 
 

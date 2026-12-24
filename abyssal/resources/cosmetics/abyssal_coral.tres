@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/abyssal_coral.png" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"abyssal_coral"
+display_name = "산호 예복"
+note = "붉은 산호로 물들인 옷."
+slot = "outfit"
+order = 10
+class_id = &"abyssal"
+texture = ExtResource("1")
+rarity = 1
+goal = &"mastery"
+goal_amount = 2

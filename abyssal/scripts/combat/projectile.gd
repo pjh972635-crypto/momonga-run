@@ -68,6 +68,37 @@ func make_wave(color: Color) -> void:
 	add_child(mesh)
 
 
+## 시전자가 아닌 곳에서 나간다.
+func start_at(pos: Vector3) -> void:
+	global_position = pos * Vector3(1, 0, 1) + Vector3.UP * global_position.y + _direction * 0.7
+	reset_physics_interpolation()
+
+
+## 초승달 모양의 검기. 판정은 굵은 탄 그대로다.
+func make_crescent(color: Color, radius: float) -> void:
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * radius * 4.4
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/slash.gdshader")
+	material.set_shader_parameter(&"arc", deg_to_rad(150.0))
+	material.set_shader_parameter(&"color", color)
+	material.set_shader_parameter(&"sweep", 0.8)
+	material.set_shader_parameter(&"fade", 1.0)
+	mesh.material_override = material
+	add_child(mesh)
+
+
+## 만들어 둔 조각을 탄의 모습으로 쓴다. 날아가며 앞축으로 돈다.
+func make_piece(piece: String, size: float) -> void:
+	var mesh := RegionProps.node(RegionProps.PREFIX + piece, size, 0.2)
+	mesh.rotation.x = PI * 0.5
+	add_child(mesh)
+	mesh.create_tween().set_loops().tween_property(mesh, "rotation:z", TAU, 0.5).as_relative()
+
+
 ## 빛나는 구체 탄.
 func make_orb(color: Color, radius := 0.24) -> void:
 	var mesh := MeshInstance3D.new()

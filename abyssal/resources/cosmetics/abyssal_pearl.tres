@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/abyssal_pearl.png" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"abyssal_pearl"
+display_name = "진주 예복"
+note = "빛이 닿지 않는 곳에서 자란 흰빛."
+slot = "outfit"
+order = 11
+class_id = &"abyssal"
+texture = ExtResource("1")
+rarity = 2
+goal = &"mastery"
+goal_amount = 4

@@ -42,7 +42,7 @@ func _dummies(spots: Array, health := 5000.0, id := &"skeleton_warrior") -> void
 	for node in get_tree().get_nodes_in_group(&"companions") + get_tree().get_nodes_in_group(&"decoys") + get_tree().get_nodes_in_group(&"allies"):
 		node.queue_free()
 	for node in _stage.get_children():
-		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile:
+		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile or node is Tentacle or node is AbyssEye or node is Maelstrom or node is Shade:
 			node.queue_free()
 	_reset_player()
 	_player.kit.value = _player.kit.start_value()
@@ -370,7 +370,7 @@ func test_hub_switch() -> void:
 	hub._open_classes()
 	await ticks(5)
 	var menu: ClassMenu = hub.ui.modal
-	check("여섯 직업이 모두 보임", menu._tabs.size() == 6)
+	check("모든 직업이 보임", menu._tabs.size() == Database.table("classes").size())
 	for tab in menu._tabs:
 		tab.pressed.emit()
 		await ticks(1)
@@ -546,6 +546,234 @@ func test_mage() -> void:
 	check("과부하: 공격 속도 상승", _player.haste() >= 1.19, _player.haste())
 	_boons({&"mg_conduct": 1})
 	check("전도체: 두 명 더", _player.kit.call(&"chain_bonus") == 2)
+
+
+func test_abyssal() -> void:
+	print("[심연술사]")
+	var kit := _player.kit
+	var ring := [Vector3(0, 0, 4), Vector3(2.6, 0, 5), Vector3(-2.6, 0, 5)]
+	await _dummies([Vector3(0, 0, 4)])
+	await _tap_attack(3)
+	await ticks(40)
+	check("맞힐 때마다 심도", kit.value >= 15.0, kit.value)
+	kit.value = 100.0
+	check("심도 100이면 피해 +35%%, 받는 피해 +15%%", is_equal_approx(kit.damage_multiplier(), 1.35) and is_equal_approx(kit.taken_multiplier(), 1.15))
+	await ticks(320)
+	check("쉬면 떠오름", kit.value < 90.0, kit.value)
+	await _dummies(ring)
+	check("심도 없이는 손아귀 불가", not kit.can_secondary())
+	kit.value = 50.0
+	_player.input.aim_point = _player.global_position + Vector3(0, 0, 5)
+	for foe in _foes:
+		foe.set_physics_process(true)
+		foe.statuses.held_left = 9.0
+	var wide := _foes[1].global_position.distance_to(_foes[2].global_position)
+	await _secondary(50)
+	var tight := _foes[1].global_position.distance_to(_foes[2].global_position)
+	check("손아귀가 끌어모음 %.1fm → %.1fm" % [wide, tight], tight < wide * 0.5 and _lost(_foes[1]) > 0.0 and kit.value < 40.0)
+	await _dummies([Vector3(0, 0, 4)])
+	for i in 3:
+		_player.cooldowns.fill(0.0)
+		_player.stamina = 100.0
+		await _cast(0, 50)
+	check("촉수는 둘까지", _count(Tentacle) == 2, _count(Tentacle))
+	_boons({&"ab_swarm": 1})
+	_player.cooldowns.fill(0.0)
+	await _cast(0, 50)
+	check("늘어나는 팔: 셋", _count(Tentacle) == 3, _count(Tentacle))
+	_boons({})
+	await _dummies([Vector3(0, 0, 4)])
+	await _cast(0, 60)
+	var early := _lost(_foes[0])
+	await ticks(180)
+	check("촉수가 혼자 계속 때림 %d → %d" % [early, _lost(_foes[0])], _lost(_foes[0]) > early * 2.0 and early > 0.0)
+	await ticks(360)
+	check("8초 뒤 사라짐", _count(Tentacle) == 0)
+	Run.level = 5
+	var cut := _player.class_data.combo[0]
+	await _dummies([Vector3(0, 0, 4)])
+	var plain := _hit(_foes[0], cut)
+	await _cast(2, 60)
+	kit.value = 0.0
+	check("심연의 눈이 응시를 새김", kit.is_gazed(_foes[0]) and _lost(_foes[0]) > plain)
+	var seen := 0.0
+	var free := 0.0
+	for i in 12:
+		kit.value = 0.0
+		seen += _hit(_foes[0], cut)
+	kit._gazed.clear()
+	for i in 12:
+		kit.value = 0.0
+		free += _hit(_foes[0], cut)
+	check("응시당하면 더 다침 x%.2f" % (seen / free), seen > free * 1.05)
+	await _dummies(ring)
+	for foe in _foes:
+		foe.set_physics_process(true)
+		foe.statuses.held_left = 9.0
+	_player.input.aim_point = _player.global_position + Vector3(0, 0, 5)
+	await _cast(3, 200)
+	var held := _foes[1].global_position.distance_to(_foes[2].global_position)
+	var drained := _lost(_foes[0])
+	await ticks(110)
+	check("해구가 빨아들이고 터짐 %.1fm, %d → %d" % [held, drained, _lost(_foes[0])], held < 3.0 and drained > 0.0 and _lost(_foes[0]) > drained * 2.0)
+	Run.level = 1
+	var tap := func() -> void:
+		await _tap_attack(3)
+		await ticks(40)
+	var near := [Vector3(0, 0, 4)]
+	var deep := func() -> void:
+		_player.kit.value = 80.0
+		await tap.call()
+	var r := [await _measure(deep, {}, near), await _measure(deep, {&"ab_crush": 1}, near)]
+	check("으스러지는 물 %d → %d" % r, r[1] > r[0] * 1.08 and _foes[0].statuses.chill > 0.0)
+	var pull := func() -> void:
+		_player.kit.value = 50.0
+		_player.input.aim_point = _player.global_position + Vector3(0, 0, 4)
+		await _secondary(70)
+	r = [await _measure(pull, {}, near), await _measure(pull, {&"ab_implode": 1}, near)]
+	check("안으로 터짐 %d → %d" % r, r[1] > r[0] * 1.6)
+	_boons({&"ab_deep": 2})
+	await ticks(2)
+	check("더 깊은 곳: 최대 심도 160", kit.maximum == 160.0)
+	_boons({&"ab_glare": 2})
+	await _dummies(near)
+	_player.crit_chance = 0.0
+	kit.gaze(_foes[0], 9.0)
+	var sharp := 0
+	for i in 60:
+		var info := DamageInfo.from_attack(cut, _player, _foes[0].global_position)
+		_player.prepare_hit(info, _foes[0])
+		sharp += 1 if info.is_crit else 0
+	check("꿰뚫는 눈: 치명타 %d/60" % sharp, sharp > 6 and sharp < 34)
+	_boons({&"ab_mark": 1})
+	await _dummies(near)
+	for i in 4:
+		_hit(_foes[0], cut)
+	check("눈꺼풀 문신: 네 번째에 응시", kit.is_gazed(_foes[0]))
+	_boons({&"ab_feed": 2})
+	await _dummies(near)
+	_player.health = _player.max_health * 0.5
+	var hp := _player.health
+	await _cast(0, 120)
+	check("나눠 먹기: 촉수가 때리면 회복", _player.health > hp + _player.max_health * 0.01)
+	var lash := func() -> void: await _cast(0, 300)
+	r = [await _measure(lash, {}, near), await _measure(lash, {&"ab_reach": 2}, near)]
+	check("긴 팔 %d → %d" % r, r[1] > r[0] * 1.12)
+	Run.level = 3
+	var stare := func() -> void: await _cast(2, 560)
+	r = [await _measure(stare, {}, near), await _measure(stare, {&"ab_wide": 1}, near)]
+	check("감기지 않는 눈 %d → %d" % r, r[1] > r[0] * 1.6)
+	Run.level = 1
+
+
+func _count(kind: Variant) -> int:
+	return _stage.get_children().filter(func(n: Node) -> bool: return is_instance_of(n, kind) and not n.is_queued_for_deletion()).size()
+
+
+func test_shade() -> void:
+	print("[그림자기사]")
+	var kit := _player.kit
+	var near := [Vector3(0, 0, 1.7)]
+	var both := [Vector3(0, 0, 1.7), Vector3(0, 0, 6.5)]
+	await _dummies(near)
+	await _tap_attack(2)
+	await ticks(10)
+	check("칼질마다 어둠", kit.value >= 14.0, kit.value)
+	await _dummies(near)
+	check("어둠이 없으면 부르지 못함", not kit.can_secondary())
+	var aim := func(z: float) -> void: _player.input.aim_point = _player.global_position + Vector3(0, 0, z)
+	await _dummies(both)
+	kit.value = 50.0
+	aim.call(6.5)
+	await _secondary(30)
+	check("그림자가 조준한 곳에 서서 벰", _count(Shade) == 1 and kit.value == 25.0 and _lost(_foes[1]) > 0.0 and _lost(_foes[0]) == 0.0, [_count(Shade), kit.value, _lost(_foes[1]), _lost(_foes[0])])
+	var before := _lost(_foes[1])
+	var mine := _lost(_foes[0])
+	aim.call(1.7)
+	await _tap_attack(1)
+	await ticks(30)
+	var echo := _lost(_foes[1]) - before
+	mine = _lost(_foes[0]) - mine
+	check("내 칼질 %d을 그림자가 %d로 되풀이" % [mine, echo], echo > mine * 0.25 and echo < mine * 0.9)
+	var here := _player.global_position
+	var there: Vector3 = kit.partner().global_position
+	var power := kit.value
+	await _secondary(20)
+	check("자리 바꾸기", _player.global_position.distance_to(there) < 0.8 and kit.partner().global_position.distance_to(here) < 0.8 and kit.value >= power)
+	_player.global_position = here
+	await ticks(480)
+	check("시간이 지나면 사라짐", _count(Shade) == 0)
+	# 스킬도 함께
+	Run.level = 5
+	for i: int in [0, 1, 3]:
+		await _dummies([Vector3(0, 0, 2.2), Vector3(0, 0, 7.4)])
+		kit.value = 60.0
+		aim.call(6.5)
+		_player.input.aim_point += Vector3(1.2, 0, 0)
+		var shade := Shade.rise(_player, _player.global_position + Vector3(0, 0, 6.2), 8.0, true)
+		kit.shades.assign([shade])
+		var health := _foes[1].health
+		_foes[0].global_position = _player.global_position + Vector3(0, 0, -2.2)
+		_player.input.aim_point = _foes[0].global_position
+		await _cast(i, 90)
+		check("그림자도 %s" % _player.class_data.skills[i].display_name, _foes[1].health < health and _lost(_foes[0]) > 0.0)
+		for left in kit.shades:
+			if is_instance_valid(left):
+				left.queue_free()
+	await _dummies(near)
+	await _cast(2, 30)
+	check("월식 갑주: 보호막과 속도", _player.shield > _player.max_health * 0.18 and _player.buffs.has(&"eclipse_mail") and _count(Shade) == 0)
+	var mail := func() -> void:
+		await _cast(2, 30)
+		_player.shield = 0.0
+		await ticks(20)
+	var r := [await _measure(mail, {}, near), await _measure(mail, {&"sh_umbra": 1}, near)]
+	check("본그림자 %d → %d" % r, r[1] > r[0] * 1.8)
+	var fall := func() -> void: await _cast(3, 100)
+	r = [await _measure(fall, {}, near), await _measure(fall, {&"sh_fall": 1}, near)]
+	check("떨어지는 달 %d → %d, 어둠 환급" % r, r[1] > r[0] * 1.15 and kit.value >= 40.0)
+	Run.level = 1
+	var swing := func() -> void:
+		_player.kit.value = 75.0
+		await _tap_attack(3)
+		await ticks(30)
+	r = [await _measure(swing, {}, near), await _measure(swing, {&"sh_moon": 1}, near)]
+	check("차오르는 달 %d → %d" % r, r[1] > r[0] * 1.08)
+	var duet := func() -> void:
+		_player.kit.shades.assign([Shade.rise(_player, _player.global_position + Vector3(1.6, 0, 1.6), 8.0, true)])
+		await _tap_attack(3)
+		await ticks(30)
+	r = [await _measure(duet, {}, near), await _measure(duet, {&"sh_echo": 2}, near)]
+	check("짙은 메아리 %d → %d" % r, r[1] > r[0] * 1.05)
+	_boons({&"sh_second": 1})
+	await _dummies(near)
+	kit.value = 50.0
+	aim.call(3.0)
+	await _secondary(20)
+	check("두 번째 그림자", _count(Shade) == 2)
+	_boons({&"sh_linger": 1})
+	await _dummies(near)
+	kit.shades.assign([Shade.rise(_player, _foes[0].global_position, 0.1, true)])
+	await ticks(30)
+	check("질긴 그림자: 사라지며 터짐", _lost(_foes[0]) > _player.attack_power)
+	_boons({&"sh_feast": 2, &"sh_hunger": 1})
+	await _dummies(near)
+	_player.health = _player.max_health * 0.4
+	var hp := _player.health
+	await _tap_attack(2)
+	check("어둠의 식탁: 베면 회복", _player.health > hp)
+	hp = _player.health
+	kit.value = 0.0
+	_foes[0].health = 1.0
+	_hit(_foes[0], _player.class_data.combo[0])
+	check("끝없는 허기: 처치하면 회복과 어둠", _player.health > hp + _player.max_health * 0.02 and kit.value >= 24.0, kit.value)
+	_boons({&"sh_veil": 1})
+	await _dummies(both)
+	kit.shades.assign([Shade.rise(_player, _player.global_position + Vector3(0, 0, 4), 8.0, true)])
+	await ticks(2)
+	_player.shield = 0.0
+	await _secondary(15)
+	check("그림자 장막", _player.shield > _player.max_health * 0.05, _player.shield)
 
 
 func test_rogue() -> void:

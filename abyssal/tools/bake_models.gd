@@ -9,6 +9,7 @@ const HUMANS := ["Knight", "Mage", "Rogue", "Rogue_Hooded", "Barbarian"]
 const SKELETONS := ["Skeleton_Minion", "Skeleton_Warrior", "Skeleton_Rogue", "Skeleton_Mage"]
 const CLASSES := {
 	"knight": "Knight", "mage": "Mage", "rogue": "Rogue_Hooded", "ranger": "Rogue", "cleric": "Mage", "berserker": "Barbarian",
+	"abyssal": "Mage", "shade": "Knight",
 }
 const OUT := "res://assets/characters/"
 ## 모델에 들어 있지만 게임이 쓰지 않는 물건.
@@ -32,6 +33,15 @@ var _materials := {}
 
 
 func _init() -> void:
+	var only := OS.get_environment("ONLY")
+	if only:
+		# 이미 구운 모델과 동작은 두고 새 직업의 몸만 굽는다. ONLY="abyssal shade"
+		for kind in only.split(" "):
+			var root := _open(CLASSES[kind])
+			_save(_merge(root, kind), OUT + "bodies/%s.res" % kind)
+			root.free()
+		quit()
+		return
 	for folder in ["models", "bodies", "anims", "materials"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + folder))
 	var human := _bake_clips("Knight", "human")
@@ -106,6 +116,8 @@ func _thin(clip: Animation, track: int) -> void:
 
 func _material(source: Material) -> Material:
 	var id := source.resource_name
+	if OS.has_environment("ONLY"):
+		return load(OUT + "materials/%s.res" % id.to_lower())
 	if not _materials.has(id):
 		var copy: BaseMaterial3D = source.duplicate()
 		copy.resource_name = id
@@ -174,7 +186,7 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 			tools[material] = SurfaceTool.new()
 			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
 		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
-		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, -0.5 if kind == "cleric" and mesh.name == &"Mage_Head" else -INF)
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF)
 	if kind:
 		_append(tools.values()[0], Garments.new(bones).finish(kind), {})
 	var out := ArrayMesh.new()

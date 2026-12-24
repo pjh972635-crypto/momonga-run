@@ -1,5 +1,5 @@
 extends Node3D
-## 6직업을 나란히 세워 외형을 본다. MODE=base|gear|frost|outfit0..2|cos0..N, OUT=파일, BACK=1이면 뒷모습
+## 직업을 나란히 세워 외형을 본다. MODE=base|gear|frost|outfit0..2|cos0..N, OUT=파일, BACK=1이면 뒷모습
 func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -21,12 +21,17 @@ func _ready() -> void:
 	Profile.path = "user://lineup.json"
 	Profile.reset()
 	var modes := OS.get_environment("MODE").split(",")
+	# CLASSES="abyssal shade"로 일부만 세운다.
+	var cast := ClassMenu.ordered()
+	if OS.has_environment("CLASSES"):
+		cast.assign(Array(OS.get_environment("CLASSES").split(" ")).map(func(id: String) -> ClassData: return Database.player_class(StringName(id))))
+	cam.fov *= maxf(0.5, cast.size() / 6.0)
 	for z in modes.size():
-		for i in 6:
-			var data := ClassMenu.ordered()[i]
+		for i in cast.size():
+			var data: ClassData = cast[i]
 			var visual := CharacterVisual.new()
 			add_child(visual)
-			visual.position = Vector3((i - 2.5) * 2.05, 0, (z - (modes.size() - 1) * 0.5) * 3.4)
+			visual.position = Vector3((i - (cast.size() - 1) * 0.5) * 2.05, 0, (z - (modes.size() - 1) * 0.5) * 3.4)
 			visual.rotation.y = PI + 0.4 if OS.has_environment("BACK") else 0.3
 			visual.dress(data, null)
 			var worn := {"weapon": {"base": String(data.start_items[0])}}

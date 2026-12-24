@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sunbeams.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/builds/pressure.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/builds/gaze.tres" id="3"]
+
+[resource]
+script = ExtResource("0")
+id = &"ab_verdict"
+class_id = &"abyssal"
+display_name = "심해의 심판"
+description = "손아귀에 잡힌 적마다 눈길이 내리꽂힌다. 공격력의 110%와 응시."
+icon = ExtResource("1")
+color = Color(0.6, 0.4, 1.0, 1)
+first = ExtResource("2")
+second = ExtResource("3")

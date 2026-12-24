@@ -49,7 +49,7 @@ func test_tiers() -> void:
 	for level: int in [5, 10, 15, 20, 25, 30]:
 		var least := BoonData.promised(level)
 		var kept := true
-		for id: StringName in [&"knight", &"mage", &"rogue", &"ranger", &"cleric", &"berserker"]:
+		for id: StringName in Database.table("classes"):
 			for i in 60:
 				kept = kept and BoonData.offer({}, {}, id, rng, 3, level, least).all(func(b: BoonData) -> bool: return b.tier >= least)
 		check("%d레벨은 셋 다 %s 이상" % [level, BoonData.TIER_NAMES[least]], kept and least >= BoonData.Tier.RARE)
@@ -207,6 +207,72 @@ func _hit_with(foe: Enemy, element: AttackData.Element) -> void:
 	attack.element = element
 	attack.status_power = 0.0
 	foe.receive_hit(DamageInfo.from_attack(attack, _player, foe.global_position))
+
+
+func fuse_abyssal() -> void:
+	var far := [Vector3(0, 0, 3.4), Vector3(2.4, 0, 3.4)]
+	var lash := func() -> void:
+		_player.input.aim_point = _foes[0].global_position
+		await _cast(0, 220)
+	_boons({})
+	await _dummies([Vector3(0, 0, 4)])
+	_player.fusions.append(&"ab_kraken")
+	_player.kit.value = 0.0
+	var arm := Tentacle.plant(_player, _player.class_data.skills[0].attack, _player.global_position + Vector3(2.6, 0, 4), 8.0)
+	_foes[0].set_physics_process(true)
+	_foes[0].statuses.held_left = 9.0
+	var gap := _foes[0].global_position.distance_to(arm.global_position)
+	await ticks(120)
+	var closer := _foes[0].global_position.distance_to(arm.global_position)
+	check("크라켄: 끌려오고 심도가 쌓임 %.1fm → %.1fm" % [gap, closer], closer < gap - 0.6 and _player.kit.value > 0.0)
+	var r := await _fused(&"ab_argus", [Vector3(0, 0, 3.4)], lash)
+	check("눈 달린 팔 %d → %d" % r, r[1] > r[0] * 1.25 and _player.kit.is_gazed(_foes[0]))
+	r = await _fused(&"ab_verdict", far, func() -> void:
+		_player.kit.value = 50.0
+		_player.input.aim_point = _foes[0].global_position
+		await _secondary(40))
+	check("심해의 심판 %d → %d" % r, r[1] > r[0] * 1.5 and _player.kit.is_gazed(_foes[1]))
+	var full := func() -> void:
+		_player.kit._idle = 0.0
+		_player.kit._leviathan = 0.0
+		_player.kit.value = _player.kit.maximum
+		await ticks(30)
+	r = [await _measure(full, {}, far), await _measure(full, {&"ab_leviathan": 1}, far)]
+	check("레비아탄: 심도가 차면 솟구침 %d → %d" % r, r[0] == 0.0 and r[1] > _player.attack_power * 8.0)
+
+
+func fuse_shade() -> void:
+	var swap := func() -> void:
+		_player.kit.shades.assign([Shade.rise(_player, _player.global_position + Vector3(0, 0, 9), 8.0, true)])
+		await ticks(1)
+		await _secondary(30)
+	var r := await _fused(&"sh_night", [Vector3(0.6, 0, 4.5)], swap)
+	check("밤을 가르는 선 %d → %d" % r, r[0] == 0.0 and r[1] > _player.attack_power)
+	for on in 2:
+		_boons({})
+		await _dummies([Vector3(0, 0, 6)])
+		if on:
+			_player.fusions.append(&"sh_parasite")
+		_player.health = _player.max_health * 0.4
+		var hp := _player.health
+		_player.kit.shades.assign([Shade.rise(_player, _player.global_position + Vector3(0, 0, 4.6), 8.0, true)])
+		await _tap_attack(3)
+		await ticks(40)
+		r[on] = _player.health - hp
+	check("기생하는 그림자: 회복 %.1f → %.1f" % r, r[0] <= 0.01 and r[1] > 0.5)
+	r = await _fused(&"sh_dread", NEAR, func() -> void:
+		_player.add_shield(60.0)
+		await _tap_attack(3)
+		await ticks(10))
+	check("삼켜진 달 %d → %d" % r, r[1] > r[0] * 1.1)
+	var full := func() -> void:
+		_player.kit._legion = 0.0
+		_player.kit.value = _player.kit.maximum
+		await ticks(5)
+		await _tap_attack(3)
+		await ticks(30)
+	r = [await _measure(full, {}, NEAR), await _measure(full, {&"sh_legion": 1}, NEAR)]
+	check("그림자 군단 %d → %d" % r, r[1] > r[0] * 1.6)
 
 
 func fuse_rogue() -> void:

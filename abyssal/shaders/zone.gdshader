@@ -8,6 +8,8 @@ uniform vec2 flow = vec2(0.0, 1.0);
 uniform float power = 1.0;
 // 1이면 네모난 판도 둥글게 잘라 쓴다.
 uniform float round = 0.0;
+// 땅에서 띄우는 높이. 타일이 울퉁불퉁한 곳에서는 높인다.
+uniform float over = 0.045;
 varying vec3 world_pos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -21,7 +23,7 @@ float noise(vec2 p) {
 void vertex() {
 	// 차오른 물(5)은 땅을 따라 굽지 않고 평평하게 남는다.
 	if (style != 5) {
-		VERTEX = drape(MODEL_MATRIX, VERTEX, 0.045);
+		VERTEX = drape(MODEL_MATRIX, VERTEX, over);
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/eyeball.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"gaze"
+display_name = "응시"
+description = "눈길이 닿은 적의 약점을 파고든다."
+icon = ExtResource("1")
+bonus = Dictionary[StringName, float]({&"crit": 0.12})
