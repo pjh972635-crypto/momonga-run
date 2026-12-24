@@ -26,11 +26,11 @@ func _tabs() -> Array:
 
 
 ## 왼쪽 목록에서 하나를 고르고 오른쪽에서 자세히 보는 틀. 오른쪽 칸을 돌려준다.
-func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 84.0) -> VBoxContainer:
+func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 74.0) -> VBoxContainer:
 	var row := columns(18)
 	var side := UiStyle.card(row, Vector2(SIDE, 0))
 	side.get_parent().size_flags_horizontal = Control.SIZE_FILL
-	side.add_theme_constant_override(&"separation", 10)
+	side.add_theme_constant_override(&"separation", 8)
 	for one: Dictionary in entries:
 		var button := UiStyle.chip("", func() -> void:
 			one.pick.call()
@@ -220,7 +220,7 @@ func _sets(_host: Control) -> void:
 		var have := pieces.values().filter(func(i: ItemData) -> bool: return _has_gear(i)).size()
 		entries.append({"name": one.display_name, "icon": one.icon, "color": one.color(), "on": one.id == kit, "note": "찾은 방어구 %d / %d" % [have, pieces.size()], "pick": func() -> void: kit = one.id, "hot": have == pieces.size()})
 	var chosen: SetData = Database.table("sets")[kit]
-	var box := _side_list(entries, chosen.color().darkened(0.45), 66)
+	var box := _side_list(entries, chosen.color().darkened(0.45), 60)
 	box.add_child(UiStyle.heading(chosen.display_name, chosen.color().lightened(0.25)))
 	var row := UiStyle.row(box, 26)
 	var worn := {}

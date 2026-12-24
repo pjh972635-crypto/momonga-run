@@ -6,7 +6,7 @@ extends Modal
 signal chosen(id: StringName)
 
 const MAP := Vector2(800, 760)
-const NODE := 92.0
+const NODE := 78.0
 
 var picked: RegionData
 
@@ -128,8 +128,8 @@ func _add_node(map: Control, index: int) -> void:
 	button.position = _spot(index) - Vector2.ONE * NODE * 0.5
 	map.add_child(button)
 	button.size = Vector2.ONE * NODE
-	var picture := UiStyle.icon(place.icon if open else preload("res://assets/icons/padlock.svg"), NODE - 34, tone.lightened(0.3))
-	picture.position = Vector2.ONE * 17
+	var picture := UiStyle.icon(place.icon if open else preload("res://assets/icons/padlock.svg"), NODE - 30, tone.lightened(0.3))
+	picture.position = Vector2.ONE * 15
 	button.add_child(picture)
 	var label := UiStyle.column(map, 0, 0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
