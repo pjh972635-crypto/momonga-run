@@ -181,7 +181,7 @@ func test_doorways() -> void:
 				tried += 1
 				var cell := layout.cell_at(pos)
 				for dir in DungeonLayout.NEIGHBORS:
-					if layout.cells.has(cell + dir) and not room.rect.has_point(cell + dir):
+					if layout.cells.has(cell + dir) and not room.has(cell + dir) and layout.passable(cell, dir):
 						bad += 1
 					elif not layout.cells.has(cell + dir) or not layout.passable(cell, dir):
 						# 가운데가 벽면에서 2m는 떨어져야 돌기둥과 벽 사이로 사람이 지나간다.

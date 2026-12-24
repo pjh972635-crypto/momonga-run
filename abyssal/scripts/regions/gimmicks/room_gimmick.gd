@@ -152,7 +152,13 @@ func _clear_of_walls(cell: Vector2i, offset: Vector3) -> Vector3:
 
 ## 문이나 통로와 맞닿은 칸. 여기에 단단한 것이 서면 좁은 입구가 막힌다.
 func _is_doorway(cell: Vector2i) -> bool:
-	return DungeonLayout.NEIGHBORS.any(func(dir: Vector2i) -> bool: return layout.cells.has(cell + dir) and not room.rect.has_point(cell + dir))
+	return DungeonLayout.NEIGHBORS.any(func(dir: Vector2i) -> bool: return layout.cells.has(cell + dir) and not room.has(cell + dir)) or _is_neck(cell)
+
+
+## 마주 보는 두 쪽이 다 막힌 한 칸짜리 목.
+func _is_neck(cell: Vector2i) -> bool:
+	return [Vector2i.RIGHT, Vector2i.DOWN].any(func(dir: Vector2i) -> bool:
+		return [dir, -dir].all(func(way: Vector2i) -> bool: return not layout.cells.has(cell + way) or not layout.passable(cell, way)))
 
 
 ## 구석에는 부딪히는 소품이 있다.

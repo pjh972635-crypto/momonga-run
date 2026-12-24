@@ -3,7 +3,7 @@ class_name OriginProps
 
 const STONE := Color(0.12, 0.13, 0.2)
 const PALE := Color(0.62, 0.62, 0.7)
-const GOLD := Color(0.95, 0.76, 0.42)
+const GOLD := Color(0.74, 0.62, 0.4)
 const STAR := Color(1.0, 0.88, 0.6)
 const DEEP := Color(0.35, 0.55, 1.0)
 const ROSE := Color(0.85, 0.42, 1.0)

@@ -289,6 +289,17 @@ func _text(font: Font, pos: Vector2, text: String, font_size: int, color: Color,
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
+## 밝은 바닥 위에서도 글자가 읽히게 까는 옅은 그늘. 끝은 스며들듯 사라진다.
+func _shade(area: Rect2, to_right := false) -> void:
+	var dark := Color(0.02, 0.018, 0.03, 0.55)
+	var clear := Color(dark, 0.0)
+	var mid := area.position.x + area.size.x * (0.45 if to_right else 0.5)
+	var top := area.position.y
+	var low := area.end.y
+	draw_polygon([Vector2(area.position.x, top), Vector2(mid, top), Vector2(mid, low), Vector2(area.position.x, low)], [clear, dark, dark, clear])
+	draw_polygon([Vector2(mid, top), Vector2(area.end.x, top), Vector2(area.end.x, low), Vector2(mid, low)], [dark, dark if to_right else clear, dark if to_right else clear, dark])
+
+
 ## 오른쪽 끝이 비스듬한 막대.
 func _slant(pos: Vector2, bar: Vector2, ratio: float, color: Color) -> void:
 	var width := bar.x * clampf(ratio, 0.0, 1.0)
@@ -545,6 +556,7 @@ func _draw_progress() -> void:
 	if Run.is_endless():
 		_draw_endless(pos)
 		return
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 84), true)
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + minimap.objective(), 18, UiStyle.GOLD)
@@ -614,6 +626,7 @@ func _draw_boss_bar(boss: Boss, ghost: float, top: float) -> void:
 		# 막 열렸을 때는 이름이 커졌다가 제자리로 줄어든다.
 		var fresh := clampf(1.6 - boss.trial.age, 0.0, 1.0)
 		var line := size.x * 0.5
+		_shade(Rect2(line - 380, pos.y + bar.y + 18, 760, 72 + 14 * fresh))
 		_text(UiStyle.HEAD_FONT, Vector2(line, pos.y + bar.y + 48 + 10 * fresh), boss.trial.title, roundi(26 + 12 * fresh), UiStyle.GOLD_BRIGHT, true)
 		_text(UiStyle.BODY_FONT, Vector2(line, pos.y + bar.y + 76 + 14 * fresh), boss.trial.advice, 20, Color(0.85, 0.94, 1.0), true)
 		below += 76.0
@@ -670,6 +683,7 @@ func _draw_warning() -> void:
 	var center := Vector2(size.x * 0.5, size.y * 0.3)
 	var color: Color = _warning.color
 	var alpha := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.012)
+	_shade(Rect2(center.x - 340, center.y - 34, 680, 90))
 	_text(UiStyle.HEAD_FONT, center, _warning.title, 32, Color(color, alpha), true)
 	_text(UiStyle.BODY_FONT, center + Vector2(0, 28), _warning.advice, 20, UiStyle.TEXT, true)
 	var bar := Rect2(center + Vector2(-110, 42), Vector2(220, 5))

@@ -234,7 +234,7 @@ func _test_materials(rng: RandomNumberGenerator) -> void:
 	Profile.gold = 9000
 	for kind in MaterialData.ordered():
 		Profile.add_material(kind.id, 40)
-	check("재료 여덟 종", MaterialData.ordered().size() == 8 and RegionData.ordered().all(func(r: RegionData) -> bool: return MaterialData.of_region(r.id) != null))
+	check("재료 아홉 종", MaterialData.ordered().size() == 9 and RegionData.ordered().all(func(r: RegionData) -> bool: return MaterialData.of_region(r.id) != null))
 	var first: Dictionary = blade.affixes.duplicate()
 	var power := ItemFactory.power(blade)
 	check("승급하면 등급과 전투력이 오름", Profile.promote(blade) and blade.rarity == 2 and ItemFactory.power(blade) > power)
