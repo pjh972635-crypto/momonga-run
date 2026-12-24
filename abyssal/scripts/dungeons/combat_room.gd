@@ -22,6 +22,7 @@ var _waves: Array[Array] = []
 var _gates: Array = []
 var _spawn_points: Array[Vector3] = []
 var _bounds := Rect2()
+var _layout: DungeonLayout
 var _player: Player
 var _director := CombatDirector.new()
 var _members: Array[Enemy] = []
@@ -38,8 +39,10 @@ func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data
 	_gates = gates
 	_player = player
 	add_child(_director)
+	_layout = layout
 	for cell in layout.cells_of(room):
-		if not layout.ramps.has(cell):
+		# 구석에는 소품이 있다.
+		if not layout.ramps.has(cell) and not layout.is_corner(cell):
 			_spawn_points.append(DungeonLayout.to_world(cell))
 	var corner := (Vector2(room.rect.position) - Vector2(0.5, 0.5)) * DungeonLayout.CELL
 	_bounds = Rect2(corner, Vector2(room.rect.size) * DungeonLayout.CELL).grow(-ENTRY_MARGIN)
@@ -81,12 +84,23 @@ func _keep_inside() -> void:
 		if not is_instance_valid(who) or who.is_dead:
 			continue
 		var flat := Vector2(who.global_position.x, who.global_position.z)
-		if inner.has_point(flat):
+		if inner.has_point(flat) and _layout.chunk_at(who.global_position) == room.id:
 			continue
-		var back := flat.clamp(_bounds.position, _bounds.end)
-		who.global_position = Vector3(back.x, 0, back.y)
+		who.global_position = _indoors(flat.clamp(_bounds.position, _bounds.end))
 		who.reset_physics_interpolation()
 		Vfx.dust(who.global_position, 8)
+
+
+## 방의 윤곽 안쪽에서 가장 가까운 자리.
+func _indoors(flat: Vector2) -> Vector3:
+	var at := Vector3(flat.x, 0, flat.y)
+	if _layout.chunk_at(at) == room.id:
+		return at
+	var best := _spawn_points[0]
+	for point in _spawn_points:
+		if point.distance_squared_to(at) < best.distance_squared_to(at):
+			best = point
+	return best
 
 
 func _begin() -> void:
@@ -170,7 +184,7 @@ func join(data: EnemyData, pos: Vector3) -> Enemy:
 		return null
 	var inner := _bounds.grow(ENTRY_MARGIN * 0.4)
 	var flat := Vector2(pos.x, pos.z).clamp(inner.position, inner.end)
-	return _place(data, Vector3(flat.x, 0, flat.y))
+	return _place(data, _indoors(flat))
 
 
 ## 멀리서 쏘는 적은 2층을 좋아한다.
@@ -183,10 +197,6 @@ func _pick_spawn(used: Array[Vector3], shooter := false) -> Vector3:
 		var score := randf() * 4.0 - absf(to_player - SPAWN_CLEARANCE - 2.5) * 0.4
 		if to_player < SPAWN_CLEARANCE:
 			score -= 50.0
-		# 구석에는 소품이 있다.
-		var local := (Vector2(point.x, point.z) - _bounds.get_center()).abs() / (_bounds.size * 0.5)
-		if minf(local.x, local.y) > 0.75:
-			score -= 30.0
 		if shooter and Ground.is_raised(pos):
 			score += 5.0
 		for other in used:

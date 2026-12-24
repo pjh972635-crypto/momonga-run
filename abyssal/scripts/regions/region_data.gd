@@ -71,6 +71,8 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 @export var combat_rooms := Vector2i(2, 3)
 @export var combat_size_min := Vector2i(5, 5)
 @export var combat_size_max := Vector2i(7, 6)
+## 방의 윤곽: 네모, 팔각, 십자, ㄱ자, 엇갈린 두 방, ㅗ자.
+@export var shapes: Dictionary[String, float] = {"box": 1.0, "octagon": 0.7, "cross": 0.6, "ell": 0.8, "zed": 0.7, "tee": 0.6}
 ## 기둥 배치 이름과 가중치.
 @export var pillar_styles: Dictionary[String, float] = {"four": 0.75, "none": 0.25}
 @export var secret_seal := Seal.RUBBLE

@@ -41,6 +41,8 @@ const HINTS := {
 	&"orbit_rifts": "빛의 사슬을 따라 돌거나 굴러 넘어라",
 	&"elemental_tide": "고리는 회피로 뚫을 수 있다",
 }
+## 네모난 바닥 전체를 쓰는 장치. 윤곽이 잘린 방에는 놓지 않는다.
+const NEEDS_BOX: Array[StringName] = [&"flood", &"grasping_vines"]
 ## 방 하나에 놓는 최대 개수.
 const PER_ROOM := 2
 
@@ -67,6 +69,8 @@ static func place(host: Node3D, region: RegionData, target: CombatRoom, dungeon_
 	for id: StringName in kinds:
 		if placed.size() >= PER_ROOM:
 			break
+		if target.room.cut and NEEDS_BOX.has(id):
+			continue
 		if place_rng.randf() < table[id]:
 			placed.append(create(id, host, target, dungeon_layout, target_player, place_rng.randi()))
 	return placed
@@ -153,7 +157,7 @@ func _is_doorway(cell: Vector2i) -> bool:
 
 ## 구석에는 부딪히는 소품이 있다.
 func _is_corner(cell: Vector2i) -> bool:
-	return cell.x in [room.rect.position.x, room.rect.end.x - 1] and cell.y in [room.rect.position.y, room.rect.end.y - 1]
+	return layout.is_corner(cell)
 
 
 ## 이 방에서 싸우는 모두.

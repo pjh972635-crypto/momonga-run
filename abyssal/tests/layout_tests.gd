@@ -20,6 +20,8 @@ func _ready() -> void:
 		var stairs := 0
 		var span := 0
 		var broken := 0
+		var cut := 0
+		var fights := 0
 		var steep := 0
 		var doors := 0
 		for number in SEEDS:
@@ -29,6 +31,8 @@ func _ready() -> void:
 			var levels := layout.levels.values()
 			span += levels.max() - levels.min()
 			for room in layout.rooms:
+				cut += 1 if room.cut and room.type == DungeonLayout.RoomType.COMBAT else 0
+				fights += 1 if room.type == DungeonLayout.RoomType.COMBAT else 0
 				if room.type in [DungeonLayout.RoomType.COMBAT, DungeonLayout.RoomType.ELITE]:
 					rooms += 1
 					tall += 1 if layout.cells_of(room, true).any(func(c: Vector2i) -> bool: return layout.raised.has(c)) else 0
@@ -46,6 +50,7 @@ func _ready() -> void:
 			if number == 2 and OS.has_environment("SHOW"):
 				_show(layout)
 		check("%s: 2층 방 %d%%, 계단 평균 %.1f개, 높낮이 평균 %.1f층" % [region.display_name, tall * 100 / rooms, stairs / float(SEEDS), span / float(SEEDS)], tall * 2 > rooms and stairs > SEEDS * 2)
+		check("  네모가 아닌 전투방 %d%%" % (cut * 100 / fights), cut * 2 > fights)
 		check("  모든 칸에 걸어서 닿음", broken == 0, broken)
 		check("  계단 끝이 바닥과 이어짐, 문턱에 턱이 없음", steep == 0 and doors == 0, [steep, doors])
 	print("LAYOUT TESTS passed=%d failed=%d" % [_passed, _failed])
@@ -60,6 +65,9 @@ func _show(layout: DungeonLayout) -> void:
 			var line := "     "
 			for x in room.rect.size.x:
 				var cell := room.rect.position + Vector2i(x, y)
+				if room.cut.has(cell):
+					line += " "
+					continue
 				line += {Vector2i.UP: "^", Vector2i.DOWN: "v", Vector2i.LEFT: "<", Vector2i.RIGHT: ">"}[layout.ramps[cell]] if layout.ramps.has(cell) else "P" if room.pillars.has(cell) else "#" if layout.raised.has(cell) else "."
 			print(line, "   %d층" % layout.levels[room.macro * DungeonLayout.PITCH] if y == 0 else "")
 		print()

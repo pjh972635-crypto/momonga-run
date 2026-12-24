@@ -123,12 +123,13 @@ func _decorate(room: DungeonLayout.Room) -> void:
 		return
 	var half := Vector2(room.rect.size) * 0.5 - Vector2(0.52, 0.52)
 	var origin := Vector2(room.rect.position) + Vector2(room.rect.size) * 0.5 - Vector2(0.5, 0.5)
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var spot := (origin + half * corner) * CELL
-		var pos := _up(Vector3(spot.x, 0, spot.y))
+	var placed := 0
+	for cell in layout.cells_of(room):
 		# 좁은 길목이 될 낭떠러지와 계단 둘레에는 소품을 두지 않는다.
-		if layout.near_ledge(layout.cell_at(pos)):
+		if placed >= 5 or not layout.is_corner(cell) or layout.near_ledge(cell):
 			continue
+		placed += 1
+		var pos := _at(cell)
 		var roll := _rng.randf()
 		if roll < 0.62 and region.corner_props:
 			var props := region.corner_props.keys()

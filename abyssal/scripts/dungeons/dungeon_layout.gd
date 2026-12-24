@@ -32,6 +32,11 @@ class Room:
 	var stage := 0
 	var links: Array[int] = []
 	var pillars: Array[Vector2i] = []
+	## 네모에서 잘려 나가 바닥이 없는 칸. 방의 윤곽을 만든다.
+	var cut: Array[Vector2i] = []
+
+	func has(cell: Vector2i) -> bool:
+		return rect.has_point(cell) and not cut.has(cell)
 
 	func center() -> Vector3:
 		return DungeonLayout.to_world(macro * DungeonLayout.PITCH)
@@ -102,6 +107,38 @@ static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 	return layout
 
 
+## 끝없는 심연의 한 층. 방 하나지만 윤곽, 기둥, 높이가 시드마다 다르다. 가운데 3x3칸은 늘 비어 있는 낮은 바닥이다.
+static func arena(arena_seed: int, place: RegionData) -> DungeonLayout:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = arena_seed
+	while true:
+		var layout := DungeonLayout.new()
+		layout._region = place
+		var room := layout._add_room(RoomType.COMBAT, Vector2i.ZERO, Vector2i(rng.randi_range(8, 9), rng.randi_range(8, 9)), 0)
+		layout._cut_shape(room, rng)
+		var spots: Array = ARENA_PILLARS[rng.randi() % ARENA_PILLARS.size()]
+		for spot: Vector2i in spots:
+			if room.has(spot) and not layout._beside_cut(room, spot):
+				room.pillars.append(spot)
+		layout._stamp()
+		for cell in layout.cells:
+			layout.levels[cell] = 0
+		if rng.randf() < 0.75:
+			layout._raise_terrace(room, rng, ["north", "west", "corner", "twin", "ell"])
+		if layout.validate().is_empty():
+			return layout
+	return null
+
+
+const ARENA_PILLARS := [
+	[Vector2i(-3, -2), Vector2i(3, 2), Vector2i(2, -3), Vector2i(-2, 3)],
+	[Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2), Vector2i(2, 2)],
+	[Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3)],
+	[Vector2i(-3, -1), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(3, 1), Vector2i(1, 3)],
+	[],
+]
+
+
 func _try_generate(rng: RandomNumberGenerator) -> bool:
 	var count := _region.combat_rooms
 	# 필수 경로: 입구 - (전투 - 엘리트 - 휴식) x 막 - 보스
@@ -148,12 +185,64 @@ func _try_generate(rng: RandomNumberGenerator) -> bool:
 
 func _finish(rng: RandomNumberGenerator) -> bool:
 	for room in rooms:
+		if room.type in [RoomType.COMBAT, RoomType.ELITE, RoomType.BOSS]:
+			_cut_shape(room, rng)
 		_place_pillars(room, rng)
 	_stamp()
 	_set_levels(rng)
 	for room in rooms:
 		_raise_terrace(room, rng)
 	return true
+
+
+# --- 윤곽 ---
+
+## 네모난 방의 귀퉁이를 잘라 윤곽을 만든다. 문을 잇는 가운데 줄은 언제나 남는다.
+func _cut_shape(room: Room, rng: RandomNumberGenerator) -> void:
+	var weights: PackedFloat32Array = []
+	var names := _region.shapes.keys()
+	for key: String in names:
+		weights.append(_region.shapes[key])
+	var shape: String = names[rng.rand_weighted(weights)]
+	if room.type == RoomType.BOSS and shape != "box":
+		# 왕의 방은 시련을 위해 넓게 남긴다.
+		shape = "octagon"
+	var turn := rng.randi() % 4
+	const QUARTERS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
+	var lost: Array[Vector2i] = []
+	match shape:
+		"octagon", "cross": lost = QUARTERS
+		"ell": lost = [QUARTERS[turn]]
+		"zed": lost = [QUARTERS[turn], QUARTERS[(turn + 2) % 4]]
+		"tee": lost = [QUARTERS[turn], QUARTERS[(turn + 1) % 4]]
+	var middle := room.macro * PITCH
+	var keep := 2 if mini(room.rect.size.x, room.rect.size.y) < 8 else 3
+	var low := room.rect.position - middle
+	var high := room.rect.end - Vector2i.ONE - middle
+	for quarter in lost:
+		for y in room.rect.size.y:
+			for x in room.rect.size.x:
+				var at := low + Vector2i(x, y)
+				if at.x * quarter.x <= 0 or at.y * quarter.y <= 0:
+					continue
+				var far := at.abs()
+				var end := Vector2i(high.x if quarter.x > 0 else -low.x, high.y if quarter.y > 0 else -low.y)
+				var gone := far == end if shape == "octagon" else far.x >= keep and far.y >= keep
+				if gone and mini(far.x, far.y) >= 2:
+					room.cut.append(middle + at)
+
+
+func _beside_cut(room: Room, cell: Vector2i) -> bool:
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			if not room.has(cell + Vector2i(x, y)):
+				return true
+	return false
+
+
+## 벽 둘이 만나는 구석 칸. 부딪히는 소품이 놓인다.
+func is_corner(cell: Vector2i) -> bool:
+	return (not cells.has(cell + Vector2i.LEFT) or not cells.has(cell + Vector2i.RIGHT)) and (not cells.has(cell + Vector2i.UP) or not cells.has(cell + Vector2i.DOWN))
 
 
 # --- 높낮이 ---
@@ -189,14 +278,14 @@ func _set_levels(rng: RandomNumberGenerator) -> void:
 
 
 ## 전투방 안에 계단으로 오르는 2층을 만든다. 길이 막히는 모양은 버리고 다른 모양을 써 본다.
-func _raise_terrace(room: Room, rng: RandomNumberGenerator) -> void:
-	if room.type not in [RoomType.COMBAT, RoomType.ELITE] or mini(room.rect.size.x, room.rect.size.y) < 5 or rng.randf() > _region.terrace_chance:
+func _raise_terrace(room: Room, rng: RandomNumberGenerator, only: Array = []) -> void:
+	if room.type not in [RoomType.COMBAT, RoomType.ELITE] or mini(room.rect.size.x, room.rect.size.y) < 5 or (only.is_empty() and rng.randf() > _region.terrace_chance):
 		return
-	var styles := _region.terrace_styles.keys()
+	var styles := only if only else _region.terrace_styles.keys()
 	for attempt in 14:
 		var weights: PackedFloat32Array = []
 		for key: String in styles:
-			weights.append(_region.terrace_styles[key])
+			weights.append(1.0 if only else _region.terrace_styles[key])
 		var top := _terrace_cells(room, styles[rng.rand_weighted(weights)], rng)
 		var before := [levels.duplicate(), ramps.duplicate(), raised.duplicate(), room.pillars.duplicate()]
 		if _apply_terrace(room, top, rng):
@@ -219,9 +308,11 @@ func _terrace_cells(room: Room, style: String, rng: RandomNumberGenerator) -> Ar
 		"gallery": box = Rect2i(from + Vector2i(size.x / 2 + 1, 0), Vector2i(size.x - size.x / 2 - 1, rng.randi_range(1, 2)))
 		"island": box = Rect2i(from + Vector2i(rng.randi_range(1, 2), rng.randi_range(1, 2)), Vector2i(2, 2))
 		"ell": box = Rect2i(from, Vector2i(size.x, 1))
+		"ridge": box = Rect2i(from + Vector2i(1, size.y / 2 - 1), Vector2i(size.x - 2, 1))
+		"twin": box = Rect2i(from, Vector2i(2, 2))
 	var found: Array[Vector2i] = []
 	for cell in cells_of(room, true):
-		if box.has_point(cell) or (style == "ell" and cell.x == from.x):
+		if box.has_point(cell) or (style == "ell" and cell.x == from.x) or (style == "twin" and Rect2i(from + Vector2i(size.x - 2, 0), Vector2i(2, 2)).has_point(cell)):
 			found.append(cell)
 	return found
 
@@ -240,11 +331,11 @@ func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator
 			var ramp := cell - dir
 			var foot := ramp - dir
 			var side := Vector2i(dir.y, dir.x)
-			if room.rect.has_point(ramp) and not raised.has(ramp) and room.rect.has_point(foot) and not raised.has(foot) and not raised.has(ramp + side) and not raised.has(ramp - side):
+			if room.has(ramp) and not raised.has(ramp) and room.has(foot) and not raised.has(foot) and not raised.has(ramp + side) and not raised.has(ramp - side):
 				spots.append([ramp, dir])
 	if spots.is_empty():
 		return false
-	for i in 2 if top.size() >= 4 and rng.randf() < 0.65 else 1:
+	for i in 2 if top.size() >= 4 and rng.randf() < 0.65 else 1 if top.size() < 8 else 2:
 		if spots.is_empty():
 			break
 		var spot: Array = spots.pop_at(rng.randi() % spots.size())
@@ -389,7 +480,7 @@ func _place_pillars(room: Room, rng: RandomNumberGenerator) -> void:
 				spots.append(Vector2i(x, y))
 	for spot in spots:
 		var cell := room.macro * PITCH + spot
-		if room.rect.has_point(cell) and not room.pillars.has(cell):
+		if room.has(cell) and not room.pillars.has(cell) and not (room.cut and _beside_cut(room, cell)):
 			room.pillars.append(cell)
 
 
@@ -397,7 +488,9 @@ func _stamp() -> void:
 	for room in rooms:
 		for y in room.rect.size.y:
 			for x in room.rect.size.x:
-				cells[room.rect.position + Vector2i(x, y)] = room.id
+				var cell := room.rect.position + Vector2i(x, y)
+				if not room.cut.has(cell):
+					cells[cell] = room.id
 	for i in corridors.size():
 		if rooms[corridors[i].y].type == RoomType.SECRET:
 			secret_corridor = CORRIDOR + i
@@ -454,7 +547,7 @@ func cells_of(room: Room, with_pillars := false) -> Array[Vector2i]:
 	for y in room.rect.size.y:
 		for x in room.rect.size.x:
 			var cell := room.rect.position + Vector2i(x, y)
-			if with_pillars or not room.pillars.has(cell):
+			if not room.cut.has(cell) and (with_pillars or not room.pillars.has(cell)):
 				found.append(cell)
 	return found
 
@@ -482,7 +575,9 @@ func validate() -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var start := room_of_type(RoomType.START)
 	var boss := room_of_type(RoomType.BOSS)
-	if start == null or boss == null:
+	if rooms.size() == 1:
+		start = rooms[0]
+	elif start == null or boss == null:
 		problems.append("입구 또는 보스방이 없음")
 		return problems
 	for i in rooms.size():

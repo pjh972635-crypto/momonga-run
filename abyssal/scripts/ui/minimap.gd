@@ -71,8 +71,19 @@ func _draw() -> void:
 		var fill := Color(0.36, 0.35, 0.36)
 		if room.locks():
 			fill = Color(0.3, 0.42, 0.33) if _stage.cleared.has(room.id) else Color(0.5, 0.2, 0.18)
-		draw_rect(rect, fill)
-		draw_rect(rect, UiStyle.GOLD if room.id == _stage.chunk else Color(0, 0, 0, 0.6), false, 1.5)
+		var line := UiStyle.GOLD if room.id == _stage.chunk else Color(0, 0, 0, 0.6)
+		if room.cut.is_empty():
+			draw_rect(rect, fill)
+			draw_rect(rect, line, false, 1.5)
+			continue
+		for cell in _stage.layout.cells_of(room, true):
+			var at := (Vector2(cell) - here) * unit
+			draw_rect(Rect2(at - Vector2.ONE * 0.5 * unit, Vector2.ONE * unit).grow(0.3), fill)
+			for dir in DungeonLayout.NEIGHBORS:
+				if not room.has(cell + dir):
+					var out := at + Vector2(dir) * 0.5 * unit
+					var along := Vector2(dir.y, dir.x) * 0.5 * unit
+					draw_line(out - along, out + along, line, 1.5)
 	draw_set_transform(size * 0.5)
 	var badge := 18.0 if whole else 9.0
 	for room in _stage.layout.rooms:

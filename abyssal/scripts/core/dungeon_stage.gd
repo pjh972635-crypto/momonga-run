@@ -209,8 +209,9 @@ func _place_seal(rng: RandomNumberGenerator) -> void:
 	valve = SluiceValve.new()
 	valve.room = host
 	valve.ready_check = func() -> bool: return cleared.has(host.id)
-	var corner := Vector2(host.rect.position) + Vector2(1, 1)
-	valve.position = Vector3(corner.x, 0, corner.y) * DungeonLayout.CELL + Vector3(1.4, 0, 1.4)
+	var middle := host.macro * DungeonLayout.PITCH
+	var spots := layout.cells_of(host).filter(func(c: Vector2i) -> bool: return c.x != middle.x and c.y != middle.y and not layout.is_corner(c) and not layout.near_ledge(c) and not layout.raised.has(c))
+	valve.position = DungeonLayout.to_world(spots[0] if spots else middle + Vector2i(-1, -1))
 	valve.turned.connect(seal.open)
 	dungeon.chunks[host.id].add_child(valve)
 
