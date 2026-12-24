@@ -212,6 +212,8 @@ func _offer() -> void:
 		var button := UiStyle.button(extra[0], func() -> void:
 			_done()
 			extra[1].call())
+		if extra.size() > 2:
+			button.add_theme_color_override(&"font_color", extra[2])
 		_options.add_child(button)
 	_options.add_child(UiStyle.button("떠난다", _done))
 	(_options.get_child(0) as Button).grab_focus.call_deferred()

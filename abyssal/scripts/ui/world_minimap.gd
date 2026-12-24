@@ -102,6 +102,11 @@ func _draw() -> void:
 		draw_circle(at, mark * 0.7 + 3.0 + pulse * 2.0, Color(WildPack.LORD_TONE, 0.3), true, -1.0, true)
 		draw_circle(at, mark * 0.7 + 1.0, Color(0.06, 0.03, 0.1, 0.92), true, -1.0, true)
 		draw_texture_rect(preload("res://assets/icons/horned-skull.svg"), Rect2(at - Vector2.ONE * mark * 0.6, Vector2.ONE * mark * 1.2), false, WildPack.LORD_TONE)
+	for event: RoadEvent in stage.roads:
+		if whole or event.position.distance_to(stage.player.global_position) < 70.0:
+			var at := spot(Vector2(event.position.x, event.position.z))
+			draw_circle(at, 6.5, Color(0, 0, 0, 0.8), true, -1.0, true)
+			draw_circle(at, 4.5, RoadEvent.TONES[event.data.kind], true, -1.0, true)
 	_draw_requests(mark)
 	_draw_goal()
 	var facing := stage.player.forward()

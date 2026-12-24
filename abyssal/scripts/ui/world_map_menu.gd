@@ -82,6 +82,8 @@ func pick(id: StringName) -> void:
 		_detail.add_child(UiStyle.text("◆  밤의 군주   %s   %s 근처" % [stage.lord.title(), WorldPlan.PLACES[stage.near_place(stage.lord.position)].name], WildPack.LORD_TONE, 16))
 	if stage.step:
 		_detail.add_child(UiStyle.text("◉  발자취   %s   %s" % [stage.step.title, WorldPlan.PLACES[stage.step.place].name], StoryData.of(Profile.class_id).partner_color.lightened(0.2), 16))
+	for event: RoadEvent in stage.roads:
+		_detail.add_child(UiStyle.text("●  %s   %s 근처" % [event.title(), WorldPlan.PLACES[stage.near_place(event.position)].name], RoadEvent.TONES[event.data.kind], 16))
 	for request in RequestData.active().slice(0, 5):
 		_detail.add_child(UiStyle.text("◆  %s   %s" % [request.display_name, request.task()], UiStyle.GOOD if request.is_ready() else Color(0.6, 0.85, 1.0), 16))
 	_go.disabled = not known

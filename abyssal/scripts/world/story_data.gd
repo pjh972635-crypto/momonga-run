@@ -90,6 +90,8 @@ func chapters() -> Array[Dictionary]:
 			sights.append(["sight." + place, WorldPlan.PLACES[place].name])
 	for i in range(1, 4):
 		sights.append(["camp.%d" % i, "모닥불 곁에서"])
+	for kind: StringName in WandererData.KINDS:
+		sights.append(["road." + kind, WandererData.KINDS[kind]])
 	out.append({"id": "road", "name": "길 위에서", "icon": preload("res://assets/icons/boot-prints.svg"), "scenes": sights})
 	var steps := trail.split(";", false)
 	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})

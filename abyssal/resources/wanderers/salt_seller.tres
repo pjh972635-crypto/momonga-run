@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WandererData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wanderer_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/berserker_ash.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"salt_seller"
+display_name = "두르"
+role = "소금 행상"
+kind = &"save"
+body = &"berserker"
+idle = &"Idle"
+height = 0.98
+talk = "수레 뒤에 납작 엎드리게! 저것들이 짐을 뜯고 있어!"
+thanks = "살았군, 살았어. 소금은 다 쏟았지만 내 머리는 아직 목 위에 있네.
+나루에서 여관까지 스무 해를 다닌 길인데, 요새는 풀숲이 먼저 말을 걸어.
+수고비일세. 짠 돈이지만 돈은 돈이야."
+again = "또 자네로군! 이번에는 수레 밑이야! 저것들 좀 어떻게 해 주게!"
+outfit = ExtResource("2")

@@ -25,6 +25,8 @@ var life: WorldLife
 var _quiet := 6.0
 var _after_fight := ""
 var packs: Array[WildPack] = []
+## 길 위의 사건들.
+var roads: Array[RoadEvent] = []
 ## 밤의 군주와, 그가 차지한 공터의 본래 무리
 var lord: WildPack
 var _seat: WildPack
@@ -80,6 +82,7 @@ func _populate() -> void:
 	_people()
 	_finds()
 	_wilds()
+	_roads()
 	_fires()
 	_trail()
 	_quick_bar()
@@ -176,6 +179,29 @@ func _wilds() -> void:
 		packs.append(pack)
 		pack.cleared.connect(_on_pack_cleared)
 		add_child(pack)
+
+
+## 길 위의 사건: 구할 이, 데려다줄 이, 장수가 한 사람씩 선다. 탐험을 다녀오면 다른 사람이 다른 길에 온다.
+func _roads() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Profile.runs * 131 + 17
+	var spots := WorldPlan.road_spots().filter(func(p: Vector2) -> bool:
+		return Database.region(WorldPlan.SPILL[WorldPlan.biome_at(p)]).is_open() and terrain.data.openness(p) > 1.2 and terrain.is_clear(p, 1.6))
+	var index := 0
+	for kind: StringName in WandererData.KINDS:
+		var people := WandererData.of_kind(kind)
+		var who: WandererData = people[(Profile.runs + index) % people.size()]
+		index += 1
+		if spots.is_empty() or Profile.gathered.get("road%d" % index, -1) >= Profile.runs:
+			continue
+		# 첫 사건은 등불마을에서 가까운 길에 둔다.
+		spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+		var pick: Vector2 = spots.pop_at(rng.randi() % (mini(4, spots.size()) if index == 1 else spots.size()))
+		var event := RoadEvent.create(self, who, pick, index)
+		roads.append(event)
+		add_child(event)
+		if event.pack:
+			event.pack.cleared.connect(_on_pack_cleared)
 
 
 ## 밤이 깊으면 이름난 것이 공터 하나를 차지한다. 해가 뜨거나 쓰러뜨리면 물러가고, 다음 탐험까지 돌아오지 않는다.
@@ -658,6 +684,9 @@ func _rivals() -> Array[WildPack]:
 	var out := packs.duplicate()
 	if lord:
 		out.append(lord)
+	for event in roads:
+		if event.pack:
+			out.append(event.pack)
 	return out
 
 

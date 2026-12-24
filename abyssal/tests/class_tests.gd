@@ -689,6 +689,8 @@ func test_shade() -> void:
 	check("그림자가 조준한 곳에 서서 벰", _count(Shade) == 1 and kit.value == 25.0 and _lost(_foes[1]) > 0.0 and _lost(_foes[0]) == 0.0, [_count(Shade), kit.value, _lost(_foes[1]), _lost(_foes[0])])
 	var before := _lost(_foes[1])
 	var mine := _lost(_foes[0])
+	# 치명타가 한쪽에만 터지면 비율을 견줄 수 없다.
+	_player.crit_chance = 0.0
 	aim.call(1.7)
 	await _tap_attack(1)
 	await ticks(30)

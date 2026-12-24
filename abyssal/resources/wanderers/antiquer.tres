@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WandererData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wanderer_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/mage_star.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"antiquer"
+display_name = "미르"
+role = "골동 장수"
+kind = &"trade"
+body = &"mage"
+idle = &"m/mage_idle"
+height = 0.94
+talk = "만지면 사는 거예요. 보기만 하면 구경이고요. 숨을 세게 쉬면 그 중간이에요.
+다 심연에서 떠내려온 것들이에요. 주인은 있었는데, 이제는 없어요."
+thanks = "잘 쓰세요. 물건은 쓰는 동안에만 물건이고, 안 쓰면 골동이거든요."
+again = "어머, 저번 물건은 안 돌려받아요. 새 물건 보실래요? 이것도 옛 물건이지만요."
+outfit = ExtResource("2")

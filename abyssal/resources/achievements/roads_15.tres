@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"roads_15"
+display_name = "길 위의 이름"
+group = "journey"
+order = 48
+goal = &"roads"
+goal_amount = 15
+gold = 900
+shards = 25

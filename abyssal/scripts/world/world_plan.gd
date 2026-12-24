@@ -152,6 +152,23 @@ static func wild_spots() -> Array[Array]:
 	return out
 
 
+## 길 위의 사건이 설 만한 자리: 마을과 무리에게서 떨어진 길 가장자리.
+static func road_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var lairs := wild_spots()
+	for road: Array in ROADS:
+		var path := road_points(road)
+		for share: float in [0.3, 0.7, 0.42, 0.58, 0.22, 0.8]:
+			var at := int(path.size() * share)
+			var side := (path[at + 1] - path[at - 1]).normalized().orthogonal()
+			var pos := path[at] + side * 2.4
+			var far := not lairs.any(func(o: Array) -> bool: return o[0].distance_to(pos) < 18.0) and not out.any(func(o: Vector2) -> bool: return o.distance_to(pos) < 16.0)
+			if far and PLACES.values().all(func(p: Dictionary) -> bool: return p.pos.distance_to(pos) > p.radius + 7.0):
+				out.append(pos)
+				break
+	return out
+
+
 static func _suits(pos: Vector2, taken: Array[Array], apart: float) -> bool:
 	if not RECT.grow(-20.0).has_point(pos) or pos.x < -104.0 and pos.y > -50.0 and pos.y < 50.0:
 		return false
