@@ -15,7 +15,7 @@ var weather: RegionWeather
 
 func _ready() -> void:
 	_build()
-	dungeon.bake()
+	_bake()
 	player = PLAYER_SCENE.instantiate()
 	player.class_data = Database.player_class(Profile.class_id)
 	player.position = _start_position()
@@ -35,6 +35,10 @@ func _ready() -> void:
 
 func _build() -> void:
 	pass
+
+
+func _bake() -> void:
+	dungeon.bake()
 
 
 ## 던전이 속한 지역의 하늘, 안개, 빛, 날씨.

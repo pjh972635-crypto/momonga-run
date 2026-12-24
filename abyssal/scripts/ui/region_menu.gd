@@ -9,6 +9,8 @@ const MAP := Vector2(800, 760)
 const NODE := 78.0
 
 var picked: RegionData
+## 던전의 문 앞에서 열면 그 던전을 먼저 보여준다.
+var only: StringName
 
 var _nodes: Dictionary[StringName, Button] = {}
 var _places: Array[RegionData] = []
@@ -48,7 +50,7 @@ func _fill() -> void:
 	var back := UiStyle.button("돌아가기", close)
 	back.custom_minimum_size.x = 200
 	buttons.add_child(back)
-	pick(_next_place())
+	pick(Database.region(only) if only else _next_place())
 	_nodes[picked.id].grab_focus.call_deferred()
 
 
@@ -118,7 +120,7 @@ func _add_node(map: Control, index: int) -> void:
 	var open := place.is_open()
 	var tone := place.accent if open else Color(0.4, 0.4, 0.46)
 	var button := UiStyle.button("", func() -> void:
-		if picked == place and place.is_open():
+		if picked == place and place.is_open() and _is_reached(place):
 			go(place.id)
 		else:
 			pick(place))
@@ -164,11 +166,16 @@ func pick(place: RegionData) -> void:
 		box.halo = 1.0 if id == place.id else 0.0
 		box.line = 3.0 if id == place.id else 1.6
 		_nodes[id].queue_redraw()
-	_go.disabled = not place.is_open()
+	_go.disabled = not place.is_open() or not _is_reached(place)
 	_levels.visible = place.is_open() and place.id != Run.ENDLESS
 	_level_note.visible = _levels.visible
-	_go.text = "내려가기" if place.is_open() else "아직 닫혀 있다"
+	_go.text = "아직 닫혀 있다" if not place.is_open() else "내려가기" if _is_reached(place) else "입구를 걸어서 찾아야 한다"
 	_show(place)
+
+
+## 입구를 찾은 던전이면 길드의 문으로도 갈 수 있다.
+func _is_reached(place: RegionData) -> bool:
+	return Profile.found.has(String(WorldPlan.gate_of(place.id)))
 
 
 func go(id: StringName) -> void:

@@ -135,7 +135,7 @@ func _press(index: int, pos: Vector2) -> void:
 		if distance < spot.z * 1.22 and distance - spot.z < best:
 			best = distance - spot.z
 			id = key
-	if id == &"" and Run.active and _hud.minimap.get_global_rect().has_point(pos):
+	if id == &"" and _hud.map_area().has_point(pos):
 		id = &"map"
 	if id == &"" and _hud.prompt and _hud.prompt_rect().grow(16).has_point(pos - _hud.position):
 		id = &"interact"

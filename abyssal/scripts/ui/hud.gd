@@ -61,6 +61,9 @@ var prompt := ""
 var coach: Coach
 
 var minimap := Minimap.new()
+## 열린 세계에서 미니맵 자리에 놓이는 지도.
+var world_map: WorldMinimap
+var subtitles := Subtitles.new()
 ## 화면 가장자리 어둠. HUD가 노치를 피해 줄어도 화면 전체를 덮는다.
 var overlay := ColorRect.new()
 var _vignette: ShaderMaterial
@@ -92,6 +95,22 @@ func _ready() -> void:
 	minimap.offset_top = margin.y
 	minimap.offset_bottom = margin.y + map.y
 	add_child(minimap)
+	add_child(subtitles)
+
+
+## 눌러서 큰 지도를 펼치는 자리.
+func map_area() -> Rect2:
+	return minimap.get_global_rect() if Run.active else world_map.get_global_rect() if world_map else Rect2()
+
+
+## 열린 세계의 지도를 미니맵 자리에 건다.
+func show_world(stage: HubStage) -> void:
+	world_map = WorldMinimap.new()
+	world_map.stage = stage
+	world_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		world_map.set("offset_" + side, minimap.get("offset_" + side))
+	add_child(world_map)
 
 
 func bind(player: Player) -> void:
@@ -267,6 +286,8 @@ func _draw() -> void:
 		if not Controls.touch:
 			_draw_skills()
 		_draw_progress()
+	elif world_map:
+		_draw_whereabouts()
 	_draw_gold()
 	_draw_boss()
 	_draw_warning()
@@ -561,6 +582,14 @@ func _draw_progress() -> void:
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + minimap.objective(), 18, UiStyle.GOLD)
 	_draw_quest(pos + Vector2(0, 84))
+
+
+## 세계에서 지금 있는 곳과 다음에 할 일.
+func _draw_whereabouts() -> void:
+	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60), true)
+	_draw_right(UiStyle.HEAD_FONT, pos, world_map.stage.whereabouts(), 20, UiStyle.TEXT)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "◆ " + world_map.stage.objective(), 18, UiStyle.GOLD)
 
 
 ## 가장 가까운 의뢰의 진행도.

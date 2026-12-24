@@ -89,6 +89,8 @@ var _regen_tick := 0.0
 var _stamina_regen := 30.0
 var _haste := 1.0
 var _move_speed := 6.0
+## 싸울 일 없는 넓은 세계에서는 더 빨리 걷는다.
+var stride := 1.0
 var _cooldown_mult := 1.0
 var _skill: SkillData
 var _skill_buffer := 0.0
@@ -572,7 +574,7 @@ func _process_move(dt: float) -> void:
 	if _try_actions():
 		return
 	var walking := input.walk_held or (input.move.length() > 0.1 and input.move.length() < 0.55)
-	var target := input.move.limit_length(1.0) * _move_speed * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
+	var target := input.move.limit_length(1.0) * _move_speed * stride * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
 	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-ACCELERATION * lerpf(1.0, ICE_GRIP, slide) * dt))
 	slide = 0.0
 	move_with(_move_velocity, dt)

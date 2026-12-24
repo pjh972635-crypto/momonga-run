@@ -5,6 +5,7 @@ const MENU := "res://scenes/main_menu.tscn"
 const DUNGEON := "res://scenes/dungeon.tscn"
 const ENDLESS := "res://scenes/endless.tscn"
 const HUB := "res://scenes/hub.tscn"
+const PROLOGUE := "res://scenes/prologue.tscn"
 
 const TIPS: Array[String] = [
 	"레벨 5, 10, 15, 20에는 좋은 등급의 능력이 반드시 나온다. 20의 약속은 신화다.",

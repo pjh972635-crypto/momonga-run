@@ -219,3 +219,10 @@ static func clear(box: Node) -> void:
 static func particle(word: String, closed: String, open: String) -> String:
 	var code := word.unicode_at(word.length() - 1) if word else 0
 	return word + (closed if code >= 0xAC00 and code <= 0xD7A3 and (code - 0xAC00) % 28 else open)
+
+
+## "묘지로", "망각으로", "뜰로".
+static func toward(word: String) -> String:
+	var code := word.unicode_at(word.length() - 1) if word else 0
+	var closed := (code - 0xAC00) % 28 if code >= 0xAC00 and code <= 0xD7A3 else 0
+	return word + ("로" if closed in [0, 8] else "으로")

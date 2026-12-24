@@ -15,6 +15,8 @@ signal toast(text: String, icon: Texture2D, color: Color)
 ## 환경 장치의 예고. seconds 동안 화면에 남는다.
 signal region_warning(title: String, advice: String, seconds: float, color: Color)
 signal secret_found()
+## 세계에서 새로운 곳을 찾았다.
+signal discovered(place: StringName)
 signal run_completed()
 signal player_died()
 signal camera_shake(amount: float)

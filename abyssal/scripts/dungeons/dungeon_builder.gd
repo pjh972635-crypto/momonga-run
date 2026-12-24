@@ -456,7 +456,7 @@ func _flush() -> void:
 		multi.use_custom_data = true
 		# 웹의 호환 렌더러는 개체 색을 쓰지 않으면 꼭짓점 색에 검은색을 곱한다.
 		multi.use_colors = true
-		multi.mesh = _load_mesh(piece)
+		multi.mesh = load_mesh(piece)
 		multi.instance_count = items.size()
 		for i in items.size():
 			# 바닥은 아주 조금 겹쳐 깐다. 꼭 맞대면 타일 사이로 아래의 어둠이 점선처럼 비친다.
@@ -478,12 +478,12 @@ func _flush() -> void:
 ## 낱개 조각도 같은 재질로 그려야 지역 색과 어울린다.
 func single(piece: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	node.mesh = _load_mesh(piece)
+	node.mesh = load_mesh(piece)
 	node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
 	return node
 
 
-func _load_mesh(piece: String) -> Mesh:
+static func load_mesh(piece: String) -> Mesh:
 	if RegionProps.is_generated(piece):
 		return RegionProps.mesh(piece)
 	var scene: Node = load("res://assets/dungeon/%s.glb" % piece).instantiate()

@@ -24,6 +24,10 @@ func _ready() -> void:
 func use(next: DungeonLayout, host: Node) -> void:
 	layout = next
 	_host = host
+	if layout is WorldLayout:
+		RenderingServer.global_shader_parameter_set(&"ground_map", ImageTexture.create_from_image(layout.height_image()))
+		RenderingServer.global_shader_parameter_set(&"ground_rect", layout.height_rect())
+		return
 	var low := Vector2i(1 << 20, 1 << 20)
 	var high := -low
 	for cell in layout.cells:

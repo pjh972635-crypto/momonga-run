@@ -49,6 +49,14 @@ var nightmares: Dictionary = {}
 var shards := 0
 ## 재료 id -> 개수
 var materials: Dictionary = {}
+## 걸어서 찾아낸 곳. WorldPlan.PLACES의 이름표.
+var found: Array[String] = ["guild"]
+## 세계에서 마지막으로 서 있던 자리.
+var world_at := Vector2.INF
+## 세계에서 이미 거둔 것 -> 거둔 때의 탐험 횟수
+var gathered: Dictionary = {}
+## 직업 id -> {본 장면 이름: 1, "mind": 마음의 기울기}
+var story: Dictionary = {}
 
 
 func _ready() -> void:
@@ -80,6 +88,10 @@ func reset(first_class: StringName = &"knight") -> void:
 	coached = false
 	difficulty = 1
 	nightmares = {}
+	found.assign(["guild"])
+	world_at = Vector2.INF
+	gathered = {}
+	story = {}
 	save()
 	changed.emit()
 
@@ -106,7 +118,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "gathered": gathered, "story": story}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -191,6 +203,22 @@ func _apply(data: Dictionary) -> bool:
 	nightmares = _ints(_map(data.get("nightmares")))
 	shards = int(data.get("shards", 0))
 	materials = _ints(_map(data.get("materials")))
+	found.assign(["guild"])
+	for place: Variant in _list(data.get("found")):
+		if WorldPlan.PLACES.has(StringName(str(place))) and not found.has(str(place)):
+			found.append(str(place))
+	# 세계가 열리기 전에 돌파한 던전은 이미 가 본 곳이다.
+	for region: String in region_clears:
+		var gate := String(WorldPlan.gate_of(StringName(region)))
+		if gate and not found.has(gate):
+			found.append(gate)
+	var spot := _list(data.get("world_at"))
+	world_at = Vector2(float(spot[0]), float(spot[1])) if spot.size() == 2 else Vector2.INF
+	gathered = _ints(_map(data.get("gathered")))
+	story = {}
+	var told := _map(data.get("story"))
+	for owner_class: String in told:
+		story[owner_class] = _ints(_map(told[owner_class]))
 	pages.clear()
 	for page: Variant in _list(data.get("pages")):
 		pages.append(String(page))
@@ -259,6 +287,34 @@ func _ints(raw: Dictionary) -> Dictionary:
 	for key: String in raw:
 		out[key] = int(raw[key])
 	return out
+
+
+# --- 세계와 이야기 ---
+
+## 처음 찾은 곳이면 true.
+func discover(place: StringName) -> bool:
+	if found.has(String(place)):
+		return false
+	found.append(String(place))
+	return true
+
+
+func has_seen(scene: String, id: StringName = class_id) -> bool:
+	return story.get(String(id), {}).get(scene, 0) > 0
+
+
+func see(scene: String) -> void:
+	story.get_or_add(String(class_id), {})[scene] = 1
+
+
+## 고른 대답이 마음을 기울인다. 0보다 크면 빛, 작으면 어둠이다.
+func lean(amount: int) -> void:
+	var tale: Dictionary = story.get_or_add(String(class_id), {})
+	tale["mind"] = tale.get("mind", 0) + amount
+
+
+func mind() -> int:
+	return story.get(String(class_id), {}).get("mind", 0)
 
 
 # --- 외형과 기록 ---

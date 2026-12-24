@@ -1,0 +1,51 @@
+extends Node
+## 열린 세계를 찍는다. AT="곳" 또는 "x,z"를 빈칸으로 여럿, OUT=폴더, WHAT=map|talk|"" CLASS, FOUND=all
+
+
+func _env(key: String, fallback: Variant) -> Variant:
+	return OS.get_environment(key) if OS.has_environment(key) else fallback
+
+
+func _ready() -> void:
+	Profile.path = "user://world_shot_%s.json" % _env("TAG", "a")
+	Profile.reset(StringName(_env("CLASS", "knight")))
+	Settings.values.quality = int(_env("QUALITY", "2"))
+	Profile.see("prologue")
+	Profile.see("world")
+	if _env("FOUND", "all") == "all":
+		for id in WorldPlan.PLACES:
+			Profile.discover(id)
+	(func() -> void:
+		get_tree().current_scene = null
+		reparent(get_tree().root)
+		_run()).call_deferred()
+
+
+func _run() -> void:
+	get_tree().change_scene_to_file(Router.HUB)
+	await get_tree().scene_changed
+	var hub := get_tree().current_scene as HubStage
+	hub.camera_rig.zoom = float(_env("ZOOM", "1.25"))
+	for at: String in String(_env("AT", "guild")).split(" "):
+		var pos := WorldPlan.center(StringName(at)) + Vector3(1.5, 0, 3.0) if WorldPlan.PLACES.has(StringName(at)) else Vector3(float(at.get_slice(",", 0)), 0, float(at.get_slice(",", 1)))
+		hub.player.global_position = pos
+		hub.player.reset_physics_interpolation()
+		hub.camera_rig.snap()
+		hub._blend_sky(1.0)
+		for i in 14:
+			await get_tree().process_frame
+		match String(_env("WHAT", "")):
+			"map":
+				hub._open_map()
+			"talk":
+				hub._talk(hub.villagers[int(_env("WHO", "0"))])
+			"regions":
+				hub._open_regions()
+		for i in 12:
+			await get_tree().process_frame
+		if hub.ui.is_open() and hub.ui.modal is TalkMenu:
+			hub.ui.modal.next()
+		await RenderingServer.frame_post_draw
+		print("draws=%d prims=%d objs=%d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
+		get_viewport().get_texture().get_image().save_jpg("%s/w_%s.jpg" % [_env("OUT", "."), at.replace(",", "_")], 0.9)
+	get_tree().quit()

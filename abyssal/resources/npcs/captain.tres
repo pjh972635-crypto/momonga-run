@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"captain"
+display_name = "길드장 하론"
+role = "모험가 길드장"
+place = &"guild"
+offset = Vector2(-1.8, -7.2)
+body = &"knight"
+talk = "등불마을에 온 것을 환영하네."

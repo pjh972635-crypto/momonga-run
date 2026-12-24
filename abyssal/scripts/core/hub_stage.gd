@@ -1,58 +1,163 @@
 class_name HubStage
 extends Stage
-## 거점: 모험가 길드. 시설 앞에서 상호작용 키를 누른다.
+## 거점이자 심연 위의 세계. 마을과 마을, 던전 입구 사이를 걸어 다닌다.
+## 시설, 사람, 던전의 문 앞에서 상호작용 키를 누른다.
 
 const REACH := 2.4
+const STRIDE := 1.35
+const DISCOVERY_GOLD := 30
+const MUSIC := {&"snow": &"music_frost", &"coast": &"music_sunken", &"void": &"music_void", &"ash": &"music_ash", &"dust": &"music_ash", &"grove": &"music_grove", &"star": &"music_origin", &"ink": &"music_ink"}
+## 명소 둘레에는 가까운 던전의 재료가 난다.
+const NEAR := {&"frozen_lake": &"frost", &"cape": &"sunken", &"wreck": &"ash", &"star_hill": &"origin", &"three_stones": &"crypt", &"spring": &"grove"}
 
+## 다가가면 쓸 수 있는 것들: {title, pos, reach, kind, action}. 앞의 다섯은 늘 길드의 시설이다.
 var stations: Array[Dictionary] = []
-var _near: Dictionary = {}
+var villagers: Array[Villager] = []
+var terrain: WorldTerrain
 var bar: HBoxContainer
+
+var _near: Dictionary = {}
+var _here: StringName = &"guild"
+var _biome: StringName
+var _sky := {}
+var _tick := 0.0
 
 
 func _build() -> void:
-	layout = DungeonLayout.single_room(DungeonLayout.RoomType.HUB, Vector2i(6, 5))
-	dungeon.tint = Color(1.0, 0.92, 0.8)
-	dungeon.build(layout, 11)
-	dungeon._begin_chunk(0)
-	var rect := layout.rooms[0].rect
-	var low := DungeonLayout.to_world(rect.position)
-	var high := DungeonLayout.to_world(rect.end - Vector2i.ONE)
-	dungeon.add_prop("keg", low + Vector3(0.2, 0, 0.1), 40, 0.9)
-	dungeon.add_prop("barrel_large", Vector3(high.x, 0, low.z), 0, 0.9)
-	dungeon.add_prop("crates_stacked", Vector3(low.x, 0, high.z), 20, 1.1)
-	dungeon.add_prop("barrel_small_stack", Vector3(high.x, 0, high.z), 160, 0.9)
-	# 무기를 강화할수록, 돌파할수록 길드가 채워진다.
-	if Profile.wins >= 1:
-		dungeon.add_prop("coin_stack_medium", low + Vector3(2.4, 0, 0.3), 0)
-	if Profile.wins >= 3:
-		dungeon.add_prop("trunk_large_A", low + Vector3(4.0, 0, 0.0), 15, 0.8)
-	for x in [low.x + 1.0, high.x - 1.0]:
-		dungeon.add_candles(Vector3(x, 0, 0.6))
-	dungeon._flush()
+	terrain = WorldTerrain.new()
+	layout = terrain.layout
+	dungeon.region = Database.region(&"crypt")
+	Ground.use(layout, self)
+	terrain.set_meta(&"grounded", true)
+	add_child(terrain)
+
+
+## 세계에는 쫓아오는 적이 없어 길찾기 지도가 필요 없다.
+func _bake() -> void:
+	pass
 
 
 func _start_position() -> Vector3:
-	return Vector3(0, 0, 3)
+	if Profile.world_at.is_finite() and terrain.data.openness(Profile.world_at) > 0.5:
+		return WorldPlan.flat(Profile.world_at)
+	return Vector3(2.0, 0, 4.5)
+
+
+func _apply_region() -> void:
+	$Environment.environment = $Environment.environment.duplicate()
+	$Moon.rotation_degrees = Vector3(-52, 16, 0)
+	_here = nearest()
+	_blend_sky(1.0)
 
 
 func _populate() -> void:
 	player.skills_enabled = false
+	player.stride = STRIDE
+	camera_rig.zoom = 1.25
 	if Profile.bag.size() >= Profile.BAG_SIZE - 6:
 		_warn_full_bag.call_deferred()
-	camera_rig.zoom = 1.2
+	_guild()
+	_gates()
+	_people()
+	_finds()
+	_quick_bar()
+	ui.hud.show_world(self)
+	_music()
+	Events.discovered.connect(func(_id: StringName) -> void: _refresh_people())
+	if not _tell_tale():
+		ui.hud.show_banner(whereabouts(), "돌아온 것을 환영한다" if Profile.runs else WorldPlan.PLACES[_here].note)
+
+
+# --- 놓기 ---
+
+func _guild() -> void:
 	var portal := ExitPortal.new()
-	portal.position = Vector3(-2, 0, -5.4)
+	portal.position = Vector3(8.6, 0, 1.2)
 	add_child(portal)
 	portal.set_physics_process(false)
 	portal.activate()
-	_add_station("심연으로 내려가기", portal.position, null, _open_regions)
-	_add_station("대장간", Vector3(-9.0, 0, 0), preload("res://assets/icons/anvil.svg"), func() -> void: ui.show_modal(SmithMenu.new()))
-	_add_station("도감", Vector3(5.5, 0, -5.8), preload("res://assets/icons/book-cover.svg"), func() -> void: ui.show_modal(CodexMenu.new()))
-	_add_station("거울", Vector3(9.0, 0, 0), preload("res://assets/icons/robe.svg"), func() -> void: ui.open_inventory(4))
-	_add_station("직업의 제단", Vector3(1.8, 0, -5.8), preload("res://assets/icons/crossed-swords.svg"), _open_classes)
-	_quick_bar()
-	Sfx.music(&"music_ambient")
-	ui.hud.show_banner("모험가 길드", "돌아온 것을 환영한다" if Profile.runs else "")
+	_add_station("심연의 지도", portal.position, _open_regions, 3.0)
+	_add_station("대장간", _front(&"guild", "forge", 2.6), func() -> void: ui.show_modal(SmithMenu.new()))
+	_add_station("도감", _front(&"guild", "book_stand", 2.0), func() -> void: ui.show_modal(CodexMenu.new()))
+	_add_station("거울", _front(&"guild", "mirror", 1.4), func() -> void: ui.open_inventory(4))
+	_add_station("직업의 제단", _front(&"guild", "altar", 2.0), _open_classes)
+
+
+## 조각의 앞(+Z)으로 조금 나온 자리.
+func _front(place: StringName, piece: String, out: float) -> Vector3:
+	var turn := 0.0
+	for item: Array in WorldSites.SITES[place]:
+		if item[0] == piece:
+			turn = deg_to_rad(item[3])
+			break
+	return terrain.spot(place, piece) + Vector3(0, 0, out).rotated(Vector3.UP, turn)
+
+
+func _gates() -> void:
+	for id in WorldPlan.PLACES:
+		var place := WorldPlan.PLACES[id]
+		if place.kind == WorldPlan.Kind.DUNGEON:
+			var region := Database.region(place.region)
+			var pos := terrain.spot(id, "gate_" + String(id)) + Vector3(0, 0, 0.0 if id == &"pit" else 3.4)
+			var portal := ExitPortal.new()
+			portal.position = pos
+			add_child(portal)
+			portal.set_physics_process(false)
+			if region.is_open():
+				portal.activate()
+			_add_station(region.display_name, pos + Vector3(0, 0, 4.6 if id == &"pit" else 0.4), _open_regions.bind(place.region), 3.0, 4.4)
+		elif place.kind == WorldPlan.Kind.SIGHT:
+			_add_station(place.name + " 살펴보기", WorldPlan.flat(place.pos), _look.bind(id), 2.2)
+		_add_station("길목석", terrain.spot(id, "waystone") + Vector3(0, 0, 0.6), _open_map, 1.9, 3.2)
+
+
+func _people() -> void:
+	for npc: NpcData in Database.table("npcs").values():
+		var villager := Villager.create(npc)
+		villager.position = WorldPlan.center(npc.place) + WorldPlan.flat(npc.offset)
+		villager.position.y = 0.0
+		add_child(villager)
+		villagers.append(villager)
+		stations.append({"title": UiStyle.particle(npc.display_name, "과", "와") + " 이야기한다", "pos": villager.position, "reach": 2.5, "kind": &"npc", "action": _talk.bind(villager)})
+
+
+func _finds() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210
+	for id in WorldPlan.PLACES:
+		var goods := MaterialData.of_region(WorldPlan.PLACES[id].get("region", NEAR.get(id, &"")))
+		if goods == null or goods.region == Run.ENDLESS:
+			continue
+		for i in 2:
+			var pos := Vector2.ZERO
+			for attempt in 40:
+				var angle := rng.randf() * TAU
+				pos = WorldPlan.PLACES[id].pos + Vector2.from_angle(angle) * (WorldPlan.PLACES[id].radius + rng.randf_range(-3.0, 9.0))
+				if terrain.data.openness(pos) > 1.6 and terrain.is_clear(pos, 1.2):
+					break
+			var key := "%s%d" % [id, i]
+			if terrain.data.openness(pos) <= 1.6 or (Profile.gathered.has(key) and Profile.gathered[key] >= Profile.runs):
+				continue
+			var node := WorldFind.create(goods)
+			node.position = WorldPlan.flat(pos)
+			add_child(node)
+			stations.append({"title": goods.display_name + " 거두기", "pos": node.position, "reach": 1.9, "kind": &"find", "action": _gather.bind(node, key)})
+
+
+func _add_station(title: String, pos: Vector3, action: Callable, label_height := 3.0, reach := REACH) -> void:
+	stations.append({"title": title, "pos": pos, "reach": reach, "kind": &"place", "action": action})
+	var label := Label3D.new()
+	label.text = title
+	label.font = UiStyle.HEAD_FONT
+	label.font_size = 48
+	label.pixel_size = 0.008
+	label.outline_size = 14
+	label.modulate = Color(1.0, 0.9, 0.7)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = pos + Vector3.UP * label_height
+	label.visibility_range_end = 40.0
+	add_child(label)
 
 
 ## 걸어가지 않고도 시설을 바로 여는 줄.
@@ -60,10 +165,10 @@ func _quick_bar() -> void:
 	bar = HBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 10)
 	ui.hud.add_child(bar)
-	for entry: Array in [["출정", _open_regions], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes]]:
+	for entry: Array in [["지도", _open_map], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes]]:
 		var chip := UiStyle.chip(entry[0], func() -> void:
 			if not ui.is_open() and not Router.busy:
-				entry[1].call(), 104)
+				entry[1].call(), 96)
 		chip.focus_mode = Control.FOCUS_NONE
 		if bar.get_child_count() == 0:
 			UiStyle.primary(chip)
@@ -71,8 +176,7 @@ func _quick_bar() -> void:
 	_badge()
 	Profile.changed.connect(_badge)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
-	if Controls.touch:
-		bar.position.x -= Hud.TOUCH_MAP.x + 180
+	bar.position.x -= Hud.TOUCH_MAP.x + 180 if Controls.touch else Hud.MAP_SIZE.x + 36
 
 
 ## 받을 의뢰 보상이 있으면 도감 단추에 수를 적는다.
@@ -83,9 +187,13 @@ func _badge() -> void:
 	chip.add_theme_color_override(&"font_color", UiStyle.GOOD if count else UiStyle.TEXT)
 
 
-func _open_regions() -> void:
+# --- 열기 ---
+
+func _open_regions(at: StringName = &"") -> void:
 	var menu := RegionMenu.new()
+	menu.only = at
 	menu.chosen.connect(func(id: StringName) -> void:
+		_remember()
 		Run.region_id = id
 		Router.go(Router.ENDLESS if id == Run.ENDLESS else Router.DUNGEON))
 	ui.show_modal(menu)
@@ -96,49 +204,254 @@ func _open_classes() -> void:
 	menu.confirm_text = "이 직업으로 바꾼다"
 	menu.chosen.connect(func(id: StringName) -> void:
 		if id != Profile.class_id:
+			_remember()
 			Profile.select_class(id)
-			Router.go(Router.HUB))
+			# 처음 고른 직업은 저마다의 이야기에서 시작한다.
+			Router.go(Router.HUB if Profile.has_seen("prologue") or not StoryData.of(id) else Router.PROLOGUE))
 	ui.show_modal(menu)
 
 
-func _add_station(title: String, pos: Vector3, icon: Texture2D, action: Callable) -> void:
-	stations.append({"title": title, "pos": pos, "action": action})
-	if icon:
-		dungeon._begin_chunk(0)
-		dungeon.add_prop("table_medium", pos, 0.0 if pos.z < -3.0 else 90.0, 1.0)
-		dungeon._flush()
-		var sprite := Sprite3D.new()
-		sprite.texture = icon
-		sprite.pixel_size = 0.011
-		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.modulate = Color(1.0, 0.85, 0.55)
-		sprite.position = pos + Vector3.UP * 2.0
-		add_child(sprite)
-	var label := Label3D.new()
-	label.text = title
-	label.font = UiStyle.HEAD_FONT
-	label.font_size = 52
-	label.pixel_size = 0.008
-	label.outline_size = 14
-	label.modulate = Color(1.0, 0.9, 0.7)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position = pos + Vector3.UP * 3.1
-	add_child(label)
+func _open_map() -> void:
+	var menu := WorldMapMenu.new()
+	menu.stage = self
+	menu.travel.connect(travel)
+	ui.show_modal(menu)
 
 
-func _physics_process(_delta: float) -> void:
+## 길목석에서 길목석으로.
+func travel(id: StringName) -> void:
+	if not Profile.found.has(String(id)):
+		return
+	Router.veil(WorldPlan.PLACES[id].name, WorldPlan.PLACES[id].note, func() -> void:
+		player.global_position = terrain.spot(id, "waystone") + Vector3(0.4, 0, 1.9)
+		player.reset_physics_interpolation()
+		camera_rig.snap()
+		_here = id
+		_blend_sky(1.0)
+		_music())
+
+
+func _talk(villager: Villager) -> void:
+	villager.face(player.global_position)
+	player.face_direction((villager.global_position - player.global_position) * Vector3(1, 0, 1))
+	var lines := villager.next_lines()
+	Profile.save()
+	var extras: Array[Array] = []
+	var service := villager.data.service
+	if service:
+		var doors: Dictionary[StringName, Callable] = {&"smith": stations[1].action, &"codex": stations[2].action, &"regions": _open_regions, &"classes": _open_classes, &"map": _open_map, &"looks": stations[3].action}
+		extras.append([villager.data.service_text, doors[service]])
+	talk(lines, func() -> void:
+		villager.rest()
+		villager.refresh(), extras)
+
+
+## 대화 창을 연다.
+func talk(lines: Array[Dictionary], done := Callable(), extras: Array[Array] = []) -> void:
+	var menu := TalkMenu.new()
+	menu.lines = lines
+	menu.extras = extras
+	if done.is_valid():
+		menu.finished.connect(done)
+	ui.show_modal(menu)
+
+
+func _look(id: StringName) -> void:
+	var lines: Array[Dictionary] = []
+	for text: String in WorldPlan.TALES[id]:
+		lines.append({"kind": StoryData.TELL, "who": "", "text": text, "color": UiStyle.TEXT_DIM})
+	var story := StoryData.of(Profile.class_id)
+	if story and story.has_scene("sight." + id):
+		lines.append_array(story.lines("sight." + id))
+	var fresh := not Profile.has_seen("sight." + id)
+	Profile.see("sight." + id)
+	if fresh:
+		Profile.shards += 3
+		Profile.save()
+	talk(lines, func() -> void:
+		if fresh:
+			Events.toast.emit("조각 3개를 주웠다", null, Color(0.65, 0.85, 1.0)))
+
+
+func _gather(node: WorldFind, key: String) -> void:
+	Profile.gathered[key] = Profile.runs
+	Profile.add_material(node.data.id, 1)
+	Profile.save()
+	stations = stations.filter(func(s: Dictionary) -> bool: return s.kind != &"find" or s.pos != node.position)
+	Events.toast.emit("%s 1개를 거두었다" % node.data.display_name, node.data.icon, node.data.color)
+	Sfx.play(&"pickup", -4.0)
+	node.take()
+
+
+# --- 이야기 ---
+
+## 던전을 돌파하고 돌아왔으면 그 뒤의 이야기를 들려준다. 들려줄 것이 없으면 false.
+func _tell_tale() -> bool:
+	var story := StoryData.of(Profile.class_id)
+	if story == null:
+		return false
+	for region in RegionData.ordered():
+		var scene := "%s.after" % region.id
+		if Profile.has_seen("%s.won" % region.id) and not Profile.has_seen(scene) and story.has_scene(scene):
+			var lines := story.lines(scene)
+			if region.id == &"ink":
+				lines.append_array(story.lines("ending.light" if Profile.mind() >= 0 else "ending.dark"))
+			_tell_later(lines, scene)
+			return true
+	if Profile.has_seen("prologue") and not Profile.has_seen("world") and story.has_scene("world"):
+		_tell_later(story.lines("world"), "world")
+		return true
+	return false
+
+
+func _tell_later(lines: Array[Dictionary], scene: String) -> void:
+	while Router.busy:
+		await get_tree().process_frame
+	if not is_inside_tree() or ui.is_open():
+		return
+	Profile.see(scene)
+	talk(lines, Profile.save)
+
+
+# --- 어디에 있는가 ---
+
+func nearest() -> StringName:
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	var best := INF
+	var out: StringName = &"guild"
+	for id in WorldPlan.PLACES:
+		var gap: float = here.distance_to(WorldPlan.PLACES[id].pos) - WorldPlan.PLACES[id].radius
+		if gap < best:
+			best = gap
+			out = id
+	return out
+
+
+func _inside(id: StringName) -> bool:
+	return WorldPlan.PLACES[id].pos.distance_to(Vector2(player.global_position.x, player.global_position.z)) < WorldPlan.PLACES[id].radius + 2.0
+
+
+func whereabouts() -> String:
+	if _inside(_here):
+		return WorldPlan.PLACES[_here].name
+	var near := nearest()
+	return WorldPlan.PLACES[near].name + " 근처" if Profile.found.has(String(near)) else "낯선 길"
+
+
+func _next_region() -> RegionData:
+	for region in RegionData.ordered():
+		if region.is_open() and Profile.region_clears.get(String(region.id), 0) == 0:
+			return region
+	return null
+
+
+## 다음에 가야 할 던전의 자리.
+func destination() -> StringName:
+	var region := _next_region()
+	return WorldPlan.gate_of(region.id if region else Run.ENDLESS)
+
+
+func objective() -> String:
+	var region := _next_region()
+	if region == null:
+		return "끝없는 심연으로, 또는 어디든"
+	var gate := WorldPlan.gate_of(region.id)
+	return "%s 들어가기" % UiStyle.toward(region.display_name) if Profile.found.has(String(gate)) else "금빛 표식을 따라 %s 찾기" % UiStyle.particle(region.display_name, "을", "를")
+
+
+func _arrive(id: StringName) -> void:
+	_here = id
+	if Profile.discover(id):
+		Profile.gold += DISCOVERY_GOLD
+		Profile.save()
+		Profile.changed.emit()
+		Sfx.play(&"secret", -3.0)
+		ui.hud.show_banner(WorldPlan.PLACES[id].name, WorldPlan.PLACES[id].note)
+		Events.toast.emit("새로운 곳을 찾았다   금화 +%d" % DISCOVERY_GOLD, WorldMinimap.icon_of(id), WorldMinimap.tone_of(id))
+		Events.discovered.emit(id)
+
+
+func _refresh_people() -> void:
+	for villager in villagers:
+		villager.refresh()
+
+
+func _remember() -> void:
+	Profile.world_at = Vector2(player.global_position.x, player.global_position.z)
+
+
+# --- 하늘 ---
+
+## 가까운 땅들의 하늘을 섞는다. speed가 1이면 바로 바뀐다.
+func _blend_sky(speed: float) -> void:
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	var goal := {}
+	var total := 0.0
+	var best := 0.0
+	var ruling: StringName = &"meadow"
+	for id in WorldPlan.PLACES:
+		var place := WorldPlan.PLACES[id]
+		var gap: float = maxf(here.distance_to(place.pos) - place.radius, 0.0)
+		var pull := 1.0 / pow(gap + 4.0, 4.0)
+		var sky: Dictionary = WorldPlan.SKIES[place.biome]
+		total += pull
+		if pull > best:
+			best = pull
+			ruling = place.biome
+		for key: String in sky:
+			if key != "weather":
+				goal[key] = goal[key] + sky[key] * pull if goal.has(key) else sky[key] * pull
+	for key: String in goal:
+		goal[key] /= total
+		_sky[key] = goal[key] if speed >= 1.0 or not _sky.has(key) else lerp(_sky[key], goal[key], speed)
+	var environment: Environment = $Environment.environment
+	environment.background_color = Color(_sky.back, 1.0)
+	environment.ambient_light_color = Color(_sky.ambient, 1.0)
+	environment.ambient_light_energy = _sky.energy
+	environment.fog_light_color = Color(_sky.fog, 1.0)
+	environment.fog_density = _sky.density
+	$Moon.light_color = Color(_sky.moon, 1.0)
+	$Moon.light_energy = _sky.sun
+	if ruling != _biome:
+		_biome = ruling
+		set_weather(WorldPlan.SKIES[ruling].weather)
+
+
+func _music() -> void:
+	Sfx.music(MUSIC.get(_biome, &"music_ambient"))
+
+
+func _physics_process(delta: float) -> void:
 	_near = {}
+	var best := INF
 	for station in stations:
-		if player.global_position.distance_to(station.pos) < REACH:
+		var gap := player.global_position.distance_to(station.pos)
+		if gap < station.reach and gap < best:
+			best = gap
 			_near = station
 	ui.hud.prompt = (_near.title if Controls.touch else "[%s]  %s" % [Controls.key_text(&"skill_2"), _near.title]) if _near and not ui.is_open() else ""
+	_tick -= delta
+	if _tick > 0.0:
+		return
+	_tick = 0.2
+	_blend_sky(0.12)
+	_music()
+	var place := nearest()
+	if _inside(place) and place != _here and not Router.busy:
+		_arrive(place)
+	elif not _inside(_here):
+		_here = place if Profile.found.has(String(place)) and _inside(place) else _here
+	for villager in villagers:
+		var shown := villager.position.distance_to(player.global_position) < Villager.SIGHT
+		if villager.visible != shown:
+			villager.visible = shown
+			villager.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"map") and not ui.is_open() and not Router.busy:
 		get_viewport().set_input_as_handled()
-		_open_regions()
+		_open_map()
 		return
 	if event.is_action_pressed(&"skill_2") and _near and not ui.is_open() and not Router.busy:
 		get_viewport().set_input_as_handled()
