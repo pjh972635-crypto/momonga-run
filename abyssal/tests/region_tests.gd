@@ -885,6 +885,7 @@ func _fight_boss(data: EnemyData) -> void:
 		seen[attack.id] = true
 		queue.append(attack.follow_up)
 		boss.phase = data.phase_thresholds.size()
+		boss.exposed = 0.0
 		await _try_attack(boss, attack)
 	boss.phase = 0
 	for i in data.phase_thresholds.size():
@@ -895,6 +896,14 @@ func _fight_boss(data: EnemyData) -> void:
 		boss.receive_hit(info)
 		check("페이즈 %d 전환" % (i + 1), boss.phase == i + 1, boss.phase)
 		await ticks(int(Boss.PHASE_TIME * 60.0) + 10)
+		check("시련이 열림", boss.trial != null)
+		for wait in 1900:
+			if boss.trial == null:
+				break
+			_player._iframes = 10.0
+			_player.health = _player.max_health
+			await get_tree().physics_frame
+		check("시련이 끝남", boss.trial == null)
 	check("소환 요청", summons[0] > 0 or data.phase_summon.is_empty(), summons)
 	boss.health = 1.0
 	var last := _enemy_hit(DamageInfo.Kind.MELEE, 500.0)

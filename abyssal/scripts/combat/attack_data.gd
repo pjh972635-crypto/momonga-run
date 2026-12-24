@@ -77,6 +77,8 @@ enum Element { NONE, FIRE, ICE, LIGHTNING, HOLY, BLEED, POISON, CORROSION }
 
 ## 공격에 얹는 특수 능력. AttackPowers가 해석한다.
 @export var special: StringName
+## 준비 동작이 푸르게 빛난다. 그동안 앞에서 스킬이나 우클릭으로 맞받아치면 무너진다.
+@export var counterable := false
 @export var special_count := 0
 
 @export_group("Feedback")

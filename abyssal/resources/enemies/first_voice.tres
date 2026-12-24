@@ -38,6 +38,7 @@ rim_color = Color(1.0, 0.84, 0.5, 1)
 boss_color = Color(1.0, 0.84, 0.5, 1)
 phase_titles = Array[String](["별이 응답한다", "지나온 땅들이 무너진다", "이름을 잃은 노래"])
 phase_blast = ExtResource("r12")
+trials = Array[StringName]([&"halves", &"clones", &"dance"])
 phase_thresholds = Array[float]([0.75, 0.5, 0.25])
 phase_summon = Array[ExtResource("r0")]([ExtResource("r13"), ExtResource("r13")])
 xp = 700

@@ -25,3 +25,4 @@ trail_color = Color(0.75, 0.35, 1, 1)
 swing_sound = &"swing_heavy"
 release_sound = &"explosion"
 shake = 0.5
+counterable = true

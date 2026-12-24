@@ -15,6 +15,9 @@ const SETS := {
 	"origin": [Color(0.18, 0.2, 0.34), Color(0.98, 0.8, 0.45), Color(0.55, 0.75, 1.0), 2.2],
 }
 
+## 보스 시련에 쓰는 물건의 색
+const TRIAL := [Color(0.4, 0.42, 0.52), Color(0.9, 0.74, 0.42), Color(0.55, 0.85, 1.0), 1.8]
+
 
 static func _g(color: Color, glow := 0.0) -> Color:
 	return Color(color.r, color.g, color.b, glow)
@@ -24,7 +27,7 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 	if not piece.begins_with("a_"):
 		return false
 	var part := piece.split("_")
-	var kit: Array = SETS[part[1]]
+	var kit: Array = SETS.get(part[1], TRIAL)
 	var metal := _g(kit[0])
 	var trim := _g(kit[1], 0.08)
 	var light := _g(kit[2], kit[3])
@@ -104,6 +107,79 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 			for i in 3:
 				var turn := TAU * i / 3.0
 				b.shaft(Vector3(0, 0.55, 0), Vector3(cos(turn) * 0.26, 0.28, sin(turn) * 0.26), 0.05, 0.0, 4, metal.lightened(0.3), light)
+		"ward":
+			# 시련의 수호석. 층층이 깎인 돌에 문양이 빛난다.
+			var stone := _g(Color(0.24, 0.23, 0.3))
+			b.shaft(Vector3(0, 0, 0), Vector3(0, 0.3, 0), 0.8, 0.62, 6, stone.darkened(0.3), stone)
+			b.crystal(Vector3(0, 0.25, 0), Vector3.UP, 2.5, 0.52, stone, light)
+			for i in 6:
+				var turn := TAU * i / 6.0
+				var out := Vector3(cos(turn), 0, sin(turn))
+				b.crystal(out * 0.6 + Vector3.UP * 0.15, (Vector3.UP * 1.6 + out).normalized(), 0.7 + 0.25 * (i % 2), 0.13, stone, light)
+				b.box(out * 0.47 + Vector3.UP * 1.3, Vector3(0.05, 0.6, 0.16), light, Basis(Vector3.UP, -turn))
+			for i in 10:
+				var a := TAU * i / 10.0
+				b.shaft(Vector3(cos(a) * 0.95, 1.9, sin(a) * 0.95), Vector3(cos(a + 0.5) * 0.95, 1.95, sin(a + 0.5) * 0.95), 0.04, 0.04, 4, trim, light)
+		"orb":
+			b.ball(Vector3.ZERO, Vector3.ONE * 0.3, light, light, 10, 7)
+			for k in 3:
+				var tilt := Basis(Vector3.RIGHT, k * 1.05) * Basis(Vector3.BACK, k * 0.7)
+				for i in 14:
+					var a := TAU * i / 14.0
+					var c := TAU * (i + 1) / 14.0
+					b.shaft(tilt * Vector3(cos(a), 0, sin(a)) * 0.5, tilt * Vector3(cos(c), 0, sin(c)) * 0.5, 0.022, 0.022, 4, trim, trim)
+		"anchor":
+			b.crystal(Vector3(0, 0.0, 0), Vector3.UP, 1.5, 0.22, _g(Color(0.2, 0.18, 0.26)), light)
+			for i in 4:
+				var turn := TAU * i / 4.0
+				var out := Vector3(cos(turn), 0, sin(turn))
+				b.limb([Vector3.UP * 0.6, out * 0.45 + Vector3.UP * 0.5, out * 0.62] as Array[Vector3], [0.09, 0.07, 0.0] as Array[float], 5, metal, light)
+			b.ball(Vector3(0, 1.05, 0), Vector3.ONE * 0.16, light, light, 7, 5)
+		"sun":
+			var gold := _g(Color(1.0, 0.72, 0.25), 1.6)
+			b.ball(Vector3.ZERO, Vector3(0.24, 0.24, 0.1), gold, gold, 10, 6)
+			for i in 8:
+				var out := Vector3(cos(TAU * i / 8.0), sin(TAU * i / 8.0), 0)
+				b.shaft(out * 0.3, out * 0.55, 0.07, 0.0, 4, gold, gold)
+		"moon":
+			var pale := _g(Color(0.45, 0.65, 1.0), 1.6)
+			var points: Array[Vector3] = []
+			for i in 9:
+				var a := lerpf(-2.2, 2.2, i / 8.0)
+				points.append(Vector3(-cos(a) * 0.36, sin(a) * 0.4, 0))
+			b.limb(points, [0.0, 0.07, 0.12, 0.15, 0.17, 0.15, 0.12, 0.07, 0.0] as Array[float], 6, pale, pale)
+		"stars":
+			for i in 5:
+				var a := TAU * i / 5.0
+				var at := Vector3(cos(a), 0.06 * sin(a * 2.0), sin(a)) * 0.55
+				for k in 3:
+					var way := Vector3.UP.rotated(Vector3.RIGHT.rotated(Vector3.UP, a), PI * k / 3.0)
+					b.shaft(at - way * 0.14, at, 0.0, 0.035, 4, light, light)
+					b.shaft(at, at + way * 0.14, 0.035, 0.0, 4, light, light)
+		"halo", "brokenhalo":
+			# 진짜의 고리는 이어져 있고, 가짜는 세 군데가 끊겨 붉다.
+			var whole := part[2] == "halo"
+			var shine := _g(Color(1.0, 0.86, 0.45), 1.8) if whole else _g(Color(1.0, 0.4, 0.35), 1.6)
+			for i in 24:
+				if not whole and i % 8 >= 5:
+					continue
+				var a := TAU * i / 24.0
+				var c := TAU * (i + 1) / 24.0
+				b.shaft(Vector3(cos(a), 0, sin(a)) * 0.95, Vector3(cos(c), 0, sin(c)) * 0.95, 0.09, 0.09, 5, shine, shine)
+			if whole:
+				for i in 8:
+					var out := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+					b.crystal(out, out, 0.3, 0.07, shine, shine)
+		"glint":
+			# 맞받아칠 틈을 알리는 푸른 고리와 별빛
+			var blue := _g(Color(0.35, 0.7, 1.0), 2.0)
+			for i in 20:
+				var a := TAU * i / 20.0
+				var c := TAU * (i + 1) / 20.0
+				b.shaft(Vector3(cos(a), 0, sin(a)), Vector3(cos(c), 0, sin(c)), 0.05, 0.05, 4, blue, blue)
+			for i in 4:
+				var out := Vector3(cos(TAU * i / 4.0), 0, sin(TAU * i / 4.0))
+				b.crystal(out * 0.75, out, 0.6, 0.09, blue, _g(Color.WHITE, 2.0))
 		"stake":
 			b.shaft(Vector3(0, -0.4, 0), Vector3(0, 1.35, 0), 0.1, 0.19, 6, metal, metal.lightened(0.15))
 			b.shaft(Vector3(0, 1.35, 0), Vector3(0, 1.55, 0), 0.3, 0.27, 8, metal, trim)

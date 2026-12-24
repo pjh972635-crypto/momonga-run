@@ -35,6 +35,7 @@ health_orb_chance = 0.0
 boss_color = Color(0.95, 0.4, 0.6, 1)
 phase_titles = Array[String](["꽃잎이 진다"])
 phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"wards"])
 phase_thresholds = Array[float]([0.5])
 phase_summon = Array[ExtResource("r0")]([ExtResource("r10")])
 xp = 240

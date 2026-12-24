@@ -17,6 +17,8 @@ var knockback := 0.0
 var poise_damage := 0.0
 var breaks_armor := false
 var blockable := true
+## 시련에 실패한 벌은 구르는 순간에도 피하지 못한다.
+var unavoidable := false
 var is_proc := false
 var hitstop := 0.0
 var shake := 0.0

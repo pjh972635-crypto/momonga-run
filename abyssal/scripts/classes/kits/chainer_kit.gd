@@ -26,7 +26,7 @@ func status_text() -> String:
 # --- 묶기 ---
 
 func bind(target: Combatant, seconds: float) -> void:
-	if target.is_dead:
+	if target.is_dead or target.is_structure:
 		return
 	seconds += 0.6 * fx(&"ch_lock")
 	target.statuses.hold(seconds)

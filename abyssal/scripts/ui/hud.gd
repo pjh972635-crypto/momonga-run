@@ -605,10 +605,43 @@ func _draw_boss_bar(boss: Boss, ghost: float, top: float) -> void:
 	_gauge(pos, bar, boss.health / boss.max_health, ghost, Color(0.74, 0.1, 0.24), UiStyle.GOLD)
 	for side: float in [0.0, 1.0]:
 		OrnateBox._diamond(get_canvas_item(), pos + Vector2(bar.x * side + (18.0 if side else -18.0), bar.y * 0.5), 9.0, UiStyle.GOLD)
-	_draw_status(boss, pos + Vector2(0, bar.y + 14))
+	var below := bar.y + 14.0
+	if boss.trial and boss.trial.gauge >= 0.0:
+		_gauge(pos + Vector2(bar.x * 0.15, bar.y + 9), Vector2(bar.x * 0.7, 9), boss.trial.gauge, 0.0, boss.trial.gauge_color, UiStyle.GOLD_DIM)
+		# 막 열렸을 때는 이름이 커졌다가 제자리로 줄어든다.
+		var fresh := clampf(1.6 - boss.trial.age, 0.0, 1.0)
+		var line := size.x * 0.5
+		_text(UiStyle.HEAD_FONT, Vector2(line, pos.y + bar.y + 48 + 10 * fresh), boss.trial.title, roundi(26 + 12 * fresh), UiStyle.GOLD_BRIGHT, true)
+		_text(UiStyle.BODY_FONT, Vector2(line, pos.y + bar.y + 76 + 14 * fresh), boss.trial.advice, 20, Color(0.85, 0.94, 1.0), true)
+		below += 76.0
+		var omens := boss.trial.omens()
+		for i in omens.size():
+			_draw_omen(pos + Vector2(bar.x * 0.5 + (i - (omens.size() - 1) * 0.5) * 52.0, bar.y + 108 + (4 if i == 0 else 0)), omens[i] > 0, 19.0 if i == 0 else 11.0)
+		below += 46.0 if omens else 0.0
+	elif boss.exposed > 0.0:
+		_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, bar.y + 27), "무방비", 21, Color(0.55, 0.85, 1.0), true)
+		below += 22.0
+	_draw_status(boss, pos + Vector2(0, below))
 	for i in boss.data.phase_thresholds.size():
 		var x := pos.x + bar.x * boss.data.phase_thresholds[i]
 		OrnateBox._diamond(get_canvas_item(), Vector2(x, pos.y + bar.y + 3), 6.0, UiStyle.GOLD_DIM if i < boss.phase else UiStyle.GOLD_BRIGHT)
+
+
+## 해는 햇살, 달은 초승달. 색을 못 가려도 모양으로 안다.
+func _draw_omen(at: Vector2, sun: bool, radius: float) -> void:
+	draw_circle(at, radius * 1.5, Color(0.03, 0.03, 0.05, 0.8))
+	if sun:
+		for i in 8:
+			var out := Vector2.from_angle(TAU * i / 8.0)
+			draw_line(at + out * radius * 0.75, at + out * radius * 1.2, Color(1.0, 0.75, 0.3), radius * 0.18, true)
+		draw_circle(at, radius * 0.55, Color(1.0, 0.75, 0.3), true, -1.0, true)
+		return
+	var points := PackedVector2Array()
+	for i in 15:
+		points.append(at + Vector2.from_angle(lerpf(0.9, TAU - 0.9, i / 14.0)) * radius)
+	for i in 13:
+		points.append(at + Vector2(radius * 0.42, 0) + Vector2.from_angle(lerpf(TAU - 1.35, 1.35, (i + 1) / 14.0)) * radius * 0.8)
+	draw_colored_polygon(points, Color(0.5, 0.7, 1.0))
 
 
 ## 끝을 비스듬히 깎은 막대. 잔상, 채움, 윗면의 빛을 차례로 그린다.

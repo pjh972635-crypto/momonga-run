@@ -12,6 +12,8 @@ const POISE_REGEN_DELAY := 2.0
 const FALL_DAMAGE := 0.12
 const PATH_INTERVAL := 0.25
 const SEPARATION := 1.5
+## 맞받아칠 수 있는 공격의 빛.
+const COUNTER_COLOR := Color(0.3, 0.65, 1.0)
 const DECOY_RANGE := 11.0
 ## 이만큼 맞지 않으면 재생이 시작된다.
 const REGEN_DELAY := 2.5
@@ -393,6 +395,10 @@ func _start_attack(attack: AttackData) -> void:
 		AttackPowers.begin(self, attack, _target)
 	face_direction(_target.global_position - global_position, 0.7)
 	visual.attack(attack)
+	if attack.counterable:
+		visual.flash(COUNTER_COLOR, 1.0)
+		CounterGlow.shine(self, attack.windup)
+		Sfx.play(&"boon_open", -4.0)
 	match attack.kind:
 		AttackData.Kind.BEAM:
 			_beam = SweepBeam.create(self, attack)
@@ -548,6 +554,9 @@ func _on_hurt(info: DamageInfo) -> void:
 	if state == State.WINDUP and _attack.special == &"counter" and info.kind == DamageInfo.Kind.MELEE and not info.is_proc:
 		_riposte()
 		return
+	if _is_answered(info):
+		_countered()
+		return
 	if data.splits and not _split and room and health <= max_health * 0.5:
 		_divide()
 	_poise_timer = POISE_REGEN_DELAY
@@ -559,6 +568,28 @@ func _on_hurt(info: DamageInfo) -> void:
 		_stagger(STAGGER_TIME)
 	elif data.poise > 20.0:
 		_knock *= 0.35
+
+
+## 푸르게 빛나는 준비 동작을 앞에서 스킬이나 우클릭으로 쳤는가.
+func _is_answered(info: DamageInfo) -> bool:
+	if state != State.WINDUP or not _attack.counterable or info.is_proc or info.attack == null:
+		return false
+	var id := String(info.attack.id)
+	return (id.begins_with("skill_") or id.ends_with("_second") or id == "knight_shield_bash") and forward().dot(-info.direction) > 0.1
+
+
+func _countered() -> void:
+	Vfx.explosion(global_position + forward() * body_radius, 2.6, COUNTER_COLOR)
+	Sfx.play(&"parry", 2.0)
+	Events.camera_shake.emit(0.5)
+	Events.toast.emit("맞받아쳤다", null, COUNTER_COLOR)
+	if Run.active:
+		Run.stats["counters"] = int(Run.stats.get("counters", 0)) + 1
+	on_countered()
+
+
+func on_countered() -> void:
+	_stagger(2.2)
 
 
 func _stagger(seconds: float) -> void:

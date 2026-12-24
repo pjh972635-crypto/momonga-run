@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick", "terrace", "climb"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial"]
 
 
 func _ready() -> void:
@@ -94,6 +94,29 @@ func _setup(shot: String, stage: Stage) -> void:
 				stage.player.health = stage.player.max_health * 0.8
 				time -= get_process_delta_time()
 				await get_tree().process_frame
+		"trial":
+			# 보스의 시련. TRIAL로 고르고 AT초 뒤를 찍는다. counter면 푸른 빛
+			var lair := dungeon.layout.room_of_type(DungeonLayout.RoomType.BOSS)
+			stage.player.global_position = lair.center() + Vector3(1.0, 0, 1.5)
+			stage.player.reset_physics_interpolation()
+			var boss: Boss = null
+			for i in 600:
+				await get_tree().physics_frame
+				boss = get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return e is Boss).pop_front()
+				if boss and boss.state != Enemy.State.SPAWN:
+					break
+			var wanted := OS.get_environment("TRIAL")
+			var left := float(OS.get_environment("AT")) if OS.has_environment("AT") else 2.0
+			if wanted == "counter":
+				boss._start_attack(boss.data.attacks.filter(func(a: AttackData) -> bool: return a.counterable)[0])
+			elif wanted == "exposed":
+				boss.expose(5.0)
+			else:
+				boss.trial = BossTrial.open(StringName(wanted), boss)
+			while left > 0.0:
+				stage.player.health = stage.player.max_health
+				left -= get_physics_process_delta_time()
+				await get_tree().physics_frame
 		"terrace", "climb":
 			# 2층이 있는 전투방 / 통로의 계단. UP=1이면 위에 선다.
 			var layout := dungeon.layout

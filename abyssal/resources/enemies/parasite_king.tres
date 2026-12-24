@@ -35,6 +35,7 @@ health_orb_chance = 0.0
 boss_color = Color(0.62, 0.95, 0.25, 1)
 phase_titles = Array[String](["숙주를 버린다"])
 phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"tether"])
 phase_thresholds = Array[float]([0.5])
 phase_summon = Array[ExtResource("r0")]([ExtResource("r10"), ExtResource("r10"), ExtResource("r10")])
 death_spawn = Array[ExtResource("r0")]([ExtResource("r10")])

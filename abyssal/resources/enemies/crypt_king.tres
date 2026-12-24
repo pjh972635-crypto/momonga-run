@@ -43,6 +43,7 @@ gold = 160
 item_chance = 1.0
 min_item_rarity = 3
 item_count = 3
+trials = Array[StringName]([&"break", &"wards"])
 phase_thresholds = Array[float]([0.65, 0.3])
 lore = "묘지에 처음 묻힌 자. 쓰러질수록 난폭해진다."
 look = &"crypt_king"

@@ -57,6 +57,11 @@ func is_untouchable() -> bool:
 	return true
 
 
+## 저주처럼 스며드는 피해도 벽을 갉지 못한다. 오직 때린 횟수로만 부서진다.
+func drain(_amount: float, _source: Combatant = null) -> void:
+	pass
+
+
 func _add_shape(body: CollisionObject3D, size: Vector3) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

@@ -84,4 +84,6 @@ enum Rank { NORMAL, ENHANCED, ELITE, MINIBOSS, BOSS, FINAL_BOSS }
 @export var phase_titles: Array[String] = ["왕의 분노", "마지막 숨결"]
 @export var phase_blast: AttackData
 @export var phase_thresholds: Array[float] = []
+## 페이즈마다 여는 시련. BossTrial.KINDS의 이름이다.
+@export var trials: Array[StringName] = []
 @export var phase_summon: Array[EnemyData] = []

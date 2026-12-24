@@ -24,3 +24,4 @@ weight = 2.0
 super_armor = true
 shake = 0.4
 turn_speed = 3.0
+counterable = true

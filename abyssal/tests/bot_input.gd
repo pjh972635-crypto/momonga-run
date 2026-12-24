@@ -12,6 +12,7 @@ var _guard_time := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck := 0.0
 var _escape := 0.0
+var _trial_seen := 0.0
 var _retreat := 0.0
 var _retreat_wait := 0.0
 var _escape_dir := Vector3.ZERO
@@ -45,6 +46,8 @@ func poll(player: Player) -> void:
 	aim_point = target.global_position
 	if skill > 0 and _react(player, foes, delta):
 		return
+	if _follow_trial(player, foes, delta):
+		return
 	var distance := target.global_position.distance_to(player.global_position) - target.body_radius
 	var clear := MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, target.global_position)
 	if target.is_targetable() and not player.is_busy():
@@ -58,6 +61,43 @@ func poll(player: Player) -> void:
 		_unstick(player, delta)
 	elif target.is_targetable():
 		attack_held = true
+
+
+## 보스의 시련: 화면에 뜬 규칙을 사람처럼 조금 늦게 따른다.
+func _follow_trial(player: Player, foes: Array[Enemy], delta: float) -> bool:
+	var boss: Boss = null
+	for foe in foes:
+		if foe is Boss and foe.trial:
+			boss = foe
+	if boss == null:
+		_trial_seen = 0.0
+		return false
+	_trial_seen += delta
+	if _trial_seen < [1.1, 0.7, 0.4][skill]:
+		return false
+	var todo := boss.trial.task()
+	if todo.has("go"):
+		if player.global_position.distance_to(todo.go) > 0.5:
+			_walk(player, todo.go)
+			_unstick(player, delta)
+			return true
+		return false
+	var mark: Variant = todo.get("hit")
+	if not is_instance_valid(mark):
+		return false
+	aim_point = mark.global_position
+	var gap: float = mark.global_position.distance_to(player.global_position) - mark.body_radius
+	var reach := 1.8
+	if player.class_data.combo[0].kind == AttackData.Kind.PROJECTILE:
+		reach = 7.0
+	if gap > reach or not MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, mark.global_position):
+		_walk(player, mark.global_position)
+		_unstick(player, delta)
+	elif mark is Boss and not player.is_busy() and _use_kit(player, foes, mark, gap, true):
+		pass
+	else:
+		attack_held = true
+	return true
 
 
 ## 직업 스킬과 우클릭. 사람처럼 화면에 보이는 정보(거리, 자원, 체력)만 보고 고른다.

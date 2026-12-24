@@ -782,7 +782,7 @@ func _cheat_death() -> bool:
 
 
 func _filter_hit(info: DamageInfo) -> int:
-	if _iframes > 0.0 or state == State.LOCKED:
+	if (_iframes > 0.0 and not info.unavoidable) or state == State.LOCKED:
 		if state == State.DODGE and not _evaded:
 			_evaded = true
 			# 방어가 없는 직업은 회피로 흘려낸 횟수를 같은 칸에 기록한다.

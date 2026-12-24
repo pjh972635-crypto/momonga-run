@@ -84,6 +84,18 @@ func _seek(player: Player) -> Combatant:
 		if score < best_score and MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, enemy.global_position):
 			best_score = score
 			best = enemy
+	var ward := _seek_ward(player, minf(SEEK_RANGE, best_score))
+	return ward if ward else best
+
+
+## 시련의 수호석도 노릴 수 있다. 적보다 가까울 때만 고른다.
+func _seek_ward(player: Player, than: float) -> Combatant:
+	var best: Combatant = null
+	for ward: Combatant in player.get_tree().get_nodes_in_group(&"wards"):
+		var gap := ward.global_position.distance_to(player.global_position) - ward.body_radius
+		if not ward.is_dead and gap < than:
+			than = gap
+			best = ward
 	return best
 
 

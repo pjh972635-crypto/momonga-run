@@ -40,7 +40,7 @@ func curses(target: Combatant) -> int:
 
 
 func curse(target: Combatant, stacks: int) -> void:
-	if target.is_dead or stacks <= 0:
+	if target.is_dead or target.is_structure or stacks <= 0:
 		return
 	var id := target.get_instance_id()
 	if not _curses.has(id):

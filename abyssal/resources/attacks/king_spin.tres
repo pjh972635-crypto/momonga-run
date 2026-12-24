@@ -26,3 +26,4 @@ trail_color = Color(0.75, 0.35, 1, 1)
 swing_sound = &"swing_heavy"
 shake = 0.5
 follow_up = ExtResource("f")
+counterable = true

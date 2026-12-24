@@ -1,15 +1,21 @@
 class_name Boss
 extends Enemy
 ## 페이즈를 가진 보스. 공격 자체는 일반 몬스터와 같은 AttackData를 쓰고,
-## 여기서는 등장, 페이즈 전환, 소환, 전용 외형만 담당한다.
+## 여기서는 등장, 페이즈 전환, 시련, 소환, 전용 외형만 담당한다.
 
 const INTRO_TIME := 2.6
 const PHASE_TIME := 1.7
+## 무방비일 때 더 받는 피해.
+const EXPOSED := 1.35
 const DEFAULT_BLAST := preload("res://resources/attacks/king_phase_blast.tres")
 
 signal summon_requested(enemies: Array[EnemyData])
 
+var trial: BossTrial
+var exposed := 0.0
+
 var _transition := 0.0
+var _due: StringName = &""
 
 
 func _ready() -> void:
@@ -25,11 +31,26 @@ func _physics_process(delta: float) -> void:
 		if _time >= INTRO_TIME:
 			_enter(State.ENGAGE)
 		return
+	exposed = maxf(0.0, exposed - delta)
 	if _transition > 0.0:
 		_transition -= delta
 		move_with(Vector3.ZERO, delta)
+		if _transition <= 0.0 and _due and not is_dead:
+			trial = BossTrial.open(_due, self)
+			_due = &""
+		return
+	if is_channeling():
+		_tick_status(delta)
+		if not is_dead:
+			visual.loop(&"Spellcasting")
+			move_with(Vector3.ZERO, delta)
 		return
 	super(delta)
+
+
+## 시련에 매달려 다른 공격을 하지 않는 중인가.
+func is_channeling() -> bool:
+	return trial != null and trial.holds and not is_dead
 
 
 func _glow() -> void:
@@ -41,19 +62,26 @@ func _glow() -> void:
 	visual.add_child(aura)
 
 
+# --- 페이즈와 시련 ---
+
 func _on_hurt(info: DamageInfo) -> void:
-	super(info)
+	if not is_channeling():
+		super(info)
 	_check_phase()
 
 
+## 시련이 끝나기 전에는 다음 페이즈로 넘어가지 않는다.
 func _check_phase() -> void:
-	while phase < data.phase_thresholds.size() and health / max_health <= data.phase_thresholds[phase]:
+	if trial or _due:
+		return
+	if phase < data.phase_thresholds.size() and health / max_health <= data.phase_thresholds[phase]:
 		phase += 1
 		_begin_phase()
 
 
 func _begin_phase() -> void:
 	_cancel_attack()
+	exposed = 0.0
 	_transition = PHASE_TIME
 	_poise = data.poise
 	_cooldowns.clear()
@@ -66,7 +94,46 @@ func _begin_phase() -> void:
 	Events.boss_phase.emit(self, phase)
 	var blast := data.phase_blast if data.phase_blast else DEFAULT_BLAST
 	GroundBlast.place(get_parent(), self, blast, global_position, blast.windup, MeleeQuery.PLAYER, data.boss_color)
+	if data.trials.size() >= phase:
+		_due = data.trials[phase - 1]
+	else:
+		summon_requested.emit(data.phase_summon)
+
+
+## 시련이 끝나면 부하를 부르고 싸움을 잇는다.
+func end_trial(done: BossTrial) -> void:
+	if trial != done:
+		return
+	trial = null
+	if is_dead:
+		return
+	_pause = maxf(_pause, 0.8)
 	summon_requested.emit(data.phase_summon)
+
+
+## 무방비: 비틀거리며 더 아프게 맞는다.
+func expose(seconds: float) -> void:
+	if is_dead:
+		return
+	exposed = seconds
+	_stagger(seconds)
+	FoeMark.put(self, "a_trial_stars", func() -> float: return data.model_scale * 0.8 if exposed > 0.0 else 0.0)
+
+
+func taken_multiplier() -> float:
+	return super() * (EXPOSED if exposed > 0.0 else 1.0) * (trial.taken() if trial else 1.0)
+
+
+func on_countered() -> void:
+	expose(2.6)
+
+
+func receive_hit(info: DamageInfo) -> int:
+	var before := health
+	var result := super(info)
+	if trial and result == DamageInfo.Result.HIT and not is_dead:
+		trial.on_boss_hit(info, before - health)
+	return result
 
 
 func _filter_hit(info: DamageInfo) -> int:
@@ -78,3 +145,16 @@ func _tick_status(delta: float) -> void:
 	super(delta)
 	if not is_dead:
 		_check_phase()
+
+
+# --- 분신 ---
+
+func make_likeness() -> CharacterVisual:
+	return data.body_script.new() if data.body_script else CharacterVisual.new()
+
+
+## 트리에 들어간 뒤 나와 똑같이 입힌다.
+func dress_likeness(look: CharacterVisual) -> void:
+	look.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, data.rim_color, data.model_scale)
+	EnemyLook.apply(look, data, {})
+	look.loop(&"Spellcasting")
