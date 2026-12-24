@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/snowflake-2.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"r_frost"
+display_name = "서릿발"
+description = "스킬에 맞은 적에게 냉기가 크게 쌓인다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"frost", &"sanctuary", &"phantom"])
+max_stacks = 1
+weight = 1.0
+effect = &"r_frost"
+tier = 2

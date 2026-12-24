@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sun-radiations.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"m_phoenix"
+display_name = "불사조"
+description = "쓰러질 피해를 받으면 불길 속에서 체력 60%로 되살아난다. 탐험마다 한 번."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire", &"life", &"blast"])
+max_stacks = 1
+weight = 1.0
+effect = &"m_phoenix"
+tier = 4

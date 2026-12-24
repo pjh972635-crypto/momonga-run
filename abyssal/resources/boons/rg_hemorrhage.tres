@@ -15,3 +15,4 @@ weight = 1.5
 classes = Array[StringName]([&"rogue"])
 effect = &"rg_hemorrhage"
 requires = &"rg_serrate"
+tier = 3

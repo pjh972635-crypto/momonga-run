@@ -208,6 +208,8 @@ func _show_right() -> void:
 		_line(_info, "추천 빌드", 23, UiStyle.GOLD, UiStyle.HEAD_FONT)
 	for build in _data.builds:
 		_entry(build.icon, build.display_name, "능력 %d개: %s" % [BuildData.THRESHOLD, build.bonus_text()], build.description, _data.power_color)
+	for fusion in FusionData.of(_data.id):
+		_entry(fusion.icon, "융합  " + fusion.display_name, fusion.recipe(), fusion.description if Controls.touch else fusion.description.get_slice(". ", 0).trim_suffix(".") + ".", fusion.color)
 
 
 func _entry(icon: Texture2D, title: String, note: String, text: String, color: Color) -> void:

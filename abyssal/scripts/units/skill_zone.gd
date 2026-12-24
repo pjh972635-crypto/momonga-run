@@ -44,6 +44,10 @@ func _ready() -> void:
 	add_child(light)
 
 
+func radius() -> float:
+	return _attack.aoe_radius
+
+
 func contains(pos: Vector3) -> bool:
 	return (pos - global_position).length() <= _attack.aoe_radius
 

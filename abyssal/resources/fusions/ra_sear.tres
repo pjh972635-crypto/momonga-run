@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/flaming-arrow.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/pierce.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/blast.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_sear"
+class_id = &"ranger"
+display_name = "작열 관통"
+description = "기본 화살이 적을 꿰뚫을 때마다 작은 폭발이 일어난다. 공격력의 40%."
+icon = ExtResource("i")
+color = Color(1, 0.55, 0.2, 1)
+first = ExtResource("a")
+second = ExtResource("b")

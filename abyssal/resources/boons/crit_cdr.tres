@@ -13,3 +13,4 @@ tags = Array[StringName]([&"storm", &"assassin"])
 max_stacks = 2
 weight = 1.0
 effect = &"crit_cdr"
+tier = 2

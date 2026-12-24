@@ -14,3 +14,4 @@ max_stacks = 3
 weight = 0.55
 classes = Array[StringName]([&"knight"])
 skill = &"whirlwind"
+tier = 1

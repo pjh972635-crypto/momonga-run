@@ -14,3 +14,4 @@ max_stacks = 3
 weight = 0.55
 classes = Array[StringName]([&"ranger"])
 skill = &"explosive_arrow"
+tier = 1

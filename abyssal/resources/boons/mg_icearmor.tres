@@ -14,3 +14,4 @@ max_stacks = 1
 weight = 1.0
 classes = Array[StringName]([&"mage"])
 effect = &"mg_icearmor"
+tier = 2

@@ -8,7 +8,14 @@ const UNDEAD_BONUS := 0.25
 const REGEN_STEP := 3.0
 
 var zone: SkillZone
+var _atoning := false
+const PILLAR_STEP := 1.5
+const ANGEL_STEP := 5.0
+
 var _regen := 0.0
+var _pillar := 0.0
+var _angel := 0.0
+var _ever := 0.0
 
 
 func status_text() -> String:
@@ -30,7 +37,30 @@ func on_secondary(_attack: AttackData) -> void:
 		player.add_shield(player.max_health * 0.12 * fx(&"cl_veil"))
 
 
+func damage_multiplier() -> float:
+	return 1.18 if fused(&"cl_ever") and player.shield > 0.0 else 1.0
+
+
 func tick(dt: float) -> void:
+	if fused(&"cl_pillar") and is_instance_valid(zone):
+		_pillar += dt
+		if _pillar >= PILLAR_STEP:
+			_pillar = 0.0
+			for target in enemies_near(zone.global_position, zone.radius()):
+				Vfx.beam(target.global_position, Color(1.0, 0.88, 0.5))
+				player.boon_effects.strike(target, 1.1, AttackData.Element.HOLY)
+	if fused(&"cl_ever") and player.shield > 0.0:
+		_ever += dt
+		if _ever >= 1.0:
+			_ever -= 1.0
+			player.heal(player.max_health * 0.01)
+	if fx(&"cl_angel"):
+		_angel += dt
+		if _angel >= ANGEL_STEP and enemies_near(player.global_position, 9.0):
+			_angel = 0.0
+			Vfx.beam(player.global_position, Color(1.0, 0.95, 0.75), 2.4)
+			blast(player.global_position, 5.0, 1.8, Color(1.0, 0.9, 0.55), AttackData.Element.HOLY)
+			player.heal(player.max_health * 0.04)
 	if fx(&"cl_spring"):
 		_regen += dt
 		if _regen >= REGEN_STEP:
@@ -60,7 +90,12 @@ func modify_hit(info: DamageInfo, target: Combatant) -> void:
 		info.amount *= 1.0 + UNDEAD_BONUS + 0.2 * fx(&"cl_purge")
 
 
-func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
+func on_hit(info: DamageInfo, target: Combatant, dealt: float) -> void:
+	if info.element == AttackData.Element.HOLY and fused(&"cl_atone") and not _atoning:
+		# 회복이 자비의 심판을 부르고 그 피해가 다시 회복을 부르지 않게 한다.
+		_atoning = true
+		player.heal(dealt * 0.03)
+		_atoning = false
 	if info.is_proc or info.attack == null or not data.combo.has(info.attack):
 		return
 	gain(HIT_GAIN)

@@ -15,3 +15,4 @@ weight = 1.0
 classes = Array[StringName]([&"rogue"])
 mods = Dictionary[StringName, float]({&"move": 0.05})
 effect = &"rg_elusive"
+tier = 1

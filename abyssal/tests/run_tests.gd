@@ -169,9 +169,9 @@ func test_boon_offers() -> void:
 	check("매번 특수 효과가 하나 이상", special)
 	var synergy := 0
 	for i in 500:
-		if BoonData.offer({&"burn": 1}, {&"burn": 1}, &"knight", rng).any(func(b: BoonData) -> bool: return b.id == &"burn_explode"):
+		if BoonData.offer({&"burn": 1}, {&"burn": 1}, &"knight", rng, 3, 16).any(func(b: BoonData) -> bool: return b.id == &"burn_explode"):
 			synergy += 1
-	check("화상 보유 시 연쇄 폭발 등장 (%d/500)" % synergy, synergy > 60)
+	check("화상 보유 시 전설 연쇄 폭발 등장 (%d/500)" % synergy, synergy > 30)
 	var maxed := {}
 	for id: StringName in Database.table("boons"):
 		maxed[id] = Database.boon(id).max_stacks

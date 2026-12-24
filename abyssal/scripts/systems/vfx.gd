@@ -2,6 +2,7 @@ extends Node
 ## 일회성 전투 이펙트 생성기. 모든 이펙트는 수명이 끝나면 스스로 제거된다.
 
 const SLASH := preload("res://shaders/slash.gdshader")
+const BEAM := preload("res://shaders/beam.gdshader")
 const GROUND := preload("res://shaders/ground_fx.gdshader")
 
 enum GroundShape { SECTOR, CIRCLE, LINE, RUNE }
@@ -13,6 +14,7 @@ var _spark_mesh: QuadMesh
 var _soft_mesh: QuadMesh
 var _sized_mesh: QuadMesh
 var _bone_mesh: BoxMesh
+var _beam_mesh: CylinderMesh
 
 
 func _ready() -> void:
@@ -80,7 +82,8 @@ func warm_up(at: Vector3, data: ClassData) -> void:
 	lightning(at + Vector3(-1, 1, 0), at + Vector3(1, 1, 0))
 	sigil(at, data, 1.0)
 	class_burst(at, data)
-	for shader: Shader in [preload("res://shaders/zone.gdshader"), preload("res://shaders/portal.gdshader")]:
+	beam(at, white)
+	for shader: Shader in [preload("res://shaders/synergy_ring.gdshader"), preload("res://shaders/zone.gdshader"), preload("res://shaders/portal.gdshader")]:
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = PlaneMesh.new()
 		var material := ShaderMaterial.new()
@@ -250,6 +253,34 @@ func lightning(from: Vector3, to: Vector3) -> void:
 	var tween := mesh.create_tween()
 	tween.tween_method(func(alpha: float) -> void: material.set_shader_parameter(&"color", Color(1.5, 2.1, 2.5, alpha)), 1.0, 0.0, 0.2)
 	tween.tween_callback(mesh.queue_free)
+
+
+## 하늘에서 떨어지는 빛기둥.
+func beam(pos: Vector3, color: Color, width := 1.0) -> void:
+	if _beam_mesh == null:
+		_beam_mesh = CylinderMesh.new()
+		_beam_mesh.top_radius = 0.42
+		_beam_mesh.bottom_radius = 0.42
+		_beam_mesh.height = 7.0
+		_beam_mesh.radial_segments = 14
+		_beam_mesh.rings = 0
+		_beam_mesh.cap_top = false
+		_beam_mesh.cap_bottom = false
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _beam_mesh
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = BEAM
+	material.set_shader_parameter(&"color", color)
+	mesh.material_override = material
+	_host().add_child(mesh)
+	mesh.global_position = pos * Vector3(1, 0, 1) + Vector3.UP * 3.5
+	mesh.scale = Vector3(width, 1.0, width)
+	mesh.reset_physics_interpolation()
+	var tween := mesh.create_tween().set_parallel()
+	tween_param(tween, material, &"fade", 1.0, 0.0, 0.45)
+	tween.tween_property(mesh, "scale", Vector3(width * 0.25, 1.0, width * 0.25), 0.45).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(mesh.queue_free)
 
 
 func explosion(pos: Vector3, radius: float, color: Color) -> void:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/heart-wings.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_second"
+display_name = "두 번째 심장"
+description = "체력이 35% 아래로 떨어지면 최대 체력의 35%를 바로 회복한다. 45초마다 한 번."
+icon = ExtResource("i")
+tags = Array[StringName]([&"life", &"leech", &"bulwark"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_second"
+tier = 3

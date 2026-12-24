@@ -14,3 +14,4 @@ max_stacks = 3
 weight = 1.0
 classes = Array[StringName]([&"cleric"])
 effect = &"cl_spring"
+tier = 1

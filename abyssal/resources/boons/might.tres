@@ -13,3 +13,4 @@ tags = Array[StringName]([&"charge", &"fire", &"rampage", &"judgement", &"pierce
 max_stacks = 5
 weight = 1.0
 mods = Dictionary[StringName, float]({&"attack_pct": 0.15})
+tier = 0

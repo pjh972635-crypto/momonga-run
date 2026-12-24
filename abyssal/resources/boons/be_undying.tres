@@ -14,3 +14,4 @@ max_stacks = 1
 weight = 0.8
 classes = Array[StringName]([&"berserker"])
 effect = &"be_undying"
+tier = 3

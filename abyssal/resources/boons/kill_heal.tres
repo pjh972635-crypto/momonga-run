@@ -13,3 +13,4 @@ tags = Array[StringName]([&"leech", &"life", &"bleed"])
 max_stacks = 3
 weight = 1.0
 effect = &"kill_heal"
+tier = 1

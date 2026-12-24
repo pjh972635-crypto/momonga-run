@@ -9,7 +9,13 @@ const COVER_REST := 0.5
 
 var squire: Squire
 
+const MIRROR_RATE := 1.5
+const MIRROR_CAP := 2.5
+const AVATAR_STEP := 0.8
+
 var _momentum := 0.0
+var _stomp := 0.0
+var _lance := 0
 var _cover_rest := 0.0
 
 
@@ -20,6 +26,7 @@ func status_text() -> String:
 func begin_secondary() -> AttackData:
 	var attack: AttackData = data.secondary.duplicate()
 	var charges := int(value)
+	_lance = charges
 	if charges > 0:
 		attack.damage_mult *= 1.0 + COUNTER_POWER * charges
 		attack.arc_deg = minf(360.0, attack.arc_deg + 40.0 * charges)
@@ -34,7 +41,29 @@ func begin_secondary() -> AttackData:
 	return attack
 
 
-func on_guarded(_info: DamageInfo, perfect: bool) -> void:
+## 폭풍 반격: 실은 반격력만큼 강한 검기.
+func on_secondary(attack: AttackData) -> void:
+	if not fused(&"kn_lance") or _lance == 0:
+		return
+	var wave := AttackData.new()
+	wave.id = &"fusion_lance"
+	wave.damage_mult = 0.7 + 0.45 * _lance
+	wave.projectile_speed = 19.0
+	wave.projectile_radius = 0.9
+	wave.max_range = 11.0
+	wave.pierce = 9
+	wave.knockback = 6.0
+	wave.poise_damage = 25.0
+	wave.hitstop = 0.0
+	wave.trail_color = attack.trail_color
+	var shot := Projectile.launch(player.get_parent(), player, wave, null, player.forward(), MeleeQuery.ENEMY)
+	shot.make_wave(Color(1.0, 0.78, 0.35))
+	shot.is_proc = true
+
+
+func on_guarded(info: DamageInfo, perfect: bool) -> void:
+	if fused(&"kn_mirror"):
+		blast(player.global_position, 3.2, minf(info.amount * MIRROR_RATE / player.attack_power, MIRROR_CAP), Color(0.55, 0.8, 1.0))
 	if perfect:
 		value = maximum if fx(&"kn_counter") else minf(maximum, value + 2.0)
 	else:
@@ -78,6 +107,11 @@ func tick(dt: float) -> void:
 	_momentum = maxf(0.0, _momentum - dt)
 	_cover_rest = maxf(0.0, _cover_rest - dt)
 	_muster()
+	if fx(&"kn_avatar") and player.state == Player.State.GUARD:
+		_stomp += dt
+		if _stomp >= AVATAR_STEP:
+			_stomp = 0.0
+			blast(player.global_position, 4.0, 0.9, Color(1.0, 0.82, 0.45))
 
 
 func damage_multiplier() -> float:
@@ -94,7 +128,7 @@ func taken_multiplier() -> float:
 
 
 func guard_cost_multiplier() -> float:
-	return 1.0 - 0.3 * fx(&"kn_bastion")
+	return 0.0 if fx(&"kn_avatar") else 1.0 - 0.3 * fx(&"kn_bastion")
 
 
 func on_dodge(_from: Vector3) -> void:
@@ -116,6 +150,9 @@ func modify_hit(info: DamageInfo, target: Combatant) -> void:
 		info.label = "분쇄"
 
 
-func on_hit(info: DamageInfo, _target: Combatant, _dealt: float) -> void:
+func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
+	if info.attack and info.attack.id == &"skill_shield_charge" and fused(&"kn_ram"):
+		target.statuses.hold(1.0)
+		player.add_shield(player.max_health * 0.05)
 	if info.attack and info.attack.id == &"skill_shield_charge" and fx(&"kn_breakthrough"):
 		refund(&"shield_charge", 1.2 * fx(&"kn_breakthrough"))

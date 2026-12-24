@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/aura.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/sanctuary.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/life.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_ever"
+class_id = &"cleric"
+display_name = "영원의 빛"
+description = "보호막이 있는 동안 피해가 18% 늘고 1초마다 체력을 1% 회복한다."
+icon = ExtResource("i")
+color = Color(0.6, 1, 0.8, 1)
+first = ExtResource("a")
+second = ExtResource("b")

@@ -12,3 +12,4 @@ icon = ExtResource("r1")
 tags = Array[StringName]([&"frost"])
 relic = true
 effect = &"relic_frostheart"
+tier = 1

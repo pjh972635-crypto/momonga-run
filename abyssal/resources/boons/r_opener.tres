@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-brandish.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"r_opener"
+display_name = "기선 제압"
+description = "체력이 90%를 넘는 적에게 피해가 40% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"charge", &"pierce", &"phantom"])
+max_stacks = 2
+weight = 1.0
+effect = &"r_opener"
+tier = 2

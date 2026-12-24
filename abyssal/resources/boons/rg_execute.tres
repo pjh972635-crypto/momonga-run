@@ -14,3 +14,4 @@ max_stacks = 1
 weight = 1.0
 classes = Array[StringName]([&"rogue"])
 effect = &"rg_execute"
+tier = 2

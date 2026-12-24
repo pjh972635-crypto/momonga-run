@@ -22,6 +22,10 @@ func _class() -> String:
 	return OS.get_environment("CLASS") if OS.has_environment("CLASS") else "knight"
 
 
+## 이번 탐험에서 가장 낮았던 체력 비율.
+var _low := 1.0
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	seed(int(_env("SEED", 1)))
@@ -166,15 +170,17 @@ func _play_run() -> void:
 	var outcome := {"value": ""}
 	Events.run_completed.connect(func() -> void: outcome.value = "WIN", CONNECT_ONE_SHOT)
 	Events.player_died.connect(func() -> void: outcome.value = "DEAD", CONNECT_ONE_SHOT)
+	_low = 1.0
 	var limit := _clock + _env("LIMIT", 600)
 	while outcome.value == "":
+		_low = minf(_low, stage.player.health / stage.player.max_health)
 		if _env("GOD", 0) > 0:
 			stage.player.health = stage.player.max_health
 		if stage.ui.is_open() and stage.ui.modal is LevelUpMenu:
 			await snap("_level")
 			if stage.ui.is_open():
 				_log.append(stage.ui.modal.choices[0].id if stage.ui.modal.choices else "none")
-				stage.ui.modal.choose(0)
+				stage.ui.modal.choose(_best(stage.ui.modal.choices))
 		if stage.ui.is_open() and stage.ui.modal is EventMenu:
 			await snap("_event")
 			var options: Array = stage.event.choices.filter(func(c: Dictionary) -> bool: return EventData.affordable(c))
@@ -186,7 +192,7 @@ func _play_run() -> void:
 		await get_tree().process_frame
 	_runs += 1
 	var stats := Run.stats
-	print("RESULT %s %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), Run.region_id, outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
+	print("RESULT %s %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f low=%d%% parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), Run.region_id, outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, roundi(_low * 100.0), stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
 	_log.clear()
 	if outcome.value.begins_with("TIMEOUT"):
 		get_tree().quit(1)
@@ -242,6 +248,15 @@ func _play_run() -> void:
 				get_tree().quit()
 				return
 		hub.ui.modal.go(place)
+
+
+## 사람처럼 등급이 높은 것을 고른다.
+func _best(choices: Array[BoonData]) -> int:
+	var best := 0
+	for i in choices.size():
+		if choices[i].tier > choices[best].tier:
+			best = i
+	return best
 
 
 func _physics_process(delta: float) -> void:

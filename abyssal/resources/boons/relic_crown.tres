@@ -12,3 +12,4 @@ icon = ExtResource("r1")
 tags = Array[StringName]([&"fury"])
 relic = true
 effect = &"relic_crown"
+tier = 1

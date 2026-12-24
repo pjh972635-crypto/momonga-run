@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sunbeams.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/sanctuary.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/judgement.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_pillar"
+class_id = &"cleric"
+display_name = "천벌의 성역"
+description = "성역 안의 적에게 1.5초마다 빛기둥이 떨어진다. 공격력의 110%."
+icon = ExtResource("i")
+color = Color(1, 0.88, 0.45, 1)
+first = ExtResource("a")
+second = ExtResource("b")

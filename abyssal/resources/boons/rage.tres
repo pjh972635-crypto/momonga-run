@@ -13,3 +13,4 @@ tags = Array[StringName]([&"rampage", &"leech"])
 max_stacks = 2
 weight = 1.0
 effect = &"rage"
+tier = 2

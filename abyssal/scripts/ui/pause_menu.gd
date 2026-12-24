@@ -48,11 +48,10 @@ func _run_card(row: Control, stage: DungeonStage) -> void:
 	var player: Player = get_tree().get_first_node_in_group(&"player")
 	box.add_child(UiStyle.rule())
 	for build in player.class_data.builds:
-		var have := build.count(Run.boons)
-		var line := UiStyle.row(box, 10)
-		line.add_child(UiStyle.icon(build.icon, 28, player.class_data.power_color if have else UiStyle.TEXT_DIM))
-		line.add_child(UiStyle.text(build.display_name, UiStyle.TEXT if have else UiStyle.TEXT_DIM, 18))
-		line.add_child(UiStyle.label("발동 중" if have >= BuildData.THRESHOLD else "%d / %d" % [have, BuildData.THRESHOLD], UiStyle.BODY_FONT, 17, UiStyle.GOOD if have >= BuildData.THRESHOLD else UiStyle.TEXT_DIM))
+		_synergy(box, build.icon, build.display_name, build.state_text(Run.boons), player.class_data.power_color, build.count(Run.boons) > 0, build.rank(Run.boons) > 0)
+	for fusion in FusionData.of(player.class_data.id):
+		var have := fusion.progress(Run.boons)
+		_synergy(box, fusion.icon, fusion.display_name, "발동 중" if fusion.is_awake(Run.boons) else "%d / %d" % [have, FusionData.NEED * 2], fusion.color, have > 0, fusion.is_awake(Run.boons))
 	var endless := stage as EndlessStage
 	if endless and endless.laws:
 		box.add_child(UiStyle.rule())
@@ -61,6 +60,13 @@ func _run_card(row: Control, stage: DungeonStage) -> void:
 			var line := UiStyle.row(box, 10)
 			line.add_child(UiStyle.icon(law.icon, 28, law.color))
 			line.add_child(UiStyle.text("%s%s   %s" % [law.name, " %d" % endless.laws[id] if endless.laws[id] > 1 else "", law.text], UiStyle.TEXT, 16))
+
+
+func _synergy(box: Control, icon: Texture2D, title: String, note: String, color: Color, begun: bool, on: bool) -> void:
+	var line := UiStyle.row(box, 10)
+	line.add_child(UiStyle.icon(icon, 26, color if begun else UiStyle.TEXT_DIM))
+	line.add_child(UiStyle.text(title, UiStyle.TEXT if begun else UiStyle.TEXT_DIM, 17))
+	line.add_child(UiStyle.label(note, UiStyle.BODY_FONT, 16, UiStyle.GOOD if on else UiStyle.TEXT_DIM))
 
 
 ## 탐험을 버리기 전에 무엇을 잃는지 알려준다.

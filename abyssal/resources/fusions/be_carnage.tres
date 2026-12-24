@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/enrage.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/rampage.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/leech.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_carnage"
+class_id = &"berserker"
+display_name = "피의 광란"
+description = "격노 이상일 때 준 피해의 3%를 더 회복한다."
+icon = ExtResource("i")
+color = Color(1, 0.2, 0.2, 1)
+first = ExtResource("a")
+second = ExtResource("b")

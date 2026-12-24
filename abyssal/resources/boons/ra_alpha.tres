@@ -14,3 +14,4 @@ max_stacks = 1
 weight = 1.2
 classes = Array[StringName]([&"ranger"])
 effect = &"ra_alpha"
+tier = 3

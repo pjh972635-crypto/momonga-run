@@ -54,11 +54,37 @@ func chain_bonus() -> int:
 
 
 func on_skill(skill: SkillData) -> void:
+	if fx(&"mg_trinity"):
+		_trinity.call_deferred()
 	if skill.id == &"frost_nova" and fx(&"mg_icearmor"):
 		player.add_shield(player.max_health * 0.18)
 
 
+## 삼원소의 왕관: 가까운 적 셋에게 원소를 하나씩.
+func _trinity() -> void:
+	var foes := enemies_near(player.global_position, 10.0)
+	foes.sort_custom(func(a: Combatant, b: Combatant) -> bool:
+		return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
+	var elements: Array[AttackData.Element] = [AttackData.Element.FIRE, AttackData.Element.ICE, AttackData.Element.LIGHTNING]
+	for i in 3:
+		if foes.is_empty() or player.is_dead:
+			return
+		var foe := foes[i % foes.size()]
+		if not is_instance_valid(foe) or foe.is_dead:
+			continue
+		var color: Color = [Color(1.0, 0.45, 0.15), Color(0.5, 0.85, 1.0), Color(0.75, 0.6, 1.0)][i]
+		Vfx.beam(foe.global_position, color)
+		player.boon_effects.strike(foe, 1.8, elements[i], [1.0, 0.35, 0.0][i])
+
+
 func modify_hit(info: DamageInfo, target: Combatant) -> void:
+	if info.element == AttackData.Element.LIGHTNING and fused(&"mg_super") and target.statuses.chill > 0.05:
+		info.amount *= 1.6
+		info.label = "초전도"
+	if info.label == "융해" and fused(&"mg_steam"):
+		blast(target.global_position, 3.0, 1.2, Color(0.95, 0.8, 0.85))
+	elif info.label == "과전" and fused(&"mg_plasma"):
+		blast(target.global_position, 2.0, 0.6, Color(1.0, 0.55, 0.75))
 	if fx(&"mg_shatter") and target.statuses.chill >= SHATTER_CHILL:
 		info.amount *= 1.35
 		if target.statuses.frozen:
@@ -69,6 +95,11 @@ func modify_hit(info: DamageInfo, target: Combatant) -> void:
 
 
 func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
+	if info.element == AttackData.Element.LIGHTNING:
+		if fused(&"mg_plasma"):
+			target.statuses.burn(player, player.attack_power * StatusEffects.BURN_RATIO, StatusEffects.BURN_TIME)
+		if fused(&"mg_super") and target.statuses.chill > 0.05:
+			target.statuses.add_chill(0.2)
 	if info.element == AttackData.Element.LIGHTNING and fx(&"mg_overload"):
 		gain(3.0)
 		_overload = 4.0

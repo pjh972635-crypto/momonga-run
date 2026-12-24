@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wave-strike.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/counter.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/charge.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_lance"
+class_id = &"knight"
+display_name = "폭풍 반격"
+description = "반격력을 실은 방패 반격이 앞으로 뻗는 검기를 날린다. 실은 반격력만큼 강하다."
+icon = ExtResource("i")
+color = Color(1, 0.78, 0.35, 1)
+first = ExtResource("a")
+second = ExtResource("b")

@@ -7,6 +7,7 @@ const HIT_GAIN := 5.0
 const HURT_LOSS := 25.0
 const AIM_COST := 40.0
 const STEADY := 50.0
+const STAR_ARROWS := 12
 const MARK_TIME := 6.0
 
 var marked: Combatant
@@ -74,7 +75,23 @@ func shape_shot(attack: AttackData) -> AttackData:
 		shot.explode_radius = 2.2 * (1.0 + 0.25 * fx(&"ra_powder"))
 		shot.damage_mult *= 1.2 * (1.0 + 0.25 * fx(&"ra_powder"))
 		shot.trail_color = Color(1.0, 0.5, 0.15)
+	if fx(&"ra_storm") and _shots % 6 == 0:
+		_star_rain.call_deferred(shot)
 	return shot
+
+
+## 별의 화살비: 겨눈 화살은 그대로 두고 사방으로 열두 발을 더 쏜다.
+func _star_rain(shot: AttackData) -> void:
+	if player.is_dead:
+		return
+	for i in STAR_ARROWS:
+		var dir := player.forward().rotated(Vector3.UP, TAU * i / STAR_ARROWS)
+		var arrow := Projectile.launch(player.get_parent(), player, shot, shot.projectile_model, dir, MeleeQuery.ENEMY)
+		arrow.is_proc = true
+		for light in arrow.find_children("*", "OmniLight3D", false, false):
+			light.queue_free()
+	Vfx.explosion(player.global_position, 2.2, Color(1.0, 0.85, 0.5))
+	Sfx.play(&"arrow_wall", -8.0)
 
 
 func on_projectile(shot: Projectile, _attack: AttackData) -> void:
@@ -103,9 +120,21 @@ func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
 		return
 	if info.attack.id == data.combo[0].id:
 		gain(HIT_GAIN)
+	if info.attack.id == data.combo[0].id and fused(&"ra_sear"):
+		blast(target.global_position, 1.6, 0.4, Color(1.0, 0.55, 0.2))
+	if info.attack.id == data.secondary.id and fused(&"ra_hunt"):
+		player.boon_effects.strike(target, 1.2)
+		target.statuses.bleed(player, 2)
+		Vfx.hit(target.global_position + Vector3.UP, player.forward(), true, Color(0.45, 0.95, 0.6))
 	if info.attack.id == data.secondary.id and fx(&"ra_mark"):
 		marked = target
 		_mark_left = MARK_TIME
+
+
+## 늑대가 문 자리.
+func on_bite(target: Combatant) -> void:
+	if fused(&"ra_hound"):
+		blast(target.global_position, 2.0, 0.5, Color(1.0, 0.45, 0.2), AttackData.Element.FIRE, 1.0)
 
 
 func on_hurt(_info: DamageInfo) -> void:

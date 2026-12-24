@@ -43,6 +43,11 @@ func fx(effect: StringName) -> int:
 	return player.effects.get(effect, 0)
 
 
+## 두 계열을 섞은 융합 시너지가 깨어났는가.
+func fused(id: StringName) -> bool:
+	return player.fusions.has(id)
+
+
 ## HUD 자원 막대 옆에 띄우는 짧은 상태.
 func status_text() -> String:
 	return ""
@@ -102,6 +107,11 @@ func on_hit(_info: DamageInfo, _target: Combatant, _dealt: float) -> void:
 
 
 func on_kill(_who: Enemy, _info: DamageInfo) -> void:
+	pass
+
+
+## 부린 늑대가 물었을 때.
+func on_bite(_target: Combatant) -> void:
 	pass
 
 

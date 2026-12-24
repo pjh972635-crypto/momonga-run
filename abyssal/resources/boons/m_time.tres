@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/stopwatch.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"m_time"
+display_name = "멈춘 시간"
+description = "공격을 회피로 흘려내면 10m 안의 적이 2초 동안 멈춘다. 8초마다 한 번."
+icon = ExtResource("i")
+tags = Array[StringName]([&"phantom", &"beast", &"bulwark", &"sanctuary"])
+max_stacks = 1
+weight = 1.0
+effect = &"m_time"
+tier = 4

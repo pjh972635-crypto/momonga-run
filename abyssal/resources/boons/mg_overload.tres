@@ -15,3 +15,4 @@ weight = 1.5
 classes = Array[StringName]([&"mage"])
 effect = &"mg_overload"
 requires = &"mg_static"
+tier = 3

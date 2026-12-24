@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/ice-bolt.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/frost.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/storm.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_super"
+class_id = &"mage"
+display_name = "초전도"
+description = "냉기에 걸린 적은 번개에 60% 더 다치고 냉기가 더 쌓인다."
+icon = ExtResource("i")
+color = Color(0.5, 0.85, 1, 1)
+first = ExtResource("a")
+second = ExtResource("b")

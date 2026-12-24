@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/explosion-rays.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_ninth"
+display_name = "아홉 번째 파동"
+description = "아홉 번 맞힐 때마다 그 자리가 크게 터진다. 공격력의 220%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"counter", &"pierce", &"blast", &"judgement"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_ninth"
+tier = 3

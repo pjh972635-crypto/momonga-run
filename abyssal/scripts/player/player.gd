@@ -69,6 +69,9 @@ var _worn_state := 0
 ## 활성화된 빌드.
 var active_builds: Array[StringName] = []
 var relics: RelicEffects
+var augments: AugmentEffects
+## 깨어난 융합 시너지.
+var fusions: Array[StringName] = []
 ## 빙판 위에 있으면 1. 매 이동마다 0으로 돌아간다.
 var slide := 0.0
 
@@ -132,6 +135,9 @@ func _ready() -> void:
 	add_child(boon_effects)
 	relics = RelicEffects.new()
 	add_child(relics)
+	augments = AugmentEffects.new()
+	add_child(augments)
+	add_child(SynergyAura.new())
 	refresh_stats()
 	health = max_health
 	stamina = max_stamina
@@ -139,6 +145,7 @@ func _ready() -> void:
 	Run.boons_changed.connect(refresh_stats)
 	Run.leveled_up.connect(func(_level: int) -> void: refresh_stats())
 	Events.hit_landed.connect(_on_any_hit)
+	Events.status_damage.connect(_on_any_status)
 	Events.combatant_died.connect(_on_any_death)
 
 
@@ -148,6 +155,7 @@ func refresh_stats() -> void:
 	effects.clear()
 	skill_ranks.clear()
 	active_builds.clear()
+	fusions.clear()
 	for slot: String in Profile.equipped:
 		var effect: String = Profile.equipped[slot].effect
 		if effect:
@@ -165,9 +173,13 @@ func refresh_stats() -> void:
 		for pact in Run.pacts:
 			Stats.merge(mods, pact.mods)
 		for build in class_data.builds:
-			if build.count(Run.boons) >= BuildData.THRESHOLD:
+			var rank := build.rank(Run.boons)
+			if rank:
 				active_builds.append(build.id)
-				Stats.merge(mods, build.bonus)
+				Stats.merge(mods, build.bonus, rank)
+		for fusion in FusionData.of(class_data.id):
+			if fusion.is_awake(Run.boons):
+				fusions.append(fusion.id)
 	for buff: Dictionary in buffs.values():
 		Stats.merge(mods, buff.mods)
 	_mods = mods
@@ -208,7 +220,7 @@ func stat(key: StringName) -> float:
 
 
 func haste() -> float:
-	return _haste + kit.haste_bonus()
+	return _haste + kit.haste_bonus() + augments.haste_bonus()
 
 
 func add_buff(id: StringName, title: String, seconds: float, mods: Dictionary, regen := 0.0) -> void:
@@ -487,6 +499,7 @@ func _try_skill() -> bool:
 	_start_attack(attack, skill)
 	kit.on_skill(skill)
 	relics.on_skill()
+	augments.on_skill(_skill_index)
 	return true
 
 
@@ -705,12 +718,12 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * augments.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
 
 
 func taken_multiplier() -> float:
-	return kit.taken_multiplier() * relics.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
+	return kit.taken_multiplier() * relics.taken_multiplier() * augments.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
 
 
 func prepare_hit(info: DamageInfo, target: Combatant) -> void:
@@ -723,7 +736,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 		info.amount *= OVERCHARGE
 		info.label = "과전"
 	kit.modify_hit(info, target)
-	info.amount *= relics.against(target)
+	info.amount *= relics.against(target) * augments.against(target)
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:
@@ -740,7 +753,7 @@ func _absorb(dealt: float, info: DamageInfo) -> float:
 
 
 func _cheat_death() -> bool:
-	return kit.cheat_death() or relics.cheat_death()
+	return kit.cheat_death() or relics.cheat_death() or augments.cheat_death()
 
 
 func _filter_hit(info: DamageInfo) -> int:
@@ -751,6 +764,7 @@ func _filter_hit(info: DamageInfo) -> int:
 			if Run.active and not class_data.guards:
 				Run.stats.parries += 1
 			kit.on_evade(info)
+			augments.on_evade()
 		return DamageInfo.Result.EVADED
 	if state != State.GUARD or not info.blockable:
 		return DamageInfo.Result.HIT
@@ -790,6 +804,7 @@ func _on_hurt(info: DamageInfo) -> void:
 	_iframes = maxf(_iframes, HURT_IFRAMES)
 	kit.on_hurt(info)
 	relics.on_hurt()
+	augments.on_hurt()
 	_combo_index = 0
 	Sfx.play(&"player_hurt", -4.0)
 	if info.poise_damage >= class_data.poise:
@@ -867,6 +882,11 @@ func _on_any_hit(info: DamageInfo, target: Combatant, result: int, dealt: float)
 		Run.stats.damage_taken += dealt
 	elif info.source == self:
 		Run.stats.best_hit = maxf(Run.stats.best_hit, dealt)
+
+
+func _on_any_status(target: Combatant, amount: float) -> void:
+	if target == self and Run.active:
+		Run.stats.damage_taken += amount
 
 
 func _on_any_death(who: Combatant, info: DamageInfo) -> void:

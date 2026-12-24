@@ -65,7 +65,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,regions,enemies,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,level,event,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,regions,enemies,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,level,level5,level20,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
@@ -91,6 +91,12 @@ func _run(stage: Stage) -> void:
 			"level":
 				Run.pending_choices = 1
 				ui.open_level_up()
+			"level5", "level20":
+				# 약속 레벨의 창: 전설과 신화 카드의 연출.
+				Run.level = int(shot.right(-5))
+				Run.choice_levels.assign([Run.level])
+				Run.pending_choices = 1
+				ui.open_level_up()
 			"event":
 				Run.pending_choices = 0
 				(stage as DungeonStage)._open_event()
@@ -103,7 +109,7 @@ func _run(stage: Stage) -> void:
 				(ui.modal as PauseMenu)._confirm(Router.HUB)
 			"result":
 				ui.open_result(Run.finish(true))
-		await get_tree().create_timer(0.45, true, false, true).timeout
+		await get_tree().create_timer(2.0 if shot.begins_with("level") else 0.45, true, false, true).timeout
 		if ui.is_open():
 			_inspect(ui.modal, shot)
 		if DisplayServer.get_name() != "headless":

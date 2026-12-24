@@ -14,3 +14,4 @@ max_stacks = 3
 weight = 0.55
 classes = Array[StringName]([&"berserker"])
 skill = &"savage_leap"
+tier = 1

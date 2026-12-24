@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/angel-wings.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_angel"
+display_name = "내려온 천사"
+description = "5초마다 하늘에서 빛이 내려 둘레 5m의 적을 치고 최대 체력의 4%를 회복한다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"sanctuary", &"judgement", &"life"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_angel"
+tier = 4

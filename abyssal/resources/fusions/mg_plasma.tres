@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/power-lightning.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/fire.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/storm.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_plasma"
+class_id = &"mage"
+display_name = "뇌화"
+description = "번개에 맞은 적이 불타고, 과전이 작은 폭발을 일으킨다."
+icon = ExtResource("i")
+color = Color(1, 0.55, 0.75, 1)
+first = ExtResource("a")
+second = ExtResource("b")

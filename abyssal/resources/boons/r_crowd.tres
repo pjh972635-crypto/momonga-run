@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-clash.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"r_crowd"
+display_name = "난전의 대가"
+description = "5m 안의 적 하나마다 피해가 6% 늘어난다. 다섯까지 센다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"charge", &"rampage", &"storm"])
+max_stacks = 2
+weight = 1.0
+effect = &"r_crowd"
+tier = 2

@@ -101,6 +101,11 @@ func _setup(shot: String, stage: Stage) -> void:
 			if OS.has_environment("SQUIRE"):
 				Run.boons = {&"kn_aegis": 1, &"kn_fortress": 1, &"kn_bastion": 1}
 				Run.boons_changed.emit()
+			if OS.has_environment("BOONS"):
+				for id in OS.get_environment("BOONS").split(","):
+					Run.boons[StringName(id)] = 2
+				Run.boons_changed.emit()
+				await _wait(float(OS.get_environment("SETTLE")) if OS.has_environment("SETTLE") else 2.2)
 			stage.ui.hud.clear_banner()
 			for left in 12:
 				await get_tree().physics_frame

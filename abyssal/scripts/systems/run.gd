@@ -9,6 +9,9 @@ signal gold_changed()
 
 const DEATH_GOLD_LOSS := 0.5
 const ENDLESS := &"endless"
+const REROLLS := 2
+## 한 탐험에서 빌드를 완성할 수 있게 경험치를 넉넉히 준다.
+const XP_BOOST := 1.6
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
 
 const NIGHTMARE := 2
@@ -29,6 +32,12 @@ var level := 1
 var xp := 0
 var gold := 0
 var pending_choices := 0
+## 아직 고르지 않은 레벨. 레벨마다 나오는 등급이 다르다.
+var choice_levels: Array[int] = []
+## 선택지를 다시 뽑을 수 있는 횟수.
+var rerolls := 0
+## 전설 이상을 보지 못한 연속 선택 수.
+var dry := 0
 var boons: Dictionary[StringName, int] = {}
 var loot: Array[Dictionary] = []
 ## 사건에서 얻은 축복과 저주: {name, mods}
@@ -57,6 +66,9 @@ func begin(new_seed := 0) -> void:
 	xp = 0
 	gold = 0
 	pending_choices = 0
+	choice_levels.clear()
+	rerolls = REROLLS
+	dry = 0
 	boons.clear()
 	loot.clear()
 	pacts.clear()
@@ -109,19 +121,33 @@ func is_endless() -> bool:
 
 
 func xp_needed() -> int:
-	return 26 + (level - 1) * 18
+	return 24 + (level - 1) * 12
 
 
 func add_xp(amount: int) -> void:
 	if not active:
 		return
-	xp += roundi(amount * region().xp_mult)
+	xp += roundi(amount * region().xp_mult * XP_BOOST)
 	while xp >= xp_needed():
 		xp -= xp_needed()
 		level += 1
 		pending_choices += 1
+		choice_levels.append(level)
 		leveled_up.emit(level)
 	xp_changed.emit()
+
+
+## 이번에 고를 능력이 어느 레벨의 것인지. 사건에서 받은 선택은 0이다.
+func choice_level() -> int:
+	while choice_levels.size() > pending_choices:
+		choice_levels.pop_front()
+	return choice_levels[0] if choice_levels and choice_levels.size() >= pending_choices else 0
+
+
+func finish_choice() -> void:
+	if choice_level() > 0:
+		choice_levels.pop_front()
+	pending_choices -= 1
 
 
 func add_gold(amount: int, source := "사건") -> void:

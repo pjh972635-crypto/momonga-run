@@ -15,3 +15,4 @@ weight = 1.5
 classes = Array[StringName]([&"cleric"])
 effect = &"cl_martyr"
 requires = &"cl_veil"
+tier = 3

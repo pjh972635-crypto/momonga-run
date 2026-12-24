@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/star-formation.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_trinity"
+display_name = "삼원소의 왕관"
+description = "스킬을 쓸 때마다 불, 얼음, 번개가 가까운 적 셋에게 하나씩 떨어진다. 저마다 공격력의 180%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire", &"frost", &"storm"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_trinity"
+tier = 4

@@ -12,3 +12,4 @@ icon = ExtResource("r1")
 tags = Array[StringName]([&"combo", &"assassin"])
 relic = true
 effect = &"relic_echo"
+tier = 1

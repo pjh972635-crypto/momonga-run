@@ -13,3 +13,4 @@ tags = Array[StringName]([&"phantom", &"beast"])
 max_stacks = 3
 weight = 0.7
 mods = Dictionary[StringName, float]({&"move": 0.07})
+tier = 0

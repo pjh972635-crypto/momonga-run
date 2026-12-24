@@ -14,3 +14,4 @@ max_stacks = 2
 weight = 1.0
 classes = Array[StringName]([&"knight"])
 effect = &"kn_momentum"
+tier = 1

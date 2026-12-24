@@ -97,7 +97,7 @@ func _boon(box: Node, boon: BoonData) -> void:
 	for stat in boon.mods:
 		parts.append(Stats.describe(stat, boon.mods[stat]))
 	var have: int = Run.boons.get(boon.id, 0)
-	entry(box, boon.icon, Color(1.0, 0.68, 0.32) if boon.effect else Color(0.72, 0.8, 0.95), boon.display_name, "×%d" % have if have > 1 else "", ", ".join(parts), 40)
+	entry(box, boon.icon, boon.color(), boon.display_name, BoonData.TIER_NAMES[boon.tier] + ("  ×%d" % have if have > 1 else ""), ", ".join(parts), 40)
 
 
 static func history_list(box: VBoxContainer) -> void:
@@ -158,18 +158,25 @@ func _builds_with(skill: SkillData) -> Array[BuildData]:
 
 func _builds(_host: Control) -> void:
 	var data := player.class_data
-	var row := columns()
+	var stack := UiStyle.column(body, 0, 12)
+	var fused := UiStyle.row(stack, 14)
+	for fusion in FusionData.of(data.id):
+		var have := fusion.progress(Run.boons) if Run.active else 0
+		var on := have >= FusionData.NEED * 2
+		var box := UiStyle.card(fused, Vector2(506, 0), fusion.color if on else UiStyle.GOLD_DIM)
+		entry(box, fusion.icon, fusion.color, "융합  " + fusion.display_name, "발동 중" if on else fusion.recipe() if not have else "%d / %d    %s" % [have, FusionData.NEED * 2, fusion.recipe()], fusion.description, 52)
+	var row := UiStyle.row(stack, 14)
 	for build in data.builds:
 		var have := build.count(Run.boons) if Run.active else 0
 		var on := have >= BuildData.THRESHOLD
 		var box := UiStyle.card(row, Vector2(506, 0), data.power_color if on else UiStyle.GOLD_DIM)
-		entry(box, build.icon, data.power_color, build.display_name, "발동 중" if on else "%d / %d" % [have, BuildData.THRESHOLD], build.description, 64)
-		box.add_child(UiStyle.bar(have, BuildData.THRESHOLD, data.power_color, Vector2(460, 8)))
-		box.add_child(UiStyle.text("능력 %d개를 모으면  %s" % [BuildData.THRESHOLD, build.bonus_text()], data.power_color if on else UiStyle.TEXT, 18))
-		var list := UiStyle.scroll(box, Vector2(466, 520))
+		entry(box, build.icon, data.power_color, build.display_name, build.state_text(Run.boons) if Run.active else "", build.description, 52)
+		box.add_child(UiStyle.bar(have, BuildData.THRESHOLD if not on else BuildData.MASTERY, data.power_color, Vector2(460, 8)))
+		box.add_child(UiStyle.text("%d개  %s\n%d개  %s" % [BuildData.THRESHOLD, build.bonus_text(), BuildData.MASTERY, build.bonus_text(2)], data.power_color if on else UiStyle.TEXT, 16))
+		var list := UiStyle.scroll(box, Vector2(466, 330))
 		var members := Database.table("boons").values().filter(func(b: BoonData) -> bool:
 			return b.tags.has(build.id) and not b.relic and (b.classes.is_empty() or b.classes.has(data.id)))
-		members.sort_custom(func(a: BoonData, b: BoonData) -> bool: return Run.boons.has(a.id) and not Run.boons.has(b.id) if Run.boons.has(a.id) != Run.boons.has(b.id) else a.display_name < b.display_name)
+		members.sort_custom(func(a: BoonData, b: BoonData) -> bool: return Run.boons.has(a.id) and not Run.boons.has(b.id) if Run.boons.has(a.id) != Run.boons.has(b.id) else a.tier < b.tier if a.tier != b.tier else a.display_name < b.display_name)
 		for boon: BoonData in members:
 			var owned := Run.active and Run.boons.has(boon.id)
 			var line := UiStyle.column(list)

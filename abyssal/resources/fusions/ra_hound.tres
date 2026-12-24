@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/flaming-claw.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/blast.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_hound"
+class_id = &"ranger"
+display_name = "화염 사냥개"
+description = "늑대가 문 자리가 터지고 적에게 불이 붙는다."
+icon = ExtResource("i")
+color = Color(1, 0.45, 0.25, 1)
+first = ExtResource("a")
+second = ExtResource("b")

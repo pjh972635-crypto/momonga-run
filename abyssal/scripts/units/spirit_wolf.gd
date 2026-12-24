@@ -224,6 +224,7 @@ func _process_bite(delta: float) -> void:
 			info.is_proc = true
 			info.direction = ((_target.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 			_target.receive_hit(info)
+			_player.kit.on_bite(_target)
 			Sfx.play(&"hit", -10.0, 0.2)
 	if _bite >= BITE_TIME * 0.6:
 		_bite = -1.0

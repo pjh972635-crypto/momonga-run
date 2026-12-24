@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/evil-eyes.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"m_abyss"
+display_name = "심연의 화신"
+description = "적 열다섯을 처치할 때마다 10초 동안 화신이 된다. 피해 +60%, 공격 속도 +30%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"rampage", &"bleed", &"assassin"])
+max_stacks = 1
+weight = 1.0
+effect = &"m_abyss"
+tier = 4

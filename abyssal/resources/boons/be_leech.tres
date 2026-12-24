@@ -15,3 +15,4 @@ weight = 1.0
 classes = Array[StringName]([&"berserker"])
 mods = Dictionary[StringName, float]({&"lifesteal": 0.03})
 effect = &"be_leech"
+tier = 1

@@ -97,8 +97,8 @@ func blast(center: Vector3, radius: float, ratio: float, color: Color, element :
 
 
 ## 대상 하나에게 주는 부가 피해.
-func strike(target: Combatant, ratio: float, element := AttackData.Element.NONE) -> void:
-	_proc(target, ratio, target.global_position - player.global_position, 8.0, element)
+func strike(target: Combatant, ratio: float, element := AttackData.Element.NONE, power := 0.0) -> void:
+	_proc(target, ratio, target.global_position - player.global_position, 8.0, element, power)
 
 
 func _chain(origin: Combatant) -> void:
