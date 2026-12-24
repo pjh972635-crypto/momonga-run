@@ -13,7 +13,7 @@ CLASS = {
         "power_name": "장력", "power_note": "칼질이 맞을 때마다 7, 묶인 적을 때리면 4가 더 쌓인다. 갈고리를 던지는 데 20을 쓴다.",
         "power_max": 100.0, "power_color": C, "fx_color": C, "sigil_sides": 3.0,
         "secondary_note": "우클릭 갈고리: 장력 20으로 끌어온다", "rim_color": (0.95, 0.6, 0.3),
-        "max_health": 114.0, "attack_power": 18.5, "defense": 9.0, "crit_chance": 0.1, "move_speed": 6.0, "poise": 22.0,
+        "max_health": 124.0, "attack_power": 18.5, "defense": 12.0, "crit_chance": 0.1, "move_speed": 6.0, "poise": 22.0,
         "dodge_distance": 4.8, "dodge_cost": 23.0, "idle_anim": "&m/chainer_idle", "dodge_anim": "&m/dodge_flip",
     },
     "combo": [
