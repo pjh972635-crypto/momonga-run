@@ -11,7 +11,10 @@ const DEATH_GOLD_LOSS := 0.5
 const ENDLESS := &"endless"
 const REROLLS := 2
 ## 한 탐험에서 빌드를 완성할 수 있게 경험치를 넉넉히 준다.
-const XP_BOOST := 1.6
+const XP_BOOST := 1.35
+## 이 레벨을 넘으면 필요한 경험치가 더 가파르게 는다. 후반 보스가 싱거워지지 않게 한다.
+const STEEP_LEVEL := 10
+const STEEP := 4
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
 
 const NIGHTMARE := 2
@@ -121,7 +124,7 @@ func is_endless() -> bool:
 
 
 func xp_needed() -> int:
-	return 24 + (level - 1) * 12
+	return 24 + (level - 1) * 12 + maxi(0, level - STEEP_LEVEL) * STEEP
 
 
 func add_xp(amount: int) -> void:

@@ -19,6 +19,11 @@ func _begin() -> void:
 	advice = "하얀 자리를 따라 걸어라. 먹에 닿으면 스며든다"
 	_spot = walk_to(player.global_position * Vector3(1, 0, 1), (center - player.global_position).normalized(), 1.5)
 	_goal = _spot
+	# 여백이 지나갈 자리를 비우고 가장자리에서 붓을 든다.
+	var back := ((center - player.global_position) * Vector3(1, 0, 1)).normalized()
+	Vfx.dust(boss.global_position, 12, Color(0.05, 0.05, 0.07, 0.8))
+	boss.global_position = walk_to(center, back if back.length() > 0.5 else Vector3.FORWARD, 8.5)
+	boss.reset_physics_interpolation()
 	_floor = floor_mark(3, Color(0.05, 0.05, 0.07), Color(1.0, 0.93, 0.8), 17.0)
 	_floor.set_shader_parameter(&"safe", Vector3(_spot.x, _spot.z, RADIUS))
 	gauge = 1.0
@@ -43,7 +48,9 @@ func _run(delta: float) -> void:
 	if age > 1.3:
 		if _spot.distance_to(_goal) < 0.2:
 			_pick()
-		_spot = _spot.move_toward(_goal, SPEED * delta)
+		# 화면 밖으로 달아나지 않게, 멀어지면 서서 기다린다.
+		var gap := (player.global_position * Vector3(1, 0, 1)).distance_to(_spot)
+		_spot = _spot.move_toward(_goal, SPEED * delta * clampf(remap(gap, 3.5, 5.5, 1.0, 0.0), 0.0, 1.0))
 		_floor.set_shader_parameter(&"safe", Vector3(_spot.x, _spot.z, RADIUS))
 		_tick -= delta
 		if _tick <= 0.0:

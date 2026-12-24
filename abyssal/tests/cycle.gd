@@ -2,7 +2,7 @@ extends Node
 ## 전체 플레이 사이클 검증: 메인 메뉴 -> 직업 선택 -> 던전 -> 보스 -> 거점 귀환.
 ## 메뉴는 실제 버튼을 누르고, 던전은 봇이 플레이한다.
 ## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
-## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 일곱 지역을 모두 돌파하면 끝난다.
+## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 여덟 지역을 모두 돌파하면 끝난다.
 ## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS DIFFICULTY=0..2 GOD=1(피해 무시, 화면 점검용)
 
 var _clock := 0.0
@@ -244,7 +244,7 @@ func _play_run() -> void:
 			for region in RegionData.ordered():
 				if region.is_open():
 					place = region.id
-			if Profile.region_clears.has("origin"):
+			if Profile.region_clears.has("ink"):
 				get_tree().quit()
 				return
 		hub.ui.modal.go(place)

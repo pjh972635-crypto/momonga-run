@@ -74,8 +74,8 @@ void fragment() {
 		tint = mix(color.rgb, vec3(0.2, 0.2, 0.23), swirl * 0.35);
 		float ring = line(d + wob * 0.5, 0.11);
 		tint = mix(tint, vec3(1.0, 0.16, 0.08), ring * 0.85);
-		a = max(flood * 0.84, ring);
-		float glow = (1.0 - smoothstep(-0.3, 0.0, d)) * 0.16;
+		a = max(flood * 0.76, ring);
+		float glow = (1.0 - smoothstep(-0.3, 0.0, d)) * 0.3;
 		tint = mix(tint, other.rgb, step(a, glow));
 		a = max(a, glow);
 	} else {
