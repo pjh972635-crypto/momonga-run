@@ -8,6 +8,9 @@ var stage: DungeonStage
 
 var _seen: Dictionary[Enemy, float] = {}
 var _strafe := 1.0
+var _path: PackedVector3Array = []
+var _path_to := Vector3.INF
+var _path_until := 0
 var _guard_time := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck := 0.0
@@ -276,7 +279,15 @@ func _room_children() -> Array[Node]:
 
 func _walk(player: Player, to: Vector3) -> void:
 	var map := player.get_world_3d().navigation_map
-	for point in NavigationServer3D.map_get_path(map, player.global_position, to, true):
+	# 길이가 비슷한 두 갈래에서 매 틱 마음을 바꾸지 않게, 고른 길을 잠깐 지킨다.
+	var now := Engine.get_physics_frames()
+	if now >= _path_until or _path_to.distance_to(to) > 0.5:
+		_path = NavigationServer3D.map_get_path(map, player.global_position, to, true)
+		_path_to = to
+		_path_until = now + 20
+	while _path.size() > 1 and ((_path[0] - player.global_position) * Vector3(1, 0, 1)).length() <= 0.45:
+		_path.remove_at(0)
+	for point in _path:
 		var step := (point - player.global_position) * Vector3(1, 0, 1)
 		if step.length() > 0.45:
 			move = step.normalized()
