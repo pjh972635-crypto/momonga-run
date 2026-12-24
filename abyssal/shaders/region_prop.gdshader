@@ -9,6 +9,8 @@ uniform float sway = 0.0;
 // 무기 외형이 입히는 색과 빛.
 uniform vec3 enchant = vec3(1.0);
 uniform float enchant_glow = 0.0;
+// 밤이 되면 창과 등불이 더 밝게 탄다.
+uniform float lantern = 1.0;
 varying vec3 world_pos;
 varying vec4 paint;
 varying float front_wall;
@@ -42,5 +44,5 @@ void fragment() {
 	ALBEDO = color;
 	ROUGHNESS = roughness;
 	SPECULAR = 0.55;
-	EMISSION = color * paint.a * (0.55 + 0.9 * rim) + enchant * enchant_glow * (0.12 + 0.6 * rim);
+	EMISSION = color * paint.a * (0.55 + 0.9 * rim) * lantern + enchant * enchant_glow * (0.12 + 0.6 * rim);
 }

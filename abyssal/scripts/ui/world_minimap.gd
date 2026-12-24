@@ -109,6 +109,12 @@ func _draw() -> void:
 ## 맡은 부탁이 가리키는 곳: 푸른 마름모.
 func _draw_requests(mark: float) -> void:
 	var here := {}
+	if stage.step:
+		var at := spot(WorldPlan.PLACES[stage.step.place].pos) + Vector2(-mark - 6.0, -mark - 4.0)
+		var tone: Color = StoryData.of(Profile.class_id).partner_color
+		draw_circle(at, 8.0, Color(0, 0, 0, 0.8))
+		draw_arc(at, 5.5, 0.0, TAU, 20, tone, 2.0)
+		draw_circle(at, 2.4, tone.lightened(0.3))
 	for request in RequestData.active():
 		var id := request.goal_place()
 		var at := spot(WorldPlan.PLACES[id].pos) + Vector2(mark + 6.0 + here.get(id, 0) * 11.0, -mark - 4.0)

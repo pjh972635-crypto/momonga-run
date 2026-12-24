@@ -23,6 +23,7 @@ var _options: VBoxContainer
 var _hero_face: ModelPreview
 var _guest_face: ModelPreview
 var _emblem: TextureRect
+var _halo: TextureRect
 var _plate: Panel
 var _others: Array[Node] = []
 
@@ -85,6 +86,22 @@ func _portraits() -> void:
 		_guest_face.close_up(-16.0)
 		_plate.add_child(_guest_face)
 		_guest_face.present_villager(guest)
+	# 몸이 없는 이들은 저마다의 빛깔로 어른거린다.
+	_halo = TextureRect.new()
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.0)])
+	glow.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var disc := GradientTexture2D.new()
+	disc.gradient = glow
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(0.5, 0.0)
+	_halo.texture = disc
+	_halo.size = FACE
+	_halo.position = Vector2(4, 4)
+	_halo.pivot_offset = FACE * 0.5
+	_halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_child(_halo)
 	_emblem = TextureRect.new()
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -106,9 +123,11 @@ func _show_face(entry: Dictionary) -> void:
 	if _guest_face:
 		_guest_face.visible = known
 	_emblem.visible = not hero and not known
+	_halo.visible = _emblem.visible
 	if _emblem.visible:
 		_emblem.texture = story.partner_icon if story and entry.who == story.partner else preload("res://assets/icons/shouting.svg")
-		_emblem.modulate = entry.color
+		_emblem.modulate = entry.color.lightened(0.35)
+		_halo.modulate = entry.color
 	_plate.visible = entry.who != ""
 	_plate.set_meta(&"left", hero)
 	_place_face()
@@ -200,7 +219,10 @@ func _process(delta: float) -> void:
 	var entry := lines[_index]
 	var length := maxf(entry.text.length(), 1.0)
 	# 얼굴 없는 이는 말하는 동안 문양이 숨을 쉰다.
-	_emblem.scale = Vector2.ONE * (1.0 + (0.05 * sin(Time.get_ticks_msec() * 0.012) if _shown < length else 0.0))
+	var beat := Time.get_ticks_msec() * 0.001
+	_emblem.scale = Vector2.ONE * (1.0 + (0.05 * sin(beat * 12.0) if _shown < length else 0.0))
+	_emblem.position.y = 4.0 + FACE.y * 0.19 + sin(beat * 1.7) * 5.0
+	_halo.scale = Vector2.ONE * (0.92 + 0.08 * sin(beat * 2.3) + (0.1 * absf(sin(beat * 9.0)) if _shown < length else 0.0))
 	if _shown < length:
 		_shown += delta * LETTERS
 		_text.visible_ratio = clampf(_shown / length, 0.0, 1.0)

@@ -14,11 +14,14 @@ const HEALTH := 0.75
 const HEALTH_STEP := 0.32
 const ATTACK := 0.6
 const ATTACK_STEP := 0.14
+const NIGHT := 1.2
 
 var key := ""
 var region: RegionData
 var foes: Array[EnemyData] = []
 var strong := false
+## 밤에 깨어난 무리는 사납고, 그만큼 많이 떨군다.
+var fierce := false
 var state := State.ASLEEP
 var members: Array[Enemy] = []
 
@@ -70,6 +73,7 @@ func tick(delta: float, player: Player, safe: bool) -> void:
 			if gap < WAKE and not safe and not is_spent() and not player.is_dead:
 				state = State.AWAKE
 				_fallen = 0
+				fierce = DayTime.is_night(Profile.hour)
 				_director = CombatDirector.new()
 				add_child(_director)
 				_waiting = foes.duplicate()
@@ -90,7 +94,8 @@ func _place(data: EnemyData) -> void:
 	var enemy: Enemy = CombatRoom.ENEMY_SCENE.instantiate()
 	enemy.setup(data, _director)
 	# 던전의 배율은 능력을 쌓은 사람에게 맞춘 것이라 쓰지 않는다.
-	enemy.empower(HEALTH + HEALTH_STEP * (region.order - 1), ATTACK + ATTACK_STEP * (region.order - 1))
+	var rage := NIGHT if fierce else 1.0
+	enemy.empower((HEALTH + HEALTH_STEP * (region.order - 1)) * rage, (ATTACK + ATTACK_STEP * (region.order - 1)) * rage)
 	var angle := TAU * members.size() / foes.size()
 	enemy.position = global_position + Vector3(2.6, 0, 0).rotated(Vector3.UP, angle)
 	var beat: Array[Vector3] = []

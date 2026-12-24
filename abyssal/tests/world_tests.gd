@@ -75,8 +75,9 @@ func _stories() -> void:
 			continue
 		var need := ["prologue.open", "prologue.guide", "prologue.look", "prologue.fight", "prologue.end", "world", "ending.light", "ending.dark"]
 		for region in REGIONS:
-			for moment in ["arrive", "rest", "boss", "after"]:
+			for moment in ["arrive", "rest", "boss", "half", "after"]:
 				need.append("%s.%s" % [region, moment])
+		need.append_array(["camp.1", "camp.2", "camp.3", "trail.1", "trail.2", "trail.3"])
 		for place in WorldPlan.TALES:
 			need.append("sight." + place)
 		for scene: String in need:

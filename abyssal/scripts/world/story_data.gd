@@ -27,13 +27,41 @@ const LEAN := {"+": 1, "-": -1, "=": 0}
 @export var partner_note := ""
 @export var partner_icon: Texture2D
 @export var partner_color := Color(0.7, 0.85, 1.0)
+## 세계에 남은 발자취: "곳|제목"을 ;로 잇는다. 대사는 trail.1, trail.2 …
+@export var trail := ""
 @export_multiline var script_text := ""
 
 var _scenes: Dictionary[String, Array] = {}
 
 
+## 발자취마다, 그 직업으로 돌파해야 하는 지역의 수
+const TRAIL_AFTER: Array[int] = [1, 3, 6]
+## 발자취 하나를 되짚을 때마다 그 직업의 공격과 체력이 이만큼 는다.
+const TRAIL_POWER := 0.02
+
+
+## 이 직업으로 돌파한 지역의 수.
+static func won(class_id: StringName = Profile.class_id) -> int:
+	return RegionData.ordered().filter(func(r: RegionData) -> bool: return Profile.has_seen("%s.won" % r.id, class_id)).size()
+
+
+## 되짚은 발자취의 수.
+static func trails(class_id: StringName = Profile.class_id) -> int:
+	return range(1, TRAIL_AFTER.size() + 1).filter(func(i: int) -> bool: return Profile.has_seen("trail.%d" % i, class_id)).size()
+
+
 static func of(class_id: StringName) -> StoryData:
 	return Database.table("stories").get(class_id)
+
+
+## 지금 되짚을 발자취: {place, title, scene}. 없으면 빈 사전.
+func next_trail() -> Dictionary:
+	var steps := trail.split(";", false)
+	for i in steps.size():
+		var scene := "trail.%d" % (i + 1)
+		if not Profile.has_seen(scene, id):
+			return {"place": StringName(steps[i].get_slice("|", 0)), "title": steps[i].get_slice("|", 1), "scene": scene} if won(id) >= TRAIL_AFTER[i] else {}
+	return {}
 
 
 func has_scene(scene: String) -> bool:

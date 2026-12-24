@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/stories/requests.txt 를 resources/requests/*.tres 로 옮긴다."""
+"""tools/stories/requests.req 를 resources/requests/*.tres 로 옮긴다."""
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ def quote(text):
 
 
 order = 0
-for part in open(os.path.join(ROOT, "tools/stories/requests.txt"), encoding="utf-8").read().split("=== ")[1:]:
+for part in open(os.path.join(ROOT, "tools/stories/requests.req"), encoding="utf-8").read().split("=== ")[1:]:
     head, body = part.split("\n", 1)
     name, giver, title, goal, gate, gold, shards = [x.strip() for x in head.split("|")]
     kind, target, *amount = goal.split(":")

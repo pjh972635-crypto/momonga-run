@@ -6,6 +6,8 @@ extends Stage
 const REACH := 2.4
 const STRIDE := 1.35
 const DISCOVERY_GOLD := 30
+## 모닥불 이야기마다, 그 직업으로 돌파해야 하는 지역의 수
+const CAMP_AFTER: Array[int] = [0, 2, 5]
 const MUSIC := {&"snow": &"music_frost", &"coast": &"music_sunken", &"void": &"music_void", &"ash": &"music_ash", &"dust": &"music_ash", &"grove": &"music_grove", &"star": &"music_origin", &"ink": &"music_ink"}
 ## 명소 둘레에는 가까운 던전의 재료가 난다.
 const NEAR := {&"frozen_lake": &"frost", &"cape": &"sunken", &"wreck": &"ash", &"star_hill": &"origin", &"three_stones": &"crypt", &"spring": &"grove"}
@@ -24,6 +26,9 @@ var _biome: StringName
 var _sky := {}
 var _tick := 0.0
 var _firm := Vector3.INF
+## 지금 되짚을 발자취 (StoryData.next_trail)
+var step := {}
+var _fire_tags: Array[Dictionary] = []
 
 
 func _build() -> void:
@@ -48,7 +53,6 @@ func _start_position() -> Vector3:
 
 func _apply_region() -> void:
 	$Environment.environment = $Environment.environment.duplicate()
-	$Moon.rotation_degrees = Vector3(-52, 16, 0)
 	_here = nearest()
 	_blend_sky(1.0)
 
@@ -65,6 +69,8 @@ func _populate() -> void:
 	_people()
 	_finds()
 	_wilds()
+	_fires()
+	_trail()
 	_quick_bar()
 	ui.hud.show_world(self)
 	_music()
@@ -159,6 +165,107 @@ func _wilds() -> void:
 		packs.append(pack)
 		pack.cleared.connect(_on_pack_cleared)
 		add_child(pack)
+
+
+## 모닥불 곁에서는 쉬어 갈 수 있고, 짝과 못다 한 이야기를 나눈다.
+func _fires() -> void:
+	for id in WorldPlan.PLACES:
+		for item: Array in WorldSites.SITES[id]:
+			if item[0] == "campfire":
+				var pos := terrain.spot(id, "campfire")
+				stations.append({"title": "모닥불에서 쉬기", "pos": pos, "reach": 2.3, "kind": &"fire", "action": _sit.bind(pos)})
+				_fire_tags.append(tags.add(pos + Vector3.UP * 1.7, "모닥불"))
+	_mark_fires()
+
+
+## 직업마다의 발자취. 돌파한 지역이 늘면 세계 어딘가에 하나씩 드러난다.
+func _trail() -> void:
+	var story := StoryData.of(Profile.class_id)
+	step = story.next_trail() if story else {}
+	if step.is_empty():
+		return
+	var pos := WorldPlan.flat(_free_spot(step.place))
+	var mark := TrailMark.create(story)
+	mark.position = pos
+	add_child(mark)
+	var tag := tags.add(pos + Vector3.UP * 2.5, step.title, story.partner_color.lightened(0.3))
+	stations.append({"title": step.title, "pos": pos, "reach": 2.3, "kind": &"trail", "action": _walk_trail.bind(mark, tag)})
+
+
+## 시설과 사람에게 가리지 않는 빈 자리.
+func _free_spot(place: StringName) -> Vector2:
+	var home: Dictionary = WorldPlan.PLACES[place]
+	for ring: float in [0.42, 0.58, 0.72, 0.28, 0.86]:
+		for i in 12:
+			var pos: Vector2 = home.pos + Vector2.from_angle(TAU * i / 12.0 + 0.6) * home.radius * ring
+			if terrain.data.openness(pos) > 1.5 and terrain.is_clear(pos, 1.5) and not stations.any(func(s: Dictionary) -> bool: return Vector2(s.pos.x, s.pos.z).distance_to(pos) < s.reach + 1.6):
+				return pos
+	return home.pos
+
+
+func _walk_trail(mark: TrailMark, tag: Dictionary) -> void:
+	var story := StoryData.of(Profile.class_id)
+	var done := step
+	talk(story.lines(done.scene), func() -> void:
+		Profile.see(done.scene)
+		Profile.shards += 8
+		Profile.add_mastery(60)
+		Profile.save()
+		player.refresh_stats()
+		mark.take()
+		tags.tags.erase(tag)
+		stations = stations.filter(func(s: Dictionary) -> bool: return s.kind != &"trail")
+		_near = {}
+		step = {}
+		Sfx.play(&"secret", -3.0)
+		ui.hud.show_banner(done.title, "발자취를 되짚었다")
+		Events.toast.emit("%s의 공격과 체력 +%d%%   조각 +8" % [story.hero, roundi(StoryData.TRAIL_POWER * 100.0)], story.partner_icon, story.partner_color)
+		_trail())
+
+
+func _mark_fires() -> void:
+	for tag in _fire_tags:
+		tag.text = "모닥불  !" if _camp_tale() else "모닥불"
+		tag.color = Color(1.0, 0.86, 0.5) if _camp_tale() else Color(1.0, 0.9, 0.7)
+
+
+## 아직 나누지 않은 모닥불 이야기. 지역을 돌파할수록 깊은 이야기를 꺼낸다.
+func _camp_tale() -> String:
+	var story := StoryData.of(Profile.class_id)
+	var won := StoryData.won()
+	for i in CAMP_AFTER.size():
+		var scene := "camp.%d" % (i + 1)
+		if story and story.has_scene(scene) and not Profile.has_seen(scene):
+			return scene if won >= CAMP_AFTER[i] else ""
+	return ""
+
+
+func _sit(pos: Vector3) -> void:
+	player.face_direction((pos - player.global_position) * Vector3(1, 0, 1))
+	var scene := _camp_tale()
+	var lines: Array[Dictionary] = []
+	if scene:
+		lines = StoryData.of(Profile.class_id).lines(scene)
+		Profile.see(scene)
+		Profile.save()
+		_mark_fires()
+	else:
+		lines.append({"kind": StoryData.TELL, "who": "", "text": "불꽃이 낮게 탄다. 손끝에 온기가 돌아온다.", "color": UiStyle.TEXT_DIM})
+	var extras: Array[Array] = []
+	if not Profile.hour >= DayTime.MORNING or Profile.hour > 10.0:
+		extras.append(["아침까지 쉰다", _rest_until.bind(DayTime.MORNING)])
+	if not DayTime.is_night(Profile.hour):
+		extras.append(["밤까지 쉰다   ·   밤의 무리는 사납지만 더 많이 떨군다", _rest_until.bind(21.5)])
+	talk(lines, Callable(), extras)
+
+
+func _rest_until(hour: float) -> void:
+	Router.veil("아침이 밝았다" if hour < 12.0 else "밤이 내렸다", whereabouts(), func() -> void:
+		Profile.hour = hour
+		player.heal(player.max_health)
+		player.statuses.cleanse()
+		_blend_sky(1.0)
+		Profile.save())
 
 
 func _add_station(title: String, pos: Vector3, action: Callable, label_height := 3.0, reach := REACH) -> void:
@@ -461,14 +568,17 @@ func _on_pack_cleared(pack: WildPack) -> void:
 	for foe in pack.foes:
 		Profile.record_kill(foe.id)
 		gold += foe.gold * 2
+	if pack.fierce:
+		gold = int(gold * 1.5)
 	Profile.gold += gold
-	Profile.add_mastery(24 if pack.strong else 12)
+	Profile.add_mastery((24 if pack.strong else 12) + (6 if pack.fierce else 0))
 	Profile.tally("wilds")
 	var goods := MaterialData.of_region(pack.region.id)
-	Profile.add_material(goods.id, 2 if pack.strong else 1)
+	var amount := (2 if pack.strong else 1) + int(pack.fierce)
+	Profile.add_material(goods.id, amount)
 	Sfx.play(&"secret", -5.0)
-	Events.toast.emit("무리를 흩었다   금화 +%d" % gold, null, UiStyle.GOLD_BRIGHT)
-	Events.toast.emit("%s %d개" % [goods.display_name, 2 if pack.strong else 1], goods.icon, goods.color)
+	Events.toast.emit(("밤의 무리를 흩었다" if pack.fierce else "무리를 흩었다") + "   금화 +%d" % gold, null, UiStyle.GOLD_BRIGHT)
+	Events.toast.emit("%s %d개" % [goods.display_name, amount], goods.icon, goods.color)
 	if pack.strong:
 		var rng := RandomNumberGenerator.new()
 		var item := ItemFactory.roll(rng, pack.region.luck, 1, pack.region.id)
@@ -533,13 +643,16 @@ func _blend_sky(speed: float) -> void:
 		goal[key] /= total
 		_sky[key] = goal[key] if speed >= 1.0 or not _sky.has(key) else lerp(_sky[key], goal[key], speed)
 	var environment: Environment = $Environment.environment
-	environment.background_color = Color(_sky.back, 1.0)
-	environment.ambient_light_color = Color(_sky.ambient, 1.0)
-	environment.ambient_light_energy = _sky.energy
-	environment.fog_light_color = Color(_sky.fog, 1.0)
+	var day := DayTime.at(Profile.hour)
+	environment.background_color = Color(_sky.back * day.air, 1.0)
+	environment.ambient_light_color = Color(_sky.ambient * day.ambient, 1.0)
+	environment.ambient_light_energy = _sky.energy * day.fill
+	environment.fog_light_color = Color(_sky.fog * day.air, 1.0)
 	environment.fog_density = _sky.density
-	$Moon.light_color = Color(_sky.moon, 1.0)
-	$Moon.light_energy = _sky.sun
+	$Moon.light_color = Color(_sky.moon * day.sun, 1.0)
+	$Moon.light_energy = _sky.sun * day.power
+	$Moon.rotation_degrees = Vector3(day.pitch, day.yaw, 0)
+	terrain.dark = DayTime.dark(Profile.hour)
 	if ruling != _biome:
 		_biome = ruling
 		set_weather(WorldPlan.SKIES[ruling].weather)
@@ -581,6 +694,7 @@ func _physics_process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.2
+	DayTime.pass_time(0.2)
 	_keep_on_land()
 	_blend_sky(0.12)
 	_music()

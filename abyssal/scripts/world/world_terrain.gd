@@ -9,6 +9,12 @@ var layout: WorldLayout
 var _paint := RegionProps.material(0.75)
 var _lights: Array[OmniLight3D] = []
 var _clock := 0.0
+## 등불이 필요한 정도 (0~1)
+var dark := 0.0:
+	set(value):
+		if absf(value - dark) > 0.01 or (value != dark and value in [0.0, 1.0]):
+			dark = value
+			_paint.set_shader_parameter(&"lantern", lerpf(0.75, 2.4, dark))
 
 
 func _init() -> void:
@@ -163,8 +169,9 @@ func _light(pos: Vector3, color: Color, energy: float, reach: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	var burn := lerpf(0.55, 1.5, dark)
 	for i in _lights.size():
-		_lights[i].light_energy = _lights[i].get_meta(&"base") * (1.0 + sin(_clock * 7.0 + i * 2.1) * 0.06 + sin(_clock * 17.0 + i * 5.3) * 0.04)
+		_lights[i].light_energy = _lights[i].get_meta(&"base") * burn * (1.0 + sin(_clock * 7.0 + i * 2.1) * 0.06 + sin(_clock * 17.0 + i * 5.3) * 0.04)
 
 
 ## 굽는 도구가 비켜 놓은 자리까지 셈한 조각의 자리.

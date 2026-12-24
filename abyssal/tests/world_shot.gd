@@ -12,6 +12,7 @@ func _ready() -> void:
 	Settings.values.quality = int(_env("QUALITY", "2"))
 	Profile.see("prologue")
 	Profile.see("world")
+	Profile.hour = float(_env("HOUR", "13"))
 	if _env("FOUND", "all") == "all":
 		for id in WorldPlan.PLACES:
 			Profile.discover(id)
@@ -19,6 +20,10 @@ func _ready() -> void:
 		for request in RequestData.all().slice(0, 4):
 			Profile.requests[String(request.id)] = 0
 		Profile.materials[String(MaterialData.of_region(&"crypt").id)] = 3
+	for id: String in ["crypt", "frost", "sunken", "void", "ash", "grove"].slice(0, int(_env("WON", "0"))):
+		Profile.see(id + ".won")
+		Profile.see(id + ".after")
+		Profile.region_clears[id] = 1
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -45,6 +50,12 @@ func _run() -> void:
 				hub._talk(hub.villagers[int(_env("WHO", "0"))])
 			"offer":
 				hub._offer(hub.villagers[0], RequestData.all()[2])
+			"trail":
+				var spot: Dictionary = hub.stations.filter(func(e: Dictionary) -> bool: return e.kind == &"trail")[0]
+				hub.player.global_position = spot.pos + Vector3(-1.5, 0, 1.5)
+				hub.camera_rig.snap()
+			"camp":
+				hub._sit(hub.terrain.spot(&"guild", "campfire"))
 			"regions":
 				hub._open_regions()
 		for i in 12:

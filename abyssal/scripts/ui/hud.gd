@@ -592,9 +592,13 @@ func _draw_progress() -> void:
 func _draw_whereabouts() -> void:
 	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
 	var asked := RequestData.active()
-	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60 + 22 * mini(asked.size(), 3)), true)
-	_draw_right(UiStyle.HEAD_FONT, pos, world_map.stage.whereabouts(), 20, UiStyle.TEXT)
+	var step: Dictionary = world_map.stage.step
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60 + 22 * (mini(asked.size(), 3) + int(not step.is_empty()))), true)
+	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [world_map.stage.whereabouts(), DayTime.title(Profile.hour)], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "◆ " + world_map.stage.objective(), 18, UiStyle.GOLD)
+	if step:
+		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50), "◉ %s의 발자취" % WorldPlan.PLACES[step.place].name, 16, StoryData.of(Profile.class_id).partner_color.lightened(0.2))
+		pos.y += 22
 	# 다 한 부탁이 먼저 보인다.
 	asked.sort_custom(func(a: RequestData, b: RequestData) -> bool: return a.is_ready() and not b.is_ready())
 	for i in mini(asked.size(), 3):

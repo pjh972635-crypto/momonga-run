@@ -96,6 +96,7 @@ func _populate() -> void:
 ## 직업마다의 이야기. 이곳을 이야기로 돌파하기 전까지, 싸움을 멈추지 않고 자막으로 흐른다.
 func _narrate() -> void:
 	Events.boss_engaged.connect(func(_boss: Boss) -> void: tell("boss"))
+	Events.boss_phase.connect(func(_boss: Boss, _phase: int) -> void: tell("half"))
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void:
 		if room.type == RoomType.REST:
 			tell("rest"))

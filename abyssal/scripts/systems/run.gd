@@ -213,6 +213,7 @@ func finish(victory: bool) -> Dictionary:
 	Profile.gold += kept
 	Profile.add_mastery(mastery)
 	Profile.runs += 1
+	Profile.hour = fposmod(Profile.hour + DayTime.RUN, 24.0)
 	var wave := int(stats.rooms)
 	var record := is_endless() and wave > best_before
 	if is_endless():

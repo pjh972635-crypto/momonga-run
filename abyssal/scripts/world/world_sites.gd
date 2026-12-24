@@ -21,7 +21,7 @@ const SOLID: Dictionary[String, Variant] = {
 const SITES: Dictionary[StringName, Array] = {
 	&"guild": [
 		["guild_hall", -5, -14.5, 0], ["house", -18, -4.5, 80], ["house_blue", -19, 14, 105], ["house", 15.5, -15.5, 0], ["house_blue", 19, 14.5, -120],
-		["well", 0, 0, 0], ["forge", -11.5, 1.6, 55], ["book_stand", 5.8, -12.2, 0], ["mirror", 11.5, -3.8, -20], ["altar", 6.5, 7, 0],
+		["well", 0, 0, 0], ["campfire", -5.4, 8.8, 0], ["forge", -11.5, 1.6, 55], ["book_stand", 5.8, -12.2, 0], ["mirror", 11.5, -3.8, -20], ["altar", 6.5, 7, 0],
 		["stall", -3.5, 12.5, 170], ["stall_blue", 13, 3.5, -90], ["notice", 1.4, -8.4, 0], ["hay", -15, 9.2, 0], ["cart", -14.3, -10.2, 50],
 		["lamp_post", -3.6, -6.2, 200], ["lamp_post", 4.6, -4.8, 0], ["lamp_post", -6.5, 5.5, 160], ["lamp_post", 3.4, 9.6, 0], ["lamp_post", 15.5, 0.8, 0], ["lamp_post", -13.6, 6, 180], ["lamp_post", 9.6, -10.5, 180],
 		["oak_big", -10.5, -7, 0], ["oak_gold", 16.5, 7.6, 0], ["oak", -8, 16.5, 0], ["oak_gold", 9.8, -18, 0], ["garden", -14.6, 17, 20],

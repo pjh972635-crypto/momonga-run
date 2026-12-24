@@ -59,6 +59,8 @@ func _fights() -> void:
 		for index: int in tried:
 			var pack := hub.packs[index]
 			hub.player.health = hub.player.max_health
+			if OS.has_environment("HOUR"):
+				Profile.hour = float(OS.get_environment("HOUR"))
 			# 벽 너머에서 시작하지 않게, 무리가 보이는 쪽에서 다가간다.
 			var way := Vector3(0, 0, 8)
 			for turn in 8:
@@ -95,7 +97,10 @@ func _run() -> void:
 	check("마을 안에서는 스킬을 쉬고 안전하다", hub.is_safe() and not hub.player.skills_enabled)
 	await _wake(hub)
 	await _defeat(hub)
+	await _nights(hub)
 	await _requests(hub)
+	await _trails()
+	await _halves()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -136,6 +141,124 @@ func _wake(hub: HubStage) -> void:
 	check("다음 탐험까지는 비어 있다", pack.is_spent())
 	Profile.runs += 1
 	check("탐험을 다녀오면 다시 산다", not pack.is_spent())
+
+
+func _nights(hub: HubStage) -> void:
+	Profile.hour = 20.4
+	_put(hub, WorldPlan.center(&"guild") + Vector3(3, 0, 5))
+	hub._blend_sky(1.0)
+	var sun: DirectionalLight3D = hub.get_node("Moon")
+	var dusk := sun.light_energy
+	await _wait(6.0)
+	check("시간이 흐른다", Profile.hour > 20.4 and Profile.hour < 21.0, Profile.hour)
+	check("밤에는 등불이 밝아진다", hub.terrain.dark == 1.0 and DayTime.is_night(Profile.hour))
+	Profile.hour = 13.0
+	hub._blend_sky(1.0)
+	check("낮은 밤보다 밝다", sun.light_energy > dusk * 1.3 and hub.terrain.dark == 0.0)
+	var smooth := true
+	var last := DayTime.at(0.0)
+	for i in range(1, 481):
+		var now := DayTime.at(i * 0.05)
+		smooth = smooth and absf(now.power - last.power) < 0.05 and absf(now.yaw - last.yaw) < 4.0
+		last = now
+	check("하루가 끊기지 않고 이어진다", smooth and is_equal_approx(DayTime.at(24.0).power, DayTime.at(0.0).power))
+	Profile.gathered.clear()
+	var hurts: Array[float] = []
+	for hour: float in [12.0, 23.0]:
+		Profile.hour = hour
+		_put(hub, WorldPlan.center(&"guild"))
+		await _wait(0.4)
+		_put(hub, hub.packs[3].position + Vector3(0, 0, 7))
+		await _wait(1.0)
+		hurts.append(hub.packs[3].members[0].attack_power)
+	check("밤의 무리는 더 사납다", is_equal_approx(hurts[1], hurts[0] * WildPack.NIGHT), hurts)
+	_put(hub, hub.terrain.spot(&"guild", "campfire") + Vector3(0, 0, 1.6))
+	await _wait(0.4)
+	check("모닥불에 앉을 수 있다", hub._near.get("kind", &"") == &"fire", hub._near)
+	hub.player.health = 10.0
+	hub._near.action.call()
+	var story := StoryData.of(Profile.class_id)
+	check("짝과 이야기를 나눈다", hub.ui.is_open() and hub.ui.modal.lines[0].text == story.lines("camp.1")[0].text and Profile.has_seen("camp.1"))
+	check("깊은 이야기는 아직 꺼내지 않는다", hub._camp_tale() == "")
+	Profile.see("crypt.won")
+	Profile.see("frost.won")
+	check("돌파하면 다음 이야기를 꺼낸다", hub._camp_tale() == "camp.2")
+	hub.ui.modal.close()
+	await _wait(0.3)
+	hub._rest_until(DayTime.MORNING)
+	while Router.busy:
+		await get_tree().process_frame
+	check("쉬면 아침이 오고 몸이 낫는다", absf(Profile.hour - DayTime.MORNING) < 0.3 and hub.player.health >= hub.player.max_health - 0.1, Profile.hour)
+	Profile.save()
+	var kept := Profile.hour
+	Profile.load_from_disk()
+	check("시각이 저장된다", absf(Profile.hour - kept) < 0.01)
+
+
+## 열 직업의 발자취가 모두 닿을 수 있는 자리에 놓이고, 되짚으면 힘이 된다.
+func _trails() -> void:
+	Profile.requests.clear()
+	var bad: PackedStringArray = []
+	for id: StringName in Database.table("classes"):
+		Profile.select_class(id)
+		for scene in ["prologue", "world", "crypt.won", "frost.won", "sunken.won", "void.won", "ash.won", "grove.won", "crypt.after", "frost.after", "sunken.after", "void.after", "ash.after", "grove.after"]:
+			Profile.see(scene)
+		get_tree().change_scene_to_file(Router.HUB)
+		await get_tree().scene_changed
+		await _wait(0.2)
+		var hub := get_tree().current_scene as HubStage
+		var health := hub.player.max_health
+		for i in 3:
+			if hub.step.is_empty() or hub.step.scene != "trail.%d" % (i + 1):
+				bad.append("%s %d 없음" % [id, i])
+				break
+			var spots := hub.stations.filter(func(s: Dictionary) -> bool: return s.kind == &"trail")
+			var spot: Dictionary = spots[0]
+			if hub.terrain.data.openness(Vector2(spot.pos.x, spot.pos.z)) < 1.5 or not hub._inside(hub.step.place) and Vector2(spot.pos.x, spot.pos.z).distance_to(WorldPlan.PLACES[hub.step.place].pos) > WorldPlan.PLACES[hub.step.place].radius:
+				bad.append("%s %d 자리" % [id, i])
+			_put(hub, spot.pos + Vector3(0, 0, 0.6))
+			await _wait(0.3)
+			if hub._near.get("kind", &"") != &"trail":
+				bad.append("%s %d 닿지 않음 %s" % [id, i, hub._near.get("title", "")])
+			spot.action.call()
+			await _read(hub.ui)
+			await _wait(0.1)
+		if StoryData.trails() != 3 or hub.player.max_health <= health or hub.stations.any(func(s: Dictionary) -> bool: return s.kind == &"trail"):
+			bad.append("%s 끝 %d" % [id, StoryData.trails()])
+	check("열 직업의 발자취를 모두 되짚는다", bad.is_empty(), bad)
+	Profile.select_class(&"knight")
+
+
+## 보스가 다음 모습으로 넘어가면 직업마다 다른 말을 주고받는다.
+func _halves() -> void:
+	Profile.story.clear()
+	Run.region_id = &"crypt"
+	get_tree().change_scene_to_file(Router.DUNGEON)
+	await get_tree().scene_changed
+	await _wait(0.5)
+	var stage := get_tree().current_scene as DungeonStage
+	var room := stage.layout.room_of_type(DungeonLayout.RoomType.BOSS)
+	stage.player.global_position = room.center() * Vector3(1, 0, 1)
+	var boss: Boss = null
+	for i in 600:
+		await get_tree().physics_frame
+		for enemy in get_tree().get_nodes_in_group(&"enemies"):
+			if enemy is Boss:
+				boss = enemy
+		if boss and boss.state != Enemy.State.SPAWN:
+			break
+	check("보스가 나타난다", boss != null)
+	if boss == null:
+		return
+	await _wait(1.0)
+	boss.health = boss.max_health * 0.4
+	for i in 300:
+		await get_tree().physics_frame
+		stage.player.health = stage.player.max_health
+		if stage._told.has("half"):
+			break
+	var told := stage.ui.hud.subtitles.current()
+	check("보스가 반쯤 무너지면 말을 건넨다", told == StoryData.of(Profile.class_id).lines("crypt.half")[0].text, told)
 
 
 func _strike(hub: HubStage, pack: WildPack) -> void:
