@@ -43,6 +43,12 @@ def from_hsv(hue, sat, val):
     return np.stack([val - val * sat * np.clip(np.minimum(k(n), 4 - k(n)), 0, 1) for n in (5, 3, 1)], -1)
 
 
+def ivory(rgb):
+    """성직자의 흰옷은 밝은 지역에서 형태가 날아가므로 아주 밝은 곳만 상아색으로 누른다."""
+    mix = np.clip((rgb.min(-1) * 255 - 150) / 80, 0, 1)[..., None]
+    return rgb * (1 - mix) + rgb * np.array([.83, .81, .77]) * mix
+
+
 for name, (cloth, metal, leather) in SETS.items():
     owner = name.split("_")[0]
     rgb = np.asarray(Image.open(SRC + BASE[owner] + ".png").convert("RGB")).astype(float) / 255
@@ -62,6 +68,8 @@ for name, (cloth, metal, leather) in SETS.items():
     out[dyed] = fabric[dyed]
     out[steel] = (rgb * metal)[steel]
     out[hide] = (rgb * leather)[hide]
+    if owner == "cleric":
+        out = ivory(out)
     picture = Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8"))
     picture.resize((256, 256), Image.BOX).save(OUT + name + ".png", optimize=True)
 print(len(SETS), "outfits")

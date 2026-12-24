@@ -123,7 +123,10 @@ func _dignify(piece: Array, tier: int) -> Array:
 ## 뒷모습만 봐도 직업을 알 수 있게 하는 등 장식. 등 외형을 고르면 자리를 내준다.
 func _signature() -> void:
 	match data.id:
-		&"knight": _wear("chest", "mantle", Vector3.ZERO, Color(0.16, 0.3, 0.62), WearProps.GOLD, 0.2)
+		&"knight":
+			# 긴 망토를 두른 갑옷이면 짧은 망토는 접는다. 겹치면 옆으로 비어져 나온다.
+			if "Knight_Cape" not in shown_parts:
+				_wear("chest", "mantle", Vector3.ZERO, Color(0.16, 0.3, 0.62), WearProps.GOLD, 0.2)
 		&"mage": _wear("chest", "tome", Vector3.ZERO, Color(0.24, 0.16, 0.5), Color(0.6, 0.55, 1.0), 1.4)
 		&"rogue": _wear("chest", "sheaths", Vector3.ZERO, Color(0.2, 0.16, 0.26), Color(0.86, 0.34, 1.0), 0.9)
 		&"ranger": _wear("chest", "quiver", Vector3.ZERO, WearProps.LEATHER, Color(0.5, 0.85, 0.4), 0.1)

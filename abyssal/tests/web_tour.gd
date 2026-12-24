@@ -52,7 +52,7 @@ func _visit(id: StringName) -> void:
 	await get_tree().create_timer(1.2).timeout
 
 
-## 게임 시간으로 싸운다. 봇이 죽지 않게 체력을 채운다.
+## 게임 시간으로 싸운다. 봇은 다치지 않는다.
 func _fight(stage: DungeonStage, seconds: float) -> void:
 	var frames := 0
 	var start := Time.get_ticks_msec()
@@ -62,7 +62,7 @@ func _fight(stage: DungeonStage, seconds: float) -> void:
 		await get_tree().process_frame
 		worst = maxi(worst, Time.get_ticks_msec() - tick)
 		frames += 1
-		stage.player.health = stage.player.max_health
+		stage.player.safe = true
 		if stage.ui.is_open():
 			if stage.ui.modal is LevelUpMenu:
 				stage.ui.modal.choose(0)

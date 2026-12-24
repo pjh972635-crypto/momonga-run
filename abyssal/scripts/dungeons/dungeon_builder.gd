@@ -361,6 +361,7 @@ func _batch(piece: String, pos: Vector3, angle_deg: float, front := false) -> vo
 func _flush() -> void:
 	for piece in _batches:
 		var items: Array = _batches[piece]
+		var is_floor: bool = region.floors.has(piece) or piece in [region.corridor_floor, region.under_piece]
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_custom_data = true
@@ -369,15 +370,16 @@ func _flush() -> void:
 		multi.mesh = _load_mesh(piece)
 		multi.instance_count = items.size()
 		for i in items.size():
-			multi.set_instance_transform(i, items[i][0])
+			# 바닥은 아주 조금 겹쳐 깐다. 꼭 맞대면 타일 사이로 아래의 어둠이 점선처럼 비친다.
+			multi.set_instance_transform(i, items[i][0].scaled_local(Vector3(1.004, 1.0, 1.004)) if is_floor else items[i][0])
 			multi.set_instance_color(i, Color.WHITE)
 			multi.set_instance_custom_data(i, Color(1.0 if items[i][1] else 0.0, 0, 0, 0))
 		var node := MultiMeshInstance3D.new()
 		node.name = piece
 		node.multimesh = multi
 		node.material_override = _prop_material if RegionProps.is_generated(piece) else _material
-		# 바닥은 그림자를 받기만 한다. 타일끼리 드리우면 이음매를 따라 점선이 생기고 그리기도 는다.
-		if region.floors.has(piece) or piece in [region.corridor_floor, region.under_piece]:
+		# 바닥은 그림자를 받기만 한다. 타일끼리 드리울 그림자는 없다.
+		if is_floor:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_chunk.add_child(node)
 	_batches.clear()

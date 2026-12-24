@@ -6,7 +6,25 @@ const DUNGEON := "res://scenes/dungeon.tscn"
 const ENDLESS := "res://scenes/endless.tscn"
 const HUB := "res://scenes/hub.tscn"
 
+const TIPS: Array[String] = [
+	"붉은 바닥이 다 차오르는 순간 공격이 닿는다. 그 직전에 구르면 충분하다.",
+	"환경의 위험은 적에게도 통한다. 분출구나 용암으로 적을 꾀어 보자.",
+	"쓰러져도 장비와 재료는 남는다. 금화만 절반을 잃는다.",
+	"같은 갈래의 능력을 모으면 빌드가 완성되어 새 힘이 깨어난다.",
+	"벽에 금이 가 있으면 두드려 보자. 숨은 방이 있을지 모른다.",
+	"대장간에서 재료로 승급하면 같은 장비의 등급이 오른다.",
+	"왕은 체력이 줄어들수록 새로운 기술을 꺼낸다.",
+	"얼어붙은 적을 불로 치면 융해가 일어나 크게 다친다.",
+	"난이도는 심연의 지도에서 언제든 바꿀 수 있다.",
+	"잠근 장비는 한꺼번에 분해해도 사라지지 않는다.",
+]
+
 var busy := false
+
+## 불러오는 동안 까만 화면 가운데에 뜨는 글.
+var _card := VBoxContainer.new()
+var _title: Label
+var _tip: Label
 
 var _shade := ColorRect.new()
 
@@ -18,6 +36,16 @@ func _ready() -> void:
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shade)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card.add_theme_constant_override(&"separation", 16)
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.modulate.a = 0.0
+	add_child(_card)
+	_title = UiStyle.label("", UiStyle.HEAD_FONT, 44, UiStyle.GOLD)
+	_card.add_child(_title)
+	_tip = UiStyle.label("", UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM.lightened(0.2))
+	_card.add_child(_tip)
 
 
 func go(scene: String, fade := 0.35) -> void:
@@ -27,7 +55,15 @@ func go(scene: String, fade := 0.35) -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, fade)
+	var place := scene in [DUNGEON, ENDLESS]
+	if place:
+		_title.text = Run.region().display_name
+		_tip.text = TIPS.pick_random()
+		tween.parallel().tween_property(_card, "modulate:a", 1.0, fade)
 	await tween.finished
+	# 장면을 읽는 동안에는 화면이 멈춘다. 글이 먼저 그려지게 한다.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	get_tree().change_scene_to_file(scene)
@@ -38,4 +74,6 @@ func go(scene: String, fade := 0.35) -> void:
 		await Vfx.warm_up(stage.player.global_position, stage.player.class_data)
 	busy = false
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	create_tween().tween_property(_shade, "color:a", 0.0, fade * 1.4)
+	var out := create_tween().set_parallel()
+	out.tween_property(_shade, "color:a", 0.0, fade * 1.4)
+	out.tween_property(_card, "modulate:a", 0.0, fade)
