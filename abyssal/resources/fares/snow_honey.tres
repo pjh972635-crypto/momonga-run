@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FareData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fare_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/ice-cube.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"snow_honey"
+display_name = "꿀에 절인 눈"
+note = "재사용 대기 -8%"
+giver = &"sculptor"
+gold = 100
+icon = ExtResource("2")
+mods = {&"cdr": 0.08}

@@ -88,6 +88,15 @@ func begin(new_seed := 0) -> void:
 	_done_before = _done_goals()
 
 
+## 마을에서 챙긴 채비를 푼다.
+func unpack_fare() -> void:
+	var fare: FareData = Database.table("fares").get(StringName(Profile.fare))
+	Profile.fare = ""
+	if fare:
+		add_pact(fare.display_name, fare.mods.duplicate())
+		Events.toast.emit("채비를 풀었다: %s   %s" % [fare.display_name, fare.note], fare.icon, UiStyle.GOLD_BRIGHT)
+
+
 func _done_goals() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for goal in AchievementData.all():

@@ -29,6 +29,10 @@ for part in open(os.path.join(ROOT, "tools/stories/people.npc"), encoding="utf-8
     if own:
         table = ", ".join('&"%s": %s' % (k, quote(v.replace("\\n", "\n"))) for k, v in own.items())
         fields.append(f"to_class = Dictionary[StringName, String]({{{table}}})")
+    place, _, after = place.partition("@")
+    fields[4] = f'place = &"{place}"'
+    if after:
+        fields.append(f'after = &"{after}"')
     if extra:
         service, text = extra.removeprefix("service=").split(":")
         fields += [f'service = &"{service}"', f"service_text = {quote(text)}"]

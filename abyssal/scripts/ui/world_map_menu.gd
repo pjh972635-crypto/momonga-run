@@ -75,11 +75,18 @@ func pick(id: StringName) -> void:
 		for villager: Villager in stage.villagers:
 			if villager.data.place == id:
 				_detail.add_child(UiStyle.text("·  %s  %s" % [villager.data.display_name, villager.data.role], UiStyle.TEXT, 17))
+		for region in WorldSites.GROWTH:
+			var plan := WorldSites.GROWTH[region]
+			if plan.place == id:
+				var back := WorldGrowth.has(region)
+				_detail.add_child(UiStyle.text(("✿  " + plan.text) if back else "○  %s 돌파하면 이곳에 돌아오는 것이 있다" % UiStyle.particle(Database.region(region).display_name, "을", "를"), Color(0.7, 1.0, 0.72) if back else UiStyle.TEXT_DIM, 16))
 	_detail.add_child(UiStyle.gap(8))
 	_detail.add_child(UiStyle.text("찾은 곳  %d / %d" % [Profile.found.size(), WorldPlan.PLACES.size()], UiStyle.TEXT_DIM, 17))
 	_detail.add_child(UiStyle.text("다음 목적지  " + stage.objective(), UiStyle.GOLD, 17))
 	if stage.lord:
 		_detail.add_child(UiStyle.text("◆  밤의 군주   %s   %s 근처" % [stage.lord.title(), WorldPlan.PLACES[stage.near_place(stage.lord.position)].name], WildPack.LORD_TONE, 16))
+	if stage.siege:
+		_detail.add_child(UiStyle.text("◆  마을 습격   %s" % stage.siege.title(), Siege.TONE.lightened(0.15), 16))
 	if stage.step:
 		_detail.add_child(UiStyle.text("◉  %s   %s   %s" % ["지난날의 그늘" if stage.step.has("foil") else "발자취", stage.step.title, WorldPlan.PLACES[stage.step.place].name], StoryData.of(Profile.class_id).partner_color.lightened(0.2), 16))
 	for event: RoadEvent in stage.roads:

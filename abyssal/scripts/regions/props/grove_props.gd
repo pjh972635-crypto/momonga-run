@@ -54,9 +54,9 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 				b.limb([out * 0.75, out * 0.4 + Vector3.UP * 1.0, out.rotated(Vector3.UP, 1.2) * 0.35 + Vector3.UP * 2.3, out * 0.15 + Vector3.UP * 3.9] as Array[Vector3], [0.26, 0.3, 0.24, 0.08] as Array[float], 5, _g(BARK.darkened(0.25)), _g(BARK.lightened(0.08)))
 		"giant_mushroom":
 			b.limb([Vector3(0.1, 0, 0), Vector3(-0.08, 1.1, 0.05), Vector3(0.05, 2.5, 0)] as Array[Vector3], [0.52, 0.34, 0.4] as Array[float], 9, _g(PALE.darkened(0.45)), _g(PALE.darkened(0.15)))
-			b.shaft(Vector3(0.05, 2.35, 0), Vector3(0.05, 2.6, 0), 1.0, 1.45, 11, _g(SPORE.darkened(0.3), 0.9), _g(Color(0.42, 0.2, 0.42)))
-			b.shaft(Vector3(0.05, 2.6, 0), Vector3(0.05, 3.15, 0), 1.45, 0.85, 11, _g(Color(0.42, 0.18, 0.4)), _g(Color(0.6, 0.26, 0.5)))
-			b.shaft(Vector3(0.05, 3.15, 0), Vector3(0.05, 3.4, 0), 0.85, 0.0, 11, _g(Color(0.6, 0.26, 0.5)), _g(Color(0.75, 0.35, 0.58)))
+			b.shaft(Vector3(0.05, 2.35, 0), Vector3(0.05, 2.6, 0), 1.0, 1.45, 11, _g(SPORE.darkened(0.3), 0.9), _g(Color(0.38, 0.24, 0.33)))
+			b.shaft(Vector3(0.05, 2.6, 0), Vector3(0.05, 3.15, 0), 1.45, 0.85, 11, _g(Color(0.38, 0.23, 0.32)), _g(Color(0.52, 0.31, 0.41)))
+			b.shaft(Vector3(0.05, 3.15, 0), Vector3(0.05, 3.4, 0), 0.85, 0.0, 11, _g(Color(0.52, 0.31, 0.41)), _g(Color(0.64, 0.41, 0.48)))
 			for i in 7:
 				var turn := b.rng.randf() * TAU
 				var away := b.rng.randf_range(0.5, 1.15)

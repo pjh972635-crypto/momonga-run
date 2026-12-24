@@ -9,6 +9,8 @@ const CHUNK := 16
 @export var rows := 0
 @export var heights: PackedFloat32Array
 ## 0보다 크면 걸을 수 있다. 가장자리까지의 거리다.
+## 지역 -> 돌아올 것들 [조각, 자리, 각도]
+@export var growth := {}
 @export var walk: PackedFloat32Array
 ## 땅 조각의 꼭짓점 배열들
 @export var ground: Array[Array] = []

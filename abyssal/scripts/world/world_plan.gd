@@ -24,6 +24,7 @@ const PLACES: Dictionary[StringName, Dictionary] = {
 	&"ink": {"name": "먹빛 여백", "note": "그림이 끝나고 여백이 시작되는 곳", "kind": Kind.DUNGEON, "pos": Vector2(120, 88), "radius": 12.0, "height": 2.5, "biome": &"ink", "region": &"ink", "stone": Vector2(-7, 5)},
 	&"pit": {"name": "끝없는 심연", "note": "바닥에서 바람이 거슬러 부는 구덩이", "kind": Kind.DUNGEON, "pos": Vector2(-52, 66), "radius": 12.0, "height": -1.6, "biome": &"grave", "region": &"endless", "stone": Vector2(7, -6)},
 	&"star_hill": {"name": "별바라기 언덕", "note": "떨어지는 별에 소원을 빌던 언덕", "kind": Kind.SIGHT, "pos": Vector2(52, -40), "radius": 10.0, "height": 6.5, "biome": &"meadow", "stone": Vector2(4, 5)},
+	&"heroes": {"name": "이름의 뜰", "note": "지난날을 보낸 이들의 석상이 서는 뜰", "kind": Kind.SIGHT, "pos": Vector2(40, 38), "radius": 10.0, "height": 2.4, "biome": &"meadow", "stone": Vector2(3.4, 7.2)},
 	&"three_stones": {"name": "세 문지기의 돌", "note": "옛 문지기들의 이름을 새긴 돌", "kind": Kind.SIGHT, "pos": Vector2(-76, -26), "radius": 9.0, "height": 1.5, "biome": &"grave", "stone": Vector2(4, 5)},
 	&"wreck": {"name": "멈춘 수레", "note": "심연으로 가던 순례단의 마지막 야영지", "kind": Kind.SIGHT, "pos": Vector2(72, 66), "radius": 9.0, "height": 1.5, "biome": &"dust", "stone": Vector2(4, 5)},
 	&"cape": {"name": "등대 터", "note": "불 꺼진 등대만 남은 곶", "kind": Kind.SIGHT, "pos": Vector2(-116, 72), "radius": 9.0, "height": 1.0, "biome": &"coast", "stone": Vector2(4, 5)},
@@ -66,6 +67,8 @@ const ROADS: Array[Array] = [
 	[&"wreck", &"ink", [Vector2(88, 78), Vector2(104, 90)]],
 	[&"grove", &"ink", [Vector2(66, 108), Vector2(90, 104), Vector2(106, 96)]],
 	[&"star_hill", &"frost", [Vector2(48, -62), Vector2(42, -86)]],
+	[&"guild", &"heroes", [Vector2(16, 18), Vector2(24, 36), Vector2(34, 46)]],
+	[&"heroes", &"ash_inn", [Vector2(52, 40), Vector2(68, 36)]],
 ]
 
 ## 땅의 빛깔마다 스며 나오는 것들의 지역.
@@ -74,6 +77,7 @@ const SPILL: Dictionary[StringName, StringName] = {&"meadow": &"crypt", &"grave"
 ## 명소를 살펴보면 읽히는 것.
 const TALES: Dictionary[StringName, Array] = {
 	&"star_hill": ["언덕 위의 돌문에 긁힌 글씨가 남아 있다.", "‘별이 하나 떨어질 때마다 소원을 빌었다. 별이 아니라 등불이 꺼지는 것임을 안 뒤로는 빌지 않았다.’"],
+	&"heroes": ["뜰 한가운데의 돌에는 이름 대신 문장만 새겨져 있다.", "‘이곳에는 이긴 이가 아니라 보내 준 이가 선다. 칼을 겨눈 상대가 누구였는지는 본인만 안다.’"],
 	&"three_stones": ["문지기 셋의 돌이 서로 등을 돌리고 서 있다. 이름은 닳았지만 맹세는 읽힌다.", "‘우리는 문을 지키는 것이 아니다. 문이 우리를 가두게 두는 것이다. 목소리가 밖을 배우지 못하도록.’"],
 	&"wreck": ["수레에는 아직 짐이 실려 있다. 물도 식량도 아닌, 빈 액자 수십 개다.", "순례자들은 심연에 무엇을 바치러 간 것이 아니라 무엇을 받아 오려 했던 모양이다."],
 	&"cape": ["등대의 일지 마지막 장. ‘오늘 불을 껐다. 불빛을 보고 오는 것이 배만이 아님을 알았다.’", "바다 쪽 벽에만 손자국이 가득하다. 모두 안에서 찍힌 것이다."],

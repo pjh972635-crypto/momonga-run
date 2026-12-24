@@ -94,7 +94,7 @@ func is_known(scene: String) -> bool:
 
 const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "trace": "남은 흔적", "after": "돌아와서"}
 ## 걷다가 문득 나누는 말. 저마다 한 번씩만 나온다.
-const WALKS := {"night": "밤이 온다", "dawn": "날이 밝는다", "snow": "눈길에서", "coast": "바닷가에서", "dust": "마른 땅에서", "grove": "깊은 숲에서", "void": "갈라진 하늘 아래", "lord": "보랏빛 기둥 앞에서", "won": "밤을 이기고", "fallen": "쓰러졌다가"}
+const WALKS := {"night": "밤이 온다", "dawn": "날이 밝는다", "snow": "눈길에서", "coast": "바닷가에서", "dust": "마른 땅에서", "grove": "깊은 숲에서", "void": "갈라진 하늘 아래", "lord": "보랏빛 기둥 앞에서", "won": "밤을 이기고", "fallen": "쓰러졌다가", "siege": "마을이 불타기 전에", "saved": "지켜 낸 밤"}
 const BOOK := preload("res://assets/icons/book-cover.svg")
 
 ## 책갈피: [{id, name, icon, scenes: [[장면, 제목] …]}]

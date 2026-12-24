@@ -503,6 +503,197 @@ static func _build(b: RegionProps.Brush, piece: String) -> bool:
 			_door(b, Vector3(0, 0, 1.98))
 			for i in 6:
 				b.box(Vector3(b.rng.randf_range(-3, 3), 0.15, b.rng.randf_range(2.4, 4.0)), Vector3.ONE * b.rng.randf_range(0.3, 0.7), _g(STONE.darkened(0.1)), Basis.from_euler(Vector3(b.rng.randf(), b.rng.randf(), b.rng.randf())))
+		"flower_cart":
+			# 꽃을 가득 실은 손수레
+			b.box(Vector3(0, 0.72, 0), Vector3(2.5, 0.14, 1.3), _g(TIMBER))
+			for z in [-0.68, 0.68]:
+				b.box(Vector3(0, 0.95, z), Vector3(2.6, 0.36, 0.09), _g(TIMBER.lightened(0.12)))
+			for x in [-1.28, 1.28]:
+				b.box(Vector3(x, 0.95, 0), Vector3(0.09, 0.36, 1.4), _g(TIMBER.lightened(0.08)))
+			for z in [-0.82, 0.82]:
+				b.shaft(Vector3(0.35, 0.52, z - 0.05), Vector3(0.35, 0.52, z + 0.05), 0.52, 0.52, 10, _g(TIMBER.darkened(0.25)), _g(TIMBER.darkened(0.1)))
+				b.shaft(Vector3(-1.05, 0, z * 0.7), Vector3(-1.05, 0.7, z * 0.7), 0.06, 0.06, 4, _g(TIMBER), _g(TIMBER))
+			for i in 34:
+				var at := Vector3(b.rng.randf_range(-1.15, 1.15), b.rng.randf_range(1.05, 1.4), b.rng.randf_range(-0.55, 0.55))
+				var bloom: Color = [Color(0.86, 0.36, 0.34), Color(0.93, 0.89, 0.8), Color(0.9, 0.68, 0.3), Color(0.52, 0.52, 0.82)][int((at.x + 1.2) * 1.6) % 4]
+				b.ball(at, Vector3(0.17, 0.13, 0.17), _g(bloom.darkened(0.25)), _g(bloom, 0.05), 6, 3)
+				if i % 3 == 0:
+					b.ball(at + Vector3.DOWN * 0.12, Vector3(0.2, 0.12, 0.2), _g(LEAF.darkened(0.2)), _g(LEAF), 6, 3)
+			for x in [-1.2, 1.2]:
+				b.shaft(Vector3(x, 0.9, -0.62), Vector3(x, 2.45, -0.62), 0.05, 0.05, 5, _g(TIMBER), _g(TIMBER))
+			for i in 6:
+				b.box(Vector3(-1.1 + i * 0.44, 2.36 - 0.05 * (i % 2), -0.2), Vector3(0.44, 0.06, 1.3), _g(Color(0.84, 0.78, 0.66) if i % 2 else Color(0.62, 0.34, 0.4)), Basis(Vector3.RIGHT, 0.24))
+		"snowman":
+			b.ball(Vector3(0, 0.5, 0), Vector3(0.68, 0.6, 0.66), _g(SNOW.darkened(0.16)), _g(SNOW, 0.03), 10, 7)
+			b.ball(Vector3(0, 1.28, 0), Vector3(0.48, 0.44, 0.47), _g(SNOW.darkened(0.12)), _g(SNOW, 0.03), 9, 6)
+			b.ball(Vector3(0, 1.88, 0), Vector3(0.34, 0.33, 0.34), _g(SNOW.darkened(0.08)), _g(SNOW, 0.03), 9, 6)
+			b.shaft(Vector3(0, 1.88, 0.3), Vector3(0.02, 1.84, 0.62), 0.07, 0.0, 5, _g(Color(0.86, 0.46, 0.2)), _g(Color(0.95, 0.6, 0.3)))
+			for x in [-0.12, 0.12]:
+				b.ball(Vector3(x, 1.98, 0.29), Vector3.ONE * 0.05, _g(Color(0.1, 0.1, 0.12)), _g(Color(0.1, 0.1, 0.12)), 5, 3)
+			b.shaft(Vector3(0, 1.52, 0), Vector3(0, 1.64, 0), 0.38, 0.34, 9, _g(Color(0.6, 0.22, 0.2)), _g(Color(0.7, 0.28, 0.24)))
+			b.box(Vector3(0.22, 1.3, 0.42), Vector3(0.16, 0.52, 0.06), _g(Color(0.65, 0.24, 0.21)), Basis(Vector3(0, 0, 1), 0.16))
+			for x in [-1.0, 1.0]:
+				b.shaft(Vector3(x * 0.42, 1.34, 0), Vector3(x * 1.05, 1.72, 0.1), 0.04, 0.02, 4, _g(BARK), _g(BARK))
+			b.shaft(Vector3(0, 2.12, 0), Vector3(0, 2.18, 0), 0.4, 0.4, 9, _g(SLATE.darkened(0.3)), _g(SLATE.darkened(0.2)))
+			b.shaft(Vector3(0, 2.18, 0), Vector3(0.03, 2.52, 0), 0.25, 0.23, 9, _g(SLATE.darkened(0.3)), _g(SLATE.darkened(0.15)))
+		"ice_lamp":
+			# 얼음을 깎아 속에 불을 켠 등
+			b.shaft(Vector3.ZERO, Vector3(0, 0.26, 0), 0.5, 0.42, 6, _g(SNOW.darkened(0.15)), _g(SNOW))
+			for i in 6:
+				var turn := TAU * i / 6.0
+				var out := Vector3(sin(turn), 0, cos(turn))
+				b.shaft(out * 0.32 + Vector3.UP * 0.24, out * 0.26 + Vector3.UP * 1.16, 0.1, 0.07, 4, _g(Color(0.55, 0.76, 0.92), 0.2), _g(Color(0.8, 0.92, 1.0), 0.35))
+			b.shaft(Vector3(0, 0.3, 0), Vector3(0, 0.86, 0), 0.15, 0.03, 6, _g(WARM, 2.4), _g(WARM.lightened(0.3), 3.0))
+			b.crystal(Vector3(0, 1.1, 0), Vector3.UP, 0.62, 0.32, _g(Color(0.6, 0.82, 0.96), 0.3), _g(Color(0.88, 0.96, 1.0), 0.5))
+		"sail_boat":
+			# 돛을 올린 고깃배
+			for i in 7:
+				var t := i / 6.0
+				var wide := 0.98 * sin(clampf(0.18 + t * 0.82, 0.0, 1.0) * PI * 0.86 + 0.25)
+				b.box(Vector3(0, 0.3, -2.0 + t * 4.0), Vector3(wide * 1.5, 0.18, 0.72), _g(TIMBER.darkened(0.25)))
+				for x in [-1.0, 1.0]:
+					b.box(Vector3(x * wide * 0.86, 0.58, -2.0 + t * 4.0), Vector3(0.12, 0.52, 0.72), _g(TIMBER.lightened(0.08 * (i % 2))), Basis(Vector3(0, 0, 1), -x * 0.24))
+					b.box(Vector3(x * wide * 0.94, 0.86, -2.0 + t * 4.0), Vector3(0.18, 0.1, 0.74), _g(Color(0.3, 0.45, 0.52)))
+			b.shaft(Vector3(0, 0.3, 0.2), Vector3(0, 4.3, 0.2), 0.1, 0.06, 6, _g(TIMBER.darkened(0.1)), _g(TIMBER.lightened(0.1)))
+			b.shaft(Vector3(0, 1.2, 0.2), Vector3(0.5, 1.15, -1.7), 0.05, 0.04, 5, _g(TIMBER), _g(TIMBER))
+			var sail := Color(0.84, 0.78, 0.66)
+			for i in 5:
+				var a := i / 5.0
+				var c := (i + 1) / 5.0
+				var edge := func(t: float) -> Vector3: return Vector3(0.48 * (1.0 - t), 1.25 + 2.8 * t, 0.2 - 1.8 * (1.0 - t))
+				var belly := func(t: float) -> Vector3: return Vector3(0.62 * sin(t * PI) * 0.8 + 0.3 * (1.0 - t), 1.25 + 2.8 * t, 0.2 - 0.95 * (1.0 - t))
+				var mast := func(t: float) -> Vector3: return Vector3(0.05, 1.25 + 2.8 * t, 0.15)
+				var tone := _g(sail if i % 2 else Color(0.5, 0.62, 0.66))
+				for pair: Array in [[mast, belly], [belly, edge]]:
+					b.tri(pair[0].call(a), pair[0].call(c), pair[1].call(a), tone, tone, tone)
+					b.tri(pair[1].call(a), pair[0].call(c), pair[1].call(c), tone, tone, tone)
+					b.tri(pair[0].call(a), pair[1].call(a), pair[0].call(c), tone, tone, tone)
+					b.tri(pair[1].call(a), pair[1].call(c), pair[0].call(c), tone, tone, tone)
+			b.ball(Vector3(0.1, 0.5, 1.2), Vector3(0.4, 0.2, 0.4), _g(Color(0.45, 0.42, 0.34)), _g(Color(0.55, 0.52, 0.42)), 7, 4)
+			_lantern(b, Vector3(0, 0.95, 2.0), WARM, 0.9)
+		"flag_pole":
+			# 기도를 적은 다섯 빛깔 천
+			b.shaft(Vector3.ZERO, Vector3(0, 0.3, 0), 0.4, 0.24, 6, _g(STONE.darkened(0.2)), _g(STONE))
+			b.shaft(Vector3(0, 0.2, 0), Vector3(0, 3.9, 0), 0.07, 0.05, 6, _g(TIMBER.darkened(0.15)), _g(TIMBER))
+			b.ball(Vector3(0, 3.98, 0), Vector3.ONE * 0.12, _g(WARM.darkened(0.3)), _g(WARM, 0.3), 6, 4)
+			var tones: Array[Color] = [Color(0.4, 0.52, 0.78), Color(0.88, 0.85, 0.78), Color(0.74, 0.34, 0.32), Color(0.42, 0.58, 0.42), Color(0.85, 0.67, 0.34)]
+			for i in 5:
+				var top := 3.75 - i * 0.56
+				var cloth := _g(tones[i])
+				var pale := _g(tones[i].darkened(0.18))
+				var last := Vector3(0.05, top, 0)
+				for k in 3:
+					var next := Vector3(0.05 + (k + 1) * 0.36, top - 0.06 * (k + 1), 0.13 * sin((k + 1) * 1.9 + i))
+					var drop := Vector3.DOWN * (0.46 - 0.05 * k)
+					for flip in [false, true]:
+						var one := next if flip else last
+						var two := last if flip else next
+						b.tri(one, two, one + drop, cloth, cloth, pale, 0.03, 0.06, 0.06)
+						b.tri(two, two + drop, one + drop, cloth, pale, pale, 0.06, 0.08, 0.06)
+					last = next
+		"windmill":
+			b.shaft(Vector3(0, -0.1, 0), Vector3(0, 0.5, 0), 1.75, 1.62, 10, _g(STONE.darkened(0.25)), _g(STONE.darkened(0.05)))
+			b.shaft(Vector3(0, 0.5, 0), Vector3(0, 4.4, 0), 1.55, 1.02, 10, _g(Color(0.68, 0.53, 0.4).darkened(0.12)), _g(Color(0.76, 0.62, 0.47)))
+			for i in 5:
+				var turn := TAU * i / 5.0 + 0.6
+				b.shaft(Vector3(sin(turn) * 1.6, 0.5, cos(turn) * 1.6), Vector3(sin(turn) * 1.05, 4.4, cos(turn) * 1.05), 0.09, 0.08, 4, _g(TIMBER), _g(TIMBER))
+			b.shaft(Vector3(0, 4.35, 0), Vector3(0, 4.55, 0), 1.25, 1.3, 10, _g(TIMBER), _g(TIMBER))
+			b.shaft(Vector3(0, 4.5, 0), Vector3(0, 5.8, 0), 1.35, 0.12, 10, _g(Color(0.42, 0.28, 0.22).darkened(0.1)), _g(Color(0.55, 0.36, 0.27)), 0.1)
+			_door(b, Vector3(0, 0.1, 1.62))
+			_window(b, Vector3(0, 3.0, 1.26), 0.0)
+			b.shaft(Vector3(0, 4.1, 0.9), Vector3(0, 4.1, 1.72), 0.13, 0.11, 6, _g(TIMBER.darkened(0.2)), _g(TIMBER))
+		"windmill_blades":
+			b.shaft(Vector3(0, 0, -0.08), Vector3(0, 0, 0.12), 0.24, 0.2, 8, _g(TIMBER.darkened(0.2)), _g(TIMBER))
+			for i in 4:
+				var way := Basis(Vector3(0, 0, 1), TAU * i / 4.0)
+				b.box(way * Vector3(0, 1.35, 0), Vector3(0.1, 2.7, 0.08), _g(TIMBER), way)
+				for k in 5:
+					b.box(way * Vector3(0.34, 0.75 + k * 0.44, 0), Vector3(0.62, 0.05, 0.05), _g(TIMBER.lightened(0.1)), way)
+				b.box(way * Vector3(0.36, 1.64, -0.02), Vector3(0.56, 2.0, 0.03), _g(Color(0.86, 0.79, 0.65)), way)
+		"sunflowers":
+			for i in 9:
+				var at := Vector3((i % 3 - 1) * 0.75 + b.rng.randf_range(-0.15, 0.15), 0, (i / 3 - 1) * 0.7 + b.rng.randf_range(-0.15, 0.15))
+				var tall := b.rng.randf_range(1.1, 1.6)
+				var head := at + Vector3(b.rng.randf_range(-0.08, 0.08), tall, 0.1)
+				b.shaft(at, head, 0.045, 0.035, 4, _g(LEAF.darkened(0.2)), _g(LEAF))
+				for k in 2:
+					b.ball(at + Vector3((k * 2 - 1) * 0.2, tall * (0.4 + k * 0.2), 0), Vector3(0.2, 0.05, 0.12), _g(LEAF.darkened(0.15)), _g(LEAF.lightened(0.1)), 6, 3)
+				var way := Vector3(0.25, 0.45, 0.85).normalized()
+				b.shaft(head, head + way * 0.05, 0.3, 0.27, 9, _g(Color(0.88, 0.6, 0.18)), _g(Color(0.96, 0.75, 0.26), 0.05))
+				b.shaft(head + way * 0.04, head + way * 0.1, 0.15, 0.12, 8, _g(Color(0.32, 0.2, 0.12)), _g(Color(0.4, 0.26, 0.15)))
+		"greenhouse":
+			# 유리 돔 속에 빛나는 싹
+			b.shaft(Vector3.ZERO, Vector3(0, 0.45, 0), 1.95, 1.85, 12, _g(STONE.darkened(0.25)), _g(STONE.darkened(0.05)))
+			b.shaft(Vector3(0, 0.44, 0), Vector3(0, 0.5, 0), 1.7, 1.7, 12, _g(Color(0.26, 0.2, 0.15)), _g(Color(0.3, 0.24, 0.17)))
+			for i in 8:
+				var turn := TAU * i / 8.0
+				var rib: Array[Vector3] = []
+				for k in 5:
+					var up := k / 4.0 * PI * 0.5
+					rib.append(Vector3(sin(turn) * cos(up) * 1.8, 0.45 + sin(up) * 2.2, cos(turn) * cos(up) * 1.8))
+				b.limb(rib, [0.06, 0.055, 0.05, 0.05, 0.05] as Array[float], 4, _g(Color(0.5, 0.42, 0.3)), _g(Color(0.66, 0.56, 0.4)))
+			for ring: float in [0.62, 1.05]:
+				var last := Vector3(0, 0.45 + sin(ring) * 2.2, cos(ring) * 1.8)
+				for i in range(1, 13):
+					var turn := TAU * i / 12.0
+					var next := Vector3(sin(turn) * cos(ring) * 1.8, last.y, cos(turn) * cos(ring) * 1.8)
+					b.shaft(last, next, 0.04, 0.04, 4, _g(Color(0.6, 0.5, 0.36)), _g(Color(0.6, 0.5, 0.36)))
+					last = next
+			b.limb([Vector3(0, 0.45, 0), Vector3(0.1, 1.1, 0), Vector3(-0.05, 1.7, 0.05)] as Array[Vector3], [0.14, 0.1, 0.06] as Array[float], 5, _g(BARK), _g(LEAF.lightened(0.1)))
+			for i in 7:
+				var turn := TAU * i / 6.0
+				var out := Vector3(sin(turn), 0, cos(turn)) * (0.0 if i == 6 else 0.5)
+				b.ball(out + Vector3(0, 1.95 if i == 6 else 1.6, 0), Vector3(0.36, 0.26, 0.36), _g(Color(0.24, 0.5, 0.34), 0.25), _g(Color(0.5, 0.95, 0.66), 0.75), 7, 4)
+			for i in 8:
+				var turn := TAU * (i + 0.5) / 8.0
+				b.ball(Vector3(sin(turn) * 1.2, 0.6, cos(turn) * 1.2), Vector3(0.2, 0.22, 0.2), _g(LEAF.darkened(0.2)), _g(Color(0.55, 0.85, 0.6), 0.4), 6, 4)
+		"bell_tower":
+			b.box(Vector3(0, 0.3, 0), Vector3(2.8, 0.6, 2.8), _g(STONE.darkened(0.2)))
+			b.box(Vector3(0, 0.75, 0), Vector3(2.3, 0.34, 2.3), _g(STONE))
+			for row in 6:
+				b.box(Vector3(0, 1.2 + row * 0.56, 0), Vector3(1.9 - row * 0.05, 0.54, 1.9 - row * 0.05), _g(STONE.lightened(0.05).darkened(b.rng.randf() * 0.16)))
+			_door(b, Vector3(0, 0.9, 1.0))
+			_window(b, Vector3(0, 3.6, 0.86), 0.0, 1.2)
+			b.box(Vector3(0, 4.55, 0), Vector3(2.2, 0.2, 2.2), _g(TIMBER))
+			for x in [-0.85, 0.85]:
+				for z in [-0.85, 0.85]:
+					b.box(Vector3(x, 5.3, z), Vector3(0.2, 1.5, 0.2), _g(TIMBER.lightened(0.06)))
+			b.box(Vector3(0, 6.05, 0), Vector3(2.3, 0.16, 2.3), _g(TIMBER))
+			b.shaft(Vector3(0, 6.1, 0), Vector3(0, 7.5, 0), 1.7, 0.08, 4, _g(SLATE), _g(SLATE.lightened(0.12)), 0.0)
+			b.shaft(Vector3(0, 5.0, 0), Vector3(0, 5.6, 0), 0.52, 0.24, 9, _g(Color(0.6, 0.45, 0.22)), _g(Color(0.8, 0.63, 0.34), 0.1))
+			b.ball(Vector3(0, 5.6, 0), Vector3(0.25, 0.18, 0.25), _g(Color(0.7, 0.54, 0.28)), _g(Color(0.85, 0.68, 0.38), 0.1), 8, 4)
+			b.ball(Vector3(0, 4.95, 0), Vector3.ONE * 0.1, _g(Color(0.3, 0.24, 0.16)), _g(Color(0.35, 0.28, 0.18)), 6, 4)
+			for i in 5:
+				var turn := TAU * i / 5.0
+				b.shaft(Vector3(0, 7.8, 0), Vector3(sin(turn) * 0.46, 7.8 + cos(turn) * 0.46, 0), 0.13, 0.0, 4, _g(Color(1.0, 0.86, 0.5), 1.2), _g(Color(1.0, 0.95, 0.75), 1.6))
+		"easel":
+			# 여백을 채우는 중인 그림: 노을 아래 다섯 마을
+			for foot: Vector3 in [Vector3(-0.7, 0, 0.3), Vector3(0.7, 0, 0.3), Vector3(0, 0, -0.8)]:
+				b.shaft(foot, Vector3(foot.x * 0.2, 2.35, 0), 0.05, 0.04, 5, _g(TIMBER.darkened(0.1)), _g(TIMBER.lightened(0.08)))
+			b.box(Vector3(0, 0.82, 0.2), Vector3(1.8, 0.08, 0.2), _g(TIMBER.lightened(0.1)))
+			var lean := Basis(Vector3.RIGHT, -0.14)
+			b.box(Vector3(0, 1.5, 0.12), Vector3(1.9, 1.34, 0.07), _g(TIMBER.darkened(0.2)), lean)
+			b.box(Vector3(0, 1.5, 0.16), Vector3(1.76, 1.2, 0.06), _g(Color(0.9, 0.86, 0.76)), lean)
+			for band: Array in [[1.86, 0.36, Color(0.86, 0.55, 0.4)], [1.6, 0.2, Color(0.92, 0.75, 0.5)], [1.38, 0.24, Color(0.42, 0.5, 0.42)]]:
+				b.box(Vector3(-0.14, band[0], 0.2 - (band[0] - 1.5) * 0.14), Vector3(1.4, band[1], 0.03), _g(band[2]), lean)
+			for i in 5:
+				b.box(Vector3(-0.72 + i * 0.27, 1.47 + 0.05 * (i % 2), 0.24), Vector3(0.12, 0.12, 0.03), _g(WARM, 0.8), lean)
+			b.shaft(Vector3(1.15, 0, 0.5), Vector3(1.15, 0.5, 0.5), 0.26, 0.24, 7, _g(TIMBER), _g(TIMBER.lightened(0.1)))
+			for i in 3:
+				b.ball(Vector3(1.05 + 0.1 * i, 0.55, 0.42 + 0.1 * (i % 2)), Vector3(0.09, 0.06, 0.09), _g([Color(0.75, 0.3, 0.26), Color(0.3, 0.45, 0.66), Color(0.9, 0.75, 0.35)][i]), _g([Color(0.75, 0.3, 0.26), Color(0.3, 0.45, 0.66), Color(0.9, 0.75, 0.35)][i]), 6, 3)
+		"hero_plinth":
+			# 이름의 뜰의 대좌. 이름판은 앞(+Z)에 있다.
+			b.shaft(Vector3(0, -0.1, 0), Vector3(0, 0.2, 0), 0.98, 0.94, 8, _g(STONE.darkened(0.3)), _g(STONE.darkened(0.12)))
+			b.shaft(Vector3(0, 0.2, 0), Vector3(0, 0.72, 0), 0.76, 0.7, 8, _g(STONE.darkened(0.16)), _g(STONE))
+			b.shaft(Vector3(0, 0.72, 0), Vector3(0, 0.86, 0), 0.86, 0.82, 8, _g(STONE.darkened(0.05)), _g(STONE.lightened(0.08)))
+			b.box(Vector3(0, 0.46, 0.7), Vector3(0.7, 0.26, 0.1), _g(WARM.darkened(0.45)))
+		"name_stone":
+			# 뜰 한가운데, 아무 이름도 새기지 않은 돌
+			b.shaft(Vector3(0, -0.1, 0), Vector3(0, 0.24, 0), 1.25, 1.15, 10, _g(STONE.darkened(0.3)), _g(STONE.darkened(0.1)))
+			b.box(Vector3(0, 1.45, 0), Vector3(1.1, 2.5, 0.42), _g(STONE.lightened(0.04)), Basis(Vector3(0, 0, 1), 0.03))
+			b.box(Vector3(0, 2.72, 0), Vector3(1.3, 0.24, 0.6), _g(STONE.darkened(0.08)), Basis(Vector3(0, 0, 1), 0.03))
+			for i in 5:
+				b.box(Vector3(0, 2.1 - i * 0.3, 0.22), Vector3(0.62 - 0.08 * (i % 3), 0.05, 0.03), _g(BLUE, 0.7))
 		"plinth":
 			# 채집하거나 살펴볼 것을 알리는 낮은 돌.
 			b.shaft(Vector3.ZERO, Vector3(0, 0.35, 0), 0.6, 0.46, 7, _g(STONE.darkened(0.2)), _g(STONE))

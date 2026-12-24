@@ -7,6 +7,8 @@ extends Resource
 @export var role := ""
 ## 어느 마을의 어디에 서 있는가.
 @export var place: StringName
+## 이 지역을 돌파해야 돌아오는 사람
+@export var after: StringName
 @export var offset := Vector2.ZERO
 @export var facing := 0.0
 ## 빌려 입는 직업의 몸과 옷

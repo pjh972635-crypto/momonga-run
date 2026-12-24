@@ -246,7 +246,7 @@ func _scatter() -> void:
 			var angle := deg_to_rad(item[3])
 			var solid: Variant = WorldSites.SOLID.get(item[0])
 			var wide: float = maxf(solid.x, solid.y) if solid is Vector2 else solid if solid is float else 0.6
-			if solid and not item[0] in ["campfire", "well"] and not String(item[0]).begins_with("gate_"):
+			if solid and not item[0] in ["campfire", "well", "hero_plinth", "name_stone"] and not String(item[0]).begins_with("gate_"):
 				p = _nudge(p, wide, taken)
 			_place(item[0], p, angle, 1.0, 0.04)
 			_solid(item[0], p, angle, 1.0)
@@ -255,6 +255,21 @@ func _scatter() -> void:
 			taken.append(Vector3(p.x, p.y, wide))
 			if _walk_at(p) < -1.5 or solid and _road_gap(p) < 1.0 and not item[0] in ["campfire", "well"] and not String(item[0]).begins_with("gate_"):
 				print("자리 확인: ", id, " ", item, " %.1f %.1f" % [_walk_at(p), _road_gap(p)])
+	# 나중에 돌아올 것들의 자리를 비워 둔다.
+	for region in WorldSites.GROWTH:
+		var plan := WorldSites.GROWTH[region]
+		var rows := []
+		for item: Array in plan.pieces:
+			var solid: Variant = WorldSites.SOLID.get(item[0])
+			var wide: float = maxf(solid.x, solid.y) if solid is Vector2 else solid if solid is float else 0.6
+			var p: Vector2 = WorldPlan.PLACES[plan.place].pos + Vector2(item[1], item[2])
+			if solid:
+				p = _nudge(p, wide, taken)
+			rows.append([item[0], p, deg_to_rad(item[3])])
+			taken.append(Vector3(p.x, p.y, wide))
+			if _walk_at(p) < 0.0 or solid and _road_gap(p) < wide + 0.4:
+				print("돌아올 자리 확인: ", region, " ", item, " %.1f %.1f" % [_walk_at(p), _road_gap(p)])
+		data.growth[region] = rows
 	for id in WorldPlan.POOLS:
 		var middle: Vector2 = WorldPlan.PLACES[id].pos + WorldPlan.POOLS[id].at
 		taken.append(Vector3(middle.x, middle.y, WorldPlan.POOLS[id].radius))

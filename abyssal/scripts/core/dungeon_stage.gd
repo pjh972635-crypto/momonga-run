@@ -40,6 +40,7 @@ var _loot_rng := RandomNumberGenerator.new()
 
 func _build() -> void:
 	Run.begin(forced_seed)
+	Run.unpack_fare()
 	region = Run.region()
 	layout = DungeonLayout.generate(Run.run_seed, region)
 	dungeon.build(layout, Run.run_seed, region)

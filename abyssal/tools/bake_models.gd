@@ -228,7 +228,7 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 			tools[material] = SurfaceTool.new()
 			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
 		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
-		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF, FACES[kind] if bones.has("eyes") and String(mesh.name).contains("_Head") else [], bones.get("eyes", -1))
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF, FACES[kind] if bones.has("eyes") and String(mesh.name).contains("_Head") else [], bones.get("eyes", -1), _feet(bones) if kind else {})
 	if kind:
 		_append(tools.values()[0], Garments.new(bones).finish(kind), {}, carry)
 	var out := ArrayMesh.new()
@@ -241,6 +241,21 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 		out.surface_set_material(out.get_surface_count() - 1, material)
 	out.set_meta(&"skin", skin)
 	return out
+
+
+func _feet(bones: Dictionary) -> Dictionary:
+	var out := {}
+	for name_: String in ["foot.l", "foot.r", "toes.l", "toes.r", "lowerleg.l", "lowerleg.r"]:
+		out[bones[name_]] = true
+	return out
+
+
+## 살빛이 도는 칸으로 칠한 신발은 짙은 가죽 칸으로 옮긴다. 명암의 자리는 지킨다.
+func _shoe(uv: Vector2) -> Vector2:
+	var cell := Vector2i(int(uv.x * 8.0), int(uv.y * 4.0))
+	if cell != Vector2i(3, 2):
+		return uv
+	return Vector2((6.42) / 8.0, (0.62 + 0.34 * fposmod(uv.y * 4.0, 1.0)) / 4.0)
 
 
 ## 눈과 눈썹은 색판의 칸으로 가른다.
@@ -270,7 +285,7 @@ func _slim_face(p: Vector3) -> Vector3:
 	return Vector3(p.x * lerpf(1.0, 0.8, low), p.y, p.z * lerpf(1.0, 0.92, low))
 
 
-func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], slim := false, back := -INF, face := [], eyes := -1) -> void:
+func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], slim := false, back := -INF, face := [], eyes := -1, feet := {}) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -305,7 +320,7 @@ func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Tra
 				moved += carry[ids[k]] * point * (amount[k] / total)
 				normal += carry[ids[k]].basis.inverse().transposed() * normals[i] * (amount[k] / total)
 		tool.set_normal(normal.normalized())
-		tool.set_uv(uvs[i])
+		tool.set_uv(_shoe(uvs[i]) if feet.has(ids[0]) and amount[0] > 0.5 else uvs[i])
 		tool.set_bones(ids)
 		tool.set_weights(amount)
 		tool.add_vertex(moved)

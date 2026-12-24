@@ -102,6 +102,11 @@ func _draw() -> void:
 		draw_circle(at, mark * 0.7 + 3.0 + pulse * 2.0, Color(WildPack.LORD_TONE, 0.3), true, -1.0, true)
 		draw_circle(at, mark * 0.7 + 1.0, Color(0.06, 0.03, 0.1, 0.92), true, -1.0, true)
 		draw_texture_rect(preload("res://assets/icons/horned-skull.svg"), Rect2(at - Vector2.ONE * mark * 0.6, Vector2.ONE * mark * 1.2), false, WildPack.LORD_TONE)
+	if stage.siege:
+		var at := spot(Vector2(stage.siege.position.x, stage.siege.position.z)) + Vector2(mark + 5.0, -mark - 4.0)
+		draw_circle(at, 9.0 + 2.0 * sin(Time.get_ticks_msec() * 0.005), Color(Siege.TONE, 0.35), true, -1.0, true)
+		draw_circle(at, 7.0, Color(0.06, 0.03, 0.1, 0.92), true, -1.0, true)
+		draw_texture_rect(preload("res://assets/icons/vortex.svg"), Rect2(at - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, Siege.TONE.lightened(0.2))
 	for event: RoadEvent in stage.roads:
 		if whole or event.position.distance_to(stage.player.global_position) < 70.0:
 			var at := spot(Vector2(event.position.x, event.position.z))

@@ -6,6 +6,10 @@ const PATH := "res://resources/world/world.res"
 
 var data: WorldData
 var layout: WorldLayout
+## 가져온 모델(통, 상자, 장작)의 먹칠
+var ink := ShaderMaterial.new()
+## 나중에 세운 것들의 자리: x, z, 반지름
+var later: Array[Vector3] = []
 var _paint := RegionProps.material(0.75)
 var _lights: Array[OmniLight3D] = []
 var _clock := 0.0
@@ -85,7 +89,6 @@ func _water(grain: Texture2D) -> void:
 
 
 func _props() -> void:
-	var ink := ShaderMaterial.new()
 	ink.shader = DungeonBuilder.SHADER
 	ink.set_shader_parameter(&"albedo_tex", DungeonBuilder.TEXTURE)
 	ink.set_shader_parameter(&"tint", Color(0.86, 0.84, 0.8))
@@ -182,6 +185,9 @@ func spot(id: StringName, piece: String) -> Vector3:
 
 ## 나무와 집에 겹치지 않는 자리인가.
 func is_clear(pos: Vector2, gap: float) -> bool:
+	for spot in later:
+		if pos.distance_to(Vector2(spot.x, spot.y)) < spot.z + gap:
+			return false
 	var i := 0
 	while i < data.trunks.size():
 		var trunk := data.trunks[i]

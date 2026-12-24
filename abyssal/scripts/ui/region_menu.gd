@@ -201,6 +201,9 @@ func _show(place: RegionData) -> void:
 	if not open:
 		_show_condition(place)
 		return
+	var fare: FareData = Database.table("fares").get(StringName(Profile.fare))
+	if fare:
+		_detail.add_child(UiStyle.text("챙긴 채비    %s   %s" % [fare.display_name, fare.note], UiStyle.GOLD_BRIGHT, 18))
 	if place.id == Run.ENDLESS:
 		_show_endless()
 		return

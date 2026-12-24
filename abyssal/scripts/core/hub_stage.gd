@@ -21,6 +21,7 @@ var terrain: WorldTerrain
 var bar: HBoxContainer
 var tags := NameTags.new()
 var life: WorldLife
+var growth: WorldGrowth
 ## 다음 말까지의 고요와, 방금 끝난 싸움에 대해 할 말
 var _quiet := 6.0
 var _after_fight := ""
@@ -32,6 +33,8 @@ var lord: WildPack
 var _seat: WildPack
 ## 지난날의 그늘. 발자취를 모두 되짚어야 나타난다.
 var foil: Foil
+## 마을에 열린 균열
+var siege: Siege
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -51,6 +54,8 @@ func _build() -> void:
 	Ground.use(layout, self)
 	terrain.set_meta(&"grounded", true)
 	add_child(terrain)
+	growth = WorldGrowth.create(self)
+	add_child(growth)
 	life = WorldLife.create(self)
 	add_child(life)
 	for id in WorldPlan.POOLS:
@@ -88,12 +93,15 @@ func _populate() -> void:
 	_wilds()
 	_roads()
 	_fires()
+	_heroes()
 	_trail()
+	_siege()
 	_quick_bar()
 	ui.hud.show_world(self)
 	_music()
 	Events.discovered.connect(func(_id: StringName) -> void: _refresh_people())
 	Events.player_died.connect(_on_fallen)
+	growth.announce()
 	if not _tell_tale():
 		ui.hud.show_banner(whereabouts(), "돌아온 것을 환영한다" if Profile.runs else WorldPlan.PLACES[_here].note)
 
@@ -143,6 +151,8 @@ func _gates() -> void:
 
 func _people() -> void:
 	for npc: NpcData in Database.table("npcs").values():
+		if npc.after and Profile.region_clears.get(String(npc.after), 0) == 0:
+			continue
 		var villager := Villager.create(npc)
 		villager.position = WorldPlan.center(npc.place) + WorldPlan.flat(npc.offset)
 		villager.position.y = 0.0
@@ -296,6 +306,66 @@ func _fires() -> void:
 				stations.append({"title": "모닥불에서 쉬기", "pos": pos, "reach": 2.3, "kind": &"fire", "action": _sit.bind(pos)})
 				_fire_tags.append(tags.add(pos + Vector3.UP * 1.7, "모닥불"))
 	_mark_fires()
+
+
+## 되살아난 마을 가운데 하나에 균열이 열린다. 탐험을 다녀올 때마다 한 번.
+func _siege() -> void:
+	var towns := Siege.villages()
+	if towns.is_empty() or Profile.runs < 2 or Profile.gathered.get("siege", -1) >= Profile.runs:
+		return
+	var from := RegionData.ordered().filter(func(r: RegionData) -> bool: return r.id != Run.ENDLESS and WorldGrowth.has(r.id))
+	var where: StringName = towns[Profile.runs % towns.size()]
+	siege = Siege.open_at(self, where, _arena(where), from.back())
+	siege.cleared.connect(_on_siege_won)
+	add_child(siege)
+	Events.toast.emit("%s에 균열이 열렸다" % WorldPlan.PLACES[where].name, preload("res://assets/icons/vortex.svg"), Siege.TONE)
+
+
+## 마을을 지켜 낸 보답: 금화와 조각, 재료, 그리고 그 마을의 채비 하나.
+func _on_siege_won(pack: WildPack) -> void:
+	siege.shut()
+	var gold := 0
+	for foe in pack.foes:
+		Profile.record_kill(foe.id)
+		gold += foe.gold * 3
+	Profile.gold += gold
+	Profile.shards += 8
+	Profile.add_mastery(50)
+	Profile.tally("sieges")
+	var goods := MaterialData.of_region(pack.region.id)
+	Profile.add_material(goods.id, 2)
+	var where := siege.place
+	siege = null
+	Sfx.play(&"secret", -1.0)
+	ui.hud.show_banner(WorldPlan.PLACES[where].name, "마을을 지켜 냈다")
+	Events.toast.emit("금화 +%d   조각 +8   %s 2개" % [gold, goods.display_name], goods.icon, UiStyle.GOLD_BRIGHT)
+	if Profile.fare == "":
+		for fare: FareData in Database.table("fares").values():
+			var giver: NpcData = Database.table("npcs")[fare.giver]
+			if giver.place == where and WorldGrowth.has(giver.after):
+				Profile.fare = String(fare.id)
+				Events.toast.emit("%s %s 그냥 쥐여 주었다   %s" % [UiStyle.particle(giver.display_name, "이", "가"), UiStyle.particle(fare.display_name, "을", "를"), fare.note], fare.icon, UiStyle.GOLD_BRIGHT)
+				break
+	var words: Array = Siege.THANKS[where]
+	var lines: Array[Dictionary] = [{"kind": StoryData.SAY, "who": words[0], "text": words[1], "color": Color(0.75, 0.9, 0.7)}]
+	var story := StoryData.of(Profile.class_id)
+	if not Profile.has_seen("walk.saved") and story and story.has_scene("walk.saved"):
+		Profile.see("walk.saved")
+		lines.append_array(story.lines("walk.saved"))
+	ui.hud.subtitles.say(lines)
+	_quiet = 14.0
+	Profile.save()
+	await get_tree().create_timer(1.4).timeout
+	if is_instance_valid(pack):
+		pack.queue_free()
+
+
+## 이름의 뜰: 지난날을 보낸 직업마다 석상이 선다.
+func _heroes() -> void:
+	for id: StringName in HeroStatue.ORDER:
+		var statue := HeroStatue.create(id, HeroStatue.ORDER.find(id))
+		add_child(statue)
+		stations.append({"title": statue.title(), "pos": statue.front(), "reach": 1.5, "kind": &"statue", "action": func() -> void: talk(statue.words(), Callable())})
 
 
 ## 직업마다의 발자취. 돌파한 지역이 늘면 세계 어딘가에 하나씩 드러난다.
@@ -539,12 +609,29 @@ func _talk(villager: Villager) -> void:
 	if request:
 		extras.append(["부탁을 듣는다:  " + request.display_name, _offer.bind(villager, request)])
 	var service := villager.data.service
-	if service:
+	if service == &"fare":
+		for fare in FareData.of_giver(villager.data.id):
+			extras.append([fare.offer(), _take_fare.bind(fare, villager), Color.WHITE if fare.can_take() else UiStyle.TEXT_DIM])
+	elif service:
 		var doors: Dictionary[StringName, Callable] = {&"smith": stations[1].action, &"codex": stations[2].action, &"regions": _open_regions, &"classes": _open_classes, &"map": _open_map, &"looks": stations[3].action}
 		extras.append([villager.data.service_text, doors[service]])
 	talk(lines, func() -> void:
 		villager.rest()
 		villager.refresh(), extras, villager.data)
+
+
+## 채비는 하나만 들고 갈 수 있다. 다음 탐험이 시작될 때 쓰인다.
+func _take_fare(fare: FareData, villager: Villager) -> void:
+	villager.rest()
+	villager.refresh()
+	if not fare.can_take():
+		Events.toast.emit("금화가 모자라다" if Profile.gold < fare.gold else "이미 챙겼다", null, UiStyle.TEXT_DIM)
+		return
+	Profile.gold -= fare.gold
+	Profile.fare = String(fare.id)
+	Profile.save()
+	Sfx.play(&"secret", -5.0)
+	Events.toast.emit("다음 탐험의 채비: %s   %s" % [fare.display_name, fare.note], fare.icon, UiStyle.GOLD_BRIGHT)
 
 
 ## 맡은 부탁과 얽힌 사람이면 그 이야기부터 한다.
@@ -733,6 +820,8 @@ func _remember() -> void:
 
 ## 등불이 켜진 마을 안인가. 몬스터가 들어오지 못하고, 스킬도 쓰지 않는다.
 func is_safe() -> bool:
+	if siege and siege.state == WildPack.State.AWAKE:
+		return false
 	for id in WorldPlan.PLACES:
 		if WorldPlan.PLACES[id].kind == WorldPlan.Kind.VILLAGE and _inside(id):
 			return true
@@ -750,6 +839,8 @@ func _rivals() -> Array[WildPack]:
 		out.append(lord)
 	if foil:
 		out.append(foil)
+	if siege:
+		out.append(siege)
 	for event in roads:
 		if event.pack:
 			out.append(event.pack)

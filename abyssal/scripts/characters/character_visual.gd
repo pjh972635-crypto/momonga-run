@@ -419,6 +419,31 @@ func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0) -> void:
 		mesh.material_override = _dyed[key]
 
 
+## 동작의 한순간에서 멈춘다.
+func pose_at(anim: StringName, time: float) -> void:
+	_anim.play(_resolve(anim), 0.0)
+	_anim.seek(time, true)
+	_anim.pause()
+	_anim.process_mode = Node.PROCESS_MODE_DISABLED
+	set_process(false)
+
+
+## 돌로 새긴 듯한 몸. 옷과 얼굴의 명암만 남긴다.
+func make_statue(tone := Color(0.4, 0.41, 0.42)) -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.get_active_material(0) as BaseMaterial3D
+		var texture: Texture2D = source.albedo_texture if source else null
+		var key := [&"statue", texture, tone]
+		if not _dyed.has(key):
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://shaders/statue.gdshader")
+			material.set_shader_parameter(&"skin", texture)
+			material.set_shader_parameter(&"tone", tone)
+			material.set_shader_parameter(&"painted", texture == null)
+			_dyed[key] = material
+		mesh.material_override = _dyed[key]
+
+
 func flash(color := Color.WHITE, strength := 0.6) -> void:
 	if _flash_tween:
 		_flash_tween.kill()

@@ -20,10 +20,12 @@ func _ready() -> void:
 		for request in RequestData.all().slice(0, 4):
 			Profile.requests[String(request.id)] = 0
 		Profile.materials[String(MaterialData.of_region(&"crypt").id)] = 3
-	for id: String in ["crypt", "frost", "sunken", "void", "ash", "grove"].slice(0, int(_env("WON", "0"))):
+	for id: String in ["crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"].slice(0, int(_env("WON", "0"))):
 		Profile.see(id + ".won")
 		Profile.see(id + ".after")
 		Profile.region_clears[id] = 1
+	for id in HeroStatue.ORDER.slice(0, int(_env("STATUES", "0"))):
+		Profile.story.get_or_add(String(id), {})["foil.won"] = 1
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)

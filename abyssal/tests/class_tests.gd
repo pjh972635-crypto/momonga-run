@@ -129,7 +129,11 @@ func _measure(action: Callable, boons: Dictionary, spots: Array, crit := false) 
 
 func _hit(foe: Enemy, attack: AttackData, crit := false) -> float:
 	var before := foe.health
+	# 치명타 운이 배율 비교를 흔들지 않게 한다.
+	var luck := _player.crit_chance
+	_player.crit_chance = 0.0
 	var info := DamageInfo.from_attack(attack, _player, foe.global_position)
+	_player.crit_chance = luck
 	info.is_crit = crit
 	info.hitstop = 0.0
 	foe.receive_hit(info)

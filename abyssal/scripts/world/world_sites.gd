@@ -15,7 +15,8 @@ const SOLID: Dictionary[String, Variant] = {
 	"gate_ash": Vector2(4.6, 1.2), "gate_grove": Vector2(4.4, 0.8), "gate_ink": Vector2(3.2, 0.3),
 	"ice_crystal_large": 1.1, "frozen_statue": 0.9, "sunken_statue": 0.9, "statue_head": 0.9, "obelisk": 0.8, "void_crystal": 0.6, "astrolabe": 1.0,
 	"ink_pine": 0.6, "ink_stone": 1.0, "war_wreck": 1.2, "ruin_pillar": 0.9, "giant_mushroom": 0.7, "coral": 0.7, "broken_giant": 1.3, "origin_pillar": 0.8,
-	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "trilith": Vector2(2.0, 0.6), "telescope": 0.7, "fallen_star": 1.1, "wish_line": Vector2(1.7, 0.2), "spring_rock": Vector2(1.9, 0.9), "sunken_pillar": 0.9,
+	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "trilith": Vector2(2.0, 0.6), "telescope": 0.7, "fallen_star": 1.1, "wish_line": Vector2(1.7, 0.2), "spring_rock": Vector2(1.9, 0.9), "flower_cart": Vector2(1.4, 0.9), "snowman": 0.7, "ice_lamp": 0.45, "sail_boat": Vector2(1.2, 2.3), "flag_pole": 0.35,
+	"windmill": 1.75, "sunflowers": Vector2(1.0, 0.9), "greenhouse": 1.95, "bell_tower": Vector2(1.4, 1.4), "easel": Vector2(1.0, 0.6), "hero_plinth": 0.95, "name_stone": 1.2, "sunken_pillar": 0.9,
 }
 
 const SITES: Dictionary[StringName, Array] = {
@@ -76,6 +77,11 @@ const SITES: Dictionary[StringName, Array] = {
 	&"star_hill": [
 		["oak_big", -5.4, -4.6, 0], ["trilith", 5.4, -5.2, -30], ["fallen_star", 0.4, -4.6, 0], ["telescope", 5.8, -1.2, -35], ["wish_line", -6.6, -1.4, 70], ["wish_line", 3.2, -7, 10], ["star_shards", -2, -6.4, 50], ["flowers_blue", 0.8, -1.8, 0], ["flowers_blue", -4.4, 1.2, 30], ["flowers", 2.6, 1.4, 0], ["tent", -5.8, 1.8, 60], ["campfire", -2.2, 1.6, 0], ["star_shards", 2.6, -3.4, 0],
 	],
+	&"heroes": [
+		["name_stone", 0, -0.6, 45], ["hero_plinth", -4.6, 5.1, 138], ["hero_plinth", -6.1, 3.2, 118], ["hero_plinth", -6.8, 0.8, 97], ["hero_plinth", -6.7, -1.6, 77], ["hero_plinth", -5.7, -3.9, 56],
+		["hero_plinth", -4.0, -5.6, 36], ["hero_plinth", -1.8, -6.7, 15], ["hero_plinth", 0.7, -6.9, -6], ["hero_plinth", 3.0, -6.2, -26], ["hero_plinth", 5.0, -4.7, -46],
+		["oak_gold", -9, -4.4, 0], ["oak_gold", -3.2, -9.6, 60], ["lamp_post", -2, 7.8, 180], ["lamp_post", 7.4, 1.8, 0], ["flowers", -3, -3, 0], ["flowers_blue", 1.8, -4, 40], ["flowers", 3.4, 2.6, 0], ["flowers_blue", -4.2, 1.2, 70],
+	],
 	&"three_stones": [
 		["trilith", 0, -4.6, 0], ["trilith", -5.2, -0.8, 65], ["trilith", 5, -1.4, -60], ["plinth", 0, 0.4, 0], ["flowers", 1.6, 1.8, 0], ["grave_broken", -3.4, 4.2, 0],
 	],
@@ -91,6 +97,19 @@ const SITES: Dictionary[StringName, Array] = {
 	&"spring": [
 		["spring_rock", 0.2, -5.9, 0], ["oak_gold", -5.8, -5, 0], ["oak_big", 6, -5.4, 0], ["lotus", -1.7, -2.5, 0], ["lotus", 2, -1.2, 80], ["lotus", 1.2, -3.4, 200], ["flowers", -4.2, -2.6, 0], ["flowers_blue", -4.4, -0.8, 40], ["flowers_red", -3.6, 1.0, 0], ["flowers", -2.4, 2.6, 90], ["flowers_blue", 2.6, 2.6, 0], ["flowers_red", 4.0, 0.8, 30], ["flowers", 4.6, -1.0, 0], ["flowers_blue", 4.4, -3.0, 70], ["flowers_red", -5.6, 1.6, 20], ["flowers", 5.8, 2.4, 0], ["flowers_blue", -4.6, 3.6, 0], ["flowers", 0.6, 4.6, 10], ["flowers_red", -6.2, -1.8, 50], ["flowers_red", 6.2, -2.2, 0], ["reed", -3.2, -4.4, 0], ["reed", 3.4, -4.6, 50],
 	],
+}
+
+## 던전을 돌파하면 그 곁에 돌아오는 것들. 자리는 세계를 구울 때 함께 비워 둔다.
+## text는 돌아온 날의 알림이다.
+const GROWTH: Dictionary[StringName, Dictionary] = {
+	&"crypt": {"place": &"guild", "text": "등불마을에 꽃시장이 섰다", "pieces": [["flower_cart", -1.4, 17.2, 170], ["flowers", 1.2, 18, 0], ["flowers_red", -3.8, 16.4, 30], ["flowers_blue", 0.6, 15.6, 60], ["lamp_post", 2.4, 17, 0]]},
+	&"frost": {"place": &"frost_village", "text": "서리목에 해빙 잔치가 열렸다", "pieces": [["snowman", -3.4, 9.2, 30], ["ice_lamp", 5, 11, 0], ["ice_lamp", -8.4, -0.6, 0], ["wish_line", 7.6, 4.6, -40], ["ice_lamp", -0.8, 6.4, 0]]},
+	&"sunken": {"place": &"harbour", "text": "소금나루에 고깃배가 돌아왔다", "pieces": [["sail_boat", 11.4, 1.6, -55], ["net_rack", 7.4, 6.4, -30], ["crates_stacked", 8.4, -10.4, 0], ["barrel_large", 7.2, -11.2, 0], ["wish_line", -8.8, 1, 60]]},
+	&"void": {"place": &"three_stones", "text": "세 문지기의 돌에 순례자가 돌아왔다", "pieces": [["flag_pole", -6.6, 4.6, 0], ["flag_pole", 1.6, 6.4, 20], ["flag_pole", 4.4, -7.6, 0], ["campfire", -4.6, 1.9, 0], ["tent", -7.4, 1.4, 90]]},
+	&"ash": {"place": &"ash_inn", "text": "재의 여관에 풍차가 다시 돈다", "pieces": [["windmill", -3.4, 11.2, 25], ["sunflowers", 2.8, 10.6, 0], ["sunflowers", -9.2, -9, 40], ["hay", 0.6, 11.4, 0]]},
+	&"grove": {"place": &"moss", "text": "이끼골에 온실이 숨을 쉰다", "pieces": [["greenhouse", -1.2, 12.2, 0], ["sunflowers", 5, 11, 0], ["flowers_red", -3.6, 10.6, 0], ["flowers", 2.2, 12.6, 30], ["lamp_post", 2.4, 9.8, 0]]},
+	&"origin": {"place": &"guild", "text": "등불마을에 별의 종탑이 섰다", "pieces": [["bell_tower", -17, 2, 60], ["star_shards", -15.4, 4.6, 0], ["flowers_blue", -18.8, 4, 0], ["flowers", -14.8, 0.2, 40]]},
+	&"ink": {"place": &"wreck", "text": "멈춘 수레에 화공들이 자리를 폈다", "pieces": [["easel", -1.4, 5.6, 20], ["tent", -6, 5.8, 110], ["ink_lamp", 1.8, 6.4, 0], ["ink_scrolls", 6.6, -0.4, -60], ["flowers_red", -3.4, 6.6, 0]]},
 }
 
 

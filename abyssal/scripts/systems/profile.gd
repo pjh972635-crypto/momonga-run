@@ -61,6 +61,8 @@ var gathered: Dictionary = {}
 var requests: Dictionary = {}
 ## 직업 id -> {본 장면 이름: 1, "mind": 마음의 기울기}
 var story: Dictionary = {}
+## 다음 탐험에 가져갈 채비 (FareData의 id)
+var fare := ""
 
 
 func _ready() -> void:
@@ -97,6 +99,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	hour = DayTime.START
 	gathered = {}
 	requests = {}
+	fare = ""
 	story = {}
 	save()
 	changed.emit()
@@ -124,7 +127,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -223,6 +226,9 @@ func _apply(data: Dictionary) -> bool:
 	hour = fposmod(float(data.get("hour", DayTime.START)), 24.0)
 	gathered = _ints(_map(data.get("gathered")))
 	requests = _ints(_map(data.get("requests")))
+	fare = str(data.get("fare", ""))
+	if not Database.table("fares").has(StringName(fare)):
+		fare = ""
 	story = {}
 	var told := _map(data.get("story"))
 	for owner_class: String in told:
