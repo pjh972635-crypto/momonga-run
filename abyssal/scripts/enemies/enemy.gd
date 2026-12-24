@@ -58,6 +58,10 @@ var breaks_walls := false
 
 ## 특수 정예 수식어. 비어 있으면 평범한 적이다.
 var affix: StringName = &""
+## 이름난 적의 이름. 있으면 이것으로 부른다.
+var epithet := ""
+## 이름난 적의 몸집
+var stature := 1.0
 
 var _health_scale := 1.0
 var _attack_scale := 1.0
@@ -112,7 +116,7 @@ func _ready() -> void:
 		visual = data.body_script.new()
 		visual.name = "Visual"
 		add_child(visual)
-	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, trait_data.get("color", data.rim_color), data.model_scale * trait_data.get("size", 1.0))
+	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, trait_data.get("color", data.rim_color), data.model_scale * trait_data.get("size", 1.0) * stature)
 	visual.outline(2.2, 1.0)
 	EnemyLook.apply(visual, data, trait_data)
 	_orbit = [-1.0, 1.0].pick_random()
@@ -200,6 +204,8 @@ func max_poise() -> float:
 
 
 func title() -> String:
+	if epithet:
+		return epithet
 	return "%s %s" % [affix_data().name, data.display_name] if affix else data.display_name
 
 

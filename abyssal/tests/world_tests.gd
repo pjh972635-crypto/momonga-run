@@ -60,8 +60,34 @@ func _run() -> void:
 	await _travel(hub)
 	await _walk(hub)
 	await _tales(hub)
+	_book()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+## 도감의 이야기 책: 모든 장면이 어느 책갈피엔가 실려 있고, 겪은 것만 읽힌다.
+func _book() -> void:
+	var lost: PackedStringArray = []
+	for id: StringName in Database.table("classes"):
+		var story := StoryData.of(id)
+		var shown := []
+		for one in story.chapters():
+			for scene: Array in one.scenes:
+				shown.append(scene[0])
+		for scene: String in story.scene_names():
+			if not shown.has(scene):
+				lost.append("%s %s" % [id, scene])
+		for scene: String in shown:
+			if not story.has_scene(scene):
+				lost.append("%s 없는 %s" % [id, scene])
+	check("모든 장면이 이야기 책에 실린다", lost.is_empty(), lost.slice(0, 5))
+	Profile.reset(&"knight")
+	Profile.see("prologue")
+	var story := StoryData.of(&"knight")
+	check("겪지 않은 이야기는 가린다", story.is_known("prologue.open") and not story.is_known("crypt.boss") and not story.is_known("ending.light"))
+	Profile.see("crypt.won")
+	Profile.see("ink.after")
+	check("돌파한 지역과 맞은 결말은 열린다", story.is_known("crypt.boss") and not story.is_known("crypt.after") and story.is_known("ending.light") and not story.is_known("ending.dark"))
 
 
 func _stories() -> void:

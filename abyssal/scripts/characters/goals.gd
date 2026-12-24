@@ -69,6 +69,7 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"counters": return "푸른 빛 %d번 맞받아치기" % amount
 		&"requests": return "마을 사람의 부탁 %d개 들어주기" % amount
 		&"places": return "세계에서 %d곳 찾기" % amount
+		&"lords": return "밤의 군주 %d번 쓰러뜨리기" % amount
 		&"wilds": return "들판의 무리 %d번 흩기" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

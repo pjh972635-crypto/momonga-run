@@ -78,6 +78,8 @@ func pick(id: StringName) -> void:
 	_detail.add_child(UiStyle.gap(8))
 	_detail.add_child(UiStyle.text("찾은 곳  %d / %d" % [Profile.found.size(), WorldPlan.PLACES.size()], UiStyle.TEXT_DIM, 17))
 	_detail.add_child(UiStyle.text("다음 목적지  " + stage.objective(), UiStyle.GOLD, 17))
+	if stage.lord:
+		_detail.add_child(UiStyle.text("◆  밤의 군주   %s   %s 근처" % [stage.lord.title(), WorldPlan.PLACES[stage.near_place(stage.lord.position)].name], WildPack.LORD_TONE, 16))
 	if stage.step:
 		_detail.add_child(UiStyle.text("◉  발자취   %s   %s" % [stage.step.title, WorldPlan.PLACES[stage.step.place].name], StoryData.of(Profile.class_id).partner_color.lightened(0.2), 16))
 	for request in RequestData.active().slice(0, 5):

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"lords_10"
+display_name = "새벽의 전령"
+group = "journey"
+order = 46
+goal = &"lords"
+goal_amount = 10
+gold = 1500
+shards = 40

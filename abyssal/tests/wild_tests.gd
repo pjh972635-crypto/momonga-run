@@ -54,10 +54,46 @@ func _fights() -> void:
 		hub.player.input = bot
 		hub.player.add_child(bot)
 		var wins := 0
+		# 무엇에 얼마나 맞았는지 (싸움마다)
+		var pain := {}
+		var note := func(from: String, amount: float) -> void: pain[from] = pain.get(from, 0.0) + amount
+		Events.hit_landed.connect(func(info: DamageInfo, target: Combatant, _result: int, dealt: float) -> void:
+			if target is Player:
+				note.call("%s/%s" % [(info.source as Enemy).data.id if info.source is Enemy else "-", info.attack.resource_path.get_file().get_basename() if info.attack else info.label], dealt))
+		Events.status_damage.connect(func(target: Combatant, amount: float) -> void:
+			if target is Player:
+				note.call("상태", amount))
 		var times: PackedStringArray = []
+		var part_lord := OS.get_environment("LORD") != ""
 		var tried := [0, 4, 7, 11, 14]
 		for index: int in tried:
 			var pack := hub.packs[index]
+			if part_lord:
+				Profile.hour = 12.0
+				while hub.lord:
+					hub.lord.sleep() if hub.lord.state == WildPack.State.AWAKE else null
+					await get_tree().physics_frame
+				Profile.hour = 22.5
+				Profile.gathered.clear()
+				Profile.runs = index
+				for gate: String in ["crypt", "frost", "sunken", "void", "ash"]:
+					Profile.region_clears[gate] = 1
+				_put(hub, WorldPlan.center(&"guild"))
+				while hub.lord == null:
+					await get_tree().physics_frame
+				pack = hub.lord
+				# 그 지역에 닿을 무렵의 차림: 앞 지역에서 주운 것 가운데 나은 것을 입는다.
+				var rng := RandomNumberGenerator.new()
+				rng.seed = index
+				Profile.bag.clear()
+				Profile.equipped.clear()
+				var from := RegionData.ordered()[maxi(0, pack.region.order - 2)]
+				for i in 6 + 3 * pack.region.order:
+					var item := ItemFactory.roll(rng, from.luck, 0, from.id)
+					Profile.add_item(item)
+					if Profile.is_better(item):
+						Profile.equip(item)
+				hub.player.refresh_stats()
 			hub.player.health = hub.player.max_health
 			if OS.has_environment("HOUR"):
 				Profile.hour = float(OS.get_environment("HOUR"))
@@ -77,7 +113,12 @@ func _fights() -> void:
 				wins += 1
 			elif not hub.player.is_dead:
 				print("  남은 것: 나 %s 상태 %d 이동 %s 안전 %s 무리 %d 대기 %d " % [hub.player.global_position - pack.position, hub.player.state, bot.move, hub.is_safe(), pack.state, pack._waiting.size()], pack.members.map(func(e: Enemy) -> String: return "%s %d %s hp%d 보임 %s" % [e.data.id, e.state, e.global_position - pack.position, e.health, MeleeQuery.has_line_of_sight(hub.get_world_3d(), hub.player.global_position, e.global_position)]))
+			if pack.lord:
+				times.append(String(pack._mood))
 			times.append("%s%s %s %.0f초 체력 %d%%" % [pack.region.id, "(우두머리)" if pack.strong else "", "승" if pack.state == WildPack.State.DONE else "패", clock, roundi(100.0 * hub.player.health / hub.player.max_health)])
+			if hub.player.is_dead:
+				print("  맞은 것 %s: %s / 최대 %d 방어 %d" % [pack.region.id, pain, hub.player.max_health, hub.player.defense])
+			pain.clear()
 			if hub.player.is_dead:
 				while hub.player.is_dead or Router.busy:
 					await get_tree().process_frame
@@ -98,6 +139,8 @@ func _run() -> void:
 	await _wake(hub)
 	await _defeat(hub)
 	await _nights(hub)
+	await _life(hub)
+	await _lords(hub)
 	await _requests(hub)
 	await _trails()
 	await _halves()
@@ -135,6 +178,8 @@ func _wake(hub: HubStage) -> void:
 	var gold := Profile.gold
 	_strike(hub, pack)
 	check("흩으면 금화와 재료를 얻는다", pack.state == WildPack.State.DONE and Profile.gold > gold and Profile.totals.get("wilds", 0) == 1)
+	# 날아오던 것들이 가라앉은 뒤에 잰다.
+	await _wait(1.5)
 	hub.player.health = 10.0
 	await _wait(0.5)
 	check("싸움이 끝나면 숨을 돌린다", hub.player.health > 10.0)
@@ -193,6 +238,69 @@ func _nights(hub: HubStage) -> void:
 	var kept := Profile.hour
 	Profile.load_from_disk()
 	check("시각이 저장된다", absf(Profile.hour - kept) < 0.01)
+
+
+## 들판의 작은 것들은 다가가면 달아나고, 멀어지면 치워진다.
+func _life(hub: HubStage) -> void:
+	Profile.hour = 12.0
+	_put(hub, WorldPlan.center(&"guild") + Vector3(0, 0, 4))
+	var life := hub.life
+	life.critters.clear()
+	for i in 400:
+		life._settle(hub.player.global_position)
+	var kinds := {}
+	var sunk := 0
+	for one in life.critters:
+		kinds[one.kind] = true
+		if hub.terrain.data.openness(Vector2(one.node.position.x, one.node.position.z)) < 0.3:
+			sunk += 1
+	check("낮의 들판에 새와 토끼와 나비가 산다", kinds.size() == 3 and sunk == 0, [kinds, sunk])
+	var bird: Dictionary = life.critters.filter(func(c: Dictionary) -> bool: return c.kind == &"bird")[0]
+	var from: Vector3 = bird.node.position
+	_put(hub, from * Vector3(1, 0, 1) + Vector3(2, 0, 0))
+	await _wait(1.0)
+	check("다가가면 새가 날아오른다", bird.scared and bird.node.position.y > from.y + 1.5)
+	_put(hub, WorldPlan.center(&"harbour"))
+	await _wait(4.0)
+	check("멀어진 것은 치운다", life.critters.size() <= WorldLife.FLOCKS * 3 + 3, life.critters.size())
+
+
+func _lords(hub: HubStage) -> void:
+	Profile.gathered.clear()
+	Profile.hour = 12.0
+	_put(hub, WorldPlan.center(&"guild") + Vector3(3, 0, 5))
+	await _wait(0.6)
+	check("낮에는 밤의 군주가 없다", hub.lord == null)
+	Profile.hour = 22.0
+	await _wait(0.6)
+	check("밤이 깊으면 밤의 군주가 자리를 차지한다", hub.lord != null and hub.lord.region.is_open() and hub._seat.hidden and hub.lord.position.distance_to(hub.player.global_position) > WildPack.REST)
+	Profile.hour = 8.0
+	await _wait(0.6)
+	check("해가 뜨면 물러간다", hub.lord == null and not hub.packs.any(func(p: WildPack) -> bool: return p.hidden))
+	Profile.hour = 22.0
+	await _wait(0.6)
+	var lord := hub.lord
+	_put(hub, lord.position + Vector3(0, 0, 6))
+	await _wait(1.2)
+	check("이름난 정예 하나가 선다", lord.members.size() == 1 and lord.members[0].title() == WildPack.LORDS[lord.region.id] and lord.members[0].affix != &"")
+	var chief := lord.members[0]
+	hub.player.health = hub.player.max_health
+	chief.health = chief.max_health * 0.45
+	await _wait(1.0)
+	check("반쯤 무너지면 밤을 불러들인다", lord.members.size() == 3, lord.members.size())
+	hub.player.health = hub.player.max_health
+	chief.collapse()
+	await _wait(0.2)
+	check("불러낸 것까지 흩어야 끝난다", lord.state == WildPack.State.AWAKE)
+	var gear := Run.loot.size()
+	Settings.values.auto_equip = 0
+	var shards := Profile.shards
+	_strike(hub, lord)
+	check("쓰러뜨리면 귀한 장비와 조각을 얻는다", Profile.totals.get("lords", 0) == 1 and Profile.shards >= shards + 12 and Run.loot.size() == gear + 1 and Run.loot.back().rarity >= 2, [Run.loot, gear])
+	await _wait(0.8)
+	check("같은 밤에는 다시 오지 않는다", hub.lord == null and not hub._seat)
+	Profile.runs += 1
+	Profile.hour = 12.0
 
 
 ## 열 직업의 발자취가 모두 닿을 수 있는 자리에 놓이고, 되짚으면 힘이 된다.

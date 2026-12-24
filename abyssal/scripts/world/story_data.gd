@@ -64,6 +64,37 @@ func next_trail() -> Dictionary:
 	return {}
 
 
+## 다시 읽을 수 있는 이야기인가. 돌파한 지역의 대사는 지나쳤더라도 모두 열린다.
+func is_known(scene: String) -> bool:
+	if scene.begins_with("prologue."):
+		return Profile.has_seen("prologue", id)
+	if scene.begins_with("ending."):
+		return Profile.has_seen("ink.after", id) and scene == ("ending.light" if Profile.story.get(String(id), {}).get("mind", 0) >= 0 else "ending.dark")
+	var region := scene.get_slice(".", 0)
+	return Profile.has_seen(scene, id) or (scene.get_slice(".", 1) in ["arrive", "rest", "boss", "half"] and Profile.has_seen(region + ".won", id))
+
+
+const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "after": "돌아와서"}
+const BOOK := preload("res://assets/icons/book-cover.svg")
+
+## 책갈피: [{id, name, icon, scenes: [[장면, 제목] …]}]
+func chapters() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"id": "prologue", "name": "처음", "icon": BOOK, "scenes": [["prologue.open", "그날"], ["prologue.guide", "첫걸음"], ["prologue.look", "둘러보며"], ["prologue.fight", "첫 싸움"], ["prologue.end", "떠나며"], ["world", "등불마을에 닿아"]]}]
+	for region in RegionData.ordered():
+		out.append({"id": String(region.id), "name": region.display_name, "icon": region.icon, "scenes": MOMENTS.keys().map(func(m: String) -> Array: return ["%s.%s" % [region.id, m], MOMENTS[m]])})
+	var sights: Array = []
+	for place in WorldPlan.PLACES:
+		if has_scene("sight." + place):
+			sights.append(["sight." + place, WorldPlan.PLACES[place].name])
+	for i in range(1, 4):
+		sights.append(["camp.%d" % i, "모닥불 곁에서"])
+	out.append({"id": "road", "name": "길 위에서", "icon": preload("res://assets/icons/boot-prints.svg"), "scenes": sights})
+	var steps := trail.split(";", false)
+	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})
+	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})
+	return out
+
+
 func has_scene(scene: String) -> bool:
 	_read()
 	return _scenes.has(scene)

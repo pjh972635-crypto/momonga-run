@@ -50,6 +50,25 @@ func _run() -> void:
 				hub._talk(hub.villagers[int(_env("WHO", "0"))])
 			"offer":
 				hub._offer(hub.villagers[0], RequestData.all()[2])
+			"lord":
+				hub.player.global_position = hub.lord.position + Vector3(-1.0, 0, float(_env("FAR", "5")))
+				hub.camera_rig.snap()
+				for i in int(_env("LOOK", "130")):
+					await get_tree().process_frame
+				if hub.lord.members:
+					hub.lord.members[0].health *= float(_env("HURT", "0.48"))
+				for i in int(_env("WAIT", "45")):
+					hub.player.health = hub.player.max_health
+					await get_tree().process_frame
+			"life":
+				seed(5)
+				while hub.life.critters.size() < 11:
+					hub.life._settle(hub.player.global_position, 3.0)
+					for one in hub.life.critters:
+						if one.node.position.distance_to(hub.player.global_position) > 9.0:
+							one.node.position = hub.player.global_position + (one.node.position - hub.player.global_position).normalized() * randf_range(5.0, 8.0)
+				for i in 30:
+					await get_tree().process_frame
 			"trail":
 				var spot: Dictionary = hub.stations.filter(func(e: Dictionary) -> bool: return e.kind == &"trail")[0]
 				hub.player.global_position = spot.pos + Vector3(-1.5, 0, 1.5)

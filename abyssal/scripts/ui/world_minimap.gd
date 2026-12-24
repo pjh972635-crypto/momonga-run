@@ -94,8 +94,14 @@ func _draw() -> void:
 		if not whole:
 			draw_circle(spot(Vector2(villager.position.x, villager.position.z)), 2.6, Color(0.6, 1.0, 0.7) if villager.has_news() else Color(0.95, 0.9, 0.75), true, -1.0, true)
 	for pack: WildPack in stage.packs:
-		if not pack.is_spent() and (whole or pack.position.distance_to(stage.player.global_position) < 60.0) and Profile.found.has(String(stage.near_place(pack.position))):
+		if not pack.is_spent() and not pack.hidden and (whole or pack.position.distance_to(stage.player.global_position) < 60.0) and Profile.found.has(String(stage.near_place(pack.position))):
 			draw_circle(spot(Vector2(pack.position.x, pack.position.z)), 4.6 if pack.strong else 3.2, Color(1.0, 0.42, 0.34), true, -1.0, true)
+	if stage.lord:
+		var at := spot(Vector2(stage.lord.position.x, stage.lord.position.z))
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+		draw_circle(at, mark * 0.7 + 3.0 + pulse * 2.0, Color(WildPack.LORD_TONE, 0.3), true, -1.0, true)
+		draw_circle(at, mark * 0.7 + 1.0, Color(0.06, 0.03, 0.1, 0.92), true, -1.0, true)
+		draw_texture_rect(preload("res://assets/icons/horned-skull.svg"), Rect2(at - Vector2.ONE * mark * 0.6, Vector2.ONE * mark * 1.2), false, WildPack.LORD_TONE)
 	_draw_requests(mark)
 	_draw_goal()
 	var facing := stage.player.forward()

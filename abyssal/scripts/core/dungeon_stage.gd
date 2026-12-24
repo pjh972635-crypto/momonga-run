@@ -111,6 +111,7 @@ func tell(moment: String) -> void:
 	if story == null or _told.has(moment) or Profile.has_seen("%s.won" % region.id) or not story.has_scene(scene):
 		return
 	_told[moment] = true
+	Profile.see(scene)
 	ui.hud.subtitles.say(story.lines(scene))
 
 

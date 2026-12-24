@@ -1,6 +1,6 @@
 class_name CodexMenu
 extends TabMenu
-## 도감: 의뢰, 지역, 몬스터, 유물, 기록 조각, 최근 탐험.
+## 도감: 의뢰, 이야기, 지역, 몬스터, 유물, 기록 조각, 최근 탐험.
 
 const UNKNOWN := preload("res://assets/icons/uncertainty.svg")
 const RANKS := {EnemyData.Rank.ELITE: "정예", EnemyData.Rank.MINIBOSS: "중간 보스", EnemyData.Rank.BOSS: "지역 보스", EnemyData.Rank.FINAL_BOSS: "최종 보스"}
@@ -12,6 +12,7 @@ const SIDE := 330.0
 ## 보고 있던 지역과 의뢰 갈래는 창을 닫아도 남는다.
 static var place := &"crypt"
 static var group := "journey"
+static var chapter := "prologue"
 static var kit := &"crypt"
 
 
@@ -22,7 +23,7 @@ func _init() -> void:
 
 func _tabs() -> Array:
 	var ready_count := AchievementData.waiting()
-	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["지역", _regions], ["몬스터", _enemies], ["장비 세트", _sets], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
+	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["이야기", _story], ["지역", _regions], ["몬스터", _enemies], ["장비 세트", _sets], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
 
 
 ## 왼쪽 목록에서 하나를 고르고 오른쪽에서 자세히 보는 틀. 오른쪽 칸을 돌려준다.
@@ -39,15 +40,21 @@ func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 74.0) -> VBo
 		UiStyle.select(button, one.on)
 		side.add_child(button)
 		var line := UiStyle.row(button, 12)
-		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		# 줄이 많으면 낮은 칸에 한 줄로 적는다.
+		var slim := tall < 60.0
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7 if slim else 12)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(UiStyle.icon(one.icon, 42, one.color))
+		line.add_child(UiStyle.icon(one.icon, 34 if slim else 42, one.color))
 		var names := UiStyle.column(line, 0, 2)
 		names.alignment = BoxContainer.ALIGNMENT_CENTER
 		names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		names.add_child(UiStyle.text(one.name, UiStyle.GOLD_BRIGHT if one.on else UiStyle.TEXT, 19, UiStyle.HEAD_FONT))
-		names.add_child(UiStyle.text(one.note, UiStyle.GOOD if one.get("hot", false) else UiStyle.TEXT_DIM, 15))
+		var note := UiStyle.text(one.note + (" " if slim else ""), UiStyle.GOOD if one.get("hot", false) else UiStyle.TEXT_DIM, 15)
+		if slim:
+			note.autowrap_mode = TextServer.AUTOWRAP_OFF
+			note.size_flags_horizontal = Control.SIZE_SHRINK_END
+		(line if slim else names).add_child(note)
 	return UiStyle.card(row, Vector2(BODY.x - SIDE - 18, 0), accent)
 
 
@@ -280,6 +287,43 @@ func _materials(host: Control) -> void:
 		var inner := entry(UiStyle.column(grid, 760), kind.icon, kind.color, kind.display_name, "%d개" % Profile.materials.get(String(kind.id), 0), kind.lore, 64)
 		var region := Database.region(kind.region)
 		inner.add_child(UiStyle.text("%s    각인: %s" % [region.display_name if region.is_open() else "???", kind.imprint_text()], kind.color.lightened(0.2), 17))
+
+
+## 지금 직업이 겪은 이야기를 다시 읽는다. 던전의 자막은 싸우느라 놓치기 쉽다.
+func _story(_host: Control) -> void:
+	var story := StoryData.of(Profile.class_id)
+	var entries := []
+	var chapters := story.chapters()
+	if not chapters.any(func(c: Dictionary) -> bool: return c.id == chapter):
+		chapter = "prologue"
+	var open: Dictionary = {}
+	for one in chapters:
+		var read: int = one.scenes.filter(func(s: Array) -> bool: return story.is_known(s[0])).size()
+		if one.id == chapter:
+			open = one
+		entries.append({"name": one.name if read else "???", "icon": one.icon if read else UNKNOWN, "color": story.partner_color if read else UiStyle.TEXT_DIM, "on": one.id == chapter,
+			"note": "%d / %d" % [read, one.scenes.size()], "pick": func() -> void: chapter = one.id})
+	var box := _side_list(entries, story.partner_color.darkened(0.45), 52.0)
+	box.add_child(UiStyle.heading("%s의 이야기" % story.hero, story.partner_color.lightened(0.25)))
+	var list := UiStyle.scroll(box, Vector2(BODY.x - SIDE - 58, 660))
+	list.name = "Story"
+	list.add_theme_constant_override(&"separation", 7)
+	for scene: Array in open.scenes:
+		var known := story.is_known(scene[0])
+		list.add_child(UiStyle.text(scene[1] if known else "아직 겪지 않은 이야기", UiStyle.GOLD if known else UiStyle.TEXT_DIM, 22, UiStyle.HEAD_FONT))
+		for line in story.lines(scene[0]) if known else []:
+			if line.kind == StoryData.CHOICE:
+				continue
+			var row := UiStyle.row(list, 14)
+			var who := UiStyle.text(line.who, line.color, 18)
+			who.custom_minimum_size.x = 130
+			who.size_flags_horizontal = Control.SIZE_FILL
+			row.add_child(who)
+			var say := UiStyle.text(line.text, UiStyle.TEXT_DIM if line.kind == StoryData.TELL else UiStyle.TEXT, 18)
+			say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			say.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(say)
+		list.add_child(UiStyle.rule())
 
 
 func _pages(_host: Control) -> void:

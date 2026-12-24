@@ -49,6 +49,7 @@ static func _grain() -> NoiseTexture2D:
 func _ground(grain: Texture2D) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/world.gdshader")
+	material.set_shader_parameter(&"cobble", preload("res://assets/world/cobble.png"))
 	material.set_shader_parameter(&"color_map", preload("res://assets/world/world_color.png"))
 	material.set_shader_parameter(&"grain", grain)
 	var rect := WorldPlan.RECT

@@ -18,7 +18,11 @@ var villagers: Array[Villager] = []
 var terrain: WorldTerrain
 var bar: HBoxContainer
 var tags := NameTags.new()
+var life: WorldLife
 var packs: Array[WildPack] = []
+## 밤의 군주와, 그가 차지한 공터의 본래 무리
+var lord: WildPack
+var _seat: WildPack
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -38,6 +42,8 @@ func _build() -> void:
 	Ground.use(layout, self)
 	terrain.set_meta(&"grounded", true)
 	add_child(terrain)
+	life = WorldLife.create(self)
+	add_child(life)
 
 
 ## 세계에는 쫓아오는 적이 없어 길찾기 지도가 필요 없다.
@@ -167,6 +173,52 @@ func _wilds() -> void:
 		add_child(pack)
 
 
+## 밤이 깊으면 이름난 것이 공터 하나를 차지한다. 해가 뜨거나 쓰러뜨리면 물러가고, 다음 탐험까지 돌아오지 않는다.
+func _watch_night() -> void:
+	var night := DayTime.is_night(Profile.hour)
+	if lord:
+		if lord.state == WildPack.State.DONE or (not night and lord.state == WildPack.State.ASLEEP):
+			lord.queue_free()
+			lord = null
+			_seat.hidden = false
+			_seat = null
+		return
+	if not night or Profile.gathered.get("night_lord", -1) >= Profile.runs or fighting():
+		return
+	# 갈 수 있는 지역의 공터 가운데, 지금 곁에 있지 않은 곳.
+	var open := packs.filter(func(p: WildPack) -> bool: return p.region.is_open() and p.state != WildPack.State.AWAKE and p.position.distance_to(player.global_position) > WildPack.REST)
+	if open.is_empty():
+		return
+	_seat = open[(Profile.runs * 7 + 3) % open.size()]
+	_seat.hidden = true
+	lord = WildPack.create(0, _seat.position, _seat.region, terrain.data)
+	lord.crown(Profile.runs)
+	lord.cleared.connect(_on_lord_fallen)
+	lord.roused.connect(func(pack: WildPack) -> void: ui.hud.show_banner(pack.title(), WildPack.LORD_WORDS[pack.region.id]))
+	add_child(lord)
+	Events.toast.emit("밤의 군주  %s   %s 근처" % [lord.title(), WorldPlan.PLACES[near_place(lord.position)].name], preload("res://assets/icons/horned-skull.svg"), WildPack.LORD_TONE)
+
+
+func _on_lord_fallen(pack: WildPack) -> void:
+	Profile.record_kill(pack.foes[0].id)
+	var gold := pack.foes[0].gold * 8
+	Profile.gold += gold
+	Profile.shards += 12
+	Profile.add_mastery(60)
+	Profile.tally("lords")
+	var goods := MaterialData.of_region(pack.region.id)
+	Profile.add_material(goods.id, 3)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var item := ItemFactory.roll(rng, pack.region.luck, 2, pack.region.id)
+	if Run.add_item(item):
+		Events.toast.emit(ItemFactory.title(item), ItemFactory.data(item).icon, ItemFactory.color(item))
+	Sfx.play(&"secret", -1.0)
+	ui.hud.show_banner(pack.title(), "밤의 군주를 쓰러뜨렸다")
+	Events.toast.emit("금화 +%d   조각 +12   %s 3개" % [gold, goods.display_name], null, UiStyle.GOLD_BRIGHT)
+	Profile.save()
+
+
 ## 모닥불 곁에서는 쉬어 갈 수 있고, 짝과 못다 한 이야기를 나눈다.
 func _fires() -> void:
 	for id in WorldPlan.PLACES:
@@ -185,7 +237,7 @@ func _trail() -> void:
 	if step.is_empty():
 		return
 	var pos := WorldPlan.flat(_free_spot(step.place))
-	var mark := TrailMark.create(story)
+	var mark := TrailMark.create(story.partner_icon, story.partner_color)
 	mark.position = pos
 	add_child(mark)
 	var tag := tags.add(pos + Vector3.UP * 2.5, step.title, story.partner_color.lightened(0.3))
@@ -560,7 +612,15 @@ func is_safe() -> bool:
 
 
 func fighting() -> bool:
-	return packs.any(func(p: WildPack) -> bool: return p.engaged())
+	return _rivals().any(func(p: WildPack) -> bool: return p.engaged())
+
+
+## 들판의 무리와 밤의 군주.
+func _rivals() -> Array[WildPack]:
+	var out := packs.duplicate()
+	if lord:
+		out.append(lord)
+	return out
 
 
 func _on_pack_cleared(pack: WildPack) -> void:
@@ -610,7 +670,7 @@ func _on_fallen() -> void:
 		if WorldPlan.PLACES[id].kind == WorldPlan.Kind.VILLAGE and Profile.found.has(String(id)) and gap < best:
 			best = gap
 			home = id
-	for pack in packs:
+	for pack in _rivals():
 		if pack.state == WildPack.State.AWAKE:
 			pack.sleep()
 	player.revive()
@@ -667,7 +727,7 @@ func _music() -> void:
 
 ## 싸우고 있는 무리의 지역.
 func near_region() -> RegionData:
-	for pack in packs:
+	for pack in _rivals():
 		if pack.engaged():
 			return pack.region
 	return dungeon.region
@@ -686,7 +746,7 @@ func _physics_process(delta: float) -> void:
 	# 상호작용 키와 스킬 키가 같으므로, 곁에 무언가 있으면 스킬을 쉬게 한다.
 	var safe := is_safe()
 	player.skills_enabled = not safe and _near.is_empty()
-	for pack in packs:
+	for pack in _rivals():
 		pack.tick(delta, player, safe)
 	if not busy and not player.is_dead and player.health < player.max_health:
 		player.heal(player.max_health * (0.12 if safe else 0.03) * delta)
@@ -696,6 +756,7 @@ func _physics_process(delta: float) -> void:
 	_tick = 0.2
 	DayTime.pass_time(0.2)
 	_keep_on_land()
+	_watch_night()
 	_blend_sky(0.12)
 	_music()
 	var place := nearest()

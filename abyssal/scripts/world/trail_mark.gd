@@ -6,19 +6,19 @@ var _face := Sprite3D.new()
 var _clock := 0.0
 
 
-static func create(story: StoryData) -> TrailMark:
+static func create(icon: Texture2D, tone: Color, size := 1.0) -> TrailMark:
 	var mark := TrailMark.new()
-	mark._face.texture = story.partner_icon
-	mark._face.modulate = story.partner_color.lightened(0.25)
+	mark._face.texture = icon
+	mark._face.modulate = tone.lightened(0.25)
 	var beam := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(1.9, 3.6)
+	quad.size = Vector2(1.9, 3.6) * size
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	material.albedo_color = Color(story.partner_color, 0.5)
+	material.albedo_color = Color(tone, 0.5)
 	var ramp := Gradient.new()
 	ramp.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
 	var texture := GradientTexture2D.new()
@@ -29,7 +29,7 @@ static func create(story: StoryData) -> TrailMark:
 	material.albedo_texture = texture
 	quad.material = material
 	beam.mesh = quad
-	beam.position.y = 1.7
+	beam.position.y = 1.7 * size
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mark.add_child(beam)
 	return mark
