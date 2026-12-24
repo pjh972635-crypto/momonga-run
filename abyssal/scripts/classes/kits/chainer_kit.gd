@@ -263,6 +263,7 @@ func _gallows(attack: AttackData) -> void:
 	Sfx.play(&"explosion", -2.0)
 	for target in enemies_near(foot, 4.4):
 		_strike(attack, target, 1.0, false)
-	for target: Combatant in caught:
+	# 떨어지기 전에 쓰러져 사라진 적이 섞여 있을 수 있어 형을 적지 않는다.
+	for target: Variant in caught:
 		if is_instance_valid(target) and not target.is_dead and target.global_position.distance_to(foot) > 4.4:
 			_strike(attack, target, 0.6, false)

@@ -1322,6 +1322,14 @@ func test_chainer() -> void:
 		foe.set_physics_process(true)
 	await _cast(3, 80)
 	check("처형의 사슬: 모두 끌려와 맞음", _foes.all(func(f: Enemy) -> bool: return _lost(f) > _player.attack_power * 2.0), _foes.map(func(f: Enemy) -> float: return _lost(f)))
+	# 끌려오는 사이에 하나가 사라져도 끝까지 내리친다.
+	await _dummies([Vector3(3, 0, 0), Vector3(-3, 0, 1), Vector3(0, 0, 3)])
+	kit._gallows(_player.class_data.skills[3].attack)
+	await ticks(5)
+	_foes[0].free()
+	await ticks(40)
+	check("처형의 사슬: 도중에 적이 사라져도 나머지를 벤다", _lost(_foes[1]) > 0.0 and _lost(_foes[2]) > 0.0)
+	_foes.remove_at(0)
 	# 능력
 	var hook := func() -> void:
 		kit.value = 80.0

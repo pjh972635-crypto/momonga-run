@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 		blink = 1.0
 	_skin.set_shader_parameter(&"blink", blink)
 	_floor_ring.set_shader_parameter(&"power", open * 0.8)
-	_eye.basis = Basis.looking_at(-_look, Vector3.UP).slerp(_eye.basis.orthonormalized(), exp(-9.0 * delta)).scaled(_eye.scale)
+	_eye.basis = Basis.looking_at(-_look, Vector3.UP if absf(_look.normalized().y) < 0.99 else Vector3.BACK).slerp(_eye.basis.orthonormalized(), exp(-9.0 * delta)).scaled(_eye.scale)
 	_tick += delta
 	if _tick < TICK:
 		return

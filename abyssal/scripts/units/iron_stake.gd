@@ -72,10 +72,9 @@ func _physics_process(delta: float) -> void:
 	var beat := _tick >= TICK
 	if beat:
 		_tick -= TICK
-	for target: Variant in _caught.duplicate():
-		if not is_instance_valid(target) or target.is_dead:
-			_caught.erase(target)
-			continue
+	# 사라진 적은 형이 있는 배열에서 erase로 지울 수 없어 걸러 낸다.
+	_caught = _caught.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and not foe.is_dead)
+	for target in _caught:
 		var way: Vector3 = (global_position - target.global_position) * Vector3(1, 0, 1)
 		var limit := _attack.aoe_radius * LEASH
 		if way.length() > limit:
