@@ -6,9 +6,8 @@
 script = ExtResource("s")
 id = &"skill_frost_nova"
 kind = 2
-anim = &"Spellcast_Raise"
-anim_hit_time = 0.32
-anim_end_time = 1.1
+anim = &"m/mage_nova"
+anim_hit_time = 0.22
 windup = 0.22
 active = 0.05
 recovery = 0.35

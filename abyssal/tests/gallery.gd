@@ -98,10 +98,15 @@ func _setup(shot: String, stage: Stage) -> void:
 			stage.ui.hud.clear_banner()
 			for left in 12:
 				await get_tree().physics_frame
-			stage.player._skill_index = int(OS.get_environment("SKILL"))
+			var which := OS.get_environment("SKILL")
 			stage.player.stamina = 100.0
 			stage.player.kit.gain(100.0)
-			stage.player._try_skill()
+			if which.begins_with("c"):
+				# c0~c3: 기본 공격
+				stage.player._start_attack(stage.player.class_data.combo[int(which.substr(1))])
+			else:
+				stage.player._skill_index = int(which)
+				stage.player._try_skill()
 			await _wait(float(OS.get_environment("AT")))
 		"mobs":
 			await _parade(dungeon)

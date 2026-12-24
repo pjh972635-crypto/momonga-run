@@ -61,3 +61,5 @@ dodge_time = 0.36
 dodge_cost = 18.0
 per_level = Dictionary[StringName, float]({&"max_health": 5.0, &"attack": 1.1, &"crit": 0.005})
 secondary_icon = ExtResource("sec_icon")
+idle_anim = &"m/rogue_idle"
+dodge_anim = &"m/dodge_flip"

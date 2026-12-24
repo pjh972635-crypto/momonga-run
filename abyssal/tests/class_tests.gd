@@ -200,7 +200,7 @@ func test_animations() -> void:
 	print("[애니메이션]")
 	var anim := _player.visual._anim
 	var data := _player.class_data
-	var need: Array[StringName] = [data.idle_anim, data.walk_anim, data.run_anim, &"Dodge_Forward", &"Hit_A", &"Hit_B", &"Death_A"]
+	var need: Array[StringName] = [data.idle_anim, data.walk_anim, data.run_anim, data.dodge_anim, &"m/hurt_a", &"m/hurt_b", &"Death_A"]
 	for attack in data.combo:
 		need.append(attack.anim)
 	need.append(data.secondary.anim)
@@ -219,13 +219,13 @@ func test_animations() -> void:
 	await ticks(1)
 	_player.input.dodge_pressed = false
 	await ticks(1)
-	check("회피 동작", _player.state == Player.State.DODGE and anim.current_animation == &"Dodge_Forward")
+	check("회피 동작", _player.state == Player.State.DODGE and anim.current_animation == data.dodge_anim)
 	await ticks(40)
 	var blow := _incoming(5.0)
 	blow.poise_damage = 60.0
 	_player.receive_hit(blow)
 	await ticks(1)
-	check("피격 동작", _player.state == Player.State.HURT and anim.current_animation == &"Hit_A")
+	check("피격 동작", _player.state == Player.State.HURT and anim.current_animation == &"m/hurt_a")
 	await ticks(40)
 
 

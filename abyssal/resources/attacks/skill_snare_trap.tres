@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("s")
 id = &"skill_snare_trap"
-anim = &"Use_Item"
-anim_hit_time = 0.4
-anim_end_time = 0.9
+anim = &"m/ranger_trap"
+anim_hit_time = 0.16
 windup = 0.16
 active = 0.03
 recovery = 0.2

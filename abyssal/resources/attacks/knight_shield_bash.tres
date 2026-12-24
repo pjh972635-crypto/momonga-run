@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("s")
 id = &"knight_shield_bash"
-anim = &"Block_Attack"
-anim_hit_time = 0.47
+anim = &"m/knight_bash"
+anim_hit_time = 0.15
 windup = 0.15
 active = 0.08
 recovery = 0.32

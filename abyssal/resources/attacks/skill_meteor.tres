@@ -6,9 +6,8 @@
 script = ExtResource("s")
 id = &"skill_meteor"
 kind = 2
-anim = &"Spellcast_Long"
-anim_hit_time = 1.45
-anim_end_time = 2.2
+anim = &"m/mage_meteor"
+anim_hit_time = 0.45
 windup = 0.45
 active = 0.05
 recovery = 0.4

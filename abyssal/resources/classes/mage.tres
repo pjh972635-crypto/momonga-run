@@ -54,3 +54,5 @@ move_speed = 5.9
 poise = 12.0
 per_level = Dictionary[StringName, float]({&"max_health": 4.0, &"attack": 1.5})
 secondary_icon = ExtResource("sec_icon")
+idle_anim = &"m/mage_idle"
+dodge_anim = &"m/dodge_glide"

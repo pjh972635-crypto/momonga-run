@@ -68,8 +68,8 @@ func _process(_delta: float) -> void:
 	if _skeleton and _hand >= 0:
 		var hand := to_local(_skeleton.global_transform * _skeleton.get_bone_global_pose(_hand).origin)
 		# 오른손이 시위 뒤쪽 가까이에 있을 때만 당긴다.
-		if hand.z < 0.0 and hand.z > -1.1 and absf(hand.y) < 0.5 and absf(hand.x) < 0.5:
-			nock = Vector3(hand.x * 0.5, hand.y * 0.5, maxf(hand.z, -PULL_MAX))
+		if hand.z < 0.0 and hand.z > -1.1 and absf(hand.y) < 0.6 and absf(hand.x) < 0.72:
+			nock = Vector3(hand.x * 0.8, hand.y * 0.8, maxf(hand.z, -PULL_MAX))
 	_line.clear_surfaces()
 	_line.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _string_material)
 	for tip: Vector3 in [Vector3(0, HALF, -0.0), Vector3(0, -HALF, -0.0)]:

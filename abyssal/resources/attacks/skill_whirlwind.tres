@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("s")
 id = &"skill_whirlwind"
-anim = &"2H_Melee_Attack_Spin"
-anim_hit_time = 0.73
-anim_end_time = 1.55
+anim = &"m/knight_whirl"
+anim_hit_time = 0.2
 windup = 0.2
 active = 0.5
 hits = 3
@@ -23,3 +22,4 @@ hitstop = 0.03
 shake = 0.2
 trail_color = Color(1, 0.8, 0.45, 1)
 swing_sound = &"swing_heavy"
+trail_flip = true

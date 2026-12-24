@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("s")
 id = &"cleric_crush"
-anim = &"1H_Melee_Attack_Chop"
-anim_hit_time = 0.6
+anim = &"m/cleric_3"
+anim_hit_time = 0.3
 windup = 0.3
 active = 0.09
 recovery = 0.42

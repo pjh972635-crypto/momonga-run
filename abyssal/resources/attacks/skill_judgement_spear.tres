@@ -6,8 +6,8 @@
 script = ExtResource("s")
 id = &"skill_judgement_spear"
 kind = 1
-anim = &"Throw"
-anim_hit_time = 0.73
+anim = &"m/cleric_spear"
+anim_hit_time = 0.24
 windup = 0.24
 active = 0.03
 recovery = 0.32

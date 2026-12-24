@@ -12,6 +12,8 @@ const FALLBACK := {
 	&"Spawn_Ground": &"Lie_StandUp", &"Taunt": &"Cheer", &"Taunt_Longer": &"Cheer",
 	&"Death_C_Skeletons": &"Death_A", &"Walking_D_Skeletons": &"Walking_A",
 }
+## 직접 만든 전투 동작. 이름 앞에 m/을 붙여 부른다. 자세는 tools/motions.gd에 있다.
+const MOTIONS := preload("res://assets/characters/motions/motions.res")
 const OVERLAY := preload("res://shaders/character_overlay.gdshader")
 
 var root: Node3D
@@ -55,6 +57,7 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	attach("handslot.r", right_hand)
 	attach("handslot.l", left_hand)
 	_anim = root.get_node("AnimationPlayer")
+	_anim.add_animation_library(&"m", MOTIONS)
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	for loop in LOOPS:
 		if _anim.has_animation(loop):

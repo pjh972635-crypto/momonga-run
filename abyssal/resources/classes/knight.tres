@@ -52,3 +52,5 @@ attack_power = 20.0
 defense = 10.0
 per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.2})
 secondary_icon = ExtResource("sec_icon")
+idle_anim = &"m/knight_idle"
+dodge_anim = &"m/dodge_roll"

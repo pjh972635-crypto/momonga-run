@@ -44,6 +44,7 @@ extends Resource
 @export var left_hand: PackedScene
 @export var rim_color := Color(0.35, 0.5, 0.8)
 @export var idle_anim: StringName = &"Idle"
+@export var dodge_anim: StringName = &"m/dodge_roll"
 @export var run_anim: StringName = &"Running_A"
 @export var walk_anim: StringName = &"Walking_A"
 

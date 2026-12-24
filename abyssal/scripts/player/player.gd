@@ -340,10 +340,11 @@ func _sway(dt: float) -> void:
 
 ## 막고 걸을 때 바라보는 쪽에 맞는 걸음.
 func _guard_walk() -> StringName:
-	var way := input.move.normalized()
-	if way.dot(forward()) < -0.35:
-		return &"Walking_Backwards"
-	return &"Walking_B"
+	var ahead := input.move.normalized().dot(forward())
+	if absf(ahead) > 0.7:
+		return &"m/knight_guard_front" if ahead > 0.0 else &"m/knight_guard_back"
+	var left := input.move.dot(Vector3.UP.cross(forward())) > 0.0
+	return &"m/knight_guard_left" if left else &"m/knight_guard_right"
 
 
 ## 연출/메뉴 동안 조작을 잠근다.
@@ -419,7 +420,7 @@ func _try_dodge() -> bool:
 	_iframes = maxf(_iframes, class_data.dodge_iframes)
 	_combo_index = 0
 	_evaded = false
-	visual.once(&"Dodge_Forward", class_data.dodge_time, 0.03)
+	visual.once(class_data.dodge_anim, class_data.dodge_time, 0.03)
 	visual.pulse(0.09)
 	Vfx.dust(global_position)
 	Vfx.dash_trail(self, class_data.fx_color, class_data.dodge_time)
@@ -537,7 +538,7 @@ func _start_guard() -> void:
 	_enter(State.GUARD)
 	_attack_buffer = 0.0
 	face_direction(_aim_direction())
-	visual.loop(&"Blocking", 1.0, 0.06)
+	visual.loop(&"m/knight_guard", 1.0, 0.06)
 	Sfx.play(&"guard_up", -14.0)
 
 
@@ -676,7 +677,7 @@ func _process_guard(dt: float) -> void:
 	_move_velocity = _move_velocity.lerp(velocity_goal, 1.0 - exp(-ACCELERATION * dt))
 	move_with(_move_velocity, dt)
 	if _time > PARRY_WINDOW + 0.1:
-		visual.loop(_guard_walk() if input.move.length() > 0.1 else &"Blocking", 0.8)
+		visual.loop(_guard_walk() if input.move.length() > 0.1 else &"m/knight_guard", 1.0, 0.12)
 	if _dodge_buffer > 0.0 and _try_dodge():
 		return
 	if _skill_buffer > 0.0 and _try_skill():
@@ -777,7 +778,7 @@ func _filter_hit(info: DamageInfo) -> int:
 	_stamina_delay = STAMINA_DELAY
 	stamina_changed.emit(stamina, max_stamina)
 	_knock = info.direction * info.knockback * 0.5
-	visual.once(&"Block_Hit", 0.3, 0.02)
+	visual.once(&"m/knight_guard_hit", 0.3, 0.02)
 	visual.pulse(-0.12)
 	apply_hitstop(0.04)
 	kit.on_guarded(info, false)
@@ -800,7 +801,7 @@ func _on_hurt(info: DamageInfo) -> void:
 		_enter(State.HURT)
 		_hurt_time = 0.75 if info.poise_damage >= 900.0 else 0.32
 		visual.pulse(-0.14)
-		visual.once(&"Hit_B" if info.poise_damage >= 900.0 else &"Hit_A", _hurt_time)
+		visual.once(&"m/hurt_b" if info.poise_damage >= 900.0 else &"m/hurt_a", _hurt_time)
 
 
 ## 얼어붙으면 잠깐 아무것도 못 한다.

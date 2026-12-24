@@ -7,9 +7,8 @@
 script = ExtResource("s")
 id = &"skill_arrow_rain"
 kind = 2
-anim = &"2H_Ranged_Shoot"
-anim_hit_time = 0.2
-anim_end_time = 0.9
+anim = &"m/ranger_rain"
+anim_hit_time = 0.32
 windup = 0.32
 active = 0.03
 recovery = 0.3

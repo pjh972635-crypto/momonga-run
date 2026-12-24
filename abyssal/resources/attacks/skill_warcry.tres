@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("s")
 id = &"skill_warcry"
-anim = &"Cheer"
-anim_hit_time = 0.45
-anim_end_time = 1.1
+anim = &"m/knight_warcry"
+anim_hit_time = 0.25
 windup = 0.25
 active = 0.05
 recovery = 0.3
