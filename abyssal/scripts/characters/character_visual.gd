@@ -173,7 +173,15 @@ func attach_node(bone: String, node: Node) -> Node3D:
 	var slot := BoneAttachment3D.new()
 	skeleton.add_child(slot)
 	slot.bone_name = bone
-	slot.add_child(node)
+	var shape := Proportions.shape(bone)
+	if shape == Vector3.ONE:
+		slot.add_child(node)
+	else:
+		# 원래 비율로 만든 장비를 몸의 규격에 맞춘다.
+		var fit := Node3D.new()
+		fit.scale = shape
+		slot.add_child(fit)
+		fit.add_child(node)
 	return slot
 
 

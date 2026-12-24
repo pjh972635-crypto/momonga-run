@@ -30,6 +30,8 @@ const ONCE := [
 ]
 
 var _materials := {}
+## 비율을 고치기 전의 뼈 자리.
+var _before := {}
 
 
 func _init() -> void:
@@ -58,7 +60,9 @@ func _init() -> void:
 
 
 func _open(model: String) -> Node:
-	return load("res://tools/source/%s.glb" % model).instantiate()
+	var root: Node = load("res://tools/source/%s.glb" % model).instantiate()
+	_before = Proportions.reshape(root.find_child("Skeleton3D", true, false))
+	return root
 
 
 func _save(what: Resource, path: String) -> void:
@@ -71,6 +75,7 @@ func _save(what: Resource, path: String) -> void:
 func _bake_clips(model: String, rig: String) -> AnimationLibrary:
 	var root := _open(model)
 	var player: AnimationPlayer = root.find_child("AnimationPlayer", true, false)
+	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
 	var library := AnimationLibrary.new()
 	var before := 0
 	var after := 0
@@ -85,6 +90,8 @@ func _bake_clips(model: String, rig: String) -> AnimationLibrary:
 			if bone.begins_with("control") or bone.contains("IK") or bone.contains("-ik") or clip.track_get_type(track) == Animation.TYPE_SCALE_3D:
 				clip.remove_track(track)
 				continue
+			if clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
+				_fit(clip, track, bone, skeleton)
 			_thin(clip, track)
 			after += clip.track_get_key_count(track)
 		library.add_animation(id, clip)
@@ -92,6 +99,15 @@ func _bake_clips(model: String, rig: String) -> AnimationLibrary:
 	root.free()
 	_save(library, OUT + "anims/%s.res" % rig)
 	return library
+
+
+## 뼈가 움직이는 동작을 새 비율에 맞춘다.
+func _fit(clip: Animation, track: int, bone: String, skeleton: Skeleton3D) -> void:
+	var parent := skeleton.get_bone_parent(skeleton.find_bone(bone))
+	if parent < 0:
+		return
+	for key in clip.track_get_key_count(track):
+		clip.track_set_key_value(track, key, Proportions.joint(bone, skeleton.get_bone_name(parent), clip.track_get_key_value(track, key)))
 
 
 ## 앞뒤를 이은 값과 거의 같은 키를 지운다. 0.3도, 0.5mm보다 작은 차이는 눈에 보이지 않는다.
@@ -138,6 +154,11 @@ func _bake_model(model: String, library: AnimationLibrary) -> void:
 		if mesh.skin or mesh.name in UNUSED:
 			mesh.free()
 			continue
+		var slot := mesh.get_parent() as BoneAttachment3D
+		if slot:
+			mesh.transform = Transform3D(Basis.from_scale(Proportions.shape(slot.bone_name)), Vector3.ZERO) * mesh.transform
+			if String(mesh.name).ends_with("_Cape"):
+				mesh.transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.35, 1.0)), Vector3.ZERO) * mesh.transform
 		mesh.mesh = mesh.mesh.duplicate(true)
 		for i in mesh.mesh.get_surface_count():
 			mesh.mesh.surface_set_material(i, _material(mesh.mesh.surface_get_material(i)))
@@ -169,8 +190,10 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
 	var skin := Skin.new()
 	var bones := {}
+	var carry: Array[Transform3D] = []
 	for i in skeleton.get_bone_count():
 		bones[skeleton.get_bone_name(i)] = i
+		carry.append(Proportions.carry(skeleton, _before, skeleton.get_bone_name(i)))
 		skin.add_named_bind(skeleton.get_bone_name(i), skeleton.get_bone_global_rest(i).affine_inverse())
 	var tools := {}
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -186,9 +209,9 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 			tools[material] = SurfaceTool.new()
 			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
 		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
-		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF)
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF)
 	if kind:
-		_append(tools.values()[0], Garments.new(bones).finish(kind), {})
+		_append(tools.values()[0], Garments.new(bones).finish(kind), {}, carry)
 	var out := ArrayMesh.new()
 	for material: Material in tools:
 		var tool: SurfaceTool = tools[material]
@@ -201,7 +224,13 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 	return out
 
 
-func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, back := -INF) -> void:
+## 네모난 얼굴의 볼과 턱을 좁혀 사람 얼굴에 가깝게 한다. 정수리는 모자와 투구가 맞물리므로 그대로 둔다.
+func _slim_face(p: Vector3) -> Vector3:
+	var low := smoothstep(1.78, 1.3, p.y)
+	return Vector3(p.x * lerpf(1.0, 0.8, low), p.y, p.z * lerpf(1.0, 0.92, low))
+
+
+func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], face := false, back := -INF) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -220,8 +249,16 @@ func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, back := -INF) ->
 			var id := list[i * stride + k]
 			ids[k] = map.get(id, id)
 			amount[k] = weights[i * stride + k]
-		tool.set_normal(normals[i])
+		var point := _slim_face(points[i]) if face else points[i]
+		var moved := Vector3.ZERO
+		var normal := Vector3.ZERO
+		var total := amount[0] + amount[1] + amount[2] + amount[3]
+		for k in 4:
+			if amount[k] > 0.0:
+				moved += carry[ids[k]] * point * (amount[k] / total)
+				normal += carry[ids[k]].basis.inverse().transposed() * normals[i] * (amount[k] / total)
+		tool.set_normal(normal.normalized())
 		tool.set_uv(uvs[i])
 		tool.set_bones(ids)
 		tool.set_weights(amount)
-		tool.add_vertex(points[i])
+		tool.add_vertex(moved)

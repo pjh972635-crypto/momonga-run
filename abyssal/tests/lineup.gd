@@ -25,7 +25,7 @@ func _ready() -> void:
 	var cast := ClassMenu.ordered()
 	if OS.has_environment("CLASSES"):
 		cast.assign(Array(OS.get_environment("CLASSES").split(" ")).map(func(id: String) -> ClassData: return Database.player_class(StringName(id))))
-	cam.fov *= maxf(0.5, cast.size() / 6.0)
+	cam.fov *= maxf(0.5, cast.size() / 6.0) * (float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 1.0)
 	for z in modes.size():
 		for i in cast.size():
 			var data: ClassData = cast[i]

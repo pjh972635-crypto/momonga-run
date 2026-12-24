@@ -35,6 +35,8 @@ void fragment() {
 	}
 	// 계단 현상 제거(MSAA)가 가장자리 색을 0 아래로 밀면 pow가 깨져 화면에 흰 점이 번진다.
 	vec3 color = pow(max(paint.rgb, vec3(0.0)), vec3(2.2));
+	// 쨍한 원색은 선의 분위기를 덮으므로 살짝 누른다.
+	color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 0.82);
 	color *= enchant;
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
 	ALBEDO = color;

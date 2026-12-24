@@ -16,8 +16,77 @@ func _init(bone_index: Dictionary) -> void:
 
 func finish(kind: String) -> Array:
 	call("_" + kind)
+	_details(kind)
 	tool.generate_normals()
 	return tool.commit_to_arrays()
+
+
+## 원본 모델마다 손, 보호대, 머리카락이 쓰는 색 칸.
+const SKIN_TONES := {
+	"knight": {"hand": [3, 0], "pad": [4, 0], "hair": [1, 0], "locks": "swept"},
+	"shade": {"hand": [3, 0], "pad": [4, 0]},
+	"mage": {"hand": [7, 2], "hair": [1, 0], "locks": "long"},
+	"cleric": {"hand": [7, 2]},
+	"abyssal": {"hand": [7, 2]},
+	"warlock": {"hand": [7, 2], "hair": [1, 0], "locks": "long"},
+	"rogue": {"hand": [5, 2], "pad": [4, 0]},
+	"ranger": {"hand": [5, 2], "pad": [0, 1], "hair": [1, 0], "locks": "short"},
+	"chainer": {"hand": [5, 2], "pad": [4, 0], "hair": [1, 0], "locks": "swept"},
+	"berserker": {"hand": [7, 2], "pad": [6, 0]},
+}
+
+
+## 모든 직업이 함께 갖는 몸의 디테일: 손가락, 장화의 밑창과 목단, 무릎받이, 머리카락.
+func _details(kind: String) -> void:
+	var tones: Dictionary = SKIN_TONES[kind]
+	for sign: float in [1.0, -1.0]:
+		var end := ".l" if sign > 0 else ".r"
+		for i in 4:
+			# 가운데 손가락이 가장 길고 새끼로 갈수록 짧다.
+			var z := 0.078 - i * 0.052
+			var long: float = [0.94, 1.0, 0.96, 0.84][i]
+			block(Vector3(sign * 0.955, 1.085, z), Vector3(0.05, 0.13 * long, 0.04), tones.hand, 0.2, "hand" + end)
+			block(Vector3(sign * 0.915, 0.985, z), Vector3(0.1 * long, 0.05, 0.04), tones.hand, 0.35, "hand" + end)
+		rod(Vector3(sign * 0.83, 1.08, 0.115), Vector3(sign * 0.9, 1.03, 0.14), 0.038, 0.034, 6, tones.hand, 0.2, 0.25, "hand" + end)
+		rod(Vector3(sign * 0.9, 1.03, 0.14), Vector3(sign * 0.945, 1.0, 0.1), 0.034, 0.026, 6, tones.hand, 0.25, 0.35, "hand" + end)
+		var x := sign * 0.171
+		# 밑창은 모든 색상표에서 가장 어두운 칸을 쓴다.
+		block(Vector3(x, 0.01, -0.035), Vector3(0.19, 0.04, 0.18), [2, 0], 0.1, "foot" + end)
+		block(Vector3(x, 0.01, 0.11), Vector3(0.215, 0.04, 0.17), [2, 0], 0.1, "toes" + end)
+		block(Vector3(x, 0.01, 0.225), Vector3(0.15, 0.04, 0.09), [2, 0], 0.1, "toes" + end)
+		if tones.has("pad"):
+			# 발등 끈, 장화의 접힌 목단, 무릎받이
+			block(Vector3(x, 0.135, 0.12), Vector3(0.235, 0.035, 0.05), tones.pad, 0.6, "foot" + end, Basis(Vector3.RIGHT, 0.5))
+			rod(Vector3(x, 0.205, -0.003), Vector3(x, 0.245, 0.0), 0.138, 0.15, 10, tones.pad, 0.55, 0.3, "lowerleg" + end)
+			block(Vector3(x, 0.315, 0.118), Vector3(0.17, 0.075, 0.05), tones.pad, 0.15, "lowerleg" + end, Basis(Vector3.RIGHT, -0.15), 0.8)
+			block(Vector3(x, 0.27, 0.12), Vector3(0.11, 0.04, 0.04), tones.pad, 0.45, "lowerleg" + end, Basis.IDENTITY, 0.6)
+	if tones.has("hair"):
+		_locks(tones.hair, tones.locks)
+
+
+## 머리카락 가닥. 둥근 투구처럼 보이던 뒤통수와 이마의 윤곽을 깨뜨린다.
+func _locks(tone: Array, style: String) -> void:
+	var lock := func(at: Vector3, to: Vector3, wide: float, shade: float) -> void:
+		var middle := at.lerp(to, 0.5) + Vector3(at.x, 0, at.z).normalized() * 0.035
+		rod(at, middle, wide, wide * 0.75, 5, tone, shade, shade + 0.1, "head")
+		rod(middle, to, wide * 0.75, 0.006, 5, tone, shade + 0.1, shade + 0.3, "head")
+	var drop: float = {"long": 1.12, "short": 1.3, "swept": 1.24}[style]
+	for i in 7:
+		var a := deg_to_rad(105.0 + i * 25.0)
+		var out := Vector3(sin(a), 0, cos(a))
+		var tip := 0.52 + (0.06 if i % 2 else 0.0)
+		lock.call(out * 0.42 + Vector3.UP * 1.62, out * tip + Vector3.UP * (drop + (0.07 if i % 2 else 0.0)), 0.13, 0.35)
+	if style == "long":
+		return
+	# 앞머리: 가르마에서 양옆으로 흐른다.
+	for i in 4:
+		var x: float = [-0.34, -0.17, 0.12, 0.31][i]
+		var lean: float = [-0.1, -0.09, 0.12, 0.1][i]
+		lock.call(Vector3(x * 0.8, 2.06, 0.34), Vector3(x + lean, 1.76 + absf(x) * 0.1, 0.5 - absf(x + lean) * 0.25), 0.1, 0.15)
+	# 정수리에서 뒤로 넘어가는 결
+	for i in 5:
+		var x := -0.28 + i * 0.14
+		lock.call(Vector3(x, 2.13 - absf(x) * 0.25, 0.18), Vector3(x * 1.25, 2.02 - absf(x) * 0.2, -0.5), 0.1, 0.1 + 0.08 * (i % 2))
 
 
 ## [뼈 이름, 무게] 묶음. 천의 종류와 위치로 정한다.

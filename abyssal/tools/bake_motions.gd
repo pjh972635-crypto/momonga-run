@@ -4,7 +4,9 @@ extends SceneTree
 
 func _init() -> void:
 	var model: Node = load("res://tools/source/Knight.glb").instantiate()
-	var baker := MotionBaker.new(model.find_child("Skeleton3D", true, false))
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	Proportions.reshape(skeleton)
+	var baker := MotionBaker.new(skeleton)
 	var library := AnimationLibrary.new()
 	var table := Motions.all()
 	for name: String in table:

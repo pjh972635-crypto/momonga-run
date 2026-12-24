@@ -119,7 +119,19 @@ static func _euler(v: Vector3) -> Basis:
 	return Basis.from_euler(Vector3(deg_to_rad(v.x), deg_to_rad(v.y), deg_to_rad(v.z)))
 
 
-func solve(pose: Dictionary, spin: bool) -> Dictionary:
+## 자세는 원래 비율로 적혀 있다. 다리와 팔이 길어진 만큼 손발의 자리를 옮긴다.
+func _fit(pose: Dictionary) -> Dictionary:
+	var out := pose.duplicate()
+	var middle := Vector3(0, _rest.chest.origin.y + 0.047, 0)
+	out.h = pose.h * Vector3(1.4, Proportions.LEG, 1.4)
+	for hand in ["r", "l"]:
+		out[hand] = middle + (pose[hand] - Vector3(0, 1.02, 0)) * Vector3(Proportions.ARM * 0.96, Proportions.ARM, Proportions.ARM)
+		out[hand + "f"] = pose[hand + "f"] * Vector3(1.0, 1.4, 1.4)
+	return out
+
+
+func solve(raw: Dictionary, spin: bool) -> Dictionary:
+	var pose := _fit(raw)
 	var world := {}
 	var frame := Basis(Vector3.UP, deg_to_rad(pose.b.y)) if spin else Basis.IDENTITY
 	var hips_basis := _euler(pose.b)
@@ -136,11 +148,11 @@ func solve(pose: Dictionary, spin: bool) -> Dictionary:
 		var ankle := foot + turn * Vector3(0, ankle_rest.y - 0.03, ankle_rest.z - 0.0) + Vector3.UP * 0.03
 		feet[side] = [ankle, turn]
 		var socket: Vector3 = hips_at + hips_basis * (_rest["upperleg." + side].origin - hips_rest.origin)
-		if foot.y < 0.06:
+		if foot.y < 0.08:
 			var flat := Vector2(socket.x - ankle.x, socket.z - ankle.z).length()
 			var tall := sqrt(maxf(0.004, long * long * 0.985 - flat * flat))
 			drop = maxf(drop, socket.y - ankle.y - tall)
-	hips_at.y -= minf(drop, 0.24)
+	hips_at.y -= minf(drop, 0.24 * Proportions.LEG)
 	world.hips = Transform3D(hips_basis, hips_at)
 	var move: Vector3 = hips_at - hips_rest.origin
 	var half := Basis(Quaternion.IDENTITY.slerp(_euler(pose.c).get_rotation_quaternion(), 0.45))
