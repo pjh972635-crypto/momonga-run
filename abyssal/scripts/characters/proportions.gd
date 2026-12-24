@@ -12,6 +12,7 @@ const SHAPE := {
 	"spine": Vector3(0.82, 1.0, 0.78),
 	"chest": Vector3(0.95, 1.0, 0.84),
 	"head": Vector3(0.62, 0.65, 0.63),
+	"eyes": Vector3(0.62, 0.65, 0.63),
 	"upperarm": Vector3(0.8, ARM, 0.8),
 	"lowerarm": Vector3(0.78, ARM, 0.78),
 	"wrist": Vector3(0.82, 0.9, 0.82),

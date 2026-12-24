@@ -12,6 +12,7 @@ var _stage := Node3D.new()
 var _angle := deg_to_rad(18)
 var _swing := 0
 var _camera: Camera3D
+var _close := false
 
 
 static func create(box: Vector2) -> ModelPreview:
@@ -62,17 +63,26 @@ func present(data: ClassData, kit: Dictionary, looks: Dictionary) -> void:
 		visual.rotation.y = _angle
 		visual.dress(data, null)
 		look = PlayerLook.new(visual, data)
-		visual.loop(data.idle_anim)
+		visual.loop(&"Unarmed_Idle" if _close else data.idle_anim)
+		_aim()
 	look.refresh(kit, looks)
+	if _close:
+		visual.empty_hands()
 
 
 ## 얼굴이 보이게 다가간다. 대화 창의 초상에 쓴다.
 func close_up(angle := 14.0) -> void:
-	_camera.position = Vector3(0, 1.62, 3.1)
+	_close = true
 	_camera.rotation_degrees.x = -3.0
-	_camera.fov = 32.0
+	_camera.fov = 23.0
 	_angle = deg_to_rad(angle)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## 키가 저마다 다르므로 눈높이를 재서 맞춘다.
+func _aim() -> void:
+	if _close:
+		_camera.position = Vector3(0, visual.eye_height() + 0.02, 3.1)
 
 
 ## 마을 사람을 세운다.
@@ -81,6 +91,22 @@ func present_villager(npc: NpcData) -> void:
 	_stage.add_child(visual)
 	visual.rotation.y = _angle
 	npc.dress(visual)
+	_aim()
+
+
+## 이야기의 짝처럼 뼈대가 없는 작은 모습을 띄운다.
+func present_shape(mesh: Mesh, tilt := 0.0) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = RegionProps.material(0.45, true)
+	node.rotation = Vector3(tilt, _angle, 0)
+	_stage.add_child(node)
+	_camera.position = Vector3(0, 0.14, 2.2)
+	_camera.rotation_degrees.x = -2.0
+	_camera.fov = 25.0
+	var bob := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	bob.tween_property(node, "position:y", 0.03, 0.9)
+	bob.tween_property(node, "position:y", -0.03, 0.9)
 
 
 func swing() -> void:

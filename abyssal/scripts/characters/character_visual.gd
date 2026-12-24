@@ -40,6 +40,12 @@ var _lean_goal := Vector2.ZERO
 var _squash := 0.0
 var _squash_speed := 0.0
 var _base_scale := 1.0
+## 눈의 뼈. 사람 모델에만 있다. 눌러서 감는다.
+const BLINK := 0.13
+var _skeleton: Skeleton3D
+var _eyes := -1
+var _blink := randf_range(0.5, 4.0)
+var _shut := 1.0
 
 
 func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedScene, left_hand: PackedScene, rim: Color, model_scale := 1.0, body: Mesh = null) -> void:
@@ -62,6 +68,8 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	attach("handslot.r", right_hand)
 	attach("handslot.l", left_hand)
 	_anim = root.get_node("AnimationPlayer")
+	_skeleton = root.find_child("Skeleton3D", true, false)
+	_eyes = _skeleton.find_bone("eyes") if _skeleton else -1
 	_anim.add_animation_library(&"m", MOTIONS)
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	_overlay.shader = OVERLAY
@@ -219,7 +227,40 @@ func _spring(dt: float) -> void:
 		root.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5) * _base_scale
 
 
+## 손에 든 것을 감춘다. 초상에서 얼굴을 가리지 않게 한다.
+func empty_hands() -> void:
+	for slot: BoneAttachment3D in root.find_children("*", "BoneAttachment3D", true, false):
+		if slot.bone_name.begins_with("handslot"):
+			slot.hide()
+
+
+## 바로 섰을 때의 눈높이.
+func eye_height() -> float:
+	return _skeleton.get_bone_global_rest(_eyes).origin.y * root.scale.y if _eyes >= 0 else 1.6 * _base_scale
+
+
+## 이따금 눈을 깜박인다. 쓰러지면 감은 채로 둔다.
+func _look_alive(dt: float) -> void:
+	_blink -= dt
+	var open := 1.0
+	if String(_anim.current_animation if _anim.current_animation else _anim.assigned_animation).begins_with("Death"):
+		open = 0.12
+	elif _blink < BLINK:
+		open = clampf(absf(_blink / BLINK * 2.0 - 1.0) * 1.4, 0.12, 1.0)
+		if _blink <= 0.0:
+			_blink = randf_range(1.8, 5.5)
+			# 가끔 두 번 잇달아 깜박인다.
+			if randf() < 0.2:
+				_blink = 0.3
+			open = 1.0
+	if open != _shut:
+		_shut = open
+		_skeleton.set_bone_pose_scale(_eyes, Vector3(1.0, open, 1.0))
+
+
 func _physics_process(delta: float) -> void:
+	if _eyes >= 0 and not _frozen:
+		_look_alive(delta)
 	# 코드로 만든 몸은 스스로 움직이므로 root가 없다.
 	if root and not _frozen:
 		_spring(minf(delta, 0.034))

@@ -29,6 +29,16 @@ const ONCE := [
 	"Hit_A", "Hit_B", "Lie_StandUp", "Spellcast_Raise", "Spellcast_Shoot", "Unarmed_Melee_Attack_Punch_A",
 ]
 
+## 직업마다의 표정. [눈썹 기울기(+ 순함, - 매서움), 눈썹 높이, 입꼬리, 눈 크기]
+const FACES := {
+	"": [0.12, 0.01, 0.008, 1.05],
+	"knight": [0.1, 0.0, 0.0, 1.0], "mage": [0.18, 0.018, 0.02, 1.12], "rogue": [-0.05, 0.012, 0.028, 1.0], "ranger": [0.12, 0.0, 0.004, 1.06],
+	"cleric": [0.28, 0.014, 0.016, 0.95], "berserker": [-0.12, -0.012, -0.018, 0.92], "abyssal": [0.22, 0.034, 0.024, 1.25],
+	"shade": [0.0, 0.0, 0.0, 1.0], "warlock": [0.12, 0.01, 0.022, 1.0], "chainer": [0.24, -0.012, -0.012, 0.86],
+}
+## 두 눈의 가운데. 이 자리에 단 뼈를 눌러 눈을 깜박인다.
+const EYES := Vector3(0.0, 1.608, 0.39)
+
 var _materials := {}
 ## 비율을 고치기 전의 뼈 자리.
 var _before := {}
@@ -61,7 +71,16 @@ func _init() -> void:
 
 func _open(model: String) -> Node:
 	var root: Node = load("res://tools/source/%s.glb" % model).instantiate()
-	_before = Proportions.reshape(root.find_child("Skeleton3D", true, false))
+	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
+	_before = Proportions.reshape(skeleton)
+	if model in HUMANS:
+		var head: Transform3D = _before.head
+		var bone := skeleton.add_bone("eyes")
+		var spot := head.affine_inverse() * EYES * Proportions.shape("head")
+		skeleton.set_bone_parent(bone, skeleton.find_bone("head"))
+		skeleton.set_bone_rest(bone, Transform3D(Basis.IDENTITY, spot))
+		skeleton.reset_bone_pose(bone)
+		_before["eyes"] = head * Transform3D(Basis.IDENTITY, head.affine_inverse() * EYES)
 	return root
 
 
@@ -209,7 +228,7 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 			tools[material] = SurfaceTool.new()
 			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
 		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
-		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF)
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF, FACES[kind] if bones.has("eyes") and String(mesh.name).contains("_Head") else [], bones.get("eyes", -1))
 	if kind:
 		_append(tools.values()[0], Garments.new(bones).finish(kind), {}, carry)
 	var out := ArrayMesh.new()
@@ -224,13 +243,34 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 	return out
 
 
+## 눈과 눈썹은 색판의 칸으로 가른다.
+func _is_eye(p: Vector3, uv: Vector2) -> bool:
+	return uv.x > 0.25 and uv.x < 0.35 and _on_face(p, 1.54, 1.675)
+
+
+func _on_face(p: Vector3, low: float, high: float) -> bool:
+	return absf(p.x) > 0.06 and absf(p.x) < 0.35 and p.y > low and p.y < high and p.z > 0.25
+
+
+## 눈썹, 눈, 입꼬리를 움직여 표정을 만든다. 원본은 모두 같은 찡그린 얼굴이다.
+func _express(p: Vector3, uv: Vector2, face: Array) -> Vector3:
+	var side := absf(p.x)
+	if _is_eye(p, uv):
+		return Vector3(p.x, EYES.y + (p.y - EYES.y) * float(face[3]), p.z)
+	if uv.x > 0.15 and uv.x < 0.25 and _on_face(p, 1.645, 1.826):
+		return p + Vector3.UP * (float(face[1]) - float(face[0]) * (side - 0.2))
+	if p.z > 0.37 and p.y > 1.36 and p.y < 1.41 and side < 0.21:
+		return p + Vector3.UP * float(face[2]) * (15.0 * side - 0.7)
+	return p
+
+
 ## 네모난 얼굴의 볼과 턱을 좁혀 사람 얼굴에 가깝게 한다. 정수리는 모자와 투구가 맞물리므로 그대로 둔다.
 func _slim_face(p: Vector3) -> Vector3:
 	var low := smoothstep(1.78, 1.3, p.y)
 	return Vector3(p.x * lerpf(1.0, 0.8, low), p.y, p.z * lerpf(1.0, 0.92, low))
 
 
-func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], face := false, back := -INF) -> void:
+func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], slim := false, back := -INF, face := [], eyes := -1) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -249,7 +289,14 @@ func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Tra
 			var id := list[i * stride + k]
 			ids[k] = map.get(id, id)
 			amount[k] = weights[i * stride + k]
-		var point := _slim_face(points[i]) if face else points[i]
+		var point := points[i]
+		if face:
+			if _is_eye(point, uvs[i]):
+				ids = PackedInt32Array([eyes, 0, 0, 0])
+				amount = PackedFloat32Array([1, 0, 0, 0])
+			point = _express(point, uvs[i], face)
+		if slim:
+			point = _slim_face(point)
 		var moved := Vector3.ZERO
 		var normal := Vector3.ZERO
 		var total := amount[0] + amount[1] + amount[2] + amount[3]

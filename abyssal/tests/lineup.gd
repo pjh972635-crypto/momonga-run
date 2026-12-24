@@ -68,6 +68,13 @@ func _ready() -> void:
 					worn[slot].upgrade = int(OS.get_environment("UP")) if OS.has_environment("UP") else 0
 			PlayerLook.new(visual, data).refresh(worn, looks)
 			visual.loop(data.idle_anim)
+			if OS.has_environment("BLINK"):
+				visual._blink = 9.0 if OS.get_environment("BLINK") == "0" else 0.06
+	if OS.has_environment("FACE"):
+		# 얼굴을 가까이 본다.
+		cam.position = Vector3(0, 1.62, 6.0)
+		cam.look_at(Vector3(0, 1.62, 0))
+		cam.fov = 12.0
 	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("OUT"), 0.92)

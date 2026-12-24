@@ -26,6 +26,7 @@ var _more: Label
 var _options: VBoxContainer
 var _hero_face: ModelPreview
 var _guest_face: ModelPreview
+var _partner_face: ModelPreview
 var _emblem: TextureRect
 var _halo: TextureRect
 var _plate: Panel
@@ -113,7 +114,12 @@ func _portraits() -> void:
 	_emblem.position = Vector2(4, 4) + FACE * 0.19
 	_emblem.pivot_offset = _emblem.size * 0.5
 	_plate.add_child(_emblem)
-	for face: Control in [_hero_face, _guest_face]:
+	if StoryData.of(Profile.class_id):
+		_partner_face = ModelPreview.create(FACE)
+		_partner_face.close_up(-22.0)
+		_plate.add_child(_partner_face)
+		_partner_face.present_shape(Companion.shape(Profile.class_id), 0.75 if Profile.class_id == &"mage" else 0.0)
+	for face: Control in [_hero_face, _guest_face, _partner_face]:
 		if face:
 			face.position = Vector2(4, 4)
 			face.size = FACE
@@ -126,12 +132,15 @@ func _show_face(entry: Dictionary) -> void:
 	_hero_face.visible = hero
 	if _guest_face:
 		_guest_face.visible = known
-	_emblem.visible = not hero and not known
-	_halo.visible = _emblem.visible
+	var partner: bool = story != null and entry.who == story.partner
+	if _partner_face:
+		_partner_face.visible = partner
+	_emblem.visible = not hero and not known and not partner
+	_halo.visible = not hero and not known
+	_halo.modulate = entry.color
 	if _emblem.visible:
-		_emblem.texture = story.partner_icon if story and entry.who == story.partner else preload("res://assets/icons/shouting.svg")
+		_emblem.texture = preload("res://assets/icons/shouting.svg")
 		_emblem.modulate = entry.color.lightened(0.35)
-		_halo.modulate = entry.color
 	_plate.visible = entry.who != ""
 	_plate.set_meta(&"left", hero)
 	_place_face()

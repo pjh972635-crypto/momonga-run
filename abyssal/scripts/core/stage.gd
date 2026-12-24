@@ -7,6 +7,7 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 var layout: DungeonLayout
 var player: Player
 var weather: RegionWeather
+var companion: Companion
 
 @onready var dungeon: DungeonBuilder = $Dungeon
 @onready var camera_rig: CameraRig = $CameraRig
@@ -23,6 +24,10 @@ func _ready() -> void:
 	camera_rig.target = player
 	camera_rig.snap()
 	ui.bind(player)
+	var story := StoryData.of(Profile.class_id)
+	if story:
+		companion = Companion.create(story, Profile.class_id, player, ui.hud.subtitles)
+		add_child(companion)
 	Events.hit_landed.connect(_on_hit)
 	Settings.changed.connect(_apply_quality)
 	_apply_region()
