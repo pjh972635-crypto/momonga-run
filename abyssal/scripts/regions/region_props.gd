@@ -191,6 +191,26 @@ static func _glow(color: Color, amount: float) -> Color:
 
 static func _draw(b: Brush, piece: String) -> void:
 	match piece:
+		"grave_candles":
+			for i in 5:
+				var at := Vector3(sin(i * 2.4) * (0.1 + 0.09 * i), 0, cos(i * 2.4) * (0.1 + 0.09 * i))
+				var tall := 0.12 + 0.07 * ((i * 3) % 5)
+				b.mound(0.13, 0.03, 7, _glow(Color(0.62, 0.55, 0.42), 0.0), _glow(Color(0.7, 0.63, 0.5), 0.0), at)
+				b.shaft(at, at + Vector3.UP * tall, 0.055, 0.048, 7, _glow(Color(0.72, 0.65, 0.52), 0.0), _glow(Color(0.95, 0.78, 0.5), 0.35))
+				b.shaft(at + Vector3.UP * tall, at + Vector3.UP * (tall + 0.13), 0.03, 0.0, 5, _glow(Color(1.0, 0.7, 0.3), 3.0), _glow(Color(1.0, 0.85, 0.5), 3.0))
+		"bone_heap":
+			var bone := Color(0.72, 0.68, 0.58)
+			for i in 7:
+				var turn := i * 0.9 + 0.3
+				var along := Vector3(cos(turn), 0.12, sin(turn)) * (0.2 + 0.03 * i)
+				var middle := Vector3(sin(i * 1.7) * 0.22, 0.05 + 0.03 * (i % 3), cos(i * 2.1) * 0.2)
+				b.shaft(middle - along, middle + along, 0.03, 0.03, 5, _glow(bone.darkened(0.2), 0.0), _glow(bone, 0.0))
+				for tip: Vector3 in [middle - along, middle + along]:
+					b.ball(tip, Vector3.ONE * 0.05, _glow(bone.darkened(0.15), 0.0), _glow(bone, 0.0), 5, 3)
+			b.ball(Vector3(0.05, 0.2, 0.02), Vector3(0.13, 0.13, 0.15), _glow(bone.darkened(0.1), 0.0), _glow(bone.lightened(0.15), 0.0), 8, 5)
+			b.box(Vector3(0.05, 0.11, 0.1), Vector3(0.12, 0.07, 0.1), _glow(bone.darkened(0.12), 0.0))
+			for x in [0.0, 0.1]:
+				b.ball(Vector3(x, 0.2, 0.15), Vector3(0.032, 0.035, 0.025), _glow(Color(0.05, 0.04, 0.05), 0.0), _glow(Color(0.05, 0.04, 0.05), 0.0), 5, 3)
 		# --- 얼어붙은 망각 ---
 		"ice_crystal":
 			b.cluster(6, 0.45, Vector2(0.9, 1.5), Vector2(0.16, 0.26), _glow(ICE_DEEP, 0.15), _glow(ICE, 0.5))

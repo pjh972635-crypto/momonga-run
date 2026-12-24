@@ -71,10 +71,12 @@ func is_known(scene: String) -> bool:
 	if scene.begins_with("ending."):
 		return Profile.has_seen("ink.after", id) and scene == ("ending.light" if Profile.story.get(String(id), {}).get("mind", 0) >= 0 else "ending.dark")
 	var region := scene.get_slice(".", 0)
-	return Profile.has_seen(scene, id) or (scene.get_slice(".", 1) in ["arrive", "rest", "boss", "half"] and Profile.has_seen(region + ".won", id))
+	return Profile.has_seen(scene, id) or (scene.get_slice(".", 1) in ["arrive", "rest", "boss", "half", "trace"] and Profile.has_seen(region + ".won", id))
 
 
-const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "after": "돌아와서"}
+const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "trace": "남은 흔적", "after": "돌아와서"}
+## 걷다가 문득 나누는 말. 저마다 한 번씩만 나온다.
+const WALKS := {"night": "밤이 온다", "dawn": "날이 밝는다", "snow": "눈길에서", "coast": "바닷가에서", "dust": "마른 땅에서", "grove": "깊은 숲에서", "void": "갈라진 하늘 아래", "lord": "보랏빛 기둥 앞에서", "won": "밤을 이기고", "fallen": "쓰러졌다가"}
 const BOOK := preload("res://assets/icons/book-cover.svg")
 
 ## 책갈피: [{id, name, icon, scenes: [[장면, 제목] …]}]
@@ -91,6 +93,7 @@ func chapters() -> Array[Dictionary]:
 	out.append({"id": "road", "name": "길 위에서", "icon": preload("res://assets/icons/boot-prints.svg"), "scenes": sights})
 	var steps := trail.split(";", false)
 	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})
+	out.append({"id": "walk", "name": "나란히 걸으며", "icon": partner_icon, "scenes": WALKS.keys().map(func(w: String) -> Array: return ["walk." + w, WALKS[w]])})
 	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})
 	return out
 

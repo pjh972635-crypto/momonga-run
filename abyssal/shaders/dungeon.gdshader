@@ -147,6 +147,27 @@ void fragment() {
 			float dry = smoothstep(0.62, 0.7, noise(vec2(way.x * 0.35, way.y * 7.0))) * smoothstep(0.6, 0.68, noise(way * vec2(0.12, 0.3) + 9.0));
 			base *= 1.0 - up * glow_amount * clamp(wash * 0.25 + pool * 0.34 + dry * 0.3, 0.0, 0.6);
 			ROUGHNESS = mix(ROUGHNESS, 0.45, wash * up);
+		} else if (glow_kind == 8) {
+			// 닳은 묘석: 군데군데 누운 관 뚜껑의 테와 문장, 그 사이로 난 실금.
+			vec2 cell = floor(world_pos.xz / 4.0);
+			vec2 f = world_pos.xz - (cell + 0.5) * 4.0;
+			float pick = hash(cell + 3.0);
+			f = pick > 0.74 ? f.yx : f;
+			float slab = step(0.5, pick);
+			vec2 side = abs(f) - vec2(0.86, 1.6);
+			float edge = max(side.x, side.y);
+			float rim = (1.0 - smoothstep(0.015, 0.045, abs(edge))) + (1.0 - smoothstep(0.01, 0.03, abs(edge + 0.16))) * 0.7;
+			float cross_arm = max(abs(f.x) - 0.045, abs(f.y) - 0.8);
+			float cross_bar = max(abs(f.x) - 0.36, abs(f.y + 0.34) - 0.045);
+			float crest = 1.0 - smoothstep(0.0, 0.03, min(min(cross_arm, cross_bar), abs(length(f + vec2(0.0, 0.34)) - 0.27) - 0.02));
+			float worn = smoothstep(0.3, 0.62, noise(world_pos.xz * 1.9 + 4.0));
+			float carved = slab * clamp(rim + crest, 0.0, 1.0) * up;
+			base *= 1.0 + slab * up * (1.0 - smoothstep(-0.03, 0.03, edge)) * 0.16;
+			base = mix(base, base * 0.42, carved);
+			base = mix(base, glow_color, carved * worn * glow_amount);
+			float torn = smoothstep(0.52, 0.7, noise(world_pos.xz * 0.21 + 2.0));
+			float gap = crack(world_pos.xz * 0.5 + 0.3 * noise(world_pos.xz));
+			base *= 1.0 - 0.62 * up * torn * (1.0 - smoothstep(0.0, 0.04, gap));
 		}
 		ALBEDO = base;
 	} else {

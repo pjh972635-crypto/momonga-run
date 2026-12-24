@@ -141,6 +141,7 @@ func _run() -> void:
 	await _nights(hub)
 	await _life(hub)
 	await _lords(hub)
+	await _walks(hub)
 	await _requests(hub)
 	await _trails()
 	await _halves()
@@ -238,6 +239,29 @@ func _nights(hub: HubStage) -> void:
 	var kept := Profile.hour
 	Profile.load_from_disk()
 	check("시각이 저장된다", absf(Profile.hour - kept) < 0.01)
+
+
+## 걷다가 짝과 나누는 말: 때와 곳에 맞게, 한 번씩만.
+func _walks(hub: HubStage) -> void:
+	var talk := hub.ui.hud.subtitles
+	hub._after_fight = ""
+	var said: PackedStringArray = []
+	for moment: Array in [["snow", &"frost_village", 13.0], ["coast", &"harbour", 13.0], ["dust", &"ash_inn", 13.0], ["grove", &"moss", 13.0], ["void", &"void", 13.0], ["night", &"guild", 22.0], ["dawn", &"guild", 7.0]]:
+		var scene := "walk.%s" % moment[0]
+		Profile.story[String(Profile.class_id)].erase(scene)
+		Profile.hour = moment[2]
+		_put(hub, WorldPlan.center(moment[1]) + Vector3(3, 0, 4))
+		talk.stop()
+		hub._quiet = 0.0
+		await _wait(0.6)
+		if talk.current() != StoryData.of(Profile.class_id).lines(scene)[0].text:
+			said.append("%s: %s" % [moment[0], talk.current()])
+	check("때와 곳에 맞는 말을 건넨다", said.is_empty(), said)
+	talk.stop()
+	hub._quiet = 0.0
+	await _wait(0.6)
+	check("같은 말은 두 번 하지 않는다", not talk.is_talking(), talk.current())
+	Profile.hour = 12.0
 
 
 ## 들판의 작은 것들은 다가가면 달아나고, 멀어지면 치워진다.

@@ -3,6 +3,8 @@ extends Stage
 ## 거점이자 심연 위의 세계. 마을과 마을, 던전 입구 사이를 걸어 다닌다.
 ## 시설, 사람, 던전의 문 앞에서 상호작용 키를 누른다.
 
+## 짝과 나누는 말 사이의 간격(초)
+const CHAT_GAP := 25.0
 const REACH := 2.4
 const STRIDE := 1.35
 const DISCOVERY_GOLD := 30
@@ -19,6 +21,9 @@ var terrain: WorldTerrain
 var bar: HBoxContainer
 var tags := NameTags.new()
 var life: WorldLife
+## 다음 말까지의 고요와, 방금 끝난 싸움에 대해 할 말
+var _quiet := 6.0
+var _after_fight := ""
 var packs: Array[WildPack] = []
 ## 밤의 군주와, 그가 차지한 공터의 본래 무리
 var lord: WildPack
@@ -206,6 +211,8 @@ func _on_lord_fallen(pack: WildPack) -> void:
 	Profile.shards += 12
 	Profile.add_mastery(60)
 	Profile.tally("lords")
+	_after_fight = "won"
+	_quiet = 3.5
 	var goods := MaterialData.of_region(pack.region.id)
 	Profile.add_material(goods.id, 3)
 	var rng := RandomNumberGenerator.new()
@@ -217,6 +224,37 @@ func _on_lord_fallen(pack: WildPack) -> void:
 	ui.hud.show_banner(pack.title(), "밤의 군주를 쓰러뜨렸다")
 	Events.toast.emit("금화 +%d   조각 +12   %s 3개" % [gold, goods.display_name], null, UiStyle.GOLD_BRIGHT)
 	Profile.save()
+
+
+## 걷다가 문득 나누는 말. 싸우거나 창이 열렸거나 다른 말이 흐르는 동안에는 기다린다.
+func _chat() -> void:
+	_quiet -= 0.2
+	if _quiet > 0.0 or fighting() or player.is_dead or ui.is_open() or Router.busy or ui.hud.subtitles.is_talking() or not Profile.has_seen("world"):
+		return
+	var story := StoryData.of(Profile.class_id)
+	for moment in _moments():
+		var scene := "walk." + moment
+		if not Profile.has_seen(scene) and story.has_scene(scene):
+			Profile.see(scene)
+			ui.hud.subtitles.say(story.lines(scene))
+			_quiet = CHAT_GAP
+			_after_fight = ""
+			return
+
+
+func _moments() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if _after_fight:
+		out.append(_after_fight)
+	if lord and lord.position.distance_to(player.global_position) < 24.0:
+		out.append("lord")
+	if DayTime.is_night(Profile.hour):
+		out.append("night")
+	elif Profile.hour < 9.0 and Profile.has_seen("walk.night"):
+		out.append("dawn")
+	var land := String(WorldPlan.biome_at(Vector2(player.global_position.x, player.global_position.z)))
+	out.append("dust" if land == "ash" else land)
+	return out
 
 
 ## 모닥불 곁에서는 쉬어 갈 수 있고, 짝과 못다 한 이야기를 나눈다.
@@ -674,6 +712,8 @@ func _on_fallen() -> void:
 		if pack.state == WildPack.State.AWAKE:
 			pack.sleep()
 	player.revive()
+	_after_fight = "fallen"
+	_quiet = 3.0
 	travel(home)
 	Events.toast.emit("누군가 등불 아래로 업어다 주었다", null, Color(1.0, 0.86, 0.6))
 
@@ -757,6 +797,7 @@ func _physics_process(delta: float) -> void:
 	DayTime.pass_time(0.2)
 	_keep_on_land()
 	_watch_night()
+	_chat()
 	_blend_sky(0.12)
 	_music()
 	var place := nearest()

@@ -3,10 +3,14 @@ extends Modal
 ## 화면을 멈추고 나누는 대화. 누르면 글이 마저 나오고, 다시 누르면 다음으로 넘어간다.
 
 signal finished()
+## 고른 답. 1은 빛, -1은 어둠 쪽이다.
+signal chose(mind: int)
 
 const LETTERS := 46.0
 const FACE := Vector2(216, 216)
 
+## 다시 듣는 이야기의 답은 마음에 쌓이지 않는다.
+var replay := false
 var lines: Array[Dictionary] = []
 ## 대화가 끝난 뒤 보여줄 단추: [글, 할 일]
 var extras: Array[Array] = []
@@ -248,7 +252,9 @@ func choose(option: Dictionary) -> void:
 	if not is_waiting():
 		return
 	Sfx.play(&"ui_click", -8.0)
-	Profile.lean(option.mind)
+	if not replay:
+		Profile.lean(option.mind)
+	chose.emit(option.mind)
 	for i in option.reply.size():
 		lines.insert(_index + 1 + i, option.reply[i])
 	_advance()

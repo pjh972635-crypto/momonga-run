@@ -5,6 +5,9 @@ extends Stage
 ## 테스트용 고정 시드. 0이면 무작위.
 static var forced_seed := 0
 
+const TRACE_HEAL := 0.35
+const TRACE_TIME := 240.0
+const TRACE_POWER := 0.12
 const XP_ORB_COLOR := Color(0.55, 0.8, 1.0)
 const MATERIAL_CHANCE := 0.14
 ## 지역 이름이 떴다 사라진 뒤에 첫마디를 뗀다.
@@ -25,6 +28,7 @@ var valve: SluiceValve
 var gimmicks: Dictionary[int, Array] = {}
 var event: EventData
 var altar: EventAltar
+var trace: TraceMark
 ## 보스를 쓰러뜨린 뒤 열리는 귀환의 문.
 var way_out: ExitPortal
 
@@ -82,6 +86,7 @@ func _populate() -> void:
 		if room.type == RoomType.SECRET:
 			_drop_page(room.center() + Vector3(2.2, 0, 1.2), holder)
 	_place_seal(rng)
+	_place_trace()
 	Run.stats.rooms_total = combat_rooms.size()
 	ui.hud.minimap.setup(self)
 	_listen()
@@ -219,6 +224,51 @@ func landmarks() -> Array:
 
 
 # --- 숨겨진 방과 사건 ---
+
+## 이곳을 이야기로 돌파하기 전까지, 전투방 하나에 흔적이 남아 있다.
+func _place_trace() -> void:
+	var story := StoryData.of(Profile.class_id)
+	if story == null or not story.has_scene("%s.trace" % region.id) or Profile.has_seen("%s.won" % region.id):
+		return
+	var pick := RandomNumberGenerator.new()
+	pick.seed = layout.rooms.size() * 131 + Profile.runs
+	var hosts := layout.rooms.filter(func(r: DungeonLayout.Room) -> bool: return r.type == RoomType.COMBAT and (valve == null or valve.room != r))
+	while hosts:
+		var host: DungeonLayout.Room = hosts.pop_at(pick.randi() % hosts.size())
+		var middle := host.macro * DungeonLayout.PITCH
+		var spots := layout.cells_of(host).filter(func(c: Vector2i) -> bool: return c.x != middle.x and c.y != middle.y and not layout.is_corner(c) and not layout.near_ledge(c) and not layout.raised.has(c) and not layout.ramps.has(c))
+		if spots.is_empty():
+			continue
+		trace = TraceMark.create(region, host)
+		trace.ready_check = func() -> bool: return cleared.has(host.id) and not in_combat
+		trace.position = DungeonLayout.to_world(spots[pick.randi() % spots.size()])
+		trace.touched.connect(_read_trace)
+		dungeon.chunks[host.id].add_child(trace)
+		return
+
+
+## 흔적 앞의 선택: 빛은 상처를 덜고, 어둠은 한동안 힘을 준다.
+func _read_trace() -> void:
+	if ui.is_open() or in_combat:
+		return
+	var scene := "%s.trace" % region.id
+	var menu := TalkMenu.new()
+	menu.lines = StoryData.of(Profile.class_id).lines(scene)
+	menu.replay = Profile.has_seen(scene)
+	var leaning := [0]
+	menu.chose.connect(func(mind: int) -> void: leaning[0] = mind)
+	menu.finished.connect(func() -> void:
+		Profile.see(scene)
+		Profile.save()
+		trace.spend()
+		if leaning[0] >= 0:
+			player.heal(player.max_health * TRACE_HEAL)
+			Events.toast.emit("마음이 가벼워졌다   체력 회복", preload("res://assets/icons/aura.svg"), UiStyle.GOOD)
+		else:
+			player.add_buff(&"trace", "흔적", TRACE_TIME, {&"attack_pct": TRACE_POWER})
+			Events.toast.emit("마음이 단단해졌다   %d분 동안 공격 +%d%%" % [roundi(TRACE_TIME / 60.0), roundi(TRACE_POWER * 100.0)], preload("res://assets/icons/aura.svg"), Color(0.85, 0.65, 1.0)))
+	ui.show_modal(menu)
+
 
 func _place_seal(rng: RandomNumberGenerator) -> void:
 	var edge := layout.seal_edge()

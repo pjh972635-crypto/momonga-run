@@ -303,7 +303,7 @@ func _story(_host: Control) -> void:
 			open = one
 		entries.append({"name": one.name if read else "???", "icon": one.icon if read else UNKNOWN, "color": story.partner_color if read else UiStyle.TEXT_DIM, "on": one.id == chapter,
 			"note": "%d / %d" % [read, one.scenes.size()], "pick": func() -> void: chapter = one.id})
-	var box := _side_list(entries, story.partner_color.darkened(0.45), 52.0)
+	var box := _side_list(entries, story.partner_color.darkened(0.45), 46.0)
 	box.add_child(UiStyle.heading("%s의 이야기" % story.hero, story.partner_color.lightened(0.25)))
 	var list := UiStyle.scroll(box, Vector2(BODY.x - SIDE - 58, 660))
 	list.name = "Story"
