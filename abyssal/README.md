@@ -17,7 +17,7 @@ WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Spa
 - `resources/regions/` 지역 수치, `scripts/regions/` 지역 장치와 소품. 적, 공격, 조우, 장비는 `region` 값으로 지역에 묶인다
 - `resources/cosmetics/`, `resources/achievements/` 외형과 의뢰
 - `scripts/endless/` 끝없는 심연, `resources/materials/` 재료
-- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0), `docs/update4/` (1.0.0), `docs/update5/` (3.0.0을 향한 단계별 기록)
+- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0), `docs/update4/` (1.0.0), `docs/update5/` (3.0.0을 향한 단계별 기록), `docs/update6/` (3.1.0)
 
 ## 검증
 ```

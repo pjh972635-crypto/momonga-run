@@ -20,7 +20,7 @@ func _ready() -> void:
 		var map := get_world_3d().navigation_map
 		var start := layout.room_of_type(DungeonLayout.RoomType.START).center()
 		# 그물이 지도에 올라올 때까지 기다린다.
-		for i in 120:
+		for i in 1500:
 			if not NavigationServer3D.map_get_path(map, start, start + Vector3(1, 0, 0), true).is_empty():
 				break
 			await get_tree().physics_frame
