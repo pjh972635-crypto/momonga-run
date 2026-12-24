@@ -31,6 +31,12 @@ const PLACES: Dictionary[StringName, Dictionary] = {
 	&"spring": {"name": "꽃샘", "note": "심연이 닿지 못한 마지막 샘", "kind": Kind.SIGHT, "pos": Vector2(-28, 104), "radius": 9.0, "height": 0.0, "biome": &"meadow", "stone": Vector2(4, -4)},
 }
 
+## 명소의 물. 한가운데서 비켜난 자리와 크기.
+const POOLS: Dictionary[StringName, Dictionary] = {
+	&"frozen_lake": {"at": Vector2(-0.6, -0.4), "radius": 6.2, "frozen": true},
+	&"spring": {"at": Vector2(0.2, -1.6), "radius": 3.5, "frozen": false},
+}
+
 ## 길: [어디서, 어디로, 지나는 자리들]
 const ROADS: Array[Array] = [
 	[&"guild", &"crypt", [Vector2(-20, -16), Vector2(-30, -32)]],

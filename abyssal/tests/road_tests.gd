@@ -114,5 +114,36 @@ func _run() -> void:
 	Profile.runs += 1
 	hub = await _hub()
 	check("다녀오면 새 사람이 선다", hub.roads.size() == 3)
+	await _long_walk()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+## 길 하나를 처음부터 끝까지 걸어 데려다준다. 산길과 다리와 비탈을 지나도 뒤처지지 않아야 한다.
+func _long_walk() -> void:
+	for index: int in [1, 7, 17]:
+		var road := WorldPlan.ROADS[index]
+		var points := WorldPlan.road_points(road)
+		Profile.runs += 1
+		var hub := await _hub()
+		var lost := _of(hub, &"lost")
+		lost.global_position = WorldPlan.flat(points[points.size() / 2])
+		_put(hub, lost.global_position + Vector3(1.0, 0, 1.0))
+		lost._lead()
+		var worst := 0.0
+		var walked := 0.0
+		for i in range(points.size() / 2, points.size()):
+			var goal := WorldPlan.flat(points[i])
+			while is_instance_valid(lost) and lost.state == RoadEvent.State.FOLLOWING and hub.player.global_position.distance_to(goal) > 0.2:
+				var before := hub.player.global_position
+				hub.player.global_position = before.move_toward(goal, 0.1)
+				walked += 0.1
+				await get_tree().physics_frame
+				if hub.ui.is_open():
+					hub.player.global_position = before
+					await _answer_all(hub)
+				worst = maxf(worst, lost.global_position.distance_to(hub.player.global_position))
+			if lost.state != RoadEvent.State.FOLLOWING:
+				break
+		await _wait(0.5)
+		check("%s까지 %dm를 따라온다" % [WorldPlan.PLACES[road[1]].name, walked], walked > 20.0 and lost.state == RoadEvent.State.DONE and worst < 6.0, [worst, lost.state])

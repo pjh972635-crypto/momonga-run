@@ -395,6 +395,28 @@ func make_ghost(color: Color, alpha := 0.4, glow := 0.7) -> void:
 		mesh.material_override = material
 
 
+## 혼령으로 만든다. 얼굴과 옷의 명암은 남기고 발치만 흩어진다.
+func make_spirit(color: Color, glow := 0.5) -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.get_active_material(0) as BaseMaterial3D
+		var held := false
+		var above := mesh.get_parent()
+		while above != root and above != null:
+			held = held or above is BoneAttachment3D
+			above = above.get_parent()
+		var texture: Texture2D = source.albedo_texture if source else null
+		var key := [&"spirit", texture, color, glow, held]
+		if not _dyed.has(key):
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://shaders/spirit.gdshader")
+			material.set_shader_parameter(&"skin", texture)
+			material.set_shader_parameter(&"tint", color)
+			material.set_shader_parameter(&"glow", glow)
+			material.set_shader_parameter(&"fade", 0.0 if held else 0.8)
+			_dyed[key] = material
+		mesh.material_override = _dyed[key]
+
+
 func flash(color := Color.WHITE, strength := 0.6) -> void:
 	if _flash_tween:
 		_flash_tween.kill()

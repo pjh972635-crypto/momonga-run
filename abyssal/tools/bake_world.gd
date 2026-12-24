@@ -31,7 +31,7 @@ const GROWS: Dictionary[StringName, Dictionary] = {
 	&"star": {"tall": {"crag_dark": 1.6, "pine": 1.4, "origin_pillar": 0.25}, "low": {"star_shards": 0.8, "boulder_dark": 1.4}, "grass": {"tuft_star": 8.0, "star_shards": 0.25}, "lush": 0.36},
 	&"ink": {"tall": {"bamboo": 3.0, "ink_pine": 1.4, "crag": 0.6}, "low": {"ink_stone": 0.8, "boulder": 0.6, "bamboo": 0.6}, "grass": {"tuft_ink": 7.0, "ink_blot": 0.5}, "lush": 0.26},
 }
-const NO_SHADOW: Array[String] = ["tuft", "tuft_dry", "tuft_snow", "tuft_void", "tuft_ash", "tuft_glow", "tuft_star", "tuft_ink", "flowers", "flowers_red", "flowers_blue", "snow_drift", "ink_blot", "void_shards", "cinder_rocks", "star_shards", "fern", "mushrooms"]
+const NO_SHADOW: Array[String] = ["tuft", "tuft_dry", "tuft_snow", "tuft_void", "tuft_ash", "tuft_glow", "tuft_star", "tuft_ink", "flowers", "flowers_red", "flowers_blue", "snow_drift", "ink_blot", "void_shards", "cinder_rocks", "star_shards", "fern", "mushrooms", "lotus"]
 
 var noise := FastNoiseLite.new()
 var fine := FastNoiseLite.new()
@@ -255,6 +255,9 @@ func _scatter() -> void:
 			taken.append(Vector3(p.x, p.y, wide))
 			if _walk_at(p) < -1.5 or solid and _road_gap(p) < 1.0 and not item[0] in ["campfire", "well"] and not String(item[0]).begins_with("gate_"):
 				print("자리 확인: ", id, " ", item, " %.1f %.1f" % [_walk_at(p), _road_gap(p)])
+	for id in WorldPlan.POOLS:
+		var middle: Vector2 = WorldPlan.PLACES[id].pos + WorldPlan.POOLS[id].at
+		taken.append(Vector3(middle.x, middle.y, WorldPlan.POOLS[id].radius))
 	var clear := func(p: Vector2, gap: float) -> bool:
 		return taken.all(func(t: Vector3) -> bool: return p.distance_to(Vector2(t.x, t.y)) > t.z + gap)
 	# 막힌 언덕의 나무와 바위

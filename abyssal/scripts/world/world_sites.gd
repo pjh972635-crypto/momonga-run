@@ -15,7 +15,7 @@ const SOLID: Dictionary[String, Variant] = {
 	"gate_ash": Vector2(4.6, 1.2), "gate_grove": Vector2(4.4, 0.8), "gate_ink": Vector2(3.2, 0.3),
 	"ice_crystal_large": 1.1, "frozen_statue": 0.9, "sunken_statue": 0.9, "statue_head": 0.9, "obelisk": 0.8, "void_crystal": 0.6, "astrolabe": 1.0,
 	"ink_pine": 0.6, "ink_stone": 1.0, "war_wreck": 1.2, "ruin_pillar": 0.9, "giant_mushroom": 0.7, "coral": 0.7, "broken_giant": 1.3, "origin_pillar": 0.8,
-	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "sunken_pillar": 0.9,
+	"garden": Vector2(1.6, 1.7), "ice_pillar": 0.9, "telescope": 0.7, "fallen_star": 1.1, "wish_line": Vector2(1.7, 0.2), "spring_rock": Vector2(1.9, 0.9), "sunken_pillar": 0.9,
 }
 
 const SITES: Dictionary[StringName, Array] = {
@@ -74,7 +74,7 @@ const SITES: Dictionary[StringName, Array] = {
 		["gate_pit", 0, -4.5, 0], ["dead_tree", -8, 2.4, 0], ["boulder_dark", 7.6, 2.6, 0], ["grave_broken", 5.2, 5, 0], ["grave_cross", -5.4, 5.4, 0], ["sword_shield_broken", -2.8, 3.2, 30], ["sword_shield_broken", 3.4, 2.6, 100],
 	],
 	&"star_hill": [
-		["oak_big", -3, -4.4, 0], ["trilith", 3.4, -4.6, -20], ["flowers_blue", 0.8, -1.8, 0], ["flowers_blue", -4.4, 1.2, 30], ["flowers", 2.6, 1.4, 0], ["tent", -5.8, 1.8, 60], ["campfire", -2.2, 1.6, 0], ["star_shards", 5.6, 0.4, 0],
+		["oak_big", -5.4, -4.6, 0], ["trilith", 5.4, -5.2, -30], ["fallen_star", 0.4, -4.6, 0], ["telescope", 5.8, -1.2, -35], ["wish_line", -6.6, -1.4, 70], ["wish_line", 3.2, -7, 10], ["star_shards", -2, -6.4, 50], ["flowers_blue", 0.8, -1.8, 0], ["flowers_blue", -4.4, 1.2, 30], ["flowers", 2.6, 1.4, 0], ["tent", -5.8, 1.8, 60], ["campfire", -2.2, 1.6, 0], ["star_shards", 2.6, -3.4, 0],
 	],
 	&"three_stones": [
 		["trilith", 0, -4.6, 0], ["trilith", -5.2, -0.8, 65], ["trilith", 5, -1.4, -60], ["plinth", 0, 0.4, 0], ["flowers", 1.6, 1.8, 0], ["grave_broken", -3.4, 4.2, 0],
@@ -86,10 +86,10 @@ const SITES: Dictionary[StringName, Array] = {
 		["lighthouse", -1, -4.6, 20], ["boat", -6, 2.4, 100], ["wind_pine", 6, -3.6, 0], ["net_rack", 5, 1.8, -60], ["reed", -6.8, -1.4, 0], ["flowers_blue", 1.8, 1, 0],
 	],
 	&"frozen_lake": [
-		["frozen_statue", 0, -5.4, 0], ["ice_crystal_large", -6.4, -2, 0], ["ice_crystal", 6.4, -2.6, 0], ["pine_snow", -6.6, 3.4, 0], ["snow_pile", 2.6, 5.6, 0], ["ice_shards", -2, 0.6, 0],
+		["frozen_statue", -0.6, -7.6, 0], ["ice_crystal_large", -8, -2.4, 0], ["ice_crystal", 6.8, -3.6, 0], ["pine_snow", -7.4, 5, 0], ["snow_pile", 1.6, 7.2, 0], ["ice_shards", -5.6, -5.6, 0], ["ice_crystal", -4.4, 6.6, 40], ["boulder_snow", 5.8, -6.4, 0], ["ice_shards", 7, 1.8, 70],
 	],
 	&"spring": [
-		["oak_gold", -4.6, -4, 0], ["oak_big", 4.6, -5, 0], ["well", 0, -1.2, 0], ["flowers", -2.4, 1.4, 0], ["flowers_red", 2.6, 0.8, 0], ["flowers_blue", 0.6, 3.2, 0], ["flowers", 4, 3.6, 60], ["flowers_red", -5, 2.6, 0], ["flowers", -1, -4.4, 0],
+		["spring_rock", 0.2, -5.9, 0], ["oak_gold", -5.8, -5, 0], ["oak_big", 6, -5.4, 0], ["lotus", -1.7, -2.5, 0], ["lotus", 2, -1.2, 80], ["lotus", 1.2, -3.4, 200], ["flowers", -4.2, -2.6, 0], ["flowers_blue", -4.4, -0.8, 40], ["flowers_red", -3.6, 1.0, 0], ["flowers", -2.4, 2.6, 90], ["flowers_blue", 2.6, 2.6, 0], ["flowers_red", 4.0, 0.8, 30], ["flowers", 4.6, -1.0, 0], ["flowers_blue", 4.4, -3.0, 70], ["flowers_red", -5.6, 1.6, 20], ["flowers", 5.8, 2.4, 0], ["flowers_blue", -4.6, 3.6, 0], ["flowers", 0.6, 4.6, 10], ["flowers_red", -6.2, -1.8, 50], ["flowers_red", 6.2, -2.2, 0], ["reed", -3.2, -4.4, 0], ["reed", 3.4, -4.6, 50],
 	],
 }
 

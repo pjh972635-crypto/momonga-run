@@ -51,6 +51,8 @@ func _build() -> void:
 	add_child(terrain)
 	life = WorldLife.create(self)
 	add_child(life)
+	for id in WorldPlan.POOLS:
+		add_child(WorldPool.create(self, id))
 
 
 ## 세계에는 쫓아오는 적이 없어 길찾기 지도가 필요 없다.

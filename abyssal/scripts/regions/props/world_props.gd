@@ -422,6 +422,74 @@ static func _build(b: RegionProps.Brush, piece: String) -> bool:
 				for y in [1.0, 1.7, 2.4]:
 					b.box(Vector3(x, y, 0.56), Vector3(0.36, 0.1, 0.08), _g(BLUE, 0.9), Basis(Vector3(0, 0, 1), b.rng.randf_range(-0.7, 0.7)))
 			b.box(Vector3(0, 3.65, 0), Vector3(4.2, 0.66, 1.15), _g(STONE.lightened(0.03)), Basis(Vector3(0, 0, 1), 0.05))
+		"fallen_star":
+			# 땅에 박힌 채 아직 식지 않은 별
+			for i in 9:
+				var turn := TAU * i / 9.0 + b.rng.randf() * 0.3
+				var out := Vector3(sin(turn), 0, cos(turn))
+				b.ball(out * b.rng.randf_range(1.15, 1.5) + Vector3.UP * 0.12, Vector3(0.42, b.rng.randf_range(0.26, 0.5), 0.34), _g(STONE.darkened(0.5)), _g(STONE.darkened(0.18)), 6, 4, Basis(Vector3.UP, turn))
+			b.shaft(Vector3(0, 0.02, 0), Vector3(0, 0.07, 0), 1.15, 0.9, 9, _g(Color(0.2, 0.24, 0.4), 0.2), _g(Color(0.45, 0.55, 0.9), 0.55))
+			var heart := Vector3(0.12, 1.05, 0)
+			for i in 5:
+				var turn := TAU * i / 5.0 + 0.22
+				var way := Vector3(sin(turn), cos(turn), 0.12)
+				b.shaft(heart, heart + way * 1.15, 0.36, 0.0, 4, _g(Color(0.98, 0.84, 0.5), 0.75), _g(Color(1.0, 0.95, 0.78), 1.0))
+			b.ball(heart, Vector3(0.42, 0.42, 0.3), _g(Color(0.95, 0.78, 0.42), 0.7), _g(Color(1.0, 0.92, 0.7), 0.95), 8, 5)
+		"telescope":
+			for i in 3:
+				var turn := TAU * i / 3.0
+				b.shaft(Vector3(sin(turn) * 0.62, 0, cos(turn) * 0.62), Vector3(0, 1.45, 0), 0.06, 0.05, 5, _g(TIMBER.darkened(0.15)), _g(TIMBER))
+			b.ball(Vector3(0, 1.5, 0), Vector3.ONE * 0.16, _g(WARM.darkened(0.45)), _g(WARM.darkened(0.25)), 7, 5)
+			var way := Vector3(0, 0.66, 0.75).normalized()
+			var brass := Color(0.7, 0.53, 0.28)
+			var eye := Vector3(0, 1.62, 0)
+			b.shaft(eye - way * 0.85, eye - way * 0.1, 0.1, 0.13, 8, _g(brass.darkened(0.25)), _g(brass))
+			b.shaft(eye - way * 0.1, eye + way * 0.7, 0.16, 0.18, 8, _g(SLATE), _g(SLATE.lightened(0.15)))
+			b.shaft(eye + way * 0.7, eye + way * 1.25, 0.21, 0.24, 8, _g(brass), _g(brass.lightened(0.15)))
+			b.shaft(eye + way * 1.25, eye + way * 1.27, 0.2, 0.2, 8, _g(BLUE, 0.5), _g(BLUE, 0.6))
+		"wish_line":
+			# 소원을 적은 천과 작은 등
+			for x in [-1.6, 1.6]:
+				b.shaft(Vector3(x, 0, 0), Vector3(x * 1.05, 2.5, 0), 0.08, 0.06, 5, _g(TIMBER.darkened(0.2)), _g(TIMBER))
+			var last := Vector3(-1.68, 2.42, 0)
+			for i in range(1, 9):
+				var t := i / 8.0
+				var spot := Vector3(lerpf(-1.68, 1.68, t), 2.42 - 0.55 * sin(t * PI), 0)
+				b.shaft(last, spot, 0.018, 0.018, 3, _g(STRAW.darkened(0.3)), _g(STRAW.darkened(0.3)))
+				if i % 3 == 2:
+					b.ball(spot + Vector3.DOWN * 0.2, Vector3(0.13, 0.17, 0.13), _g(WARM, 0.75), _g(WARM.lightened(0.2), 0.95), 7, 4)
+				elif i < 8:
+					var cloth: Color = [Color(0.72, 0.4, 0.38), Color(0.45, 0.55, 0.75), Color(0.85, 0.8, 0.66)][i % 3]
+					b.tri(spot + Vector3(-0.1, 0, 0), spot + Vector3(0.1, 0, 0), spot + Vector3(0.05, -0.62, 0.03), _g(cloth), _g(cloth), _g(cloth.lightened(0.1)), 0.0, 0.0, 0.07)
+					b.tri(spot + Vector3(-0.1, 0, 0), spot + Vector3(0.05, -0.62, 0.03), spot + Vector3(-0.09, -0.52, 0.03), _g(cloth), _g(cloth.lightened(0.1)), _g(cloth), 0.0, 0.07, 0.06)
+				last = spot
+		"spring_rock":
+			for i in 8:
+				var at := Vector3(b.rng.randf_range(-1.7, 1.7), 0, b.rng.randf_range(-0.7, 0.3))
+				var tall := 1.25 - absf(at.x) * 0.42
+				b.ball(at + Vector3.UP * tall * 0.4, Vector3(0.85, tall, 0.75), _g(STONE.darkened(0.4)), _g(STONE.darkened(b.rng.randf() * 0.15)), 7, 5, Basis(Vector3.UP, b.rng.randf() * TAU))
+			b.ball(Vector3(-0.5, 1.72, -0.3), Vector3(0.7, 0.24, 0.6), _g(LEAF.darkened(0.25)), _g(LEAF.lightened(0.08)), 8, 4)
+			b.ball(Vector3(1.0, 1.1, -0.1), Vector3(0.6, 0.2, 0.5), _g(LEAF.darkened(0.3)), _g(LEAF), 8, 4)
+			# 바위 틈에서 흘러내리는 물줄기
+			var fall: Array[Vector3] = [Vector3(0.1, 1.72, 0.2), Vector3(0.1, 1.6, 0.85), Vector3(0.12, 0.9, 1.12), Vector3(0.1, 0.02, 1.3)]
+			for i in 3:
+				var wide := 0.24 + i * 0.07
+				var pour := Color(0.62, 0.84, 0.84)
+				var a := fall[i]
+				var c := fall[i + 1]
+				b.tri(a + Vector3.LEFT * wide, a + Vector3.RIGHT * wide, c + Vector3.RIGHT * (wide + 0.07), _g(pour, 0.25), _g(pour, 0.25), _g(pour.lightened(0.2), 0.4))
+				b.tri(a + Vector3.LEFT * wide, c + Vector3.RIGHT * (wide + 0.07), c + Vector3.LEFT * (wide + 0.07), _g(pour, 0.25), _g(pour.lightened(0.2), 0.4), _g(pour.lightened(0.2), 0.4))
+		"lotus":
+			for i in 3:
+				var turn := TAU * i / 3.0 + b.rng.randf()
+				b.shaft(Vector3(sin(turn), 0.1, cos(turn)) * Vector3(0.42, 1, 0.42), Vector3(sin(turn) * 0.42, 0.12, cos(turn) * 0.42), 0.3, 0.32, 9, _g(LEAF.darkened(0.2)), _g(LEAF.lightened(0.12)))
+			for ring in 2:
+				for i in 7:
+					var turn := TAU * i / 7.0 + ring * 0.45
+					var out := Vector3(sin(turn), 0, cos(turn))
+					var tone := Color(0.9, 0.66, 0.72).lightened(ring * 0.25)
+					b.shaft(Vector3(0, 0.14, 0), Vector3(0, 0.3 + ring * 0.12, 0) + out * (0.3 - ring * 0.12), 0.08, 0.0, 4, _g(tone.darkened(0.1)), _g(tone, 0.15))
+			b.ball(Vector3(0, 0.24, 0), Vector3.ONE * 0.07, _g(WARM, 0.3), _g(WARM, 0.5), 6, 4)
 		"lighthouse":
 			for row in 7:
 				var r := 2.0 - row * 0.13
