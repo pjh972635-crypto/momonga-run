@@ -62,6 +62,9 @@ const ROADS: Array[Array] = [
 	[&"star_hill", &"frost", [Vector2(48, -62), Vector2(42, -86)]],
 ]
 
+## 땅의 빛깔마다 스며 나오는 것들의 지역.
+const SPILL: Dictionary[StringName, StringName] = {&"meadow": &"crypt", &"grave": &"crypt", &"snow": &"frost", &"coast": &"sunken", &"void": &"void", &"dust": &"ash", &"ash": &"ash", &"grove": &"grove", &"star": &"origin", &"ink": &"ink"}
+
 ## 명소를 살펴보면 읽히는 것.
 const TALES: Dictionary[StringName, Array] = {
 	&"star_hill": ["언덕 위의 돌문에 긁힌 글씨가 남아 있다.", "‘별이 하나 떨어질 때마다 소원을 빌었다. 별이 아니라 등불이 꺼지는 것임을 안 뒤로는 빌지 않았다.’"],
@@ -121,3 +124,49 @@ static func road_points(road: Array) -> PackedVector2Array:
 			out.append(knots[i].cubic_interpolate(knots[i + 1], before, after, k / 6.0))
 	out.append(knots[knots.size() - 1])
 	return out
+
+
+## 무리가 사는 공터의 반지름.
+const GLADE := 9.5
+
+## 몬스터 무리가 사는 공터들: [자리, 지역]. 길가에 붙은 너른 땅이고, 언제나 같다.
+## 지형을 구울 때와 무리를 세울 때 같은 표를 쓴다.
+static func wild_spots() -> Array[Array]:
+	var out: Array[Array] = []
+	var paths: Array[PackedVector2Array] = []
+	for road: Array in ROADS:
+		paths.append(road_points(road))
+	# 먼저 길마다 하나씩, 그다음 무리가 하나뿐인 지역을 채운다.
+	for again in 2:
+		for path in paths:
+			var pick := Vector2.INF
+			for share: float in [0.5, 0.4, 0.6, 0.3, 0.7] if again == 0 else [0.6, 0.72, 0.4, 0.28]:
+				var index := int(path.size() * share)
+				var side := (path[index + 1] - path[index - 1]).normalized().orthogonal()
+				for off: float in [8.0, -8.0] if again == 0 else [11.0, -11.0]:
+					var pos := path[index] + side * off
+					if pick == Vector2.INF and _suits(pos, out, 26.0 if again == 0 else 20.0) and (again == 0 or out.filter(func(o: Array) -> bool: return o[1] == SPILL[biome_at(pos)]).size() < 2):
+						pick = pos
+			if pick != Vector2.INF:
+				out.append([pick, SPILL[biome_at(pick)]])
+	return out
+
+
+static func _suits(pos: Vector2, taken: Array[Array], apart: float) -> bool:
+	if not RECT.grow(-20.0).has_point(pos) or pos.x < -104.0 and pos.y > -50.0 and pos.y < 50.0:
+		return false
+	for place: Dictionary in PLACES.values():
+		if place.pos.distance_to(pos) < place.radius + (13.0 if place.kind == Kind.VILLAGE else 8.0):
+			return false
+	return not taken.any(func(o: Array) -> bool: return o[0].distance_to(pos) < apart)
+
+
+static func biome_at(pos: Vector2) -> StringName:
+	var best := INF
+	var biome: StringName = &"meadow"
+	for id in PLACES:
+		var gap: float = PLACES[id].pos.distance_to(pos) - PLACES[id].radius
+		if gap < best:
+			best = gap
+			biome = PLACES[id].biome
+	return biome

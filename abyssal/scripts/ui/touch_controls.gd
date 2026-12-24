@@ -94,7 +94,7 @@ func buttons() -> Dictionary[StringName, Vector3]:
 	var corner := Vector2(size.x - _insets.z, size.y - _insets.w) - Vector2(122, 118) * k
 	var result: Dictionary[StringName, Vector3] = {ATTACK: Vector3(corner.x, corner.y, 64 * k)}
 	result[DODGE] = _around(corner, 8.0, 150.0 * k, 45.0 * k)
-	if Run.active:
+	if Run.active or _player.skills_enabled:
 		result[SECOND] = _around(corner, 62.0, 150.0 * k, 45.0 * k)
 		for i in _player.class_data.skills.size():
 			result[StringName("skill_%d" % (i + 1))] = _around(corner, 2.0 + i * 25.0, 258.0 * k, 42.0 * k)

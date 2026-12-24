@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sand_blades"
+order = 16
+display_name = "여관 앞의 모래바람"
+giver = &"innkeeper"
+kind = &"hunt"
+target = &"ash"
+amount = 2
+gold = 540
+shards = 10
+gate = &"void"
+ask = "황무지 것들이 여관 울타리까지 와. 손님인 줄 알고 문 열어 줬다가 의자를 셋 잃었어.
+두 무리만 쫓아 줘. 의자값은 안 받을게."
+done = "어젯밤엔 진짜 손님이 왔어. 의자에 앉더라고. 부수지 않고. 감동했지."

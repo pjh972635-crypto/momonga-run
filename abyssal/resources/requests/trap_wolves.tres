@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trap_wolves"
+order = 6
+display_name = "덫을 비웃는 늑대"
+giver = &"hunter"
+kind = &"hunt"
+target = &"frost"
+amount = 2
+gold = 260
+shards = 7
+gate = &"crypt"
+ask = "심연에서 올라온 늑대 떼가 고개를 돌아다녀. 덫을 밟지도 않고 발자국만 둘레에 찍어 놓고 간다니까. 놀리는 거야.
+무리 둘만 흩어 줘. 진짜 늑대는 건드리지 말고. 눈이 파란 놈들이 가짜야."
+done = "조용해졌군. 오늘 아침에는 덫에 토끼가 걸렸어. 놓아줬지만. 기분이 좋았거든."

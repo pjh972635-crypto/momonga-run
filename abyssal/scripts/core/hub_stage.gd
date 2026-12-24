@@ -16,12 +16,14 @@ var villagers: Array[Villager] = []
 var terrain: WorldTerrain
 var bar: HBoxContainer
 var tags := NameTags.new()
+var packs: Array[WildPack] = []
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
 var _biome: StringName
 var _sky := {}
 var _tick := 0.0
+var _firm := Vector3.INF
 
 
 func _build() -> void:
@@ -52,7 +54,6 @@ func _apply_region() -> void:
 
 
 func _populate() -> void:
-	player.skills_enabled = false
 	player.stride = STRIDE
 	camera_rig.zoom = 1.25
 	if Profile.bag.size() >= Profile.BAG_SIZE - 6:
@@ -63,10 +64,12 @@ func _populate() -> void:
 	_gates()
 	_people()
 	_finds()
+	_wilds()
 	_quick_bar()
 	ui.hud.show_world(self)
 	_music()
 	Events.discovered.connect(func(_id: StringName) -> void: _refresh_people())
+	Events.player_died.connect(_on_fallen)
 	if not _tell_tale():
 		ui.hud.show_banner(whereabouts(), "돌아온 것을 환영한다" if Profile.runs else WorldPlan.PLACES[_here].note)
 
@@ -149,6 +152,15 @@ func _finds() -> void:
 			stations.append({"title": goods.display_name + " 거두기", "pos": node.position, "reach": 1.9, "kind": &"find", "action": _gather.bind(node, key)})
 
 
+## 길과 길 사이, 마을에서 떨어진 곳에 무리가 산다.
+func _wilds() -> void:
+	for spot: Array in WorldPlan.wild_spots():
+		var pack := WildPack.create(packs.size(), WorldPlan.flat(spot[0]), Database.region(spot[1]), terrain.data)
+		packs.append(pack)
+		pack.cleared.connect(_on_pack_cleared)
+		add_child(pack)
+
+
 func _add_station(title: String, pos: Vector3, action: Callable, label_height := 3.0, reach := REACH) -> void:
 	stations.append({"title": title, "pos": pos, "reach": reach, "kind": &"place", "action": action})
 	tags.add(pos + Vector3.UP * label_height, title)
@@ -216,6 +228,9 @@ func _open_map() -> void:
 func travel(id: StringName) -> void:
 	if not Profile.found.has(String(id)):
 		return
+	if fighting():
+		Events.toast.emit("싸우는 중에는 길목석이 답하지 않는다", null, Color(1.0, 0.7, 0.4))
+		return
 	Router.veil(WorldPlan.PLACES[id].name, WorldPlan.PLACES[id].note, func() -> void:
 		player.global_position = terrain.spot(id, "waystone") + Vector3(0.4, 0, 1.9)
 		player.reset_physics_interpolation()
@@ -228,9 +243,14 @@ func travel(id: StringName) -> void:
 func _talk(villager: Villager) -> void:
 	villager.face(player.global_position)
 	player.face_direction((villager.global_position - player.global_position) * Vector3(1, 0, 1))
+	if _answer(villager):
+		return
 	var lines := villager.next_lines()
 	Profile.save()
 	var extras: Array[Array] = []
+	var request := RequestData.offered(villager.data.id)
+	if request:
+		extras.append(["부탁을 듣는다:  " + request.display_name, _offer.bind(villager, request)])
 	var service := villager.data.service
 	if service:
 		var doors: Dictionary[StringName, Callable] = {&"smith": stations[1].action, &"codex": stations[2].action, &"regions": _open_regions, &"classes": _open_classes, &"map": _open_map, &"looks": stations[3].action}
@@ -238,6 +258,42 @@ func _talk(villager: Villager) -> void:
 	talk(lines, func() -> void:
 		villager.rest()
 		villager.refresh(), extras, villager.data)
+
+
+## 맡은 부탁과 얽힌 사람이면 그 이야기부터 한다.
+func _answer(villager: Villager) -> bool:
+	var who := villager.data
+	for request in RequestData.active():
+		if request.giver == who.id and request.is_ready():
+			request.finish()
+			talk(who.to_lines(request.done), func() -> void:
+				Sfx.play(&"secret", -3.0)
+				ui.hud.show_banner(request.display_name, "부탁을 들어주었다")
+				Events.toast.emit("금화 +%d   조각 +%d" % [request.gold, request.shards], preload("res://assets/icons/star-medal.svg"), UiStyle.GOLD_BRIGHT)
+				villager.rest()
+				_refresh_people(), [], who)
+			return true
+		if request.kind == "meet" and request.target == who.id and request.advance():
+			talk(who.to_lines(request.there), func() -> void:
+				villager.rest()
+				_told(request), [], who)
+			return true
+	return false
+
+
+func _offer(villager: Villager, request: RequestData) -> void:
+	var take := ["맡는다   ·   " + request.task(), func() -> void:
+		request.accept()
+		Sfx.play(&"ui_click", -4.0)
+		Events.toast.emit("부탁을 맡았다: " + request.display_name, preload("res://assets/icons/hanging-sign.svg"), Color(0.6, 0.88, 1.0))
+		_refresh_people()]
+	talk(villager.data.to_lines(request.ask), villager.rest, [take], villager.data)
+
+
+## 부탁이 한 걸음 나아갔음을 알린다.
+func _told(request: RequestData) -> void:
+	Events.toast.emit("%s   %s" % [request.display_name, request.task()], preload("res://assets/icons/hanging-sign.svg"), UiStyle.GOOD if request.is_ready() else Color(0.6, 0.88, 1.0))
+	_refresh_people()
 
 
 ## 대화 창을 연다.
@@ -276,6 +332,9 @@ func _gather(node: WorldFind, key: String) -> void:
 	Events.toast.emit("%s 1개를 거두었다" % node.data.display_name, node.data.icon, node.data.color)
 	Sfx.play(&"pickup", -4.0)
 	node.take()
+	for request in RequestData.active():
+		if request.kind == "gather" and request.target == node.data.region:
+			_told(request)
 
 
 # --- 이야기 ---
@@ -311,7 +370,11 @@ func _tell_later(lines: Array[Dictionary], scene: String) -> void:
 # --- 어디에 있는가 ---
 
 func nearest() -> StringName:
-	var here := Vector2(player.global_position.x, player.global_position.z)
+	return near_place(player.global_position)
+
+
+func near_place(pos: Vector3) -> StringName:
+	var here := Vector2(pos.x, pos.z)
 	var best := INF
 	var out: StringName = &"guild"
 	for id in WorldPlan.PLACES:
@@ -356,6 +419,10 @@ func objective() -> String:
 
 func _arrive(id: StringName) -> void:
 	_here = id
+	for request in RequestData.active():
+		if request.kind == "visit" and request.target == id and request.advance():
+			ui.hud.subtitles.say(request.giver_data().to_lines(request.there))
+			_told(request)
 	if Profile.discover(id):
 		Profile.gold += DISCOVERY_GOLD
 		Profile.save()
@@ -373,6 +440,72 @@ func _refresh_people() -> void:
 
 func _remember() -> void:
 	Profile.world_at = Vector2(player.global_position.x, player.global_position.z)
+
+
+# --- 들판의 싸움 ---
+
+## 등불이 켜진 마을 안인가. 몬스터가 들어오지 못하고, 스킬도 쓰지 않는다.
+func is_safe() -> bool:
+	for id in WorldPlan.PLACES:
+		if WorldPlan.PLACES[id].kind == WorldPlan.Kind.VILLAGE and _inside(id):
+			return true
+	return false
+
+
+func fighting() -> bool:
+	return packs.any(func(p: WildPack) -> bool: return p.engaged())
+
+
+func _on_pack_cleared(pack: WildPack) -> void:
+	var gold := 0
+	for foe in pack.foes:
+		Profile.record_kill(foe.id)
+		gold += foe.gold * 2
+	Profile.gold += gold
+	Profile.add_mastery(24 if pack.strong else 12)
+	Profile.tally("wilds")
+	var goods := MaterialData.of_region(pack.region.id)
+	Profile.add_material(goods.id, 2 if pack.strong else 1)
+	Sfx.play(&"secret", -5.0)
+	Events.toast.emit("무리를 흩었다   금화 +%d" % gold, null, UiStyle.GOLD_BRIGHT)
+	Events.toast.emit("%s %d개" % [goods.display_name, 2 if pack.strong else 1], goods.icon, goods.color)
+	if pack.strong:
+		var rng := RandomNumberGenerator.new()
+		var item := ItemFactory.roll(rng, pack.region.luck, 1, pack.region.id)
+		if Run.add_item(item):
+			Events.toast.emit(ItemFactory.title(item), ItemFactory.data(item).icon, ItemFactory.color(item))
+	for request in RequestData.active():
+		if (request.kind == "hunt" and request.target == pack.region.id):
+			request.advance()
+			_told(request)
+		elif request.kind == "gather" and request.target == pack.region.id:
+			_told(request)
+	Profile.save()
+	Profile.changed.emit()
+
+
+## 들판에서 쓰러지면 가장 가까운 마을의 등불 아래에서 깨어난다. 잃는 것은 없다.
+func _on_fallen() -> void:
+	Sfx.music(&"", 1.0)
+	Engine.time_scale = 0.35
+	await get_tree().create_timer(0.9, true, false, true).timeout
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree():
+		return
+	var home := &"guild"
+	var best := INF
+	for id in WorldPlan.PLACES:
+		var gap: float = WorldPlan.PLACES[id].pos.distance_to(Vector2(player.global_position.x, player.global_position.z))
+		if WorldPlan.PLACES[id].kind == WorldPlan.Kind.VILLAGE and Profile.found.has(String(id)) and gap < best:
+			best = gap
+			home = id
+	for pack in packs:
+		if pack.state == WildPack.State.AWAKE:
+			pack.sleep()
+	player.revive()
+	travel(home)
+	Events.toast.emit("누군가 등불 아래로 업어다 주었다", null, Color(1.0, 0.86, 0.6))
 
 
 # --- 하늘 ---
@@ -413,22 +546,42 @@ func _blend_sky(speed: float) -> void:
 
 
 func _music() -> void:
+	if fighting():
+		Sfx.music(near_region().music_combat, 0.6)
+		return
 	Sfx.music(MUSIC.get(_biome, &"music_ambient"))
+
+
+## 싸우고 있는 무리의 지역.
+func near_region() -> RegionData:
+	for pack in packs:
+		if pack.engaged():
+			return pack.region
+	return dungeon.region
 
 
 func _physics_process(delta: float) -> void:
 	_near = {}
 	var best := INF
-	for station in stations:
+	var busy := fighting()
+	for station in stations if not busy else []:
 		var gap := player.global_position.distance_to(station.pos)
 		if gap < station.reach and gap < best:
 			best = gap
 			_near = station
 	ui.hud.prompt = (_near.title if Controls.touch else "[%s]  %s" % [Controls.key_text(&"skill_2"), _near.title]) if _near and not ui.is_open() else ""
+	# 상호작용 키와 스킬 키가 같으므로, 곁에 무언가 있으면 스킬을 쉬게 한다.
+	var safe := is_safe()
+	player.skills_enabled = not safe and _near.is_empty()
+	for pack in packs:
+		pack.tick(delta, player, safe)
+	if not busy and not player.is_dead and player.health < player.max_health:
+		player.heal(player.max_health * (0.12 if safe else 0.03) * delta)
 	_tick -= delta
 	if _tick > 0.0:
 		return
 	_tick = 0.2
+	_keep_on_land()
 	_blend_sky(0.12)
 	_music()
 	var place := nearest()
@@ -452,6 +605,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		Sfx.play(&"ui_click", -8.0)
 		_near.action.call()
+
+
+## 세게 튕겨 숲이나 바다 너머로 넘어가면 마지막으로 딛은 자리로 돌아온다.
+func _keep_on_land() -> void:
+	var open := terrain.data.openness(Vector2(player.global_position.x, player.global_position.z))
+	if open > 0.4:
+		_firm = player.global_position
+	elif open < -1.0 and _firm.is_finite() and not Router.busy:
+		player.warp_to(_firm)
 
 
 ## 가방이 거의 차면 다음 탐험에서 장비를 못 줍는다. 떠나기 전에 알린다.

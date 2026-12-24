@@ -78,5 +78,7 @@ func pick(id: StringName) -> void:
 	_detail.add_child(UiStyle.gap(8))
 	_detail.add_child(UiStyle.text("찾은 곳  %d / %d" % [Profile.found.size(), WorldPlan.PLACES.size()], UiStyle.TEXT_DIM, 17))
 	_detail.add_child(UiStyle.text("다음 목적지  " + stage.objective(), UiStyle.GOLD, 17))
+	for request in RequestData.active().slice(0, 5):
+		_detail.add_child(UiStyle.text("◆  %s   %s" % [request.display_name, request.task()], UiStyle.GOOD if request.is_ready() else Color(0.6, 0.85, 1.0), 16))
 	_go.disabled = not known
 	_go.text = "길목석으로 이동" if known else "걸어서 찾아야 한다"

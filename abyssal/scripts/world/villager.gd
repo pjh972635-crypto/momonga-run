@@ -62,8 +62,16 @@ func next_lines() -> Array[Dictionary]:
 
 
 func refresh() -> void:
-	tag.text = data.display_name + ("  !" if has_news() else "")
-	tag.color = Color(1.0, 0.86, 0.5) if has_news() else Color(0.86, 0.84, 0.78)
+	var asked := RequestData.active()
+	if asked.any(func(r: RequestData) -> bool: return (r.giver == data.id and r.is_ready()) or (r.kind == "meet" and r.target == data.id and not r.is_ready())):
+		tag.text = data.display_name + "  ◆"
+		tag.color = Color(0.6, 1.0, 0.65)
+	elif RequestData.offered(data.id):
+		tag.text = data.display_name + "  부탁"
+		tag.color = Color(0.6, 0.88, 1.0)
+	else:
+		tag.text = data.display_name + ("  !" if has_news() else "")
+		tag.color = Color(1.0, 0.86, 0.5) if has_news() else Color(0.86, 0.84, 0.78)
 
 
 func face(who: Vector3) -> void:

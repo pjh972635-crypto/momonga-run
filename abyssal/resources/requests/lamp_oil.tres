@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lamp_oil"
+order = 1
+display_name = "등불 기름 심부름"
+giver = &"child"
+kind = &"meet"
+target = &"fishwife"
+amount = 1
+gold = 60
+shards = 4
+ask = "부탁 하나만 해도 돼? 등불 기름이 사흘 치밖에 안 남았어.
+서쪽 바닷가 소금나루에 소냐 아줌마가 있거든. 물고기 기름을 제일 맑게 짜. 리코가 보냈다고 하면 줄 거야.
+길은 서쪽으로 쭉! 바다 냄새 나면 다 온 거야."
+there = "리코가? 아이고, 그 꼬맹이가 마을 등불을 혼자 켠다며.
+여기, 제일 맑은 걸로 한 통. 값은 됐다고 해. 여기 등대가 꺼지고 나서는 그 마을 불빛이 우리 등대야."
+done = "와, 진짜 맑다! 이거면 한 달은 끄떡없어.
+마흔두 개 중에 하나는 네 거로 할게. 이름도 붙일 거야. 뭐로 할지는 비밀."

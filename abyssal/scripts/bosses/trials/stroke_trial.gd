@@ -7,7 +7,7 @@ const LONG := 26.0
 const SHOW := 0.55
 const HOLD := 1.5
 const PACE := 0.95
-const ATTACK := preload("res://resources/attacks/mk_stroke.tres")
+const ATTACK := preload("res://resources/attacks/mk_six.tres")
 
 ## 차례 -> 줄 번호
 var _order: Array[int] = []

@@ -55,6 +55,8 @@ var found: Array[String] = ["guild"]
 var world_at := Vector2.INF
 ## 세계에서 이미 거둔 것 -> 거둔 때의 탐험 횟수
 var gathered: Dictionary = {}
+## 마을 사람의 부탁 id -> 진행도, 끝냈으면 RequestData.DONE
+var requests: Dictionary = {}
 ## 직업 id -> {본 장면 이름: 1, "mind": 마음의 기울기}
 var story: Dictionary = {}
 
@@ -91,6 +93,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	found.assign(["guild"])
 	world_at = Vector2.INF
 	gathered = {}
+	requests = {}
 	story = {}
 	save()
 	changed.emit()
@@ -118,7 +121,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "gathered": gathered, "story": story}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "gathered": gathered, "requests": requests, "story": story}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -215,6 +218,7 @@ func _apply(data: Dictionary) -> bool:
 	var spot := _list(data.get("world_at"))
 	world_at = Vector2(float(spot[0]), float(spot[1])) if spot.size() == 2 else Vector2.INF
 	gathered = _ints(_map(data.get("gathered")))
+	requests = _ints(_map(data.get("requests")))
 	story = {}
 	var told := _map(data.get("story"))
 	for owner_class: String in told:

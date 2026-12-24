@@ -288,6 +288,10 @@ func _draw() -> void:
 		_draw_progress()
 	elif world_map:
 		_draw_whereabouts()
+		if _player.skills_enabled:
+			_draw_statuses(Vector2(24, 152) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
+			if not Controls.touch:
+				_draw_skills()
 	_draw_gold()
 	_draw_boss()
 	_draw_warning()
@@ -587,9 +591,14 @@ func _draw_progress() -> void:
 ## 세계에서 지금 있는 곳과 다음에 할 일.
 func _draw_whereabouts() -> void:
 	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
-	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60), true)
+	var asked := RequestData.active()
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60 + 22 * mini(asked.size(), 3)), true)
 	_draw_right(UiStyle.HEAD_FONT, pos, world_map.stage.whereabouts(), 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "◆ " + world_map.stage.objective(), 18, UiStyle.GOLD)
+	# 다 한 부탁이 먼저 보인다.
+	asked.sort_custom(func(a: RequestData, b: RequestData) -> bool: return a.is_ready() and not b.is_ready())
+	for i in mini(asked.size(), 3):
+		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50 + i * 22), "· " + asked[i].task(), 16, UiStyle.GOOD if asked[i].is_ready() else UiStyle.TEXT_DIM.lightened(0.2))
 
 
 ## 가장 가까운 의뢰의 진행도.
@@ -781,5 +790,5 @@ func _draw_hints() -> void:
 		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동, 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
-	var y := size.y - SLOT - 52 if Run.active else size.y - 40
+	var y := size.y - SLOT - 52 if Run.active or _player.skills_enabled else size.y - 40
 	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map")], 19, Color(UiStyle.TEXT, alpha), true)

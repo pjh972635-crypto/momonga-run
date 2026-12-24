@@ -472,7 +472,8 @@ func skill_unlocked(index: int) -> bool:
 	if not skills_enabled or index >= class_data.skills.size():
 		return false
 	var skill := class_data.skills[index]
-	return Run.level >= skill.unlock_level or kit.unlocks(skill)
+	# 세계에서는 숙련도가 레벨을 대신한다.
+	return (Run.level if Run.active else maxi(Profile.mastery_level(), 1)) >= skill.unlock_level or kit.unlocks(skill)
 
 
 func can_afford(index: int) -> bool:
@@ -883,6 +884,19 @@ func _on_death(_info: DamageInfo) -> void:
 	collision_layer = 0
 	Sfx.play(&"player_death")
 	Events.player_died.emit()
+
+
+## 쓰러진 뒤 마을에서 다시 일어난다.
+func revive() -> void:
+	is_dead = false
+	collision_layer = MeleeQuery.PLAYER
+	health = max_health
+	stamina = max_stamina
+	statuses.cleanse()
+	_enter(State.MOVE)
+	visual.loop(class_data.idle_anim, 1.0, 0.0)
+	health_changed.emit(health, max_health)
+	stamina_changed.emit(stamina, max_stamina)
 
 
 # --- 기력 ---

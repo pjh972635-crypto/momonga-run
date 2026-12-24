@@ -156,12 +156,21 @@ func test_deep() -> void:
 	check("층마다 다른 지역", themes.size() == 7, themes.keys())
 	check("무대의 모양이 다양함", shapes.size() >= 7, shapes.size())
 	check("성격이 다른 물결", kinds.size() >= 3, kinds)
+	# 마지막 싸움의 불꽃이 사그라질 때까지 기다린다.
+	await _skip_choices()
+	for i in 240:
+		await _skip_choices()
+		await ticks(1)
+	check("멈춘 채로 재지 않음", not get_tree().paused)
 	var grown := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes
 	var census := {}
 	for node in _stage.get_children():
 		var key := node.get_class() if node.get_script() == null else String(node.get_script().resource_path.get_file())
 		census[key] = census.get(key, 0) + 1
-	check("무대에 남은 것이 없음", _stage.get_child_count() < 60, census)
+	# 장비는 층을 내려갈 때 거두어지므로 따로 센다. 한 층의 장비가 넘치지 않는지도 본다.
+	var drops: int = census.get("item_drop.gd", 0)
+	check("무대에 남은 것이 없음", _stage.get_child_count() - drops < 40, census)
+	check("장비가 층마다 거두어짐", drops < 40, drops)
 	check("노드가 쌓이지 않음", grown < 1200, [grown, census])
 	print(census, " ", nodes, " +", grown)
 

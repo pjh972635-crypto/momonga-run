@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dead_light"
+order = 8
+display_name = "꺼진 등대"
+giver = &"ferryman"
+kind = &"visit"
+target = &"cape"
+amount = 1
+gold = 260
+shards = 8
+gate = &"crypt"
+ask = "남쪽 곶의 등대를 보고 와. 불이 왜 꺼졌는지, 지기가 어디로 갔는지. 난 배꾼이라 뭍길은 못 걸어. 무릎이 바다용이거든."
+there = "> 등대 문은 안에서 열려 있었다. 심지는 새것이고 기름도 가득했다. 불만 없었다. 성냥갑 위에 쪽지가 있다. ‘누가 오면 켜 주시오.’
+> 불을 켰다. 먼바다에서 뱃고동이 한 번 울렸다."
+done = "어젯밤에 빛이 보이더군. 십 년은 젊어진 기분이야. 배를 손봐야겠어. 띄울 건 아니고, 그냥 손보고 싶어졌어."

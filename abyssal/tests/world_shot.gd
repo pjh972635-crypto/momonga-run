@@ -15,6 +15,10 @@ func _ready() -> void:
 	if _env("FOUND", "all") == "all":
 		for id in WorldPlan.PLACES:
 			Profile.discover(id)
+	if OS.has_environment("ASKED"):
+		for request in RequestData.all().slice(0, 4):
+			Profile.requests[String(request.id)] = 0
+		Profile.materials[String(MaterialData.of_region(&"crypt").id)] = 3
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -39,6 +43,8 @@ func _run() -> void:
 				hub._open_map()
 			"talk":
 				hub._talk(hub.villagers[int(_env("WHO", "0"))])
+			"offer":
+				hub._offer(hub.villagers[0], RequestData.all()[2])
 			"regions":
 				hub._open_regions()
 		for i in 12:

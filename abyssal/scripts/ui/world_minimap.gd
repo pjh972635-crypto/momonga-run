@@ -93,6 +93,10 @@ func _draw() -> void:
 	for villager: Villager in stage.villagers:
 		if not whole:
 			draw_circle(spot(Vector2(villager.position.x, villager.position.z)), 2.6, Color(0.6, 1.0, 0.7) if villager.has_news() else Color(0.95, 0.9, 0.75), true, -1.0, true)
+	for pack: WildPack in stage.packs:
+		if not pack.is_spent() and (whole or pack.position.distance_to(stage.player.global_position) < 60.0) and Profile.found.has(String(stage.near_place(pack.position))):
+			draw_circle(spot(Vector2(pack.position.x, pack.position.z)), 4.6 if pack.strong else 3.2, Color(1.0, 0.42, 0.34), true, -1.0, true)
+	_draw_requests(mark)
 	_draw_goal()
 	var facing := stage.player.forward()
 	var dir := Vector2(facing.x, facing.z).rotated(TURN)
@@ -100,6 +104,18 @@ func _draw() -> void:
 	var grow := 1.5 if whole else 1.0
 	draw_colored_polygon(PackedVector2Array([here + dir * 9.0 * grow, here + dir.rotated(2.5) * 7.0 * grow, here + dir.rotated(-2.5) * 7.0 * grow]), Color(1.0, 0.97, 0.8))
 	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+
+
+## 맡은 부탁이 가리키는 곳: 푸른 마름모.
+func _draw_requests(mark: float) -> void:
+	var here := {}
+	for request in RequestData.active():
+		var id := request.goal_place()
+		var at := spot(WorldPlan.PLACES[id].pos) + Vector2(mark + 6.0 + here.get(id, 0) * 11.0, -mark - 4.0)
+		here[id] = here.get(id, 0) + 1
+		var tone := Color(0.6, 1.0, 0.65) if request.is_ready() else Color(0.5, 0.85, 1.0)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -8), at + Vector2(6, 0), at + Vector2(0, 8), at + Vector2(-6, 0)]), Color(0, 0, 0, 0.8))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(4.5, 0), at + Vector2(0, 6), at + Vector2(-4.5, 0)]), tone)
 
 
 func _draw_goal() -> void:

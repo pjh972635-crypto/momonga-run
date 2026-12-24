@@ -38,6 +38,7 @@ var fine := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 ## 길의 토막: ax, ay, bx, by
 var roads: Array[PackedVector2Array] = []
+var glades := WorldPlan.wild_spots()
 var data := WorldData.new()
 var batches := {}
 
@@ -106,6 +107,8 @@ func _walk_at(p: Vector2) -> float:
 	var open := 6.4 - _road_gap(p)
 	for id in WorldPlan.PLACES:
 		open = maxf(open, WorldPlan.PLACES[id].radius - p.distance_to(WorldPlan.PLACES[id].pos))
+	for glade in glades:
+		open = maxf(open, WorldPlan.GLADE - p.distance_to(glade[0]))
 	open += noise.get_noise_2d(p.x * 3.0, p.y * 3.0) * 2.4
 	# 세계의 끝
 	var rect := WorldPlan.RECT.grow(-8.0)
@@ -315,7 +318,7 @@ func _outside(p: Vector2) -> bool:
 	for id in WorldPlan.PLACES:
 		if p.distance_to(WorldPlan.PLACES[id].pos) < WorldPlan.PLACES[id].radius + 1.0:
 			return false
-	return true
+	return not glades.any(func(g: Array) -> bool: return p.distance_to(g[0]) < WorldPlan.GLADE - 1.5)
 
 
 func _plaza(id: StringName) -> float:
