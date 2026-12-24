@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
 [ext_resource type="Resource" path="res://resources/attacks/husk_claw.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/husk_grab.tres" id="r3"]
-[ext_resource type="PackedScene" path="res://assets/characters/Barbarian.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Barbarian.scn" id="r4"]
 [ext_resource type="Resource" path="res://resources/enemies/parasite_larva.tres" id="r5"]
 
 [resource]

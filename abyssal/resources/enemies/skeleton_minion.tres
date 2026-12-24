@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Minion.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Minion.scn" id="m"]
 [ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Blade.gltf" id="right_hand"]
 [ext_resource type="Resource" path="res://resources/attacks/minion_slash.tres" id="a0"]
 [ext_resource type="Resource" path="res://resources/attacks/minion_leap.tres" id="a1"]

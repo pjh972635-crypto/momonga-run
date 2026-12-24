@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
 [ext_resource type="Resource" path="res://resources/attacks/frost_cleave.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/frost_stomp.tres" id="r3"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Warrior.scn" id="r4"]
 [ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Axe.gltf" id="r5"]
 [ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Shield_Large_A.gltf" id="r6"]
 

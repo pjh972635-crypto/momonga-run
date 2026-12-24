@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_cut.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_vault.tres" id="r3"]
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_ring.tres" id="r4"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r5"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Warrior.scn" id="r5"]
 
 [resource]
 script = ExtResource("r0")

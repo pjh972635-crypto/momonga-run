@@ -121,7 +121,7 @@ func _apply_scale() -> void:
 
 ## 기기 성능을 미리 알 수 없으므로, 3초 넘게 목표의 80%를 못 내면 3D 해상도를 한 단계 낮춘다.
 func _process(delta: float) -> void:
-	if not Controls.touch or not values.auto_scale or get_tree().paused or Router.busy:
+	if not (Controls.touch or OS.has_feature("web")) or not values.auto_scale or get_tree().paused or Router.busy:
 		_slow_time = 0.0
 		return
 	_slow_time = _slow_time + delta if Engine.get_frames_per_second() < values.fps_cap * 0.8 else 0.0

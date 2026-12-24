@@ -33,6 +33,9 @@ func go(scene: String, fade := 0.35) -> void:
 	get_tree().change_scene_to_file(scene)
 	await get_tree().scene_changed
 	await get_tree().process_frame
+	var stage := get_tree().current_scene as Stage
+	if stage and stage.player:
+		await Vfx.warm_up(stage.player.global_position, stage.player.class_data)
 	busy = false
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	create_tween().tween_property(_shade, "color:a", 0.0, fade * 1.4)

@@ -36,6 +36,7 @@ func _screen(host: Control) -> void:
 		# 웹의 화면 갱신은 브라우저가 정한다.
 		if not web:
 			_choice(box, "프레임 제한", "fps_cap", Settings.FPS_CAPS.map(str), "", Settings.FPS_CAPS)
+	if Controls.touch or web:
 		_toggle(box, "자동 해상도", "auto_scale", "느려지면 3D 해상도를 스스로 낮춘다")
 	_toggle(box, "성능 표시", "show_fps")
 

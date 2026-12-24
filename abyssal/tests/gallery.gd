@@ -71,6 +71,8 @@ func _go() -> void:
 		await _setup(shot, get_tree().current_scene as Stage)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("OUT"), 0.92)
+	if OS.has_environment("PROBE"):
+		await _probe()
 	print("SHOT ", shot, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prims=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
 
@@ -197,3 +199,53 @@ func _gimmicks(dungeon: DungeonStage) -> void:
 		dungeon.player.health = dungeon.player.max_health
 		time -= get_process_delta_time()
 		await get_tree().process_frame
+
+
+func _draws() -> int:
+	for i in 3:
+		await get_tree().process_frame
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+
+
+## 그리기 호출을 무엇이 쓰는지 하나씩 끄며 잰다.
+func _probe() -> void:
+	get_tree().paused = true
+	var root := get_tree().current_scene
+	var last := await _draws()
+	print("  전체 ", last)
+	var tally := {}
+	for mesh: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if mesh.is_visible_in_tree():
+			var who := mesh.get_parent()
+			var script: Script = null
+			while who and script == null:
+				script = who.get_script()
+				who = who.get_parent()
+			var key := "%s@%s%s" % [mesh.get_class(), script.resource_path.get_file() if script else "", "" if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else " +그림자"]
+			tally[key] = tally.get(key, 0) + 1
+	var keys := tally.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return tally[a] > tally[b])
+	for key: String in keys.slice(0, 16):
+		print("    %4d %s" % [tally[key], key])
+	for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	print("  화면 글자·창 ", last - await _draws())
+	last = await _draws()
+	for kind: String in ["DirectionalLight3D", "OmniLight3D"]:
+		for light: Light3D in root.find_children("*", kind, true, false):
+			light.shadow_enabled = false
+		print("  그림자 ", kind, " ", last - await _draws())
+		last = await _draws()
+	last = await _draws()
+	for unit: Node3D in get_tree().get_nodes_in_group(&"enemies"):
+		unit.visible = false
+	print("  적 ", last - await _draws())
+	last = await _draws()
+	for mesh: GeometryInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
+		mesh.visible = false
+	print("  멀티메시 ", last - await _draws())
+	last = await _draws()
+	for mesh: Node3D in root.find_children("*", "GPUParticles3D", true, false) + root.find_children("*", "CPUParticles3D", true, false):
+		mesh.visible = false
+	print("  입자 ", last - await _draws())
+	print("  나머지 ", await _draws())

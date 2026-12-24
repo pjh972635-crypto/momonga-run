@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_thrust.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_spin.tres" id="r3"]
 [ext_resource type="Resource" path="res://resources/attacks/sentinel_vents.tres" id="r4"]
-[ext_resource type="PackedScene" path="res://assets/characters/Knight.glb" id="r5"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="r5"]
 
 [resource]
 script = ExtResource("r0")

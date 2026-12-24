@@ -26,10 +26,16 @@ var _batches: Dictionary[String, Array] = {}
 var _material := ShaderMaterial.new()
 var _prop_material := RegionProps.material()
 var _reveal: PackedVector4Array = []
+const SHADOW_LIGHTS := 2
+
 var _body: StaticBody3D
 var _chunk: Node3D
 var _lights: Array[OmniLight3D] = []
 var _light_base: Array[float] = []
+## 그림자를 만들 수 있는 조명과, 지금 만들고 있는 조명.
+var _casters: Array[OmniLight3D] = []
+var _near: Array[OmniLight3D] = []
+var _shadow_wait := 0.0
 var _clock := 0.0
 var _light_color := Color.WHITE
 
@@ -156,6 +162,30 @@ func _process(delta: float) -> void:
 	for i in _lights.size():
 		var flicker := sin(_clock * 9.0 + i * 2.1) * 0.06 + sin(_clock * 23.0 + i * 5.3) * 0.05
 		_lights[i].light_energy = _light_base[i] * (1.0 + flicker)
+	_choose_shadows(delta)
+
+
+## 횃불마다 그림자를 그리면 화면을 그리는 일의 반을 넘는다. 플레이어와 가까운 몇 개만 그림자를 만들고, 바뀔 때는 서서히 옅어진다.
+func _choose_shadows(delta: float) -> void:
+	if _casters.is_empty():
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player == null:
+		return
+	var from := player.global_position
+	_shadow_wait -= delta
+	if _shadow_wait <= 0.0:
+		_shadow_wait = 0.25
+		_near.clear()
+		for light in _casters:
+			if light.is_visible_in_tree():
+				_near.append(light)
+		_near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+			return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+		_near.resize(mini(_near.size(), SHADOW_LIGHTS))
+	for light in _casters:
+		light.shadow_opacity = move_toward(light.shadow_opacity, 1.0 if light in _near else 0.0, delta * 3.0)
+		light.shadow_enabled = light.shadow_opacity > 0.0
 
 
 # --- 구조물 ---
@@ -267,8 +297,12 @@ func _light(pos: Vector3, energy: float, reach: float) -> void:
 	light.distance_fade_begin = 34.0
 	light.distance_fade_shadow = 24.0
 	light.distance_fade_length = 8.0
-	light.shadow_enabled = reach > 8.0 and Settings.values.quality == 2 and Settings.can_point_shadow()
 	light.shadow_bias = 0.05
+	light.shadow_opacity = 0.0
+	# 여섯 면 대신 두 면만 그린다.
+	light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	if reach > 8.0 and Settings.values.quality == 2 and Settings.can_point_shadow():
+		_casters.append(light)
 	_chunk.add_child(light)
 	_lights.append(light)
 	_light_base.append(energy)

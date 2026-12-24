@@ -6,9 +6,13 @@ const GROUND := preload("res://shaders/ground_fx.gdshader")
 
 enum GroundShape { SECTOR, CIRCLE, LINE, RUNE }
 
+const WARM_FRAMES := 4
+
+var _warming: Node3D
 var _spark_mesh: QuadMesh
 var _soft_mesh: QuadMesh
 var _sized_mesh: QuadMesh
+var _bone_mesh: BoxMesh
 
 
 func _ready() -> void:
@@ -56,7 +60,38 @@ func sized_soft_mesh() -> QuadMesh:
 
 
 func _host() -> Node:
-	return get_tree().current_scene
+	return _warming if _warming else get_tree().current_scene
+
+
+## 처음 쓰는 효과는 그 순간 셰이더를 준비하느라 화면이 멈칫한다. 화면이 까맣게 덮인 동안 한 번씩 그려 둔다.
+func warm_up(at: Vector3, data: ClassData) -> void:
+	_warming = Node3D.new()
+	get_tree().current_scene.add_child(_warming)
+	var visual := Node3D.new()
+	_warming.add_child(visual)
+	visual.global_position = at
+	var white := Color.WHITE
+	hit(at + Vector3.UP, Vector3.BACK, true)
+	bones(at + Vector3.UP, Vector3.UP)
+	shatter(at, white)
+	explosion(at, 2.0, white)
+	slash(visual, AttackData.new(), 2.0)
+	telegraph(visual, Vector3.ZERO, GroundShape.CIRCLE, Vector2(2, 2), 360.0, 1.0)
+	lightning(at + Vector3(-1, 1, 0), at + Vector3(1, 1, 0))
+	sigil(at, data, 1.0)
+	class_burst(at, data)
+	for shader: Shader in [preload("res://shaders/zone.gdshader"), preload("res://shaders/portal.gdshader")]:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = PlaneMesh.new()
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		mesh.material_override = material
+		visual.add_child(mesh)
+	var made := _warming
+	_warming = null
+	for i in WARM_FRAMES:
+		await get_tree().process_frame
+	made.queue_free()
 
 
 ## 셰이더 파라미터를 트윈한다. (값이 설정된 적 없는 파라미터는 속성으로 존재하지 않는다)
@@ -113,12 +148,13 @@ func hit(pos: Vector3, dir: Vector3, crit: bool, color := Color(1.0, 0.78, 0.4))
 
 func bones(pos: Vector3, dir: Vector3) -> void:
 	var p := _burst(pos, 14, 0.8)
-	var box := BoxMesh.new()
-	box.size = Vector3(0.07, 0.07, 0.2)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.78, 0.72, 0.6)
-	box.material = material
-	p.mesh = box
+	if _bone_mesh == null:
+		_bone_mesh = BoxMesh.new()
+		_bone_mesh.size = Vector3(0.07, 0.07, 0.2)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.78, 0.72, 0.6)
+		_bone_mesh.material = material
+	p.mesh = _bone_mesh
 	p.direction = (dir + Vector3.UP).normalized()
 	p.spread = 45.0
 	p.initial_velocity_min = 2.0
@@ -197,12 +233,8 @@ func telegraph(parent: Node3D, pos: Vector3, shape: GroundShape, size: Vector2, 
 func lightning(from: Vector3, to: Vector3) -> void:
 	var mesh := MeshInstance3D.new()
 	var shape := ImmediateMesh.new()
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(0.6, 0.85, 1.0) * 2.5
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/bolt.gdshader")
 	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
 	var side := (to - from).cross(Vector3.UP).normalized()
 	for i in 9:
@@ -216,7 +248,7 @@ func lightning(from: Vector3, to: Vector3) -> void:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_host().add_child(mesh)
 	var tween := mesh.create_tween()
-	tween.tween_property(material, "albedo_color:a", 0.0, 0.2)
+	tween.tween_method(func(alpha: float) -> void: material.set_shader_parameter(&"color", Color(1.5, 2.1, 2.5, alpha)), 1.0, 0.0, 0.2)
 	tween.tween_callback(mesh.queue_free)
 
 
@@ -291,10 +323,9 @@ func shatter(pos: Vector3, color: Color, amount := 20) -> void:
 	var p := _burst(pos + Vector3.UP * 1.2, amount, 0.9)
 	var chunk := PrismMesh.new()
 	chunk.size = Vector3(0.22, 0.3, 0.16)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color * 0.35
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/shard.gdshader")
+	material.set_shader_parameter(&"color", color)
 	chunk.material = material
 	p.mesh = chunk
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

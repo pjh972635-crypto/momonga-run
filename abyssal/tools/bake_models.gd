@@ -1,0 +1,215 @@
+extends SceneTree
+## 원본 모델(tools/source)에서 게임이 쓰는 것만 골라 assets/characters에 담는다.
+##  models/   몸을 한 덩어리로 합치고 쓰지 않는 물건을 뺀 모델
+##  bodies/   직업별 전용 옷이 붙은 몸
+##  anims/    같은 골격이 함께 쓰는 동작. 모델마다 똑같은 동작이 들어 있던 것을 하나로 줄인다
+##  materials/ 재질
+
+const HUMANS := ["Knight", "Mage", "Rogue", "Rogue_Hooded", "Barbarian"]
+const SKELETONS := ["Skeleton_Minion", "Skeleton_Warrior", "Skeleton_Rogue", "Skeleton_Mage"]
+const CLASSES := {
+	"knight": "Knight", "mage": "Mage", "rogue": "Rogue_Hooded", "ranger": "Rogue", "cleric": "Mage", "berserker": "Barbarian",
+}
+const OUT := "res://assets/characters/"
+## 모델에 들어 있지만 게임이 쓰지 않는 물건.
+const UNUSED := ["1H_Sword_Offhand", "2H_Sword", "1H_Crossbow", "2H_Crossbow", "Throwable"]
+const TEXTURES := {
+	"skeleton": "Skeleton_texture.png", "knight_texture": "Knight_knight_texture.png", "mage_texture": "Mage_mage_texture.png",
+	"rogue_texture": "Rogue_rogue_texture.png", "barbarian_texture": "Barbarian_barbarian_texture.png",
+}
+const LOOPS := [
+	"Idle", "Idle_Combat", "2H_Melee_Idle", "Unarmed_Idle", "Walking_A", "Walking_B", "Walking_Backwards", "Walking_D_Skeletons",
+	"Running_A", "Running_B", "Running_C", "Running_Strafe_Left", "Running_Strafe_Right",
+]
+const ONCE := [
+	"1H_Melee_Attack_Jump_Chop", "Death_C_Skeletons", "Spawn_Ground", "Taunt", "Taunt_Longer", "1H_Melee_Attack_Chop",
+	"1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "2H_Melee_Attack_Spin",
+	"2H_Melee_Attack_Stab", "2H_Ranged_Shoot", "Block", "Cheer", "Death_A", "Dodge_Backward", "Dualwield_Melee_Attack_Slice",
+	"Hit_A", "Hit_B", "Lie_StandUp", "Spellcast_Raise", "Spellcast_Shoot", "Unarmed_Melee_Attack_Punch_A",
+]
+
+var _materials := {}
+
+
+func _init() -> void:
+	for folder in ["models", "bodies", "anims", "materials"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + folder))
+	var human := _bake_clips("Knight", "human")
+	var bones := _bake_clips("Skeleton_Minion", "skeleton")
+	for model: String in HUMANS:
+		_bake_model(model, human)
+	for model: String in SKELETONS:
+		_bake_model(model, bones)
+	for kind: String in CLASSES:
+		var root := _open(CLASSES[kind])
+		_save(_merge(root, kind), OUT + "bodies/%s.res" % kind)
+		root.free()
+	quit()
+
+
+func _open(model: String) -> Node:
+	return load("res://tools/source/%s.glb" % model).instantiate()
+
+
+func _save(what: Resource, path: String) -> void:
+	var error := ResourceSaver.save(what, path, ResourceSaver.FLAG_COMPRESS)
+	print("SAVED %s error=%d %dKB" % [path.trim_prefix(OUT), error, FileAccess.get_file_as_bytes(path).size() / 1024])
+	what.take_over_path(path)
+
+
+## 쓰는 동작만, 몸을 움직이는 뼈만, 꼭 필요한 키만 남긴다.
+func _bake_clips(model: String, rig: String) -> AnimationLibrary:
+	var root := _open(model)
+	var player: AnimationPlayer = root.find_child("AnimationPlayer", true, false)
+	var library := AnimationLibrary.new()
+	var before := 0
+	var after := 0
+	for id: String in LOOPS + ONCE:
+		if not player.has_animation(id):
+			continue
+		var clip: Animation = player.get_animation(id).duplicate(true)
+		clip.loop_mode = Animation.LOOP_LINEAR if id in LOOPS else Animation.LOOP_NONE
+		for track in range(clip.get_track_count() - 1, -1, -1):
+			before += clip.track_get_key_count(track)
+			var bone := String(clip.track_get_path(track).get_concatenated_subnames())
+			if bone.begins_with("control") or bone.contains("IK") or bone.contains("-ik") or clip.track_get_type(track) == Animation.TYPE_SCALE_3D:
+				clip.remove_track(track)
+				continue
+			_thin(clip, track)
+			after += clip.track_get_key_count(track)
+		library.add_animation(id, clip)
+	print("CLIPS %s %d keys %d -> %d" % [rig, library.get_animation_list().size(), before, after])
+	root.free()
+	_save(library, OUT + "anims/%s.res" % rig)
+	return library
+
+
+## 앞뒤를 이은 값과 거의 같은 키를 지운다. 0.3도, 0.5mm보다 작은 차이는 눈에 보이지 않는다.
+func _thin(clip: Animation, track: int) -> void:
+	var turning := clip.track_get_type(track) == Animation.TYPE_ROTATION_3D
+	var kept := 0
+	var i := 1
+	while i < clip.track_get_key_count(track) - 1:
+		var from := clip.track_get_key_time(track, i - 1)
+		var weight := (clip.track_get_key_time(track, i) - from) / (clip.track_get_key_time(track, i + 1) - from)
+		var a: Variant = clip.track_get_key_value(track, i - 1)
+		var b: Variant = clip.track_get_key_value(track, i)
+		var c: Variant = clip.track_get_key_value(track, i + 1)
+		var gap: float = (a as Quaternion).slerp(c, weight).angle_to(b) if turning else (a as Vector3).lerp(c, weight).distance_to(b) * 10.0
+		if gap < 0.005 and kept < 4:
+			clip.track_remove_key(track, i)
+			kept += 1
+		else:
+			kept = 0
+			i += 1
+
+
+func _material(source: Material) -> Material:
+	var id := source.resource_name
+	if not _materials.has(id):
+		var copy: BaseMaterial3D = source.duplicate()
+		copy.resource_name = id
+		if copy.albedo_texture:
+			copy.albedo_texture = load(OUT + TEXTURES[id])
+		if copy.emission_texture:
+			copy.emission_texture = load(OUT + TEXTURES[id])
+		_save(copy, OUT + "materials/%s.res" % id.to_lower())
+		_materials[id] = copy
+	return _materials[id]
+
+
+func _bake_model(model: String, library: AnimationLibrary) -> void:
+	var root := _open(model)
+	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
+	var body := _merge(root, "")
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin or mesh.name in UNUSED:
+			mesh.free()
+			continue
+		mesh.mesh = mesh.mesh.duplicate(true)
+		for i in mesh.mesh.get_surface_count():
+			mesh.mesh.surface_set_material(i, _material(mesh.mesh.surface_get_material(i)))
+	var whole := MeshInstance3D.new()
+	whole.name = "Body"
+	whole.mesh = body
+	whole.skin = body.get_meta(&"skin")
+	skeleton.add_child(whole)
+	whole.owner = root
+	whole.skeleton = ^".."
+	var player: AnimationPlayer = root.find_child("AnimationPlayer", true, false)
+	for id in player.get_animation_library_list():
+		player.remove_animation_library(id)
+	player.add_animation_library(&"", library)
+	_free_scene(root)
+	var scene := PackedScene.new()
+	scene.pack(root)
+	_save(scene, OUT + "models/%s.scn" % model)
+	root.free()
+
+
+## 원본 장면을 물려받은 흔적을 지워 홀로 서는 장면이 되게 한다.
+func _free_scene(root: Node) -> void:
+	root.scene_file_path = ""
+
+
+## 몸 조각을 재질마다 한 면으로 합친다. kind가 있으면 직업 전용 옷도 붙인다.
+func _merge(root: Node, kind: String) -> ArrayMesh:
+	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
+	var skin := Skin.new()
+	var bones := {}
+	for i in skeleton.get_bone_count():
+		bones[skeleton.get_bone_name(i)] = i
+		skin.add_named_bind(skeleton.get_bone_name(i), skeleton.get_bone_global_rest(i).affine_inverse())
+	var tools := {}
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin == null:
+			continue
+		# 원래 모델의 뼈 번호를 새 번호로 바꾼다.
+		var map := {}
+		for i in mesh.skin.get_bind_count():
+			var bone := String(mesh.skin.get_bind_name(i))
+			map[i] = bones[bone if bone else skeleton.get_bone_name(mesh.skin.get_bind_bone(i))]
+		var material := _material(mesh.mesh.surface_get_material(0))
+		if not tools.has(material):
+			tools[material] = SurfaceTool.new()
+			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
+		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, -0.5 if kind == "cleric" and mesh.name == &"Mage_Head" else -INF)
+	if kind:
+		_append(tools.values()[0], Garments.new(bones).finish(kind), {})
+	var out := ArrayMesh.new()
+	for material: Material in tools:
+		var tool: SurfaceTool = tools[material]
+		tool.index()
+		tool.optimize_indices_for_cache()
+		# 압축 옵션을 켜면 뼈가 달린 면이 깨진다.
+		tool.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, material)
+	out.set_meta(&"skin", skin)
+	return out
+
+
+func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, back := -INF) -> void:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var list: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+	var stride := list.size() / points.size()
+	for n in order.size():
+		var i := order[n]
+		var first := n - n % 3
+		if minf(points[order[first]].z, minf(points[order[first + 1]].z, points[order[first + 2]].z)) < back:
+			continue
+		var ids := PackedInt32Array([0, 0, 0, 0])
+		var amount := PackedFloat32Array([0, 0, 0, 0])
+		for k in 4:
+			var id := list[i * stride + k]
+			ids[k] = map.get(id, id)
+			amount[k] = weights[i * stride + k]
+		tool.set_normal(normals[i])
+		tool.set_uv(uvs[i])
+		tool.set_bones(ids)
+		tool.set_weights(amount)
+		tool.add_vertex(points[i])

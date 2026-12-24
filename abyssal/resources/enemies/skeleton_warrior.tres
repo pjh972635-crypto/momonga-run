@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="m"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Warrior.scn" id="m"]
 [ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Axe.gltf" id="right_hand"]
 [ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Shield_Large_A.gltf" id="left_hand"]
 [ext_resource type="Resource" path="res://resources/attacks/warrior_chop.tres" id="a0"]

@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
 [ext_resource type="Resource" path="res://resources/attacks/warden_thrust.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/warden_ring.tres" id="r3"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Warrior.scn" id="r4"]
 
 [resource]
 script = ExtResource("r0")

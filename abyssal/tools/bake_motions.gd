@@ -3,7 +3,7 @@ extends SceneTree
 
 
 func _init() -> void:
-	var model: Node = load("res://assets/characters/Knight.glb").instantiate()
+	var model: Node = load("res://tools/source/Knight.glb").instantiate()
 	var baker := MotionBaker.new(model.find_child("Skeleton3D", true, false))
 	var library := AnimationLibrary.new()
 	var table := Motions.all()

@@ -2,11 +2,6 @@ class_name CharacterVisual
 extends Node3D
 ## 캐릭터 모델과 애니메이션. 모든 직업/몬스터가 동일한 KayKit 골격 규격을 공유한다.
 
-const LOOPS: Array[StringName] = [
-	&"Idle", &"Idle_Combat", &"2H_Melee_Idle", &"Unarmed_Idle", &"Blocking",
-	&"Walking_A", &"Walking_B", &"Walking_Backwards", &"Walking_D_Skeletons",
-	&"Running_A", &"Running_B", &"Running_C", &"Running_Strafe_Left", &"Running_Strafe_Right",
-]
 ## 모험가 모델에는 해골 전용 동작이 없으므로 비슷한 것으로 바꾼다.
 const FALLBACK := {
 	&"Spawn_Ground": &"Lie_StandUp", &"Taunt": &"Cheer", &"Taunt_Longer": &"Cheer",
@@ -49,7 +44,11 @@ var _base_scale := 1.0
 
 func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedScene, left_hand: PackedScene, rim: Color, model_scale := 1.0, body: Mesh = null) -> void:
 	root = model.instantiate() as Node3D
-	_unify(model, body)
+	if body:
+		# 직업은 전용 옷까지 붙은 몸으로 갈아입는다. 모델과 몸은 tools/bake_models.gd가 만든다.
+		var whole := root.find_child("Body", true, false) as MeshInstance3D
+		whole.mesh = body
+		whole.skin = body.get_meta(&"skin")
 	root.scale = Vector3.ONE * model_scale
 	_base_scale = model_scale
 	add_child(root)
@@ -65,39 +64,9 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	_anim = root.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"m", MOTIONS)
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
-	for loop in LOOPS:
-		if _anim.has_animation(loop):
-			_anim.get_animation(loop).loop_mode = Animation.LOOP_LINEAR
 	_overlay.shader = OVERLAY
 	_overlay.set_shader_parameter(&"rim_color", rim)
 	_apply_overlay(root)
-
-
-## 여러 조각으로 나뉜 몸을 미리 합쳐 둔 한 덩어리로 바꾼다. 직업은 전용 옷까지 붙은 몸을 쓴다.
-## 합친 몸은 tools/bake_bodies.gd가 만든다. 조각마다 따로 그리지 않아 그리기 횟수가 크게 준다.
-func _unify(model: PackedScene, body: Mesh) -> void:
-	if body == null:
-		var path := "res://assets/characters/bodies/%s.res" % model.resource_path.get_file().get_basename()
-		if not ResourceLoader.exists(path):
-			return
-		body = load(path)
-	var skeleton := root.find_child("Skeleton3D", true, false) as Skeleton3D
-	var materials := {}
-	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mesh.skin:
-			var material := mesh.mesh.surface_get_material(0)
-			materials[material.resource_name] = material
-			mesh.free()
-	for i in body.get_surface_count():
-		if body.surface_get_material(i) == null:
-			body.surface_set_material(i, materials[(body as ArrayMesh).surface_get_name(i)])
-	var whole := MeshInstance3D.new()
-	whole.name = "Body"
-	whole.mesh = body
-	whole.skin = body.get_meta(&"skin")
-	skeleton.add_child(whole)
-	whole.owner = root
-	whole.skeleton = ^".."
 
 
 func _apply_overlay(node: Node) -> void:

@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
 [ext_resource type="Resource" path="res://resources/attacks/chaos_chop.tres" id="r2"]
 [ext_resource type="Resource" path="res://resources/attacks/chaos_stance.tres" id="r3"]
-[ext_resource type="PackedScene" path="res://assets/characters/Knight.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="r4"]
 
 [resource]
 script = ExtResource("r0")
