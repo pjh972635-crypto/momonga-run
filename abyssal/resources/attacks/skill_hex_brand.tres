@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_hex_brand"
+anim = &"m/warlock_brand"
+anim_hit_time = 0.22
+windup = 0.22
+active = 0.05
+recovery = 0.3
+cancel_after = 0.1
+damage_mult = 1.35
+aoe_radius = 3.2
+max_range = 10.0
+knockback = 1.5
+poise_damage = 20.0
+lunge = 0.0
+hitstop = 0.03
+shake = 0.18
+swing_sound = &"swing_heavy"
+trail_color = Color(0.62, 0.95, 0.25, 1)

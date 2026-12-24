@@ -37,10 +37,12 @@ static func node(piece: String, scale := 1.0, roughness := 0.4) -> MeshInstance3
 	return instance
 
 
-static func material(roughness := 0.4) -> ShaderMaterial:
+## whole: 카메라 앞에 있어도 지우지 않는다. 플레이어의 소환물에 쓴다.
+static func material(roughness := 0.4, whole := false) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/region_prop.gdshader")
 	paint.set_shader_parameter(&"roughness", roughness)
+	paint.set_shader_parameter(&"whole", whole)
 	return paint
 
 

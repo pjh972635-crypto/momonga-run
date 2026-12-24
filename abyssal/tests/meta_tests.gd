@@ -62,7 +62,7 @@ func test_difficulty() -> void:
 		hits.append(enemy._attack_scale)
 		health.append(enemy._health_scale)
 		enemy.free()
-	check("난이도가 오를수록 금화·체력·공격이 커진다", gains[0] < gains[1] and gains[1] < gains[2] and health[0] < 1.0 and is_equal_approx(health[1], 1.0) and health[2] > 1.2 and hits[0] < hits[1] and hits[1] < hits[2], [gains, health, hits])
+	check("난이도가 오를수록 금화·체력·공격이 커진다", gains[0] < gains[1] and gains[1] < gains[2] and health[0] / health[1] < 0.9 and health[2] / health[1] > 1.2 and hits[0] < hits[1] and hits[1] < hits[2], [gains, health, hits])
 	Profile.difficulty = 2
 	Run.begin(5)
 	Run.finish(true)

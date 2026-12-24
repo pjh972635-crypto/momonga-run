@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Rogue.scn" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/chainer.res" id="5"]
+[ext_resource type="Script" path="res://scripts/classes/kits/chainer_kit.gd" id="6"]
+[ext_resource type="Resource" path="res://resources/attacks/chainer_1.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/attacks/chainer_2.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/attacks/chainer_3.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/attacks/chainer_second.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/skills/chain_storm.tres" id="11"]
+[ext_resource type="Resource" path="res://resources/skills/harpoon.tres" id="12"]
+[ext_resource type="Resource" path="res://resources/skills/iron_stake.tres" id="13"]
+[ext_resource type="Resource" path="res://resources/skills/gallows.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/builds/shackle.tres" id="15"]
+[ext_resource type="Resource" path="res://resources/builds/drag.tres" id="16"]
+[ext_resource type="Resource" path="res://resources/builds/coil.tres" id="17"]
+[ext_resource type="Texture2D" path="res://assets/characters/Chainer_texture.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/icons/anchor.svg" id="19"]
+
+[resource]
+script = ExtResource("0")
+id = &"chainer"
+model = ExtResource("4")
+body = ExtResource("5")
+kit = ExtResource("6")
+combo = Array[ExtResource("1")]([ExtResource("7"), ExtResource("8"), ExtResource("9")])
+secondary = ExtResource("10")
+skills = Array[ExtResource("2")]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14")])
+builds = Array[ExtResource("3")]([ExtResource("15"), ExtResource("16"), ExtResource("17")])
+texture = ExtResource("18")
+secondary_icon = ExtResource("19")
+start_items = Array[StringName]([&"rust_hook"])
+hidden_nodes = Array[String](["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable", "Rogue_Cape"])
+build = Dictionary[String, float]({"head": 0.88, "chest": 1.08, "hand.l": 1.1})
+per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.15})
+height = 1.03
+display_name = "사슬잡이"
+order = 9
+description = "갈고리로 적을 끌어오거나 제가 날아가는 사냥꾼. 묶고, 부딪히게 하고, 놓아주지 않는다."
+playstyle = "끌어오기 · 속박 · 중거리"
+strength = "거리를 마음대로 정하고 적을 묶는다"
+weakness = "갈고리가 빗나가면 틈이 크다"
+difficulty = 2
+power_name = "장력"
+power_note = "칼질이 맞을 때마다 7, 묶인 적을 때리면 4가 더 쌓인다. 갈고리를 던지는 데 20을 쓴다."
+power_max = 100.0
+power_color = Color(1.0, 0.56, 0.2, 1)
+fx_color = Color(1.0, 0.56, 0.2, 1)
+sigil_sides = 3.0
+secondary_note = "우클릭 갈고리: 장력 20으로 끌어온다"
+rim_color = Color(0.95, 0.6, 0.3, 1)
+max_health = 114.0
+attack_power = 18.5
+defense = 9.0
+crit_chance = 0.1
+move_speed = 6.0
+poise = 22.0
+dodge_distance = 4.8
+dodge_cost = 23.0
+idle_anim = &"m/chainer_idle"
+dodge_anim = &"m/dodge_flip"

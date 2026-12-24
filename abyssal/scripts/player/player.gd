@@ -857,6 +857,11 @@ func on_held() -> void:
 	Events.toast.emit("얼어붙었다. 회피를 연타하면 빨리 풀린다", null, Color(0.6, 0.88, 1.0))
 
 
+## 잠깐 아무것도 맞지 않는다.
+func brace(seconds: float) -> void:
+	_iframes = maxf(_iframes, seconds)
+
+
 ## 순간이동.
 func warp_to(pos: Vector3) -> void:
 	global_position = pos * Vector3(1, 0, 1)

@@ -13,7 +13,7 @@ CLASS = {
         "power_name": "어둠", "power_note": "칼질이 맞을 때마다 7, 적을 처치하면 12가 쌓인다. 그림자를 부르는 데 25를 쓴다. 자리를 바꾸는 데는 들지 않는다.",
         "power_max": 100.0, "power_color": T, "fx_color": T, "sigil_sides": 5.0,
         "secondary_note": "우클릭 그림자 부르기, 그림자가 있을 때 우클릭 자리 바꾸기", "rim_color": (0.55, 0.25, 0.95),
-        "max_health": 112.0, "attack_power": 20.0, "defense": 8.0, "crit_chance": 0.14, "move_speed": 6.1, "poise": 22.0,
+        "max_health": 108.0, "attack_power": 19.0, "defense": 8.0, "crit_chance": 0.14, "move_speed": 6.1, "poise": 22.0,
         "dodge_distance": 4.7, "dodge_cost": 23.0, "idle_anim": "&m/shade_idle", "dodge_anim": "&m/dodge_roll",
     },
     "combo": [

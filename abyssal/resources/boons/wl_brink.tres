@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/life-in-the-balance.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_brink"
+display_name = "벼랑 끝의 힘"
+description = "잃은 체력에 비례해 피해가 최대 40% 늘어난다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"pact"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_brink"
+tier = 2

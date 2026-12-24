@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/metal-bar.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_gallows.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"gallows"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "처형의 사슬"
+description = "둘레 7.5m의 모든 적을 발밑으로 끌어당겨 한꺼번에 내리친다."
+kind = 13
+cooldown = 25.0
+stamina_cost = 26.0
+unlock_level = 5
+magnitude = 7.5

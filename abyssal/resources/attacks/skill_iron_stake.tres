@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_iron_stake"
+anim = &"m/chainer_stake"
+anim_hit_time = 0.28
+windup = 0.28
+active = 0.05
+recovery = 0.34
+cancel_after = 0.12
+damage_mult = 1.4
+aoe_radius = 4.6
+max_range = 8.0
+knockback = 0.0
+poise_damage = 30.0
+lunge = 0.0
+hitstop = 0.03
+shake = 0.3
+swing_sound = &"swing_heavy"
+trail_color = Color(1.0, 0.56, 0.2, 1)

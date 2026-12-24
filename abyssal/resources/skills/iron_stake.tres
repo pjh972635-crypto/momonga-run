@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/hammer-drop.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_iron_stake.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"iron_stake"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "쇠말뚝"
+description = "말뚝을 박아 5초 동안 둘레 4.6m의 적을 사슬로 잇는다. 묶인 적은 멀어지지 못하고 계속 다친다."
+kind = 13
+cooldown = 14.0
+stamina_cost = 18.0
+unlock_level = 3
+magnitude = 5.0

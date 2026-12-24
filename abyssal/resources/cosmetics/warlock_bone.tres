@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/warlock_bone.png" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"warlock_bone"
+display_name = "백골 의식복"
+note = "뼛가루를 먹인 흰옷."
+slot = "outfit"
+order = 11
+class_id = &"warlock"
+texture = ExtResource("1")
+rarity = 2
+goal = &"mastery"
+goal_amount = 4

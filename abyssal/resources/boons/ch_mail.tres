@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/mail-shirt.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ch_mail"
+display_name = "감긴 사슬"
+description = "갈고리가 맞을 때마다 최대 체력 5%의 보호막을 얻는다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"coil"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"chainer"])
+effect = &"ch_mail"
+tier = 1

@@ -9,7 +9,7 @@ const HUMANS := ["Knight", "Mage", "Rogue", "Rogue_Hooded", "Barbarian"]
 const SKELETONS := ["Skeleton_Minion", "Skeleton_Warrior", "Skeleton_Rogue", "Skeleton_Mage"]
 const CLASSES := {
 	"knight": "Knight", "mage": "Mage", "rogue": "Rogue_Hooded", "ranger": "Rogue", "cleric": "Mage", "berserker": "Barbarian",
-	"abyssal": "Mage", "shade": "Knight",
+	"abyssal": "Mage", "shade": "Knight", "warlock": "Mage", "chainer": "Rogue",
 }
 const OUT := "res://assets/characters/"
 ## 모델에 들어 있지만 게임이 쓰지 않는 물건.

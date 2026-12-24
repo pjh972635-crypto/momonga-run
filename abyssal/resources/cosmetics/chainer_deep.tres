@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/chainer_deep.png" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"chainer_deep"
+display_name = "심해 잠수복"
+note = "물 밑에서도 녹슬지 않는다."
+slot = "outfit"
+order = 11
+class_id = &"chainer"
+texture = ExtResource("1")
+rarity = 2
+goal = &"mastery"
+goal_amount = 4

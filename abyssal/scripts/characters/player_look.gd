@@ -36,7 +36,7 @@ const GEAR := {
 	&"void_boots": {"leg": ["greave", Color(0.2, 0.14, 0.32), Color(0.7, 0.35, 1.0), 1.4, 1.0]},
 }
 ## 투구가 얹히는 높이. 모델마다 머리 모양이 다르다.
-const HEAD_TOP := {&"knight": 0.66, &"mage": 0.66, &"rogue": 0.74, &"ranger": 0.66, &"cleric": 0.66, &"berserker": 0.7, &"abyssal": 0.72, &"shade": 0.72}
+const HEAD_TOP := {&"knight": 0.66, &"mage": 0.66, &"rogue": 0.74, &"ranger": 0.66, &"cleric": 0.66, &"berserker": 0.7, &"abyssal": 0.72, &"shade": 0.72, &"warlock": 0.7, &"chainer": 0.68}
 
 var visual: CharacterVisual
 var data: ClassData
@@ -134,6 +134,8 @@ func _signature() -> void:
 		&"berserker": _wear("chest", "fangs", Vector3.ZERO, WearProps.BONE, Color(0.7, 0.16, 0.12), 0.2, 1.1)
 		&"abyssal": _wear("chest", "tentacles", Vector3.ZERO, Color(0.08, 0.3, 0.36), Color(0.25, 0.95, 0.85), 1.2)
 		&"shade": _wear("chest", "eclipse_ring", Vector3.ZERO, Color(0.12, 0.08, 0.2), Color(0.66, 0.34, 1.0), 1.7)
+		&"warlock": _wear("chest", "soul_jars", Vector3.ZERO, Color(0.3, 0.22, 0.2), Color(0.62, 1.0, 0.3), 1.8)
+		&"chainer": _wear("chest", "anchor", Vector3.ZERO, Color(0.36, 0.36, 0.42), Color(0.95, 0.55, 0.22), 0.4)
 
 
 ## 목걸이와 유물도 몸에 보인다.
@@ -206,6 +208,10 @@ func _accent(armored: bool) -> void:
 			_wear("chest", "lantern", Vector3.ZERO, Color(0.1, 0.3, 0.36), Color(0.45, 1.0, 0.88), 1.8)
 		&"shade":
 			_wear("head", "shade_eyes", Vector3.ZERO, Color(1.0, 0.3, 0.6), Color(1.0, 0.3, 0.6), 2.6)
+		&"warlock":
+			_wear("head", "skull_fire", Vector3.ZERO, Color(0.62, 1.0, 0.3), Color(0.62, 1.0, 0.3), 2.4)
+		&"chainer":
+			_wear("chest", "hip_chain", Vector3.ZERO, Color(0.6, 0.62, 0.7), Color(0.95, 0.55, 0.22), 0.1)
 
 
 func _pair(bone: String, piece: String, base: Color, trim: Color, glow: float, scale: float) -> void:

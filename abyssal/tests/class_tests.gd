@@ -42,7 +42,7 @@ func _dummies(spots: Array, health := 5000.0, id := &"skeleton_warrior") -> void
 	for node in get_tree().get_nodes_in_group(&"companions") + get_tree().get_nodes_in_group(&"decoys") + get_tree().get_nodes_in_group(&"allies"):
 		node.queue_free()
 	for node in _stage.get_children():
-		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile or node is Tentacle or node is AbyssEye or node is Maelstrom or node is Shade:
+		if node is SkillZone or node is SnareTrap or node is GroundBlast or node is Projectile or node is Tentacle or node is AbyssEye or node is Maelstrom or node is Shade or node is Demon or node is Soul or node is IronStake or node is ChainLine:
 			node.queue_free()
 	_reset_player()
 	_player.kit.value = _player.kit.start_value()
@@ -557,7 +557,7 @@ func test_abyssal() -> void:
 	await ticks(40)
 	check("맞힐 때마다 심도", kit.value >= 15.0, kit.value)
 	kit.value = 100.0
-	check("심도 100이면 피해 +35%%, 받는 피해 +15%%", is_equal_approx(kit.damage_multiplier(), 1.35) and is_equal_approx(kit.taken_multiplier(), 1.15))
+	check("심도 100이면 피해 +35%%, 받는 피해 +10%%", is_equal_approx(kit.damage_multiplier(), 1.35) and is_equal_approx(kit.taken_multiplier(), 1.1))
 	await ticks(320)
 	check("쉬면 떠오름", kit.value < 90.0, kit.value)
 	await _dummies(ring)
@@ -1137,3 +1137,222 @@ func _squire_checks() -> void:
 	_boons({})
 	await ticks(5)
 	check("빌드가 풀리면 떠난다", not is_instance_valid(kit.get("squire")))
+
+
+func test_warlock() -> void:
+	print("[흑마법사]")
+	var kit := _player.kit
+	var near := [Vector3(0, 0, 3)]
+	await _dummies(near)
+	check("저주가 없으면 거두지 못함", not kit.can_secondary())
+	await _tap_attack(2)
+	await ticks(20)
+	check("기본 공격마다 저주 1겹, 영혼", kit.curses(_foes[0]) == 2 and kit.value > 5.0, [kit.curses(_foes[0]), kit.value])
+	check("머리 위 표시", _foes[0].get_children().any(func(n: Node) -> bool: return n is FoeMark))
+	await _cast(0, 40)
+	check("낙인은 3겹", kit.curses(_foes[0]) == 5, kit.curses(_foes[0]))
+	var before := _lost(_foes[0])
+	await ticks(60)
+	var gnawed := _lost(_foes[0]) - before
+	check("저주가 초당 %d 갉음" % gnawed, gnawed > _player.attack_power * 0.25 and gnawed < _player.attack_power * 0.45)
+	kit.curse(_foes[0], 9)
+	check("6겹까지", kit.curses(_foes[0]) == 6)
+	kit.value = 50.0
+	_player.health = _player.max_health * 0.5
+	var hp := _player.health
+	before = _lost(_foes[0])
+	await _secondary(30)
+	check("수확: 터지고 회복하고 비워짐", _lost(_foes[0]) - before > _player.attack_power * 2.4 and _player.health > hp and kit.curses(_foes[0]) == 0 and kit.value < 40.0, [_lost(_foes[0]) - before, _player.health - hp, kit.value])
+	kit.curse(_foes[0], 2)
+	await ticks(380)
+	check("6초 뒤 저주가 풀림", kit.curses(_foes[0]) == 0)
+	await _dummies([Vector3(0, 0, 3), Vector3(2, 0, 3), Vector3(-2, 0, 3), Vector3(0, 0, 6)])
+	_player.health = _player.max_health * 0.4
+	hp = _player.health
+	await _cast(1, 50)
+	check("생명 흡수: 셋에게서", _foes.filter(func(f: Enemy) -> bool: return _lost(f) > 0.0).size() == 3 and is_equal_approx(_player.health, hp + _player.max_health * 0.12), [_player.health - hp, _player.max_health * 0.12])
+	Run.level = 5
+	await _dummies(near)
+	hp = _player.health
+	await _cast(2, 60)
+	check("악마 소환은 체력 8%%", _count(Demon) == 1 and is_equal_approx(hp - _player.health, _player.max_health * 0.08), [_count(Demon), hp - _player.health])
+	await ticks(150)
+	check("악마가 스스로 공격", _lost(_foes[0]) > _player.attack_power, _lost(_foes[0]))
+	await ticks(720)
+	check("14초 뒤 떠남", _count(Demon) == 0)
+	var doom := func(stacks: int) -> float:
+		await _dummies(near)
+		_player.crit_chance = 0.0
+		_player.input.aim_point = _foes[0].global_position
+		await _cast(3, 100)
+		kit.curse(_foes[0], stacks)
+		kit._tick = -10.0
+		var at := _lost(_foes[0])
+		await ticks(60)
+		kit._tick = 0.0
+		return _lost(_foes[0]) - at
+	var r: Array = [await doom.call(0), await doom.call(6)]
+	check("파멸의 의식: 저주 6겹이면 %d → %d" % r, r[0] > _player.attack_power * 3.0 and r[1] > r[0] * 1.9 and r[1] < r[0] * 2.3)
+	# 능력
+	var rot := func() -> void:
+		kit.curse(_foes[0], 6)
+		await ticks(120)
+	r = [await _measure(rot, {}, near), await _measure(rot, {&"wl_rot": 2}, near)]
+	check("썩은 말 %d → %d" % r, r[1] > r[0] * 1.5)
+	_boons({&"wl_burden": 1})
+	await _dummies(near)
+	kit.curse(_foes[0], 20)
+	check("무거운 업: 9겹", kit.curses(_foes[0]) == 9)
+	for on in 2:
+		_boons({&"wl_plague": 1} if on else {})
+		await _dummies([Vector3(0, 0, 3), Vector3(2, 0, 3)])
+		kit.curse(_foes[0], 5)
+		_foes[0].health = 1.0
+		_hit(_foes[0], _player.class_data.combo[0])
+		r[on] = kit.curses(_foes[1])
+	check("옮는 저주 %d → %d" % r, r[0] == 0 and r[1] == 5)
+	_boons({&"wl_twin": 2})
+	await _dummies(near)
+	await _cast(2, 50)
+	check("두 번째 계약: 악마 셋", _count(Demon) == 3, _count(Demon))
+	var imp := func() -> void: await _cast(2, 300)
+	r = [await _measure(imp, {}, near), await _measure(imp, {&"wl_lord": 1}, near)]
+	check("악마의 진명 %d → %d" % r, r[1] > r[0] * 1.25)
+	_boons({&"wl_ember": 1})
+	await _dummies(near)
+	await _cast(2, 200)
+	check("지옥불 손톱: 불덩이가 저주", kit.curses(_foes[0]) >= 1, kit.curses(_foes[0]))
+	r = [await _measure(_tap_attack.bind(3), {}, near), await _measure(_tap_attack.bind(3), {&"wl_tithe": 1}, near)]
+	check("피의 십일조 %d → %d, 체력 소모" % r, r[1] > r[0] * 1.15 and _player.health < _player.max_health)
+	for on in 2:
+		_boons({&"wl_thirst": 1} if on else {})
+		await _dummies(near)
+		kit.curse(_foes[0], 6)
+		kit.value = 50.0
+		_player.health = _player.max_health * 0.4
+		hp = _player.health
+		await _secondary(30)
+		r[on] = _player.health - hp
+	check("영혼 갈증 회복 %.1f → %.1f" % r, r[1] > r[0] * 2.0)
+	var low := func() -> void:
+		_player.health = _player.max_health * 0.3
+		await _tap_attack(2)
+		await ticks(20)
+	r = [await _measure(low, {}, near), await _measure(low, {&"wl_brink": 1}, near)]
+	check("벼랑 끝의 힘 %d → %d" % r, r[1] > r[0] * 1.2)
+	_boons({&"wl_lich": 1})
+	await _dummies(near)
+	_player.receive_hit(_incoming(99999.0))
+	await ticks(10)
+	check("불사의 서약: 살아나고 터짐", not _player.is_dead and _player.health > _player.max_health * 0.4 and _lost(_foes[0]) > _player.attack_power * 3.0, [_player.health, _lost(_foes[0])])
+	Run.level = 1
+
+
+func test_chainer() -> void:
+	print("[사슬잡이]")
+	var kit := _player.kit
+	var near := [Vector3(0, 0, 2)]
+	var far := [Vector3(0, 0, 7)]
+	await _dummies(near)
+	await _tap_attack(2)
+	await ticks(10)
+	check("칼질마다 장력 7", kit.value == 14.0, kit.value)
+	check("장력이 모자라면 던지지 못함", not kit.can_secondary())
+	await _dummies(far)
+	kit.value = 60.0
+	_foes[0].set_physics_process(true)
+	await _secondary(12)
+	check("갈고리: 맞고 묶임", _lost(_foes[0]) > 0.0 and kit.is_bound(_foes[0]) and kit.value == 40.0 and _count(ChainLine) == 1, [_lost(_foes[0]), kit.value, _count(ChainLine)])
+	await ticks(40)
+	var gap := _foes[0].global_position.distance_to(_player.global_position)
+	check("7m 밖의 적이 %.1fm까지 끌려옴" % gap, gap < 3.0)
+	await _dummies([Vector3(0, 0, -5)])
+	kit.value = 60.0
+	_player.input.aim_point = _player.global_position + Vector3(0, 0, 6)
+	await _secondary(30)
+	check("뒤쪽 적은 걸리지 않음", _lost(_foes[0]) == 0.0)
+	await _dummies(far)
+	_foes[0].statuses.resists_control = true
+	kit.value = 60.0
+	_player.input.aim_point = _foes[0].global_position
+	await _secondary(30)
+	check("거대한 적에게는 내가 날아감", _player.global_position.distance_to(_foes[0].global_position) < 2.6 and _lost(_foes[0]) > 0.0, _player.global_position.distance_to(_foes[0].global_position))
+	Run.level = 5
+	await _dummies(near)
+	await _cast(0, 70)
+	check("사슬 폭풍은 세 번", _lost(_foes[0]) > _player.attack_power * 2.0, _lost(_foes[0]))
+	await _dummies([Vector3(0, 0, 4), Vector3(0, 0, 7)])
+	await _cast(1, 50)
+	check("작살: 꿰뚫고 묶음", _lost(_foes[1]) > 0.0 and kit.is_bound(_foes[0]) and kit.is_bound(_foes[1]))
+	await _dummies([Vector3(0, 0, 4)])
+	_player.input.aim_point = _foes[0].global_position + Vector3(0.5, 0, 0)
+	await _cast(2, 40)
+	var first := _lost(_foes[0])
+	await ticks(120)
+	check("쇠말뚝: 박히고 계속 다침", _count(IronStake) == 1 and first > 0.0 and _lost(_foes[0]) > first + _player.attack_power * 0.4, [first, _lost(_foes[0])])
+	_foes[0].global_position = _player.global_position + Vector3(0, 0, 8.2)
+	_foes[0].set_physics_process(true)
+	var stake: Node3D = _stage.get_children().filter(func(n: Node) -> bool: return n is IronStake)[0]
+	_foes[0].statuses.hold(3.0)
+	var out := _foes[0].global_position.distance_to(stake.global_position)
+	await ticks(40)
+	check("멀어지면 도로 당김", _foes[0].global_position.distance_to(stake.global_position) < out - 0.4, [out, _foes[0].global_position.distance_to(stake.global_position)])
+	await ticks(200)
+	check("5초 뒤 뽑힘", _count(IronStake) == 0)
+	await _dummies([Vector3(5, 0, 0), Vector3(-5, 0, 1), Vector3(0, 0, 5)])
+	for foe in _foes:
+		foe.set_physics_process(true)
+	await _cast(3, 80)
+	check("처형의 사슬: 모두 끌려와 맞음", _foes.all(func(f: Enemy) -> bool: return _lost(f) > _player.attack_power * 2.0), _foes.map(func(f: Enemy) -> float: return _lost(f)))
+	# 능력
+	var hook := func() -> void:
+		kit.value = 80.0
+		_player.input.aim_point = _foes[0].global_position
+		await _secondary(50)
+	var r: Array = [0.0, 0.0]
+	for on in 2:
+		_boons({&"ch_lock": 1} if on else {})
+		await _dummies(near)
+		_player.crit_chance = 0.0
+		kit.bind(_foes[0], 1.0)
+		r[on] = _hit(_foes[0], _player.class_data.combo[0])
+	check("단단한 자물쇠 %d → %d" % r, r[1] > r[0] * 1.15)
+	for on in 2:
+		_boons({&"ch_link": 1} if on else {})
+		await _dummies([Vector3(0, 0, 2), Vector3(3, 0, 3)])
+		for foe in _foes:
+			kit.bind(foe, 2.0)
+		_hit(_foes[0], _player.class_data.combo[0])
+		r[on] = _lost(_foes[1])
+	check("이어진 고통 %d → %d" % r, r[0] == 0.0 and r[1] > 0.0)
+	var held := func() -> void:
+		kit.bind(_foes[0], 3.0)
+		await hook.call()
+	r = [await _measure(held, {}, far), await _measure(held, {&"ch_warden": 1}, far)]
+	check("간수의 눈 %d → %d" % r, r[1] > r[0] * 1.3)
+	r = [await _measure(hook, {}, far), await _measure(hook, {&"ch_crash": 1}, [Vector3(0, 0, 7), Vector3(0.5, 0, 2)])]
+	check("쇠구슬 %d → %d" % r, r[1] > r[0] * 1.5)
+	r = [await _measure(hook, {}, [Vector3(0, 0, 10.5)]), await _measure(hook, {&"ch_far": 1}, [Vector3(0, 0, 10.5)])]
+	check("긴 사슬: 10.5m %d → %d" % r, r[0] == 0.0 and r[1] > 0.0 and kit.hook_cost() == 15.0)
+	var trio := [Vector3(0, 0, 6), Vector3(2.5, 0, 6), Vector3(-2.5, 0, 6)]
+	r = [await _measure(hook, {}, trio), await _measure(hook, {&"ch_fork": 1}, trio)]
+	check("세 갈래 갈고리 %d → %d" % r, r[1] > r[0] * 2.5)
+	_boons({&"ch_mail": 1})
+	await _dummies(far)
+	await hook.call()
+	check("감긴 사슬: 보호막", _player.shield > _player.max_health * 0.03, _player.shield)
+	_boons({&"ch_barb": 1})
+	await _dummies(near)
+	_player.receive_hit(_incoming(20.0))
+	await ticks(5)
+	check("가시 사슬: 되갚음", _lost(_foes[0]) > _player.attack_power * 0.8, _lost(_foes[0]))
+	_boons({&"ch_taut": 2})
+	kit.value = 70.0
+	check("팽팽한 줄", is_equal_approx(kit.taken_multiplier(), 0.7) and is_equal_approx(kit.haste_bonus(), 0.2))
+	_boons({&"ch_abyss": 1})
+	await _dummies([Vector3(0, 0, 6), Vector3(-5, 0, 0)])
+	kit._abyss = 0.0
+	kit.value = kit.maximum
+	await ticks(5)
+	check("나락의 사슬: 모두 묶고 때림", _foes.all(func(f: Enemy) -> bool: return kit.is_bound(f) and _lost(f) > _player.attack_power * 3.0), _foes.map(func(f: Enemy) -> float: return _lost(f)))
+	Run.level = 1

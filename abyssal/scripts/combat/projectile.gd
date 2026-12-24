@@ -92,11 +92,13 @@ func make_crescent(color: Color, radius: float) -> void:
 
 
 ## 만들어 둔 조각을 탄의 모습으로 쓴다. 날아가며 앞축으로 돈다.
-func make_piece(piece: String, size: float) -> void:
+func make_piece(piece: String, size: float, spin := 0.5) -> void:
 	var mesh := RegionProps.node(RegionProps.PREFIX + piece, size, 0.2)
 	mesh.rotation.x = PI * 0.5
 	add_child(mesh)
-	mesh.create_tween().set_loops().tween_property(mesh, "rotation:z", TAU, 0.5).as_relative()
+	if spin <= 0.0:
+		return
+	mesh.create_tween().set_loops().tween_property(mesh, "rotation:z", TAU, spin).as_relative()
 
 
 ## 빛나는 구체 탄.

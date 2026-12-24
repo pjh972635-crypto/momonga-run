@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 // 코드로 만든 지역 소품. 꼭짓점 색을 쓰고, 알파는 빛나는 정도다.
 #include "res://shaders/cutaway.gdshaderinc"
+// 플레이어의 소환물과 무기는 시야를 가려도 지우지 않는다.
+uniform bool whole = false;
 uniform float roughness = 0.4;
 uniform float sway = 0.0;
 // 무기 외형이 입히는 색과 빛.
@@ -28,7 +30,7 @@ void vertex() {
 
 void fragment() {
 	bool main_camera = distance(INV_VIEW_MATRIX[3].xyz, cutout_camera) < 0.5;
-	if (main_camera && is_cut(world_pos, base_y, front_wall, FRAGCOORD.xy)) {
+	if (!whole && main_camera && is_cut(world_pos, base_y, front_wall, FRAGCOORD.xy)) {
 		discard;
 	}
 	// 계단 현상 제거(MSAA)가 가장자리 색을 0 아래로 밀면 pow가 깨져 화면에 흰 점이 번진다.

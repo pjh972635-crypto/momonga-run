@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/horned-skull.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"demon"
+display_name = "악마 군주"
+description = "악마를 늘리고 키워 대신 싸우게 한다."
+icon = ExtResource("1")
+bonus = Dictionary[StringName, float]({&"attack_pct": 0.15})

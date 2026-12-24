@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/skull-shield.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_lich"
+display_name = "불사의 서약"
+description = "쓰러질 피해를 받으면 체력 45%로 되살아나며 둘레 6m가 터진다. 공격력의 500%. 50초마다 한 번."
+icon = ExtResource("1")
+tags = Array[StringName]([&"hex", &"demon", &"pact"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_lich"
+tier = 4

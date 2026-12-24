@@ -7,7 +7,8 @@ SRC = "assets/characters/"
 OUT = SRC + "outfits/"
 BASE = {"knight": "Knight_knight_texture", "mage": "Mage_mage_texture", "rogue": "Assassin_texture",
         "ranger": "Rogue_rogue_texture", "cleric": "Cleric_texture", "berserker": "Barbarian_barbarian_texture",
-        "abyssal": "Mage_mage_texture", "shade": "Knight_knight_texture"}
+        "abyssal": "Mage_mage_texture", "shade": "Knight_knight_texture",
+        "warlock": "Mage_mage_texture", "chainer": "Rogue_rogue_texture"}
 # 이름: (옷감 색상, 채도, 밝기), 금속에 곱할 색, 가죽에 곱할 색
 SETS = {
     "knight_black": ((45, .62, .85), (.42, .42, .5), (.45, .4, .42)),
@@ -36,6 +37,14 @@ SETS = {
     "shade_crimson": ((350, .9, .6), (.55, .42, .45), (.5, .32, .34)),
     "shade_silver": ((222, .22, .85), (1.15, 1.18, 1.3), (.6, .6, .7)),
     "shade_jade": ((158, .75, .55), (.55, .75, .66), (.42, .5, .44)),
+    "warlock": ((348, .78, .5), (1.05, 1.0, .82), (.55, .42, .4)),
+    "warlock_plague": ((92, .7, .55), (1.0, 1.05, .8), (.5, .5, .38)),
+    "warlock_bone": ((38, .28, 1.05), (.75, .7, .62), (.8, .72, .62)),
+    "warlock_night": ((236, .65, .42), (1.05, 1.05, 1.2), (.4, .4, .55)),
+    "chainer": ((24, .62, .6), (.8, .74, .72), (.72, .56, .48)),
+    "chainer_rust": ((10, .85, .72), (.95, .66, .52), (.62, .42, .36)),
+    "chainer_deep": ((196, .7, .72), (.8, .98, 1.0), (.5, .6, .62)),
+    "chainer_warden": ((226, .4, .42), (1.12, 1.0, .7), (.42, .4, .5)),
 }
 
 

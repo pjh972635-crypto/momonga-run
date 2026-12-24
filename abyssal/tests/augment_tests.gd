@@ -524,3 +524,71 @@ func test_menu() -> void:
 	check("고른 능력을 얻음", Run.boons.get(id, 0) == 1 and Run.pending_choices == 0 and Run.choice_levels.is_empty())
 	await get_tree().process_frame
 	check("창이 닫히고 게임이 이어짐", not get_tree().paused)
+
+
+func fuse_warlock() -> void:
+	var kit := _player.kit
+	var r: Array[float] = [0.0, 0.0]
+	for on in 2:
+		_boons({})
+		await _dummies([Vector3(0, 0, 3), Vector3(3, 0, 5)])
+		if on:
+			_player.fusions.append(&"wl_legion")
+		kit.curse(_foes[0], 3)
+		_foes[0].health = 1.0
+		_hit(_foes[0], _player.class_data.combo[0])
+		await ticks(120)
+		r[on] = _lost(_foes[1])
+	check("떠도는 원혼 %d → %d" % r, r[0] == 0.0 and r[1] > _player.attack_power)
+	r = await _fused(&"wl_debt", NEAR, func() -> void:
+		_player.health = _player.max_health * 0.2
+		kit.value = 50.0
+		kit._tick = -10.0
+		kit.curse(_foes[0], 6)
+		await _secondary(30)
+		kit._tick = 0.0)
+	check("핏빛 수확 %d → %d" % r, r[1] > r[0] * 1.5)
+	Run.level = 5
+	for on in 2:
+		_boons({})
+		await _dummies(NEAR)
+		if on:
+			_player.fusions.append(&"wl_sacrifice")
+		await _cast(2, 30)
+		_player.health = _player.max_health * 0.4
+		var hp := _player.health
+		await ticks(260)
+		r[on] = _player.health - hp
+	check("산 제물: 회복 %.1f → %.1f" % r, r[0] <= 0.01 and r[1] > 1.0)
+	var was := _lost(_foes[0])
+	kit.demons[0].global_position = _foes[0].global_position
+	kit.demons[0]._wait = 9.0
+	kit.demons[0].leave()
+	await ticks(5)
+	check("산 제물: 떠날 때 터짐", _lost(_foes[0]) - was > _player.attack_power * 1.8, _lost(_foes[0]) - was)
+	Run.level = 1
+
+
+func fuse_chainer() -> void:
+	var kit := _player.kit
+	var hook := func() -> void:
+		kit.value = 60.0
+		_player.input.aim_point = _foes[0].global_position
+		await _secondary(50)
+	var r := await _fused(&"ch_reel", [Vector3(0, 0, 5)], func() -> void:
+		kit.bind(_foes[0], 3.0)
+		await hook.call())
+	check("되감는 처형 %d → %d" % r, r[1] > r[0] * 2.5)
+	for on in 2:
+		_boons({})
+		await _dummies([Vector3(0, 0, 3), Vector3(2, 0, 3), Vector3(-2, 0, 3)])
+		if on:
+			_player.fusions.append(&"ch_jail")
+		for foe in _foes:
+			kit.bind(foe, 2.0)
+		r[on] = kit.taken_multiplier()
+	check("움직이는 감옥 %.2f → %.2f" % r, r[0] == 1.0 and is_equal_approx(r[1], 0.76))
+	r = await _fused(&"ch_wreck", [Vector3(0, 0, 6), Vector3(0.8, 0, 2)], func() -> void:
+		_player.add_shield(50.0)
+		await hook.call())
+	check("철구 %d → %d" % r, r[1] > r[0] + _player.attack_power * 1.5)

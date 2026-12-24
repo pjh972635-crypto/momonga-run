@@ -507,6 +507,23 @@ func class_burst(pos: Vector3, data: ClassData) -> void:
 			p.orbit_velocity_min = -0.25
 			p.orbit_velocity_max = 0.25
 			p.scale_amount_max = 0.28
+		&"warlock":
+			# 혼불이 나선으로 솟는다.
+			p.spread = 12.0
+			p.lifetime = 0.9
+			p.initial_velocity_min = 1.8
+			p.initial_velocity_max = 3.6
+			p.orbit_velocity_min = 0.9
+			p.orbit_velocity_max = 1.3
+			p.emission_sphere_radius = 0.9
+		&"chainer":
+			# 쇠 부딪는 불꽃.
+			p.spread = 80.0
+			p.lifetime = 0.45
+			p.initial_velocity_min = 5.0
+			p.initial_velocity_max = 9.0
+			p.gravity = Vector3(0, -20.0, 0)
+			p.scale_amount_max = 0.2
 		&"shade":
 			# 바닥을 기는 검은 안개.
 			p.spread = 180.0

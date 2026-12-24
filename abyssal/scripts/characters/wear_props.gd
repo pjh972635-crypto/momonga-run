@@ -209,6 +209,46 @@ static func _draw(b: RegionProps.Brush, piece: String, base: Color, trim: Color)
 		"shade_eyes":
 			for side in [-1.0, 1.0]:
 				b.box(Vector3(side * 0.19, 0.47, 0.6), Vector3(0.19, 0.062, 0.06), base, Basis(Vector3.BACK, side * 0.32) * Basis(Vector3.UP, side * 0.3))
+		"soul_jars":
+			# 등에 진 틀에 매단 혼불 항아리 셋
+			b.shaft(Vector3(-0.42, 0.72, -0.4), Vector3(0.42, 0.72, -0.4), 0.035, 0.035, 5, base, base)
+			b.shaft(Vector3(0, -0.2, -0.36), Vector3(0, 0.95, -0.42), 0.04, 0.03, 5, base, base)
+			for i in 3:
+				var at := Vector3((i - 1) * 0.36, 0.44 - 0.12 * (1 - absi(i - 1)), -0.46)
+				b.shaft(at + Vector3.UP * 0.16, Vector3(at.x, 0.72, -0.4), 0.012, 0.012, 4, base, base)
+				b.ball(at, Vector3(0.12, 0.14, 0.12), trim, trim, 7, 5)
+				b.shaft(at + Vector3.UP * 0.11, at + Vector3.UP * 0.18, 0.08, 0.07, 6, base, base)
+				b.shaft(at - Vector3.UP * 0.17, at - Vector3.UP * 0.1, 0.05, 0.09, 6, base, base)
+			b.crystal(Vector3(0, 0.95, -0.42), Vector3.UP, 0.3, 0.07, trim, trim)
+		"skull_fire":
+			for side in [-1.0, 1.0]:
+				b.ball(Vector3(side * 0.2, 0.44, 0.585), Vector3(0.075, 0.075, 0.05), base, base, 7, 5)
+		"anchor":
+			# 등에 멘 닻
+			var turn := Basis(Vector3.BACK, 0.42)
+			var mid := Vector3(0, 0.3, -0.5)
+			b.shaft(mid + turn * Vector3(0, -0.62, 0), mid + turn * Vector3(0, 0.66, 0), 0.06, 0.05, 6, base, base.lightened(0.15))
+			b.shaft(mid + turn * Vector3(-0.28, 0.42, 0), mid + turn * Vector3(0.28, 0.42, 0), 0.045, 0.045, 6, base, base)
+			for side in [-1.0, 1.0]:
+				var points: Array[Vector3] = []
+				for p: Vector3 in [Vector3(0, -0.62, 0), Vector3(side * 0.3, -0.52, 0), Vector3(side * 0.5, -0.26, 0), Vector3(side * 0.55, -0.02, 0)]:
+					points.append(mid + turn * p)
+				b.limb(points, [0.075, 0.065, 0.055, 0.0] as Array[float], 6, base, trim)
+				b.shaft(mid + turn * Vector3(side * 0.36, -0.2, 0), mid + turn * Vector3(side * 0.52, -0.2, 0), 0.0, 0.09, 4, trim, base)
+			for i in 10:
+				var a := TAU * i / 10.0
+				var c := TAU * (i + 1) / 10.0
+				b.shaft(mid + turn * (Vector3(0, 0.78, 0) + Vector3(cos(a), sin(a), 0) * 0.13), mid + turn * (Vector3(0, 0.78, 0) + Vector3(cos(c), sin(c), 0) * 0.13), 0.034, 0.034, 5, trim, trim)
+		"hip_chain":
+			# 허리 옆으로 늘어져 흔들리는 사슬 두 줄
+			b.float_amount = 0.02
+			for k in 2:
+				for i in 7:
+					var t := i / 6.0
+					var at := Vector3(-0.42 - 0.12 * sin(PI * t) - k * 0.05, -0.28 - 0.34 * sin(PI * t) - k * 0.09, lerpf(0.26, -0.3, t))
+					var spin := Basis(Vector3.RIGHT, lerpf(-0.8, 0.8, t)) * Basis(Vector3.FORWARD, PI * 0.5 * (i % 2))
+					for j in 6:
+						b.shaft(at + spin * Vector3(0, sin(TAU * j / 6.0) * 0.032, cos(TAU * j / 6.0) * 0.066), at + spin * Vector3(0, sin(TAU * (j + 1) / 6.0) * 0.032, cos(TAU * (j + 1) / 6.0) * 0.066), 0.015, 0.015, 4, base, base)
 
 
 static func _ring(b: RegionProps.Brush, center: Vector3, radius: float, thick: float, sides: int, color: Color) -> void:

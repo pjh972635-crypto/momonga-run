@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/poison-bottle.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_plague"
+display_name = "옮는 저주"
+description = "저주받은 적이 쓰러지면 4.5m 안의 적에게 저주가 그대로 옮는다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"hex"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_plague"
+tier = 2

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sickle.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/builds/hex.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/builds/pact.tres" id="3"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_debt"
+class_id = &"warlock"
+display_name = "핏빛 수확"
+description = "잃은 체력만큼 수확이 강해진다. 체력이 바닥이면 두 배다."
+icon = ExtResource("1")
+color = Color(1.0, 0.35, 0.3, 1)
+first = ExtResource("2")
+second = ExtResource("3")

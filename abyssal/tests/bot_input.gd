@@ -104,6 +104,8 @@ func _use_kit(player: Player, foes: Array[Enemy], target: Enemy, distance: float
 		&"cleric": fire = close > 0 and player.kit.value > (45.0 if player.health < player.max_health * 0.7 else 65.0)
 		&"berserker": fire = close > 0 and player.kit.value >= 95.0
 		&"abyssal": fire = clear and distance < 8.0 and (foes.size() > 1 or tough) and player.kit.value > 45.0
+		&"warlock": fire = player.kit.wants_reap(player.health < player.max_health * 0.6)
+		&"chainer": fire = clear and distance < 8.5 and (distance > 3.0 or player.kit.value > 60.0)
 		&"shade": fire = distance < 6.0 and clear and (player.kit.partner() == null or player.kit.partner().left() < 0.6)
 	guard_held = fire
 	return fire

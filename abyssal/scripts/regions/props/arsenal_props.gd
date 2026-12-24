@@ -42,6 +42,76 @@ static func draw(b: RegionProps.Brush, piece: String) -> bool:
 			for i in 5:
 				var x := (i - 2) * 0.17
 				b.limb([Vector3(x, -0.42, -0.1), Vector3(x * 1.5, -0.8, 0.05), Vector3(x * 1.2, -1.1 - 0.1 * (i % 2), -0.06), Vector3(x * 1.7, -1.4, 0.06)] as Array[Vector3], [0.06, 0.05, 0.03, 0.0] as Array[float], 5, metal, trim)
+		"wisp":
+			# 꼬리를 끄는 해골 불. 앞이 +Y
+			b.ball(Vector3(0, 0.08, 0), Vector3(0.17, 0.19, 0.17), metal, metal, 7, 5)
+			for x in [-0.07, 0.07]:
+				b.ball(Vector3(x, 0.2, 0.09), Vector3.ONE * 0.05, light, light, 5, 3)
+			b.shaft(Vector3(0, 0.02, 0), Vector3(0, -0.75, 0), 0.19, 0.0, 6, light, trim)
+			for i in 3:
+				var turn := TAU * i / 3.0
+				b.shaft(Vector3(cos(turn) * 0.13, 0.0, sin(turn) * 0.13), Vector3(cos(turn + 0.7) * 0.24, -0.45, sin(turn + 0.7) * 0.24), 0.07, 0.0, 4, light, light)
+		"mark":
+			# 머리 위를 도는 세 해골
+			for i in 3:
+				var turn := TAU * i / 3.0
+				var at := Vector3(cos(turn), 0, sin(turn)) * 0.34
+				b.ball(at, Vector3.ONE * 0.1, metal, light, 6, 4)
+				b.box(at - Vector3(0, 0.09, 0), Vector3(0.1, 0.06, 0.1), metal)
+				b.shaft(at + Vector3(0, 0.07, 0), at + Vector3(0, 0.3, 0), 0.07, 0.0, 5, light, light)
+		"bead":
+			b.ball(Vector3.ZERO, Vector3(0.05, 0.13, 0.05), light, light, 5, 4)
+		"demon":
+			var hide := _g(Color(0.42, 0.1, 0.09))
+			var dark := _g(Color(0.2, 0.05, 0.07))
+			var fire := _g(Color(1.0, 0.6, 0.15), 2.2)
+			b.ball(Vector3(0, 0, 0), Vector3(0.24, 0.3, 0.2), hide, hide.lightened(0.15), 8, 6)
+			b.ball(Vector3(0, 0.42, 0.06), Vector3(0.24, 0.21, 0.22), hide, hide.lightened(0.2), 8, 6)
+			for side in [-1.0, 1.0]:
+				b.limb([Vector3(side * 0.13, 0.56, 0.04), Vector3(side * 0.3, 0.72, 0.02), Vector3(side * 0.28, 0.95, 0.1)] as Array[Vector3], [0.07, 0.05, 0.0] as Array[float], 6, dark, _g(Color(0.7, 0.55, 0.4)))
+				b.box(Vector3(side * 0.1, 0.46, 0.265), Vector3(0.1, 0.05, 0.04), fire, Basis(Vector3.BACK, side * 0.45))
+				b.shaft(Vector3(side * 0.07, 0.36, 0.25), Vector3(side * 0.07, 0.25, 0.28), 0.025, 0.0, 4, _g(Color.WHITE), _g(Color.WHITE))
+				b.limb([Vector3(side * 0.22, 0.12, 0.04), Vector3(side * 0.4, -0.06, 0.14), Vector3(side * 0.32, -0.14, 0.36)] as Array[Vector3], [0.075, 0.06, 0.05] as Array[float], 6, hide, dark)
+				for k in 3:
+					b.shaft(Vector3(side * 0.32 + (k - 1) * 0.045, -0.14, 0.38), Vector3(side * 0.3 + (k - 1) * 0.06, -0.2, 0.52), 0.022, 0.0, 4, dark, fire)
+				b.limb([Vector3(side * 0.11, -0.22, 0), Vector3(side * 0.15, -0.42, 0.1), Vector3(side * 0.13, -0.58, -0.04)] as Array[Vector3], [0.08, 0.06, 0.03] as Array[float], 6, hide, dark)
+			b.limb([Vector3(0, -0.2, -0.14), Vector3(0, -0.45, -0.34), Vector3(0.1, -0.5, -0.62), Vector3(0.05, -0.3, -0.8)] as Array[Vector3], [0.06, 0.045, 0.03, 0.02] as Array[float], 5, hide, dark)
+			b.crystal(Vector3(0.05, -0.3, -0.8), Vector3(0, 1, -0.4), 0.2, 0.06, dark, fire)
+			b.ball(Vector3(0, 0.02, 0.17), Vector3(0.09, 0.11, 0.05), fire, fire, 6, 4)
+		"wing":
+			var skin := _g(Color(0.5, 0.12, 0.08))
+			var bone := _g(Color(0.2, 0.05, 0.07))
+			var tips: Array[Vector3] = [Vector3(0.75, 0.5, -0.1), Vector3(0.98, 0.12, -0.14), Vector3(0.8, -0.24, -0.1), Vector3(0.42, -0.4, -0.04)]
+			b.limb([Vector3.ZERO, Vector3(0.4, 0.36, -0.05), tips[0]] as Array[Vector3], [0.05, 0.04, 0.0] as Array[float], 5, bone, bone)
+			for i in 3:
+				b.tri(Vector3(0.05, 0, 0), tips[i], tips[i + 1], skin, skin.lightened(0.15), skin.lightened(0.15))
+				b.tri(Vector3(0.05, 0, -0.01), tips[i + 1], tips[i], skin, skin.lightened(0.15), skin.lightened(0.15))
+				b.shaft(Vector3(0.05, 0, 0), tips[i + 1], 0.03, 0.0, 4, bone, bone)
+		"link":
+			for k in 6:
+				b.shaft(Vector3(cos(TAU * k / 6.0) * 0.062, sin(TAU * k / 6.0) * 0.155, 0), Vector3(cos(TAU * (k + 1) / 6.0) * 0.062, sin(TAU * (k + 1) / 6.0) * 0.155, 0), 0.026, 0.026, 4, metal.lightened(0.3), metal.lightened(0.3))
+		"shackle":
+			# 몸을 두른 굵은 사슬 고리
+			for i in 14:
+				var turn := TAU * i / 14.0
+				var at := Vector3(cos(turn), 0.12 * sin(turn * 2.0), sin(turn)) * 0.62
+				var tilt := Basis(Vector3.UP, -turn) * Basis(Vector3.BACK, 0.0 if i % 2 == 0 else PI * 0.5)
+				for k in 6:
+					b.shaft(at + tilt * Vector3(sin(TAU * k / 6.0) * 0.05, cos(TAU * k / 6.0) * 0.07, 0).rotated(Vector3.UP, 0) + Vector3.ZERO, at + tilt * Vector3(sin(TAU * (k + 1) / 6.0) * 0.05, cos(TAU * (k + 1) / 6.0) * 0.07, 0), 0.03, 0.03, 4, trim, trim)
+		"harpoon":
+			b.shaft(Vector3(0, -0.7, 0), Vector3(0, 0.45, 0), 0.035, 0.04, 6, metal, metal.lightened(0.3))
+			b.crystal(Vector3(0, 0.35, 0), Vector3.UP, 0.55, 0.11, metal.lightened(0.2), light)
+			for i in 3:
+				var turn := TAU * i / 3.0
+				b.shaft(Vector3(0, 0.55, 0), Vector3(cos(turn) * 0.26, 0.28, sin(turn) * 0.26), 0.05, 0.0, 4, metal.lightened(0.3), light)
+		"stake":
+			b.shaft(Vector3(0, -0.4, 0), Vector3(0, 1.35, 0), 0.1, 0.19, 6, metal, metal.lightened(0.15))
+			b.shaft(Vector3(0, 1.35, 0), Vector3(0, 1.55, 0), 0.3, 0.27, 8, metal, trim)
+			for y in [0.45, 0.95]:
+				b.shaft(Vector3(0, y, 0), Vector3(0, y + 0.1, 0), 0.23, 0.23, 8, trim, trim)
+			for i in 4:
+				var turn := TAU * i / 4.0
+				b.limb([Vector3(cos(turn) * 0.2, 1.0, sin(turn) * 0.2), Vector3(cos(turn) * 0.42, 1.1, sin(turn) * 0.42), Vector3(cos(turn) * 0.5, 0.85, sin(turn) * 0.5)] as Array[Vector3], [0.05, 0.045, 0.0] as Array[float], 5, metal, light)
 		"lance":
 			# 물줄기를 꼬아 만든 창. 앞이 +Y
 			b.crystal(Vector3(0, -0.5, 0), Vector3.UP, 1.7, 0.13, metal.lightened(0.2), light)

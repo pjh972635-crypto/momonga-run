@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/thorny-vine.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ch_barb"
+display_name = "가시 사슬"
+description = "맞으면 둘레 3.4m의 적에게 되갚는다. 공격력의 110%. 1초마다 한 번."
+icon = ExtResource("1")
+tags = Array[StringName]([&"coil"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"chainer"])
+effect = &"ch_barb"
+tier = 2

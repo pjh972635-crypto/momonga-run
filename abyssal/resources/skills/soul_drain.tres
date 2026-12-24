@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/bleeding-heart.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_soul_drain.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"soul_drain"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "생명 흡수"
+description = "가까운 적 셋에게서 생명을 뽑는다. 맞힌 적마다 최대 체력을 4% 회복한다."
+kind = 13
+cooldown = 8.0
+stamina_cost = 16.0
+unlock_level = 1
+magnitude = 3.0

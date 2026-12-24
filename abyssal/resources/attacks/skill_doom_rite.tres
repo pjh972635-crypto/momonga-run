@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_doom_rite"
+anim = &"m/warlock_doom"
+anim_hit_time = 0.42
+windup = 0.42
+active = 0.05
+recovery = 0.5
+cancel_after = 0.2
+damage_mult = 3.8
+aoe_radius = 4.8
+max_range = 10.0
+knockback = 5.0
+poise_damage = 60.0
+breaks_armor = true
+lunge = 0.0
+hitstop = 0.08
+shake = 0.6
+swing_sound = &"warcry"
+trail_color = Color(0.62, 0.95, 0.25, 1)

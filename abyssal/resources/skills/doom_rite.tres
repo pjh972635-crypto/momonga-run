@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/death-zone.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_doom_rite.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"doom_rite"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "파멸의 의식"
+description = "조준한 곳 4.8m에 의식을 연다. 1.5초 뒤 내려치고, 저주 1겹마다 피해가 18% 늘어난다."
+kind = 13
+cooldown = 25.0
+stamina_cost = 26.0
+unlock_level = 5
+magnitude = 1.5

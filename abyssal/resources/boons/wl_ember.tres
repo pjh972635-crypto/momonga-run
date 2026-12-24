@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-bomb.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_ember"
+display_name = "지옥불 손톱"
+description = "악마의 불덩이가 저주를 1겹 걸고 폭발이 40% 커진다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"demon"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_ember"
+tier = 2

@@ -10,10 +10,10 @@ CLASS = {
         "height": 1.0, "display_name": "심연술사", "order": 6,
         "description": "깊은 바다와 이어진 술사. 촉수를 불러 자리를 지키게 하고, 적을 한곳으로 끌어모아 짓누른다.",
         "playstyle": "소환 · 끌어모으기 · 지속 피해", "strength": "여러 적을 한자리에 묶어 두고 싸운다", "weakness": "심도가 깊을수록 맞으면 더 아프다", "difficulty": 2,
-        "power_name": "심도", "power_note": "공격이 맞을 때마다 깊이 잠긴다. 심도 1마다 피해가 0.35%, 받는 피해가 0.15% 늘어난다. 4초 쉬면 떠오른다.",
+        "power_name": "심도", "power_note": "공격이 맞을 때마다 깊이 잠긴다. 심도 1마다 피해가 0.35%, 받는 피해가 0.1% 늘어난다. 4초 쉬면 떠오른다.",
         "power_max": 100.0, "power_color": T, "fx_color": T, "sigil_sides": 8.0,
         "secondary_note": "우클릭 심연의 손아귀: 심도 30으로 적을 한곳에 끌어모은다", "rim_color": (0.15, 0.7, 0.75),
-        "max_health": 92.0, "attack_power": 18.0, "defense": 6.0, "crit_chance": 0.1, "move_speed": 5.9, "poise": 16.0,
+        "max_health": 102.0, "attack_power": 18.0, "defense": 8.0, "crit_chance": 0.1, "move_speed": 5.9, "poise": 16.0,
         "dodge_distance": 4.8, "dodge_cost": 22.0, "idle_anim": "&m/abyssal_idle", "dodge_anim": "&m/dodge_glide",
     },
     "combo": [
