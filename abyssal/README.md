@@ -32,6 +32,8 @@ PART=flow godot --headless --fixed-fps 60 res://tests/endless_tests.tscn     # �
 CLASS=mage godot --headless --fixed-fps 60 res://tests/first_run.tscn          # 첫 탐험 안내
 godot --headless res://tests/load_times.tscn                               # 지역 입장 시간과 메모리
 ```
+웹 빌드는 `godot --headless --export-release Web` 뒤에 `python3 tools/split_web.py ../abyssal-web`를 꼭 돌린다. 큰 파일을 조각으로 나눠, 받다가 끊겨도 이어받게 한다.
+
 웹에서 바로 하기: https://pjh972635-crypto.github.io/momonga-run/abyssal-web/
 
 현황은 [docs/CHECKLIST.md](docs/CHECKLIST.md).
