@@ -7,7 +7,7 @@ var _summoned := 0
 
 
 func _ready() -> void:
-	seed(5)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 5)
 	Profile.path = "user://test_trials.json"
 	Profile.reset(&"knight")
 	_detach.call_deferred()

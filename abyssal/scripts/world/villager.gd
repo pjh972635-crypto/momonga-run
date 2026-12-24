@@ -6,7 +6,8 @@ const SIGHT := 34.0
 
 var data: NpcData
 var _visual: CharacterVisual
-var _mark: Label3D
+## 화면 위의 이름표.
+var tag := {}
 var _goal := 0.0
 
 
@@ -32,16 +33,6 @@ func _ready() -> void:
 	shape.position.y = 1.0
 	body.add_child(shape)
 	add_child(body)
-	_mark = Label3D.new()
-	_mark.font = UiStyle.HEAD_FONT
-	_mark.font_size = 40
-	_mark.pixel_size = 0.008
-	_mark.outline_size = 12
-	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_mark.no_depth_test = true
-	_mark.position.y = 2.75
-	add_child(_mark)
-	refresh()
 
 
 func _seen() -> Dictionary:
@@ -71,8 +62,8 @@ func next_lines() -> Array[Dictionary]:
 
 
 func refresh() -> void:
-	_mark.text = data.display_name + ("  !" if has_news() else "")
-	_mark.modulate = Color(1.0, 0.9, 0.62) if has_news() else Color(0.86, 0.84, 0.78)
+	tag.text = data.display_name + ("  !" if has_news() else "")
+	tag.color = Color(1.0, 0.86, 0.5) if has_news() else Color(0.86, 0.84, 0.78)
 
 
 func face(who: Vector3) -> void:

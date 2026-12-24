@@ -15,6 +15,7 @@ var stations: Array[Dictionary] = []
 var villagers: Array[Villager] = []
 var terrain: WorldTerrain
 var bar: HBoxContainer
+var tags := NameTags.new()
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -56,6 +57,8 @@ func _populate() -> void:
 	camera_rig.zoom = 1.25
 	if Profile.bag.size() >= Profile.BAG_SIZE - 6:
 		_warn_full_bag.call_deferred()
+	tags.who = player
+	ui.hud.add_child(tags)
 	_guild()
 	_gates()
 	_people()
@@ -118,6 +121,8 @@ func _people() -> void:
 		villager.position.y = 0.0
 		add_child(villager)
 		villagers.append(villager)
+		villager.tag = tags.add(villager.position + Vector3.UP * 2.7, npc.display_name)
+		villager.refresh()
 		stations.append({"title": UiStyle.particle(npc.display_name, "과", "와") + " 이야기한다", "pos": villager.position, "reach": 2.5, "kind": &"npc", "action": _talk.bind(villager)})
 
 
@@ -146,18 +151,7 @@ func _finds() -> void:
 
 func _add_station(title: String, pos: Vector3, action: Callable, label_height := 3.0, reach := REACH) -> void:
 	stations.append({"title": title, "pos": pos, "reach": reach, "kind": &"place", "action": action})
-	var label := Label3D.new()
-	label.text = title
-	label.font = UiStyle.HEAD_FONT
-	label.font_size = 48
-	label.pixel_size = 0.008
-	label.outline_size = 14
-	label.modulate = Color(1.0, 0.9, 0.7)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position = pos + Vector3.UP * label_height
-	label.visibility_range_end = 40.0
-	add_child(label)
+	tags.add(pos + Vector3.UP * label_height, title)
 
 
 ## 걸어가지 않고도 시설을 바로 여는 줄.

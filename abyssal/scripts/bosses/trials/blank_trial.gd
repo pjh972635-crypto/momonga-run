@@ -80,5 +80,6 @@ func task() -> Dictionary:
 		if child is InkStroke and not child._done and child.covers(spot, 0.6):
 			var side: Vector3 = (child.to - child.from).normalized().cross(Vector3.UP)
 			var off: float = (spot - child.from).dot(side)
-			spot += side * (signf(off) if absf(off) > 0.05 else 1.0) * 1.2
+			# 획의 폭 밖까지 비키되 여백은 벗어나지 않는다.
+			spot += side * (signf(off) if absf(off) > 0.05 else 1.0) * clampf(2.3 - absf(off), 0.0, 2.3)
 	return {"go": spot}

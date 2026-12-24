@@ -77,6 +77,8 @@ func _stories() -> void:
 		for region in REGIONS:
 			for moment in ["arrive", "rest", "boss", "after"]:
 				need.append("%s.%s" % [region, moment])
+		for place in WorldPlan.TALES:
+			need.append("sight." + place)
 		for scene: String in need:
 			if not story.has_scene(scene) or story.lines(scene).is_empty():
 				short.append("%s:%s" % [id, scene])

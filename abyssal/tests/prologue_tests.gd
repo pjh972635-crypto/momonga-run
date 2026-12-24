@@ -15,7 +15,7 @@ func check(label: String, ok: bool, detail: Variant = "") -> void:
 
 
 func _ready() -> void:
-	Profile.path = "user://test_prologue_%s.json" % OS.get_environment("CLASSES").replace(" ", "_")
+	Profile.path = "user://test_prologue_%s.json" % OS.get_environment("CLASSES").replace(",", " ").replace(" ", "_")
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -61,7 +61,7 @@ func _until(test: Callable, seconds := 12.0) -> bool:
 
 
 func _run() -> void:
-	for id in OS.get_environment("CLASSES").split(" ", false):
+	for id in OS.get_environment("CLASSES").replace(",", " ").split(" ", false):
 		await _play(StringName(id))
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
