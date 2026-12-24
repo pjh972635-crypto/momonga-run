@@ -111,6 +111,7 @@ func _ready() -> void:
 		visual.name = "Visual"
 		add_child(visual)
 	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, trait_data.get("color", data.rim_color), data.model_scale * trait_data.get("size", 1.0))
+	visual.outline(2.2, 1.0)
 	EnemyLook.apply(visual, data, trait_data)
 	_orbit = [-1.0, 1.0].pick_random()
 	_pause = randf_range(0.2, 0.9)

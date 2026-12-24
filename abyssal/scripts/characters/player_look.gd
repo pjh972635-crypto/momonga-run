@@ -41,6 +41,7 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 		node.queue_free()
 	_worn.clear()
 	shown_parts.clear()
+	visual.tint_part("Knight_Helmet", Color(0.68, 0.7, 0.75))
 	for part in data.hidden_nodes:
 		visual.set_part_visible(part, false)
 	var picks := {}
@@ -272,6 +273,8 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 		if data.id == &"knight":
 			visual.set_part_visible("Knight_Helmet", true)
 			shown_parts.append("Knight_Helmet")
+			# 원래 투구는 거의 흰색이라 빛을 받으면 하얗게 날아간다. 세트의 바탕색으로 칠한다.
+			visual.tint_part("Knight_Helmet", (SetProps.TONES[pieces.head[2]][0] as Color).lerp(Color(0.6, 0.62, 0.68), 0.3))
 			var hue := SetProps.color(pieces.head[2])
 			_wear("head", "plume", Vector3(0, 1.0, 0.0), hue.darkened(0.25), hue, 0.3, 1.15)
 	for hat in _parts:

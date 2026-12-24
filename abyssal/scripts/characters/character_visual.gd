@@ -69,6 +69,12 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	_apply_overlay(root)
 
 
+## 윤곽의 굵기(작을수록 굵다)와 밝기.
+func outline(power: float, strength: float) -> void:
+	_overlay.set_shader_parameter(&"rim_power", power)
+	_overlay.set_shader_parameter(&"rim_strength", strength)
+
+
 func _apply_overlay(node: Node) -> void:
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_overlay = _overlay
@@ -78,6 +84,17 @@ func set_part_visible(part: String, shown: bool) -> void:
 	var node := root.find_child(part, true, false) as Node3D
 	if node:
 		node.visible = shown
+
+
+## 모델에 딸린 부위의 색을 바꾼다. 원래 재질은 건드리지 않는다.
+func tint_part(part: String, color: Color) -> void:
+	var mesh := root.find_child(part, true, false) as MeshInstance3D
+	if mesh == null:
+		return
+	for i in mesh.mesh.get_surface_count():
+		var paint := mesh.get_active_material(i).duplicate() as BaseMaterial3D
+		paint.albedo_color = color
+		mesh.set_surface_override_material(i, paint)
 
 
 ## 직업 데이터만으로 메뉴/분신용 모습을 갖춘다.

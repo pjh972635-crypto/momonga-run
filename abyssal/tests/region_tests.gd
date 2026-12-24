@@ -167,6 +167,7 @@ func _check_slippery_ice(gimmick: RoomGimmick, center: Vector3) -> void:
 ## 장치의 단단한 것이 입구를 막지 않는다.
 func test_doorways() -> void:
 	var bad := 0
+	var tight := 0
 	var tried := 0
 	for number in 30:
 		var layout := DungeonLayout.generate(number + 1, _region)
@@ -182,8 +183,13 @@ func test_doorways() -> void:
 				for dir in DungeonLayout.NEIGHBORS:
 					if layout.cells.has(cell + dir) and not room.rect.has_point(cell + dir):
 						bad += 1
+					elif not layout.cells.has(cell + dir) or not layout.passable(cell, dir):
+						# 가운데가 벽면에서 2m는 떨어져야 돌기둥과 벽 사이로 사람이 지나간다.
+						var out := (pos - DungeonLayout.to_world(cell)).dot(Vector3(dir.x, 0, dir.y))
+						tight += 1 if out > -0.6 and layout.cells.has(cell - dir) and layout.passable(cell, -dir) else 0
 			gimmick.free()
 	check("장치 자리 %d곳이 입구를 막지 않음" % tried, tried > 100 and bad == 0, bad)
+	check("벽과의 틈에 끼는 자리가 없음", tight == 0, tight)
 
 
 func _check_cold_wave(gimmick: RoomGimmick, center: Vector3) -> void:

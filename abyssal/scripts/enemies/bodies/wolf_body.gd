@@ -9,7 +9,8 @@ var _legs: Array[Node3D] = []
 
 
 func _build() -> void:
-	paint(Color(0.55, 0.68, 0.82), Color(0.9, 0.96, 1.0), Color(0.5, 0.9, 1.0))
+	# 눈밭에서 묻히지 않게 몸은 어둡게, 등과 머리만 서리빛으로 한다.
+	paint(Color(0.13, 0.2, 0.34), Color(0.3, 0.44, 0.64), Color(0.5, 0.9, 1.0))
 	root.add_child(_body)
 	block(_body, Vector3(0.56, 0.56, 0.66), Vector3(0, 0.06, 0.26), _light_material)
 	block(_body, Vector3(0.42, 0.44, 0.74), Vector3(0, 0.0, -0.36), _material)

@@ -127,10 +127,23 @@ func spots(count: int, gap := 3.5, edge := 0, off_path := false) -> Array[Vector
 	for i in 60:
 		if found.size() >= count or cells.is_empty():
 			break
-		var pos := DungeonLayout.to_world(cells[rng.randi() % cells.size()]) + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
+		var cell: Vector2i = cells[rng.randi() % cells.size()]
+		var pos := DungeonLayout.to_world(cell) + _clear_of_walls(cell, Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
 		if found.all(func(other: Vector3) -> bool: return other.distance_to(pos) >= gap):
 			found.append(pos)
 	return found
+
+
+## 벽이나 낭떠러지에 가까우면 그 사이에 몸이 끼는 틈이 생긴다. 막힌 쪽에서 물러난다.
+func _clear_of_walls(cell: Vector2i, offset: Vector3) -> Vector3:
+	for dir in DungeonLayout.NEIGHBORS:
+		if layout.cells.has(cell + dir) and layout.passable(cell, dir):
+			continue
+		if dir.x:
+			offset.x = -0.7 * dir.x
+		else:
+			offset.z = -0.7 * dir.y
+	return offset
 
 
 ## 문이나 통로와 맞닿은 칸. 여기에 단단한 것이 서면 좁은 입구가 막힌다.
