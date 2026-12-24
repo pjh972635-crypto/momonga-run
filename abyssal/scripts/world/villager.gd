@@ -19,12 +19,7 @@ static func create(npc: NpcData) -> Villager:
 func _ready() -> void:
 	_visual = CharacterVisual.new()
 	add_child(_visual)
-	var wear := Database.player_class(data.body)
-	_visual.dress(wear, Database.item(wear.start_items[0]) if data.show_weapon else null)
-	if data.outfit:
-		_visual.apply_texture(data.outfit)
-	_visual.scale = Vector3.ONE * data.height
-	_visual.loop(data.idle)
+	data.dress(_visual)
 	_goal = deg_to_rad(data.facing)
 	_visual.rotation.y = _goal
 	var body := StaticBody3D.new()

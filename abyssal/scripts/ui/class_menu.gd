@@ -166,6 +166,10 @@ func _show_left() -> void:
 	var box := _left_box
 	_line(box, _data.display_name, 34 if Controls.touch else 58, UiStyle.GOLD, UiStyle.HEAD_FONT)
 	_line(box, _data.playstyle, 21, _data.power_color)
+	var story := StoryData.of(_data.id)
+	if story:
+		_line(box, "%s   %s" % [story.hero, story.epithet], 20, UiStyle.TEXT, UiStyle.HEAD_FONT)
+		_line(box, story.background, 18 if Controls.touch else 15, UiStyle.TEXT_DIM.lightened(0.15))
 	_line(box, "난이도  " + STARS.substr(3 - _data.difficulty, 3), 19, UiStyle.TEXT_DIM)
 	_line(box, _data.description, 20)
 	_line(box, "+  " + _data.strength, 18, Color(0.6, 0.9, 0.6))

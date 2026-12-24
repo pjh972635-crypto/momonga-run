@@ -25,9 +25,11 @@ func _fill() -> void:
 		var settings := SettingsMenu.new()
 		settings.pauses = false
 		add_child(settings))
-	if Run.active:
+	if Run.tale and Run.active:
+		add.call("건너뛰고 마을로", (get_tree().current_scene as PrologueStage).leave)
+	elif Run.active:
 		add.call("여기서 마치기" if Run.is_endless() else "탐험 포기", _confirm.bind(Router.HUB))
-	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active else _leave.bind(Router.MENU))
+	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active and not Run.tale else _leave.bind(Router.MENU))
 	var stage := get_tree().current_scene as DungeonStage
 	if Run.active and stage:
 		_run_card(row, stage)

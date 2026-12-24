@@ -25,6 +25,7 @@ const LEAN := {"+": 1, "-": -1, "=": 0}
 @export_multiline var background := ""
 @export var partner := ""
 @export var partner_note := ""
+@export var partner_icon: Texture2D
 @export var partner_color := Color(0.7, 0.85, 1.0)
 @export_multiline var script_text := ""
 

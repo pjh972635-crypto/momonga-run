@@ -65,6 +65,8 @@ class Edge:
 ## 배치 규칙을 정하는 지역.
 var _region: RegionData
 var rooms: Array[Room] = []
+## 직업 이야기의 첫 무대. 보스방이 없다.
+var tale := false
 ## 셀 -> 구역 id
 var cells: Dictionary[Vector2i, int] = {}
 var corridors: Array[Vector2i] = []
@@ -105,6 +107,24 @@ static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 	layout._add_room(type, Vector2i.ZERO, size, 0)
 	layout._stamp()
 	return layout
+
+
+## 직업 이야기의 첫 무대: 살펴볼 것이 있는 방, 첫 싸움, 마지막 싸움.
+static func story(story_seed: int, place: RegionData) -> DungeonLayout:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = story_seed
+	while true:
+		var layout := DungeonLayout.new()
+		layout._region = place
+		layout.tale = true
+		var start := layout._add_room(RoomType.START, Vector2i.ZERO, Vector2i(5, 5), 0)
+		var first := layout._add_room(RoomType.COMBAT, Vector2i(0, -1), Vector2i(6, 6), 0)
+		var last := layout._add_room(RoomType.COMBAT, Vector2i(-1, -1), Vector2i(7, 7), 0)
+		layout._link(start, first)
+		layout._link(first, last)
+		if layout._finish(rng) and layout.validate().is_empty():
+			return layout
+	return null
 
 
 ## 끝없는 심연의 무대. throne이면 왕을 위한 평평한 자리. 방 하나지만 윤곽, 기둥, 높이가 시드마다 다르다. 가운데 3x3칸은 늘 비어 있는 낮은 바닥이다.
@@ -577,7 +597,7 @@ func validate() -> PackedStringArray:
 	var boss := room_of_type(RoomType.BOSS)
 	if rooms.size() == 1:
 		start = rooms[0]
-	elif start == null or boss == null:
+	elif start == null or (boss == null and not tale):
 		problems.append("입구 또는 보스방이 없음")
 		return problems
 	for i in rooms.size():

@@ -51,6 +51,9 @@ class Brush:
 	var rng := RandomNumberGenerator.new()
 	var sway := 0.0
 	var float_amount := 0.0
+	## 다른 조각을 옮겨 그려 한 덩어리로 묶을 때 쓴다.
+	var origin := Vector3.ZERO
+	var size := 1.0
 
 	func _init(shape_seed: int) -> void:
 		rng.seed = shape_seed
@@ -65,7 +68,7 @@ class Brush:
 		for corner: Array in [[a, color_a, sway_a], [b, color_b, sway_b], [c, color_c, sway_c]]:
 			tool.set_color(corner[1])
 			tool.set_uv2(Vector2(corner[2], float_amount))
-			tool.add_vertex(corner[0])
+			tool.add_vertex(corner[0] * size + origin)
 
 	## 각기둥/원뿔. low와 high는 양 끝 중심, 반지름이 0이면 뾰족하다.
 	func shaft(low: Vector3, high: Vector3, r_low: float, r_high: float, sides: int, color_low: Color, color_high: Color, twist := 0.0, sway_low := 0.0, sway_high := 0.0) -> void:
@@ -410,7 +413,7 @@ static func _draw(b: Brush, piece: String) -> void:
 				var angle := TAU * i / 6.0
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.UP, 0.42, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.8))
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.DOWN, 0.3, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.2))
-		_ when TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
+		_ when StoryProps.draw(b, piece) or TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
 			pass
 		_ when piece.begins_with("golem_"):
 			_golem(b, piece.trim_prefix("golem_"))

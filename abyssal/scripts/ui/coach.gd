@@ -8,6 +8,8 @@ const DONE_TIME := 0.7
 const TIP_TIME := 9.0
 
 signal finished()
+## 새 안내가 떴다.
+signal stepped(id: StringName)
 
 var _stage: DungeonStage
 var _player: Player
@@ -139,6 +141,8 @@ func _process(delta: float) -> void:
 		if _done <= 0.0:
 			_index += 1
 			_amount = 0.0
+			if _index < _steps.size():
+				stepped.emit(_steps[_index].id)
 	if _tips and _shows():
 		_tip_left -= delta
 		if _tip_left <= 0.0:

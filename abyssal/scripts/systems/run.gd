@@ -60,8 +60,13 @@ var _open_before: Array[StringName] = []
 var _done_before: Array[StringName] = []
 
 
+## 직업 이야기의 첫 무대인가. 탐험으로 세지 않는다.
+var tale := false
+
+
 func begin(new_seed := 0) -> void:
 	active = true
+	tale = false
 	difficulty = 1 if is_endless() else Profile.difficulty
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
@@ -201,6 +206,8 @@ func finish(victory: bool) -> Dictionary:
 	if not active:
 		return {}
 	active = false
+	if tale:
+		return {}
 	var kept := gold if victory or is_endless() else int(gold * (1.0 - DEATH_GOLD_LOSS))
 	var mastery := int(stats.kills) * 4 + int(stats.rooms) * 10 + (120 if victory and not is_endless() else 0)
 	Profile.gold += kept

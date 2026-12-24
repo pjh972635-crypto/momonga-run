@@ -87,6 +87,27 @@ func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = n
 		chunk.set_meta(&"ground", true)
 
 
+## 어두운 지역에 맞춘 소품을 밝은 무대에서도 알아보게 한다.
+func brighten(amount: float) -> void:
+	_prop_material.set_shader_parameter(&"enchant", Vector3.ONE * amount)
+
+
+## 지어 둔 방에 손으로 고른 물건을 더 놓는다: [조각, x, z, 각도, 충돌 반경]
+func furnish(id: int, pieces: Array) -> void:
+	_begin_chunk(id)
+	chunks[id].remove_meta(&"ground")
+	for item: Array in pieces:
+		var pos := _up(Vector3(item[1], 0, item[2]))
+		add_prop(item[0], pos, item[3], item[4])
+		if item[0] == "candle_triple":
+			_flame(pos + Vector3(0.08, 0.98, 0.03), 0.28)
+			_light(pos + Vector3.UP * 1.2, 1.1, 4.5)
+		elif item[0] in ["gen_campfire", "gen_pyre", "gen_lamp_post"]:
+			_light(pos + Vector3.UP * 1.4, 1.8, 7.0)
+	_flush()
+	chunks[id].set_meta(&"ground", true)
+
+
 ## 이후의 배치가 들어갈 구역을 고른다.
 func _begin_chunk(id: int) -> void:
 	var home := id if id < DungeonLayout.CORRIDOR else layout.corridors[id - DungeonLayout.CORRIDOR].y

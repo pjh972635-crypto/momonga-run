@@ -155,5 +155,4 @@ func show_classes() -> void:
 
 func _start(id: StringName) -> void:
 	Profile.reset(id)
-	Run.region_id = &"crypt"
-	Router.go(Router.DUNGEON)
+	Router.go(Router.PROLOGUE)

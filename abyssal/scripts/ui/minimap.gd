@@ -127,5 +127,9 @@ func in_fight() -> bool:
 	return _stage != null and _stage.in_combat
 
 
+func place_name() -> String:
+	return _stage.region.display_name if _stage else ""
+
+
 func objective() -> String:
 	return _stage.objective() if _stage else ""

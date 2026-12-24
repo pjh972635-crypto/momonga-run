@@ -243,14 +243,15 @@ func _talk(villager: Villager) -> void:
 		extras.append([villager.data.service_text, doors[service]])
 	talk(lines, func() -> void:
 		villager.rest()
-		villager.refresh(), extras)
+		villager.refresh(), extras, villager.data)
 
 
 ## 대화 창을 연다.
-func talk(lines: Array[Dictionary], done := Callable(), extras: Array[Array] = []) -> void:
+func talk(lines: Array[Dictionary], done := Callable(), extras: Array[Array] = [], guest: NpcData = null) -> void:
 	var menu := TalkMenu.new()
 	menu.lines = lines
 	menu.extras = extras
+	menu.guest = guest
 	if done.is_valid():
 		menu.finished.connect(done)
 	ui.show_modal(menu)

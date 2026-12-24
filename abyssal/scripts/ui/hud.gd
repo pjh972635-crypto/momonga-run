@@ -83,7 +83,7 @@ func _ready() -> void:
 	Events.toast.connect(_on_toast)
 	Events.boss_engaged.connect(_on_boss)
 	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, boss.data.phase_titles[mini(phase, boss.data.phase_titles.size()) - 1]))
-	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = Run.region().room_name(room.type))
+	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = _room_title(room))
 	Events.region_warning.connect(func(title: String, advice: String, seconds: float, color: Color) -> void: _warning = {"title": title, "advice": advice, "left": seconds, "total": seconds, "color": color})
 	Events.status_damage.connect(_on_status_damage)
 	Events.player_healed.connect(_on_healed)
@@ -578,7 +578,7 @@ func _draw_progress() -> void:
 		_draw_endless(pos)
 		return
 	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 84), true)
-	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [Run.region().display_name, _place], 20, UiStyle.TEXT)
+	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [minimap.place_name(), _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + minimap.objective(), 18, UiStyle.GOLD)
 	_draw_quest(pos + Vector2(0, 84))
@@ -600,6 +600,11 @@ func _draw_quest(pos: Vector2) -> void:
 	var bar := Rect2(pos + Vector2(-170, 8), Vector2(170, 4))
 	draw_rect(bar, Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(_quest.current()) / _quest.goal_amount, 4)), Color(UiStyle.GOLD, 0.8))
+
+
+func _room_title(room: DungeonLayout.Room) -> String:
+	var stage := get_tree().current_scene as DungeonStage
+	return (stage.region if stage and stage.region else Run.region()).room_name(room.type)
 
 
 func in_fight() -> bool:

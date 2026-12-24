@@ -5,10 +5,13 @@ extends Modal
 signal finished()
 
 const LETTERS := 46.0
+const FACE := Vector2(216, 216)
 
 var lines: Array[Dictionary] = []
 ## 대화가 끝난 뒤 보여줄 단추: [글, 할 일]
 var extras: Array[Array] = []
+## 마주 선 사람. 그 사람이 말할 때 초상이 나온다.
+var guest: NpcData
 
 var _index := -1
 var _shown := 0.0
@@ -17,6 +20,11 @@ var _name: Label
 var _text: Label
 var _more: Label
 var _options: VBoxContainer
+var _hero_face: ModelPreview
+var _guest_face: ModelPreview
+var _emblem: TextureRect
+var _plate: Panel
+var _others: Array[Node] = []
 
 
 func _init() -> void:
@@ -54,7 +62,79 @@ func _fill() -> void:
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(_more)
 	column.add_child(_box)
+	_portraits()
+	_wake()
 	_advance()
+
+
+## 말하는 이의 얼굴. 주인공은 왼쪽, 다른 이는 오른쪽에 선다.
+func _portraits() -> void:
+	_plate = Panel.new()
+	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.size = FACE + Vector2(8, 8)
+	_plate.add_theme_stylebox_override(&"panel", UiStyle.panel(Color(0.07, 0.065, 0.1, 0.92), UiStyle.GOLD_DIM, true))
+	add_child(_plate)
+	move_child(_plate, 2)
+	var player: Player = get_tree().get_first_node_in_group(&"player")
+	_hero_face = ModelPreview.create(FACE)
+	_hero_face.close_up(16.0)
+	_plate.add_child(_hero_face)
+	_hero_face.present(player.class_data if player else Database.player_class(Profile.class_id), Profile.equipped, Profile.looks_of(Profile.class_id))
+	if guest:
+		_guest_face = ModelPreview.create(FACE)
+		_guest_face.close_up(-16.0)
+		_plate.add_child(_guest_face)
+		_guest_face.present_villager(guest)
+	_emblem = TextureRect.new()
+	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_emblem.size = FACE * 0.62
+	_emblem.position = Vector2(4, 4) + FACE * 0.19
+	_emblem.pivot_offset = _emblem.size * 0.5
+	_plate.add_child(_emblem)
+	for face: Control in [_hero_face, _guest_face]:
+		if face:
+			face.position = Vector2(4, 4)
+			face.size = FACE
+
+
+func _show_face(entry: Dictionary) -> void:
+	var story := StoryData.of(Profile.class_id)
+	var hero: bool = story != null and entry.who == story.hero
+	var known: bool = guest != null and entry.who == guest.display_name
+	_hero_face.visible = hero
+	if _guest_face:
+		_guest_face.visible = known
+	_emblem.visible = not hero and not known
+	if _emblem.visible:
+		_emblem.texture = story.partner_icon if story and entry.who == story.partner else preload("res://assets/icons/shouting.svg")
+		_emblem.modulate = entry.color
+	_plate.visible = entry.who != ""
+	_plate.set_meta(&"left", hero)
+	_place_face()
+
+
+func _place_face() -> void:
+	if _plate == null:
+		return
+	var corner := _box.get_global_rect()
+	var ratio := _center.scale.x
+	_plate.scale = Vector2.ONE * ratio
+	_plate.position = Vector2(corner.position.x + 18.0 * ratio if _plate.get_meta(&"left", true) else corner.end.x - (_plate.size.x + 18.0) * ratio, corner.position.y - (_plate.size.y - 6.0) * ratio) - global_position
+
+
+## 창이 세계를 멈춰도 마주 선 이들은 숨을 쉰다.
+func _wake() -> void:
+	for visual in get_tree().current_scene.find_children("*", "CharacterVisual", true, false):
+		if visual.process_mode == Node.PROCESS_MODE_INHERIT and visual.is_visible_in_tree():
+			visual.process_mode = Node.PROCESS_MODE_ALWAYS
+			_others.append(visual)
+
+
+func _exit_tree() -> void:
+	for visual in _others:
+		if is_instance_valid(visual):
+			visual.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 ## 창을 화면 아래쪽에 붙인다.
@@ -62,6 +142,7 @@ func _fit() -> void:
 	super()
 	var need := column.get_combined_minimum_size() * _center.scale
 	_center.position.y += maxf(0.0, (size.y - need.y) * 0.5 - 26.0)
+	_place_face.call_deferred()
 
 
 func line() -> Dictionary:
@@ -85,9 +166,13 @@ func _advance() -> void:
 	_text.add_theme_color_override(&"font_color", UiStyle.TEXT if entry.kind != StoryData.TELL else UiStyle.TEXT_DIM.lightened(0.3))
 	_text.visible_ratio = 0.0
 	_more.text = ""
+	_show_face(entry)
 
 
 func _offer() -> void:
+	_plate.visible = guest != null
+	if guest:
+		_show_face({"who": guest.display_name, "color": UiStyle.TEXT})
 	_name.text = ""
 	_text.text = ""
 	_more.text = ""
@@ -114,6 +199,8 @@ func _process(delta: float) -> void:
 		return
 	var entry := lines[_index]
 	var length := maxf(entry.text.length(), 1.0)
+	# 얼굴 없는 이는 말하는 동안 문양이 숨을 쉰다.
+	_emblem.scale = Vector2.ONE * (1.0 + (0.05 * sin(Time.get_ticks_msec() * 0.012) if _shown < length else 0.0))
 	if _shown < length:
 		_shown += delta * LETTERS
 		_text.visible_ratio = clampf(_shown / length, 0.0, 1.0)

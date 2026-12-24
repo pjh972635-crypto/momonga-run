@@ -7,6 +7,8 @@ static var forced_seed := 0
 
 const XP_ORB_COLOR := Color(0.55, 0.8, 1.0)
 const MATERIAL_CHANCE := 0.14
+## 지역 이름이 떴다 사라진 뒤에 첫마디를 뗀다.
+const ARRIVE_DELAY := 3.2
 const RoomType := DungeonLayout.RoomType
 
 var combat_rooms: Dictionary[int, CombatRoom] = {}
@@ -27,6 +29,7 @@ var altar: EventAltar
 var way_out: ExitPortal
 
 var _hurt_before_boss := 0.0
+var _told: Dictionary[String, bool] = {}
 
 var _loot_rng := RandomNumberGenerator.new()
 
@@ -87,6 +90,27 @@ func _populate() -> void:
 	_enter_chunk(layout.chunk_at(player.global_position))
 	if not Profile.coached:
 		ui.hud.coach = Coach.start(self)
+	_narrate()
+
+
+## 직업마다의 이야기. 이곳을 이야기로 돌파하기 전까지, 싸움을 멈추지 않고 자막으로 흐른다.
+func _narrate() -> void:
+	Events.boss_engaged.connect(func(_boss: Boss) -> void: tell("boss"))
+	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void:
+		if room.type == RoomType.REST:
+			tell("rest"))
+	Events.run_completed.connect(func() -> void: Profile.see("%s.won" % region.id))
+	get_tree().create_timer(ARRIVE_DELAY, false).timeout.connect(tell.bind("arrive"))
+
+
+## 이곳의 장면 하나를 흘린다. 한 탐험에 한 번뿐이다.
+func tell(moment: String) -> void:
+	var story := StoryData.of(Profile.class_id)
+	var scene := "%s.%s" % [region.id, moment]
+	if story == null or _told.has(moment) or Profile.has_seen("%s.won" % region.id) or not story.has_scene(scene):
+		return
+	_told[moment] = true
+	ui.hud.subtitles.say(story.lines(scene))
 
 
 func _listen() -> void:

@@ -24,6 +24,16 @@ extends Resource
 @export var service_text := ""
 
 
+## 이 사람의 몸과 옷을 입힌다.
+func dress(visual: CharacterVisual) -> void:
+	var wear := Database.player_class(body)
+	visual.dress(wear, Database.item(wear.start_items[0]) if show_weapon else null)
+	if outfit:
+		visual.apply_texture(outfit)
+	visual.scale = Vector3.ONE * height
+	visual.loop(idle)
+
+
 ## 지금 들려줄 수 있는 만남들.
 func meetings() -> Array[String]:
 	var out: Array[String] = []

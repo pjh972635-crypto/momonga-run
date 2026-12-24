@@ -11,6 +11,7 @@ var _data: ClassData
 var _stage := Node3D.new()
 var _angle := deg_to_rad(18)
 var _swing := 0
+var _camera: Camera3D
 
 
 static func create(box: Vector2) -> ModelPreview:
@@ -30,6 +31,7 @@ static func create(box: Vector2) -> ModelPreview:
 	camera.fov = 34.0
 	node._stage.add_child(camera)
 	Ink.add_to(camera)
+	node._camera = camera
 	node._light(Vector3(-38, 32, 0), Color(1.0, 0.9, 0.76), 1.5)
 	node._light(Vector3(-20, -150, 0), Color(0.5, 0.62, 1.0), 1.2)
 	var world := WorldEnvironment.new()
@@ -62,6 +64,23 @@ func present(data: ClassData, kit: Dictionary, looks: Dictionary) -> void:
 		look = PlayerLook.new(visual, data)
 		visual.loop(data.idle_anim)
 	look.refresh(kit, looks)
+
+
+## 얼굴이 보이게 다가간다. 대화 창의 초상에 쓴다.
+func close_up(angle := 14.0) -> void:
+	_camera.position = Vector3(0, 1.62, 3.1)
+	_camera.rotation_degrees.x = -3.0
+	_camera.fov = 32.0
+	_angle = deg_to_rad(angle)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## 마을 사람을 세운다.
+func present_villager(npc: NpcData) -> void:
+	visual = CharacterVisual.new()
+	_stage.add_child(visual)
+	visual.rotation.y = _angle
+	npc.dress(visual)
 
 
 func swing() -> void:

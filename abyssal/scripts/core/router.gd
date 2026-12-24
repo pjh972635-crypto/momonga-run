@@ -83,10 +83,11 @@ func go(scene: String, fade := 0.35) -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, fade)
-	var place := scene in [DUNGEON, ENDLESS]
+	var place := scene in [DUNGEON, ENDLESS, PROLOGUE]
 	if place:
-		_title.text = Run.region().display_name
-		_tip.text = TIPS.pick_random()
+		var tale := scene == PROLOGUE
+		_title.text = PrologueStage.SETS[Profile.class_id].name if tale else Run.region().display_name
+		_tip.text = "%s   %s" % [StoryData.of(Profile.class_id).hero, StoryData.of(Profile.class_id).epithet] if tale else TIPS.pick_random()
 		tween.parallel().tween_property(_card, "modulate:a", 1.0, fade)
 	await tween.finished
 	# 장면을 읽는 동안에는 화면이 멈춘다. 글이 먼저 그려지게 한다.
