@@ -13,11 +13,11 @@ func _init() -> void:
 
 func _fill() -> void:
 	var victory: bool = result.victory
-	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 56, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
+	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "심연 %d층에서 쓰러졌다" % EndlessStage.floor_of(result.wave + 1) if result.region == Run.ENDLESS else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 56, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
 	if result.wave > 0 or result.region == Run.ENDLESS:
 		column.add_child(UiStyle.label("물결 %d 돌파" % result.wave + ("   새로운 기록!" if result.record else "   최고 %d" % Profile.best_wave(Profile.class_id)), UiStyle.HEAD_FONT, 34, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
 	var lost: int = result.gold_found - result.gold_kept
-	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "버틴 만큼 모두 남았다." if lost == 0 else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.rule())
 	var board := UiStyle.card(column, Vector2(900, 0), UiStyle.GOLD_DIM if victory else Color(0.45, 0.14, 0.14))
 	var grid := GridContainer.new()

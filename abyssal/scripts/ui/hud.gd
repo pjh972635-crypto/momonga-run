@@ -571,7 +571,7 @@ func _draw_endless(pos: Vector2) -> void:
 	if stage == null:
 		return
 	_draw_right(UiStyle.HEAD_FONT, pos + Vector2(0, 8), "물결 %d" % maxi(stage.wave, 1), 32, UiStyle.GOLD_BRIGHT)
-	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 34), "최고 %d" % maxi(Run.best_before, int(Run.stats.rooms)), 18, UiStyle.TEXT_DIM)
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 34), "심연 %d층   최고 물결 %d" % [EndlessStage.floor_of(maxi(stage.wave, 1)), maxi(Run.best_before, int(Run.stats.rooms))], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 60), stage.objective(), 18, UiStyle.GOLD)
 	var at := pos + Vector2(-34, 74)
 	for id in stage.laws:

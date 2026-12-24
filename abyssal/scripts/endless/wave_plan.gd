@@ -4,11 +4,18 @@ extends RefCounted
 
 const BOSS_EVERY := 5
 const TWIN_FROM := 15
+const TRIPLE_FROM := 40
+const KIND_FROM := 4
 const GROUP_MAX := 6
 const GIMMICK_FROM: Array[int] = [2, 8, 16]
 const COST := {EnemyData.Rank.NORMAL: 1.0, EnemyData.Rank.ENHANCED: 1.6, EnemyData.Rank.ELITE: 3.2, EnemyData.Rank.MINIBOSS: 4.0}
 
+## 물결의 성격. 층마다 다른 싸움이 하나씩 섞인다.
+enum Kind { HORDE, SWARM, HUNT, STORM, SNIPERS }
+const TITLES := {Kind.HORDE: "", Kind.SWARM: "떼  ·  약하지만 끝이 없다", Kind.HUNT: "사냥꾼들  ·  정예만 온다", Kind.STORM: "뒤틀린 땅  ·  환경이 겹쳐진다", Kind.SNIPERS: "저격수들  ·  사방에서 쏜다"}
+
 var number := 1
+var kind := Kind.HORDE
 ## 이 물결의 분위기를 정하는 지역.
 var theme: RegionData
 ## 차례로 나타나는 무리들.
@@ -41,6 +48,8 @@ static func build(wave: int, run_seed: int, elites := 0) -> WavePlan:
 	plan.health = health_at(wave)
 	plan.attack = attack_at(wave)
 	plan.affix_chance = clampf(0.03 * (wave - 2), 0.0, 0.55)
+	if wave >= KIND_FROM and not is_boss_wave(wave) and rng.randf() < 0.45:
+		plan.kind = rng.randi_range(1, Kind.size() - 1) as Kind
 	if is_boss_wave(wave):
 		plan._add_bosses(rng, run_seed)
 	else:
@@ -74,11 +83,31 @@ static func monsters(place: StringName, low: int, high: int) -> Array[EnemyData]
 	return list
 
 
+func title() -> String:
+	return TITLES[kind] if kind != Kind.HORDE else theme.display_name
+
+
 func _add_hordes(rng: RandomNumberGenerator, elites: int) -> void:
 	var budget := minf(4.0 + number * 0.5, 17.0)
 	var local := monsters(theme.id, EnemyData.Rank.NORMAL, EnemyData.Rank.ENHANCED)
 	var anyone := monsters(&"", EnemyData.Rank.NORMAL, EnemyData.Rank.ENHANCED)
 	var picked: Array[EnemyData] = []
+	match kind:
+		Kind.SWARM:
+			var light := func(e: EnemyData) -> bool: return e.rank == EnemyData.Rank.NORMAL
+			local = local.filter(light)
+			anyone = anyone.filter(light)
+			budget *= 1.5
+			health *= 0.6
+		Kind.SNIPERS:
+			var shooter := func(e: EnemyData) -> bool: return e.retreat_distance > 0.0
+			anyone = anyone.filter(shooter)
+			if local.any(shooter):
+				local = local.filter(shooter)
+			budget *= 0.8
+		Kind.HUNT:
+			elites += 2 + number / 15
+			budget *= 0.55
 	if number % BOSS_EVERY == 3:
 		elites += 1
 	for i in elites:
@@ -107,10 +136,14 @@ func _add_bosses(rng: RandomNumberGenerator, run_seed: int) -> void:
 	var first := bosses[order[turn % bosses.size()]]
 	var group := [mix(first, bosses, rng, mini(1 + turn, 4))]
 	if number >= TWIN_FROM:
+		var third := bosses[order[(turn + 5) % bosses.size()]]
 		var second := bosses[order[(turn + 3) % bosses.size()]]
 		group.append(mix(second, bosses, rng, mini(turn, 4)))
 		# 둘이 함께 나오면 하나씩은 조금 약하다.
 		health *= 0.68
+		if number >= TRIPLE_FROM and number % 10 == 0:
+			group.append(mix(third, bosses, rng, 2))
+			health *= 0.72
 	groups.append(group)
 
 
@@ -156,7 +189,7 @@ func _add_gimmicks(rng: RandomNumberGenerator) -> void:
 	var others := RoomGimmick.KINDS.keys()
 	for from in GIMMICK_FROM:
 		# 왕과 싸울 때는 하나를 비운다.
-		if number < from + (6 if is_boss_wave(number) else 0):
+		if number < from + (6 if is_boss_wave(number) else 0) and not (kind == Kind.STORM and gimmicks.size() < 2):
 			break
 		var pool: Array = options if gimmicks.is_empty() and options else others
 		var pick: StringName = pool[rng.randi() % pool.size()]

@@ -243,7 +243,7 @@ func _show_condition(place: RegionData) -> void:
 
 func _show_endless() -> void:
 	_detail.add_child(UiStyle.text("규칙", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
-	for text: String in ["물결마다 적이 더 강하고 많아진다", "다섯 물결마다 왕이 온다. 다른 왕의 기술까지 쓴다", "왕을 이기면 심연의 법칙이 하나씩 쌓인다", "그때 열리는 귀환의 문으로 나가면 금화를 모두 지킨다"]:
+	for text: String in ["끝나는 층은 없다. 쓰러질 때까지 내려간다", "다섯 물결마다 왕이 온다. 다른 왕의 기술까지 쓴다", "왕을 이기면 법칙이 하나 쌓이고, 새 무대로 떨어진다", "쓰러져도, 일시정지에서 스스로 멈춰도 얻은 것은 모두 남는다"]:
 		_detail.add_child(UiStyle.text("·  " + text, UiStyle.TEXT, 17))
 	_detail.add_child(UiStyle.text("직업별 최고 기록", UiStyle.GOLD, 21, UiStyle.HEAD_FONT))
 	var parts: PackedStringArray = []

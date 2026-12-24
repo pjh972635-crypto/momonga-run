@@ -22,6 +22,7 @@ func _detach() -> void:
 		return
 	match OS.get_environment("PART"):
 		"flow": await test_flow()
+		"deep": await test_deep()
 		"boss": await test_bosses()
 		_: test_plan()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
@@ -118,6 +119,53 @@ func _skip_choices() -> void:
 	await ticks(3)
 
 
+## 쉬는 시간을 건너뛰고 다음 물결이 시작될 때까지. 무대가 바뀌는 동안도 기다린다.
+func _next_wave(number: int) -> void:
+	for i in 400:
+		if not _stage._falling:
+			_stage.rest_left = 0.0
+		await ticks(1)
+		await get_tree().process_frame
+		if _stage.wave == number and _stage.in_combat and _stage.arena.enemies_left() > 0:
+			return
+
+
+## 층을 많이 내려가도 무대마다 싸울 수 있고 쌓이는 것이 없다.
+func test_deep() -> void:
+	print("[깊이]")
+	Profile.region_clears["origin"] = 1
+	await _open()
+	_player.input = StubInput.new()
+	var shapes := {}
+	var themes := {}
+	var nodes := 0
+	var kinds := {}
+	for number in range(1, 32):
+		await _skip_choices()
+		await _next_wave(number)
+		if _stage.wave != number:
+			check("물결 %d에 닿음" % number, false, _stage.wave)
+			return
+		themes[_stage.dungeon.region.id] = true
+		shapes[_stage.layout.cells.size() * 100 + _stage.layout.raised.size()] = true
+		kinds[_stage.plan.kind] = true
+		if number == 11:
+			nodes = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+		await _clear_wave()
+	check("서른한 번째 물결까지 끊기지 않음", _stage.wave == 31 and Run.active)
+	check("층마다 다른 지역", themes.size() == 7, themes.keys())
+	check("무대의 모양이 다양함", shapes.size() >= 7, shapes.size())
+	check("성격이 다른 물결", kinds.size() >= 3, kinds)
+	var grown := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes
+	var census := {}
+	for node in _stage.get_children():
+		var key := node.get_class() if node.get_script() == null else String(node.get_script().resource_path.get_file())
+		census[key] = census.get(key, 0) + 1
+	check("무대에 남은 것이 없음", _stage.get_child_count() < 60, census)
+	check("노드가 쌓이지 않음", grown < 1200, [grown, census])
+	print(census, " ", nodes, " +", grown)
+
+
 func test_flow() -> void:
 	print("[진행]")
 	Profile.region_clears["origin"] = 1
@@ -138,15 +186,16 @@ func test_flow() -> void:
 	check("기록이 바로 남음", Profile.best_wave() == 1)
 	for wave in range(2, 6):
 		await _skip_choices()
-		_stage.rest_left = 0.0
-		await ticks(90)
+		await _next_wave(wave)
 		check("물결 %d" % wave, _stage.wave == wave and _stage.in_combat)
 		if wave == 5:
+			check("왕의 자리는 넓고 평평함", _stage.layout.raised.is_empty() and _stage.layout.rooms[0].pillars.is_empty())
 			check("왕이 내려옴", get_tree().get_nodes_in_group(&"enemies").any(func(e: Enemy) -> bool: return e is Boss))
 			await ticks(170)
 		await _clear_wave()
 	check("법칙이 하나 늘어남", _stage.laws.size() == 1, _stage.laws)
-	check("귀환의 문이 열림", is_instance_valid(_stage.portal) and _stage.portal.active)
+	check("끝나는 문이 없음", not _stage.get_children().any(func(n: Node) -> bool: return n is ExitPortal) and _stage.destination() == Vector3.INF)
+	check("탐험은 이어짐", Run.active and _stage.objective().contains("심연 2층"), _stage.objective())
 	var drops := _stage.get_children().filter(func(n: Node) -> bool: return n is ItemDrop).size()
 	check("왕의 보상", drops >= 2, drops)
 	_stage.laws.clear()
@@ -154,9 +203,13 @@ func test_flow() -> void:
 		_stage.laws[id] = 1
 	_stage._prepare()
 	await _skip_choices()
-	_stage.rest_left = 0.0
-	await ticks(110)
-	check("문이 닫히고 이어짐", _stage.wave == 6 and not is_instance_valid(_stage.portal))
+	var before := _stage.dungeon
+	var bag := Profile.bag.size()
+	await _next_wave(6)
+	check("더 깊은 층의 새 무대", _stage.wave == 6 and not is_instance_valid(before) and _stage.dungeon.region == _stage.plan.theme)
+	check("무대가 하나만 남음", _stage.get_children().filter(func(n: Node) -> bool: return n is DungeonBuilder or n is EndlessRoom).size() == 2)
+	check("줍지 못한 보상을 챙겨 옴", Profile.bag.size() + Run.loot.size() > bag, [Profile.bag.size(), bag])
+	check("바닥 위에 서 있음", _stage.layout.chunk_at(_player.global_position) == 0)
 	var foe: Enemy = get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return not e.is_dead)[0]
 	check("법칙이 적에게 걸림", foe.stride > 1.2 and foe.pause_scale < 0.8 and foe.armor > 0.1 and foe.extra_regen > 0.0)
 	check("근위대가 섞임", _stage.plan.groups.any(func(g: Array) -> bool: return g.any(func(e: EnemyData) -> bool: return e.rank >= EnemyData.Rank.ELITE)))
@@ -179,8 +232,8 @@ func test_flow() -> void:
 	await _clear_wave()
 	_stage.player.health = 1.0
 	await _skip_choices()
-	_stage.rest_left = 0.0
-	await ticks(60)
+	await _next_wave(7)
+	Run.gold = 400
 	_player.receive_hit(_death_blow())
 	check("쓰러짐", _player.is_dead)
 	for i in 500:
@@ -188,10 +241,25 @@ func test_flow() -> void:
 		if _stage.ui.is_open() and _stage.ui.modal is ResultMenu:
 			break
 	check("정산 창", _stage.ui.modal is ResultMenu and _stage.ui.modal.result.wave == 6 and _stage.ui.modal.result.record)
+	check("쓰러져도 금화가 모두 남음", _stage.ui.modal.result.gold_kept == _stage.ui.modal.result.gold_found)
 	check("지역 돌파로 세지 않음", Profile.wins == 0 and not Profile.region_clears.has("endless"))
 	check("탐험 기록에 물결이 남음", Profile.history[0].wave == 6)
 	# 여러 번 드나들어도 쌓이지 않는다.
 	var nodes := 0
+	Router.busy = false
+	await _open(12)
+	await ticks(330)
+	_stage.ui.open_pause()
+	await get_tree().process_frame
+	_stage.ui.modal._confirm(Router.HUB)
+	_stage.ui.modal.close()
+	_stage.settle()
+	for i in 300:
+		await get_tree().process_frame
+		if _stage.ui.is_open() and _stage.ui.modal is ResultMenu:
+			break
+	check("스스로 멈추면 정산", _stage.ui.modal is ResultMenu and not Run.active and _stage.ui.modal.result.victory)
+	get_tree().paused = false
 	for i in 4:
 		Router.busy = false
 		await _open(20)
@@ -208,8 +276,8 @@ func test_bosses() -> void:
 	var from := int(_env("WAVE", 15))
 	await _open(from)
 	_player.input = StubInput.new()
-	_stage.rest_left = 0.0
-	await ticks(320)
+	await _next_wave(from)
+	await ticks(260)
 	var kings := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return e is Boss)
 	check("왕이 둘", kings.size() == 2, kings.size())
 	var used := {}
@@ -277,10 +345,6 @@ func _bot() -> void:
 		if _stage.ui.is_open() and _stage.ui.modal is LevelUpMenu:
 			if _stage.ui.modal.choices:
 				_stage.ui.modal.choose(0)
-		# 귀환의 문은 피한다.
-		if is_instance_valid(_stage.portal):
-			_stage.portal.queue_free()
-			_stage.rest_left = 0.5
 		clock += 1
 		await get_tree().physics_frame
 	print("RESULT %s wave=%d dead=%s time=%.0f lv=%d kills=%d atk=%.0f hp=%.0f laws=%s | %s" % [Profile.class_id, _stage.wave, done[0], Run.stats.time, Run.level, Run.stats.kills, _player.attack_power, _player.max_health, _stage.laws, ", ".join(log)])

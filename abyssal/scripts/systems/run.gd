@@ -198,8 +198,8 @@ func finish(victory: bool) -> Dictionary:
 	if not active:
 		return {}
 	active = false
-	var kept := gold if victory else int(gold * (1.0 - DEATH_GOLD_LOSS))
-	var mastery := int(stats.kills) * 4 + int(stats.rooms) * 10 + (120 if victory else 0)
+	var kept := gold if victory or is_endless() else int(gold * (1.0 - DEATH_GOLD_LOSS))
+	var mastery := int(stats.kills) * 4 + int(stats.rooms) * 10 + (120 if victory and not is_endless() else 0)
 	Profile.gold += kept
 	Profile.add_mastery(mastery)
 	Profile.runs += 1

@@ -26,7 +26,7 @@ func _fill() -> void:
 		settings.pauses = false
 		add_child(settings))
 	if Run.active:
-		add.call("탐험 포기", _confirm.bind(Router.HUB))
+		add.call("여기서 마치기" if Run.is_endless() else "탐험 포기", _confirm.bind(Router.HUB))
 	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active else _leave.bind(Router.MENU))
 	var stage := get_tree().current_scene as DungeonStage
 	if Run.active and stage:
@@ -72,6 +72,16 @@ func _synergy(box: Control, icon: Texture2D, title: String, note: String, color:
 ## 탐험을 버리기 전에 무엇을 잃는지 알려준다.
 func _confirm(scene: String) -> void:
 	clear_column()
+	var stage := get_tree().current_scene as EndlessStage
+	if stage:
+		column.add_child(UiStyle.label("여기서 마칠까", UiStyle.HEAD_FONT, 50))
+		column.add_child(UiStyle.label("물결 %d까지 돌파했다. 금화 %d과 장비 %d개를 모두 가지고 돌아간다." % [Run.stats.rooms, Run.gold, Run.loot.size()], UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+		column.add_child(UiStyle.gap(16))
+		add_button("더 버티기", _fill, true)
+		add_button("마치고 정산하기", func() -> void:
+			close()
+			stage.settle())
+		return
 	column.add_child(UiStyle.label("탐험을 포기할까", UiStyle.HEAD_FONT, 50))
 	column.add_child(UiStyle.label("금화 %d 중 절반을 잃는다. 주운 장비 %d개는 그대로 가져간다." % [Run.gold, Run.loot.size()], UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.gap(16))

@@ -52,6 +52,29 @@ func _ready() -> void:
 	_card.add_child(_tip)
 
 
+## 장면은 그대로 두고, 화면을 가린 사이에 무대만 바꾼다.
+func veil(title: String, note: String, work: Callable, fade := 0.3) -> void:
+	if busy:
+		return
+	busy = true
+	_title.text = title
+	_tip.text = note
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_shade, "color:a", 1.0, fade)
+	tween.tween_property(_card, "modulate:a", 1.0, fade)
+	await tween.finished
+	await get_tree().process_frame
+	work.call()
+	# 길찾기 지도는 물리 틱이 지나야 바뀐다.
+	for i in 3:
+		await get_tree().physics_frame
+	await get_tree().create_timer(0.35).timeout
+	busy = false
+	var out := create_tween().set_parallel()
+	out.tween_property(_shade, "color:a", 0.0, fade * 1.4)
+	out.tween_property(_card, "modulate:a", 0.0, fade)
+
+
 func go(scene: String, fade := 0.35) -> void:
 	if busy:
 		return

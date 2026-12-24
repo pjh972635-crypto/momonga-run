@@ -107,23 +107,23 @@ static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 	return layout
 
 
-## 끝없는 심연의 한 층. 방 하나지만 윤곽, 기둥, 높이가 시드마다 다르다. 가운데 3x3칸은 늘 비어 있는 낮은 바닥이다.
-static func arena(arena_seed: int, place: RegionData) -> DungeonLayout:
+## 끝없는 심연의 무대. throne이면 왕을 위한 평평한 자리. 방 하나지만 윤곽, 기둥, 높이가 시드마다 다르다. 가운데 3x3칸은 늘 비어 있는 낮은 바닥이다.
+static func arena(arena_seed: int, place: RegionData, throne := false) -> DungeonLayout:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = arena_seed
 	while true:
 		var layout := DungeonLayout.new()
 		layout._region = place
-		var room := layout._add_room(RoomType.COMBAT, Vector2i.ZERO, Vector2i(rng.randi_range(8, 9), rng.randi_range(8, 9)), 0)
+		var room := layout._add_room(RoomType.BOSS if throne else RoomType.COMBAT, Vector2i.ZERO, Vector2i(9, 9) if throne else Vector2i(rng.randi_range(8, 9), rng.randi_range(8, 9)), 0)
 		layout._cut_shape(room, rng)
-		var spots: Array = ARENA_PILLARS[rng.randi() % ARENA_PILLARS.size()]
+		var spots: Array = [] if throne else ARENA_PILLARS[rng.randi() % ARENA_PILLARS.size()]
 		for spot: Vector2i in spots:
 			if room.has(spot) and not layout._beside_cut(room, spot):
 				room.pillars.append(spot)
 		layout._stamp()
 		for cell in layout.cells:
 			layout.levels[cell] = 0
-		if rng.randf() < 0.75:
+		if not throne and rng.randf() < 0.75:
 			layout._raise_terrace(room, rng, ["north", "west", "corner", "twin", "ell"])
 		if layout.validate().is_empty():
 			return layout
