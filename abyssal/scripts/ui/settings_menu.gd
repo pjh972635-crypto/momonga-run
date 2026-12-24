@@ -52,6 +52,7 @@ func _game(host: Control) -> void:
 	var box := _box(host)
 	_slider(box, "화면 흔들림", "shake")
 	_slider(box, "이펙트 세기", "effects", 0.2, 1.0)
+	_slider(box, "윤곽선", "ink")
 	_choice(box, "피해 숫자", "numbers", ["모두", "치명타만", "끄기"])
 	_choice(box, "적 체력바", "enemy_bars", ["맞은 적", "항상", "정예만"])
 	_toggle(box, "자동 줍기", "auto_pickup", "전투가 끝나면 방에 떨어진 장비가 날아온다")

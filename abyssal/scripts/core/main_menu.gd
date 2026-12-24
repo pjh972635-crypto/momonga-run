@@ -14,6 +14,7 @@ func _ready() -> void:
 	$KeyLight.shadow_enabled = Settings.can_point_shadow()
 	$Environment.environment.ssao_enabled = Settings.can_ssao()
 	Settings.match_brightness($Environment.environment, 0.62)
+	Ink.add_to($Camera3D)
 	var data := Database.player_class(Profile.class_id)
 	_visual = CharacterVisual.new()
 	_visual.position = Vector3(1.6, 0, -2.2)

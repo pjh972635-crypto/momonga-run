@@ -6,7 +6,7 @@ signal changed()
 const PATH := "user://settings.cfg"
 const QUALITY_NAMES: Array[String] = ["낮음", "보통", "높음"]
 const DEFAULT := {"master": 0.8, "music": 0.7, "sfx": 0.9, "fullscreen": false, "vsync": true, "quality": 2, "shake": 1.0, "touch_size": 1.0, "vibrate": true, "fps_cap": 60, "auto_scale": true, "show_fps": false,
-	"resolution": 1, "ui_scale": 1.0, "effects": 1.0, "numbers": 0, "enemy_bars": 0, "auto_pickup": true, "auto_equip": 1, "auto_dismantle": 0}
+	"resolution": 1, "ui_scale": 1.0, "effects": 1.0, "ink": 0.8, "numbers": 0, "enemy_bars": 0, "auto_pickup": true, "auto_equip": 1, "auto_dismantle": 0}
 const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const FPS_CAPS: Array[int] = [30, 60, 120]
 ## 휴대폰 화면은 작으므로 UI를 이만큼 키운다.

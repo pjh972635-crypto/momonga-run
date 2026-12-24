@@ -27,6 +27,7 @@ func _ready() -> void:
 	_noise.frequency = 1.0
 	rotation = Vector3(deg_to_rad(-pitch_deg), deg_to_rad(yaw_deg), 0)
 	Events.camera_shake.connect(add_shake)
+	Ink.add_to(_camera)
 
 
 func snap() -> void:

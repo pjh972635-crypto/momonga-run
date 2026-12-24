@@ -29,6 +29,7 @@ static func create(box: Vector2) -> ModelPreview:
 	camera.rotation_degrees.x = -5.0
 	camera.fov = 34.0
 	node._stage.add_child(camera)
+	Ink.add_to(camera)
 	node._light(Vector3(-38, 32, 0), Color(1.0, 0.9, 0.76), 1.5)
 	node._light(Vector3(-20, -150, 0), Color(0.5, 0.62, 1.0), 1.2)
 	var world := WorldEnvironment.new()

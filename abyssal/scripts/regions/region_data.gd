@@ -21,7 +21,7 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 @export var result_title := ""
 
 @export_group("Palette")
-@export var tint := Color(0.84, 0.84, 0.88)
+@export var tint := Color(0.636, 0.636, 0.651)
 @export_range(0, 1) var saturation := 1.0
 ## 위를 향한 면을 덮는 눈, 이끼, 재.
 @export var cover_color := Color.WHITE
@@ -29,18 +29,18 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 @export var glow := Glow.NONE
 @export var glow_color := Color.BLACK
 @export var glow_amount := 0.0
-@export var light_color := Color(1.0, 0.56, 0.24)
+@export var light_color := Color(1, 0.758, 0.582)
 @export var light_energy := 1.0
 @export var flame_inner := Color(1.0, 0.85, 0.45)
-@export var flame_outer := Color(1.0, 0.32, 0.05)
-@export var ambient_color := Color(0.5, 0.52, 0.62)
+@export var flame_outer := Color(1, 0.422, 0.193)
+@export var ambient_color := Color(0.566, 0.575, 0.62)
 @export var ambient_energy := 0.4
 ## 웹의 호환 렌더러에서만 쓰는 노출. 어두운 지역이 까맣게 뭉개지지 않게 올린다.
 @export var web_exposure := 0.92
-@export var background := Color(0.008, 0.009, 0.014)
-@export var fog_color := Color(0.035, 0.04, 0.065)
+@export var background := Color(0.01, 0.011, 0.014)
+@export var fog_color := Color(0.047, 0.05, 0.065)
 @export var fog_density := 0.007
-@export var moon_color := Color(0.68, 0.76, 1.0)
+@export var moon_color := Color(0.84, 0.88, 1)
 @export var moon_energy := 0.6
 @export var weather := Weather.NONE
 
