@@ -73,7 +73,13 @@ func _take(what: String) -> void:
 			_quiet()
 			Run.stats.rooms = step
 			_stage.wave = step
-			_stage._open_doors(Doors.offer(step + 1, Run.run_seed))
+			var three := Doors.offer(step + 1, Run.run_seed)
+			if OS.has_environment("DARE"):
+				for one in three:
+					one.elite = false
+					one.erase("dare")
+				three[int(_env("AT", "1"))].merge({"id": &"souls", "elite": false, "dare": StringName(_env("DARE", ""))}, true)
+			_stage._open_doors(three)
 			_stage.rest_left = 99.0
 			await get_tree().create_timer(1.4).timeout
 			_quiet()
@@ -132,6 +138,42 @@ func _take(what: String) -> void:
 			await get_tree().create_timer(2.5).timeout
 			_quiet()
 			await _snap("fight%d_b" % step)
+		"lucky":
+			# 싸움에 끼어드는 운: 내기의 셈, 도망치는 상자, 운명의 바퀴 (DARE=clean|swift|sweep SLOT=멈출 칸)
+			await _open(step)
+			_quiet()
+			_stage.door = {"id": &"souls", "elite": false, "dare": StringName(_env("DARE", "clean"))}
+			_stage.rest_left = 0.1
+			while not _stage.in_combat:
+				await get_tree().process_frame
+			await get_tree().create_timer(1.5).timeout
+			_quiet()
+			_stage.lucky._release(_stage.player.global_position + Vector3(-1.4, 0, 1.6), 1, false)
+			_quiet()
+			if not is_instance_valid(_stage.lucky.wheel):
+				_stage.lucky.wheel = FloorWheel.lay(_stage, _stage.player.global_position + Vector3(2.0, 0, -2.0), step, _stage.player)
+				_stage.lucky.wheel.landed.connect(_stage.lucky._on_landed)
+			_stage.lucky.wheel.global_position = _stage.player.global_position + Vector3(2.4, 0, -2.4)
+			_stage.lucky.chest._pace = -1.0
+			await get_tree().create_timer(0.7).timeout
+			_stage.ui.hud.clear_banner()
+			await _snap("lucky")
+			_stage.lucky.chest.health = 1.0
+			_stage.lucky.chest.mark_last()
+			_stage.lucky.chest.global_position = _stage.player.global_position + Vector3(-1.2, 0, 1.4)
+			_stage.lucky.wheel.fated = int(_env("SLOT", "3"))
+			_stage.lucky.wheel.spin()
+			_stage.lucky.wager.state = int(_env("STATE", "0")) as Wager.State
+			await get_tree().create_timer(1.0).timeout
+			_stage.lucky.chest.global_position = _stage.player.global_position + Vector3(-1.2, 0, 1.4)
+			await get_tree().create_timer(0.05).timeout
+			await _snap("lucky_spin")
+			while _stage.lucky.wheel.spinning:
+				await get_tree().process_frame
+			await get_tree().create_timer(0.45).timeout
+			_stage.lucky.chest.open(&"draw")
+			await get_tree().create_timer(0.4).timeout
+			await _snap("lucky_land")
 		"die":
 			# 던지는 주사위: 나온 눈마다 위를 향하는지
 			await _open(step)

@@ -249,7 +249,7 @@ func _deck() -> void:
 	check("어느 카드도 늘 있거나 늘 없지 않다", mixed.all(func(b: BoonData) -> bool: return often.get(b.id, 0) in range(30, 151)), [mixed.map(func(b: BoonData) -> int: return often.get(b.id, 0))])
 	_new([], 9)
 	var fate := Run.fortune
-	check("판을 시작하면 덱이 정해진다", fate.absent == Deck.missing(9) and fate.absent.size() > 10)
+	check("판을 시작하면 덱이 정해진다", fate.absent == Deck.missing(9, Unlocks.sealed()) and fate.absent.size() > 10)
 	var leak := 0
 	for i in 400:
 		for card in Fate.deal({}, {}, &"mage", Run.rng, 10, i % 5 == 0):

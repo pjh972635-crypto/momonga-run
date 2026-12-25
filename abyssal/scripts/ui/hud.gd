@@ -733,6 +733,11 @@ func _draw_descent(pos: Vector2) -> void:
 			at.x -= 26.0 if DescentPlan.is_lord(step - 1) else 16.0
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + stage.objective(), 18, UiStyle.GOLD)
 	var spot := pos + Vector2(-34, 72)
+	var bet := stage.lucky.line() if stage.lucky and stage.in_combat else []
+	if bet:
+		_seal(spot, bet[0], bet[3])
+		_draw_right(UiStyle.HEAD_FONT, spot + Vector2(-8, 24), "%s   %s" % [bet[1], bet[2]], 18, bet[3])
+		spot.y += 42
 	if Run.destiny:
 		var fate: Dictionary = Destiny.TABLE[Run.destiny]
 		_seal(spot, fate.icon, fate.color)

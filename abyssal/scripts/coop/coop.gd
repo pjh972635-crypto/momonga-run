@@ -44,7 +44,7 @@ const NOTES := {
 	"wake": true, "spawn": true, "wave": true, "seal": true, "open": true, "ambush": true, "secret": true, "broke": true,
 	"strike": true, "reel": true, "expose": true, "phase": true, "rose": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
 	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true, "gift": true,
-	"edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true, "share": true,
+	"luck": true, "edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true, "share": true,
 }
 
 ## 두 화면에서 똑같이 벌어지는 일. 듣고 따라 한 것을 다시 알리면 끝없이 메아리친다.
@@ -1125,6 +1125,11 @@ func _hear_ready(step: int) -> void:
 func _hear_begin(step: int) -> void:
 	if not hosting:
 		stage.call(&"begin_told", step)
+
+
+## 싸움에 끼어드는 운: 내기의 셈, 도망치는 상자, 운명의 바퀴.
+func _hear_luck(what: String, args: Array) -> void:
+	stage.call(&"hear_luck", what, args)
 
 
 ## 갈 문이 정해졌다. coin이 참이면 서로 다른 문 앞에 서서 동전이 정한 것이다.

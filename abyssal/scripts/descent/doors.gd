@@ -24,14 +24,16 @@ const HIDDEN: Array[StringName] = [&"souls", &"luck", &"draw", &"dice", &"gear"]
 ## 정예가 지킬 수 있는 문. 이기면 두 배다.
 const GUARDED: Array[StringName] = [&"souls", &"luck", &"draw", &"dice", &"gear", &"bag"]
 const COUNT := 3
-const GUARD_CHANCE := 0.75
+const GUARD_CHANCE := 0.45
+## 정예가 없는 갈림길에는 내기가 걸린 문이 이만큼 선다. 둘이 한 갈림길에 함께 서지 않는다.
+const DARE_CHANCE := 0.7
 const HEAL := 0.45
 const ROOM := 2
 const DICE := 2
 const SHADE := 2
 
 
-## step번째 걸음으로 가는 문들: [{id, elite}]
+## step번째 걸음으로 가는 문들: [{id, elite}]. 내기가 걸린 문에는 dare가 더 있다.
 static func offer(step: int, run_seed: int, shade := false) -> Array[Dictionary]:
 	if DescentPlan.is_lord(step):
 		return [{"id": &"lord", "elite": false}]
@@ -49,14 +51,17 @@ static func offer(step: int, run_seed: int, shade := false) -> Array[Dictionary]
 	var doors: Array[Dictionary] = []
 	for id in picked:
 		doors.insert(rng.randi_range(0, doors.size()), {"id": id, "elite": false})
-	if DescentPlan.place_of(step) > 1 and rng.randf() < GUARD_CHANCE:
-		var able := doors.filter(func(d: Dictionary) -> bool: return GUARDED.has(d.id))
-		if able:
-			able[rng.randi() % able.size()].elite = true
+	var able := doors.filter(func(d: Dictionary) -> bool: return GUARDED.has(d.id))
+	if able:
+		var special: Dictionary = able[rng.randi() % able.size()]
+		if DescentPlan.place_of(step) > 1 and rng.randf() < GUARD_CHANCE:
+			special.elite = true
+		elif rng.randf() < DARE_CHANCE:
+			special.dare = Wager.pick(rng)
 	if shade:
-		# 샘과 정예의 문은 그대로 두고 남은 것 가운데 하나를 대신한다.
+		# 샘과 정예와 내기의 문은 그대로 두고 남은 것 가운데 하나를 대신한다.
 		for i in doors.size():
-			if doors[i].id != &"heal" and not doors[i].elite:
+			if doors[i].id != &"heal" and not doors[i].elite and not doors[i].has("dare"):
 				doors[i] = {"id": &"shade", "elite": false}
 				break
 	return doors

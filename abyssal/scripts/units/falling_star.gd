@@ -10,14 +10,17 @@ const POWER := 1.8
 const COLOR := Color(0.62, 0.74, 1.0)
 
 var _player: Player
+var _by: StringName
 var _at: Vector3
 var _from: Vector3
 var _age := 0.0
 
 
-static func fall(player: Player, at: Vector3) -> void:
+## by는 무엇이 부른 별인가. 카드가 아니면 빈 이름.
+static func fall(player: Player, at: Vector3, by := &"l_star") -> void:
 	var star := FallingStar.new()
 	star._player = player
+	star._by = by
 	star._at = at * Vector3(1, 0, 1)
 	var way := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
 	star._from = star._at + way * LEAN + Vector3.UP * HEIGHT
@@ -43,6 +46,6 @@ func _physics_process(delta: float) -> void:
 	if t < 1.0:
 		return
 	if is_instance_valid(_player) and not _player.is_dead:
-		_player.boon_effects.blast(_at, RADIUS, POWER, COLOR, AttackData.Element.NONE, 0.0, 45.0, &"l_star")
+		_player.boon_effects.blast(_at, RADIUS, POWER, COLOR, AttackData.Element.NONE, 0.0, 45.0, _by)
 		Vfx.shatter(_at + Vector3.DOWN * 0.8, COLOR, 10)
 	queue_free()

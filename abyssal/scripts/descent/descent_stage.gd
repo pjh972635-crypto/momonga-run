@@ -44,6 +44,8 @@ var _hurt_from := 0.0
 var foil: Foil
 ## 지금 선 문들 가운데 그늘의 문이 있으면 누구의 그늘인가
 var _shade: StringName = &""
+## 이 싸움에 끼어드는 운: 내기, 도망치는 상자, 운명의 바퀴
+var lucky: LuckyFight
 
 
 func _build() -> void:
@@ -141,6 +143,7 @@ func _populate() -> void:
 		Coop.settle()
 	Run.boons_changed.connect(func() -> void: _unwritten = true)
 	Run.fortune.changed.connect(func() -> void: _unwritten = true)
+	lucky = LuckyFight.create(self)
 	_haunt()
 	if _page:
 		_begun = true
@@ -276,6 +279,7 @@ func _take_destiny(id: StringName) -> void:
 func _begin_wave() -> void:
 	_hurt_from = Run.stats.damage_taken
 	super()
+	lucky.open(plan, door.get("dare", &""))
 
 
 func _herald() -> void:
@@ -329,7 +333,11 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	if wave == DescentPlan.LAST:
 		_finish_line()
 	else:
-		_grant(door.id, 2 if door.elite else 1)
+		var share := lucky.close()
+		if share > 0:
+			_grant(door.id, share * (2 if door.elite else 1))
+		else:
+			Events.toast.emit("내기를 어겨 문의 보상이 없다", Wager.TABLE[door.dare].icon, Wager.LOST)
 		if plan.shade and is_instance_valid(foil):
 			foil.pass_away()
 		if plan.boss:
@@ -403,7 +411,8 @@ func _open_doors(list: Array[Dictionary]) -> void:
 	var right := Vector3(1, 0, -1).normalized()
 	var hidden := Night.veiled(list, wave + 1, Run.run_seed)
 	for i in list.size():
-		var one := FateDoor.create(list[i].id, wave + 1, list[i].elite, i == hidden)
+		var one := FateDoor.create(list[i].id, wave + 1, list[i].elite, i == hidden, list[i].get("dare", &""))
+		one.pair = shared
 		var side := i - (list.size() - 1) * 0.5
 		one.position = up * (1.9 - absf(side) * 0.55) + right * side * 3.5
 		one.entered.connect(_choose.bind(one))
@@ -422,6 +431,8 @@ func _choose(one: FateDoor) -> void:
 		_complete()
 		return
 	door = {"id": one.id, "elite": one.elite}
+	if one.dare:
+		door.dare = one.dare
 	if one.id == &"shade":
 		door.who = _shade
 	_prepare()
@@ -464,6 +475,7 @@ func _rebuild() -> void:
 	for one in doors:
 		one.queue_free()
 	doors.clear()
+	lucky.clear()
 	super()
 	arena.room.depth = 1
 	_haunt()
@@ -486,6 +498,10 @@ func match_edge(theirs: Vector2) -> void:
 	player.refresh_stats()
 	if absf(log(player.match_power)) > 0.2:
 		Events.toast.emit("장비가 달라 힘을 맞췄다   공격 ×%.1f" % player.match_power, null, Coop.friend_color())
+
+
+func hear_luck(what: String, args: Array) -> void:
+	lucky.hear(what, args)
 
 
 func friend_ready(step: int) -> void:
@@ -557,6 +573,7 @@ func adopt_all() -> void:
 	player.refresh_stats()
 	for one in doors:
 		one.clear_votes()
+	lucky.adopt()
 	super()
 
 

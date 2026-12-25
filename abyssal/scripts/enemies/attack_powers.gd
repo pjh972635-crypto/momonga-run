@@ -389,7 +389,8 @@ static func _tide(host: Node3D, user: Enemy, target: Combatant) -> void:
 	if dir.length() < 0.5:
 		dir = user.forward()
 	var side := dir.cross(Vector3.UP)
-	var gap := randi_range(1, 5)
+	# 빈틈은 노린 이가 선 줄(3)을 비켜 난다. 가만히 서서 피해지면 읽을 까닭이 없다.
+	var gap: int = [1, 2, 4, 5].pick_random()
 	var vent := preload("res://scripts/regions/gimmicks/pressure_vent.gd")
 	Sfx.play(&"water_rush", 0.0)
 	for row in 5:

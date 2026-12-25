@@ -15,6 +15,10 @@ var id: StringName
 var elite := false
 ## 무엇이 걸렸는지 보이지 않는 문 (Night)
 var veiled := false
+## 걸린 내기. 없으면 빈 이름 (Wager)
+var dare: StringName = &""
+## 둘이 내려가는가. 내기의 셈이 다르다.
+var pair := false
 ## 다음 걸음. 얻을 양이 여기서 나온다.
 var step := 1
 ## 고르기까지 얼마나 머물렀는가. HOLD면 다 찼다.
@@ -34,12 +38,13 @@ var _age := 0.0
 var _light := OmniLight3D.new()
 
 
-static func create(which: StringName, next: int, guarded := false, hidden := false) -> FateDoor:
+static func create(which: StringName, next: int, guarded := false, hidden := false, bet := &"") -> FateDoor:
 	var node := FateDoor.new()
 	node.id = which
 	node.step = next
 	node.elite = guarded
 	node.veiled = hidden
+	node.dare = bet
 	return node
 
 
@@ -48,11 +53,18 @@ func tone() -> Color:
 
 
 func title() -> String:
-	return ("정예  ·  " if elite else "") + ("가려진 문" if veiled else String(Doors.TABLE[id].name))
+	return ("정예  ·  " if elite else "내기  ·  " if dare else "") + ("가려진 문" if veiled else String(Doors.TABLE[id].name))
 
 
 func note() -> String:
-	return "무엇이 걸렸는지 보이지 않는다" if veiled else Doors.note(id, step, 2 if elite else 1)
+	return "무엇이 걸렸는지 보이지 않는다" if veiled else Doors.note(id, step, 2 if elite or dare else 1) + ("  (두 배)" if dare else "")
+
+
+## 내기의 조건 한 줄.
+func rule() -> String:
+	var plan := DescentPlan.plan_step(step, Run.run_seed, false, false, pair)
+	Night.bend(plan, Run.run_seed)
+	return Wager.rule(dare, plan, pair) + ".  어기면 없다"
 
 
 func _ready() -> void:
@@ -78,6 +90,7 @@ func _ready() -> void:
 	_paint.shader = SHADER
 	_paint.set_shader_parameter(&"tone", tone())
 	_paint.set_shader_parameter(&"guard", 1.0 if elite else 0.0)
+	_paint.set_shader_parameter(&"bet", 1.0 if dare else 0.0)
 	_paint.set_shader_parameter(&"box", BOX)
 	face.material_override = _paint
 	face.position = Vector3(0, BOX.y * 0.5 + 0.12, 0)
@@ -89,8 +102,19 @@ func _ready() -> void:
 	_icon.shaded = false
 	_icon.position = Vector3(0, BOX.y * 0.5 + 0.12, 0.06)
 	_card.add_child(_icon)
-	_write(title(), 46, BOX.y + 0.82, ELITE_COLOR.lightened(0.25) if elite else tone().lightened(0.35))
-	_write(note(), 34, BOX.y + 0.42, UiStyle.TEXT)
+	var up := 0.4 if dare else 0.0
+	_write(title(), 46, BOX.y + 0.82 + up, ELITE_COLOR.lightened(0.25) if elite else Wager.COLOR if dare else tone().lightened(0.35))
+	_write(note(), 34, BOX.y + 0.42 + up, UiStyle.TEXT)
+	if dare:
+		_write(rule(), 33, BOX.y + 0.42, Wager.COLOR)
+		# 카드 아래쪽에 무슨 내기인지 그림으로도 붙인다.
+		var badge := Sprite3D.new()
+		badge.texture = Wager.TABLE[dare].icon
+		badge.pixel_size = 0.5 / badge.texture.get_width()
+		badge.modulate = Wager.COLOR
+		badge.shaded = false
+		badge.position = Vector3(0, 0.48, 0.07)
+		_card.add_child(badge)
 	var plate := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * REACH * 2.0
