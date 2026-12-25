@@ -32,6 +32,15 @@ NEW = {
     "d_echo": (LEGENDARY, "겹운", "동료가 잭팟을 터뜨릴 때마다 나도 공짜로 한 번 더 뽑는다.", "clover", "", 1, {}, "", "pair"),
     "d_fury": (LEGENDARY, "홀로 남은 분노", "동료가 쓰러져 있는 동안 피해가 80% 늘고 받는 피해가 40% 줄어든다.", "enrage", "", 1, {}, "", "pair"),
     "d_star": (MYTHIC, "쌍성", "동료가 기술을 쓸 때마다 내 곁의 적에게도 별이 떨어진다. 공격력의 200%.", "star-formation", "", 1, {}, "", "pair"),
+    # --- 직업을 가리지 않는 전설: 저마다 눈에 보이는 것을 데리고 온다 (legend_effects.gd) ---
+    "l_lights": (LEGENDARY, "길잃은 등불", "등불 셋이 몸을 맴돌다가 8m 안의 적에게 날아가 터진다. 저마다 공격력의 60%. 3초 뒤 되살아난다.", "lantern-flame", "fire storm beast judgement brood hex", 1, {}, "", ""),
+    "l_star": (LEGENDARY, "떨어지는 별", "스킬을 쓰면 가장 가까운 적의 자리에 별이 떨어진다. 공격력의 180%.", "falling-star", "fire frost lunar charge pressure blast", 1, {}, "", ""),
+    "l_axe": (LEGENDARY, "사형 집행", "체력이 15% 아래인 적은 맞는 순간 쓰러진다. 정예와 보스는 5%.", "guillotine", "assassin bleed rampage devour shackle demon", 1, {}, "", ""),
+    "l_debt": (LEGENDARY, "밀린 셈", "준 피해의 40%가 적에게 쌓였다가 3초 뒤 한꺼번에 터진다. 그 전에 쓰러지면 3m 안의 적들이 대신 치른다.", "scales", "storm pierce hex gaze twin counter coil", 1, {}, "", ""),
+    "l_door": (LEGENDARY, "잠긴 문", "맞은 공격 하나를 통째로 막는다. 8초마다 다시 잠긴다.", "locked-door", "bulwark sanctuary pressure phantom life twin", 1, {}, "", ""),
+    "l_gold": (LEGENDARY, "황금의 무게", "가진 금화 100닢마다 피해가 2% 늘어난다. 40%까지.", "locked-chest", "fate", 1, {}, "", ""),
+    "l_bones": (LEGENDARY, "흩어지는 뼈", "적이 쓰러지면 뼛조각 셋이 다음 적에게 날아간다. 저마다 공격력의 60%.", "bone-knife", "rampage beast demon pact drag brood blast", 1, {}, "", ""),
+    "l_blood": (LEGENDARY, "넘치는 피", "준 피해의 2%만큼 회복한다. 가득 찬 몸에서 넘친 회복은 보호막이 된다.", "blood", "leech life pact rampage bleed devour", 1, {}, "", ""),
     # --- 직업마다 전설 셋 이상 ---
     "kn_return": (LEGENDARY, "돌아온 방패", "반격력을 실은 반격이 적을 맞힐 때마다 반격력이 1씩 되돌아온다. 한 번에 2까지.", "shield-echoes", "counter charge", 1, {}, "knight", ""),
     "mg_twincast": (LEGENDARY, "쌍둥이 별", "스킬을 세 번 쓸 때마다 그 스킬이 저절로 한 번 더 나간다.", "ringed-planet", "frost fire", 1, {}, "mage", ""),

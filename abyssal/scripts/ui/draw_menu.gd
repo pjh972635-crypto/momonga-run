@@ -12,7 +12,7 @@ const ALTAR := preload("res://shaders/fate_altar.gdshader")
 const WIDE := 1240.0
 const WIDE_TOUCH := 1560.0
 
-enum Page { TABLE, FORGE, RULES }
+enum Page { TABLE, FORGE, RULES, DECK }
 
 var page := Page.TABLE
 var cards: Array[FateCard] = []
@@ -103,6 +103,8 @@ func refresh() -> void:
 		_draw_forge()
 	elif page == Page.RULES:
 		_draw_rules()
+	elif page == Page.DECK:
+		_draw_deck()
 	elif cards.is_empty():
 		_draw_empty()
 	_draw_acts()
@@ -117,7 +119,7 @@ func _draw_head() -> void:
 	left.add_child(UiStyle.icon(SOUL, 34, SOUL_COLOR))
 	left.add_child(UiStyle.label(str(_fate.souls), UiStyle.HEAD_FONT, FateCard.font(32), SOUL_COLOR.lightened(0.3)))
 	left.add_child(UiStyle.label("혼", UiStyle.BODY_FONT, FateCard.font(18), UiStyle.TEXT_DIM))
-	var title := UiStyle.label(["심연의 뽑기", "합성", "뽑기의 규칙"][page], UiStyle.HEAD_FONT, FateCard.font(42), UiStyle.GOLD)
+	var title := UiStyle.label(["심연의 뽑기", "합성", "뽑기의 규칙", "이번 판의 덱"][page], UiStyle.HEAD_FONT, FateCard.font(42), UiStyle.GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_head.add_child(title)
 	var right := UiStyle.column(_head, 300, 2)
@@ -221,8 +223,10 @@ func _draw_acts() -> void:
 	_tip.add_theme_color_override(&"font_color", UiStyle.TEXT_DIM)
 	if page == Page.FORGE:
 		_forge_acts()
-	elif page == Page.RULES:
+	elif page >= Page.RULES:
 		_act("돌아가기", close_forge, true)
+		if page == Page.DECK:
+			_say("이 판에 섞인 희귀 이상의 카드. 판마다 다르다", UiStyle.TEXT_DIM)
 	elif _dealing:
 		_tip.text = "%s" % ["화면을 누르면 바로 뒤집힌다" if Controls.touch else "누르면 바로 뒤집힌다"]
 	elif cards.is_empty():
@@ -247,6 +251,7 @@ func _ready_acts() -> void:
 	pull.custom_minimum_size.x = 380
 	pull.disabled = not _fate.can_draw()
 	_act("합성   %d / %d칸%s" % [_fate.used(), _fate.room, _key("F")], open_forge, _fate.crowded())
+	_act("덱%s" % _key("J"), open_deck)
 	_act("규칙%s" % _key("H"), open_rules)
 	_act("닫기" if not _fate.can_draw() else "나중에", close)
 
@@ -270,7 +275,7 @@ func _pick_acts() -> void:
 		bet_button.add_theme_color_override(&"font_color", BoonData.TIER_COLORS[card.tier + 1])
 		_say("걸면 %d%%로 %s, 아니면 %s" % [roundi(_fate.bet_chance(picked) * 100.0), BoonData.TIER_NAMES[card.tier + 1], _stake(card)], UiStyle.TEXT_DIM)
 	if picked < _fate.board.size() - _fate.extra and _fate.seats >= Fate.CARDS:
-		var again := _act("이 장만 다시  %s%s" % ["공짜 %d" % _fate.free_rolls() if _fate.free_rolls() > 0 else "%d혼" % _fate.redraw_price(), _key("R")], redraw)
+		var again := _act("다시 굴린다  주사위 %d%s" % [_fate.free_rolls(), _key("R")] if _fate.free_rolls() > 0 else "주사위가 없다", redraw)
 		again.disabled = not _fate.can_redraw(picked)
 	if _fate.can_keep(picked):
 		var gift := Coop.can_gift(card)
@@ -655,7 +660,7 @@ func _draw_rules() -> void:
 	for line: Array in [
 		[SOUL, SOUL_COLOR, "뽑기", "혼을 내고 세 장을 펴서 한 장을 가진다. 뽑을 때마다 값이 %d혼씩 오른다." % roundi(_fate.step * _fate.rate)],
 		[BoonData.TIER_COLORS[2], BoonData.TIER_COLORS[2], "잭팟", "세 장의 색이 모두 같으면 셋을 다 가진다."],
-		[DICE, UiStyle.TEXT, "이 장만 다시", "고른 한 장만 바꾼다. 주사위가 있으면 공짜, 없으면 혼을 낸다."],
+		[DICE, UiStyle.TEXT, "다시 굴린다", "주사위 하나로 고른 한 장만 바꾼다. 주사위는 주사위의 문에서 얻는다."],
 		[BoonData.TIER_COLORS[4], BoonData.TIER_COLORS[4], "걸기", "한 등급 위로 올린다. 지면 세 장이 모두 사라진다. 지금 확률은 일반부터 %s." % ", ".join(raise)],
 		[CLOVER, LUCK_COLOR, "운", "높을수록 희귀, 전설, 신화가 자주 나온다. 걸기와 합성의 대박도 1%씩 오른다."],
 		[BoonData.TIER_COLORS[3], BoonData.TIER_COLORS[3], "천장", "전설 없이 %d번을 뽑으면 다음 뽑기에 전설 이상이 한 장 나온다." % _fate.pity],
@@ -676,6 +681,54 @@ func _draw_rules() -> void:
 		var words := UiStyle.text(line[3], UiStyle.TEXT, FateCard.font(19))
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(words)
+
+
+func open_deck() -> void:
+	if _dealing or cards:
+		return
+	page = Page.DECK
+	refresh()
+
+
+## 이번 판에 섞인 신화와 전설과 희귀. 가진 것은 밝고, 더 가질 수 없는 것은 어둡다. 누르면 아래에 설명이 나온다.
+func _draw_deck() -> void:
+	UiStyle.clear(_stage)
+	var view := UiStyle.column(_stage, _wide(), 13)
+	view.alignment = BoxContainer.ALIGNMENT_CENTER
+	view.custom_minimum_size.y = FateCard.BOX.y
+	for tier: int in [BoonData.Tier.MYTHIC, BoonData.Tier.LEGENDARY, BoonData.Tier.RARE]:
+		var row := UiStyle.row(view, 12)
+		var name_label := UiStyle.label(BoonData.TIER_NAMES[tier], UiStyle.HEAD_FONT, FateCard.font(23), BoonData.TIER_COLORS[tier])
+		name_label.custom_minimum_size.x = 70
+		row.add_child(name_label)
+		var flow := HFlowContainer.new()
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flow.add_theme_constant_override(&"h_separation", 7)
+		flow.add_theme_constant_override(&"v_separation", 7)
+		row.add_child(flow)
+		for boon in Deck.of(tier, _class_data.id):
+			flow.add_child(_deck_chip(boon))
+		if tier > BoonData.Tier.RARE:
+			view.add_child(UiStyle.rule(0.0, BoonData.TIER_COLORS[tier].darkened(0.4)))
+
+
+func _deck_chip(boon: BoonData) -> Button:
+	var have: int = Run.boons.get(boon.id, 0)
+	var chip := UiStyle.chip(boon.display_name, func() -> void: _say("%s:  %s" % [boon.display_name, FateCard.words(boon).replace("\n", ", ")], boon.color().lightened(0.25)))
+	chip.icon = boon.icon
+	chip.expand_icon = false
+	chip.add_theme_constant_override(&"icon_max_width", 30)
+	chip.add_theme_constant_override(&"h_separation", 7)
+	var tone := boon.color().lightened(0.2) if have else boon.color().lerp(UiStyle.TEXT_DIM, 0.35)
+	for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color"]:
+		chip.add_theme_color_override(state, tone)
+	chip.add_theme_color_override(&"font_color", tone)
+	UiStyle.paint(chip, Color(boon.color(), 0.2) if have else Color(0.05, 0.045, 0.065, 0.9), boon.color() if have else boon.color().darkened(0.6))
+	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+		var box: StyleBox = chip.get_theme_stylebox(state)
+		box.content_margin_left = 10
+		box.content_margin_right = 12
+	return chip
 
 
 # --- 합성 ---
@@ -847,8 +900,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_F: suggest()
 			KEY_ENTER: forge()
 			_: return
-	elif page == Page.RULES:
-		if key in [KEY_ENTER, KEY_H]:
+	elif page >= Page.RULES:
+		if key in [KEY_ENTER, KEY_H, KEY_J]:
 			close_forge()
 		else:
 			return
@@ -864,5 +917,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_K: keep()
 			KEY_F: open_forge()
 			KEY_H: open_rules()
+			KEY_J: open_deck()
 			_: return
 	get_viewport().set_input_as_handled()

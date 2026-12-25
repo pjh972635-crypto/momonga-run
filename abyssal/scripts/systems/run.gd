@@ -11,6 +11,8 @@ const ENDLESS := &"endless"
 const DESCENT := &"descent"
 ## 한 판에서 빌드를 완성할 수 있게 혼을 넉넉히 준다.
 const SOUL_BOOST := 1.35
+## 이어지는 한 판은 싸움이 많다. 뽑을 것이 다 떨어지지 않게 조금 덜 준다.
+const DESCENT_SOULS := 0.85
 ## 이어지는 한 판은 싸움이 많아 금화가 쏟아진다. 던전 하나를 다녀온 것보다 조금 많게 맞춘다.
 const DESCENT_GOLD := 0.4
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
@@ -39,6 +41,8 @@ var gold := 0
 ## 혼과 뽑기판, 운.
 var fortune := Fortune.new()
 var boons: Dictionary[StringName, int] = {}
+## 이번 판에서 한 번이라도 가졌던 증강과 깨운 융합 (CardBook의 이름)
+var met: Array[String] = []
 var loot: Array[Dictionary] = []
 ## 사건에서 얻은 축복과 저주: {name, mods}
 var pacts: Array[Dictionary] = []
@@ -86,12 +90,14 @@ func begin(new_seed := 0, plan := {}) -> void:
 	destiny = &""
 	more_fates = 0
 	fortune = Fortune.new()
+	fortune.absent = Deck.missing(run_seed)
 	fortune.drew.connect(_grow)
 	fortune.hit_jackpot.connect(Coop.on_jackpot)
 	if vows.has(&"narrow"):
 		fortune.dice = 0
 		fortune.seats = 2
 	boons.clear()
+	met.clear()
 	loot.clear()
 	pacts.clear()
 	income = {}
@@ -150,7 +156,7 @@ func is_descent() -> bool:
 ## 쓰러진 적의 혼을 거둔다.
 func add_souls(amount: int) -> void:
 	if active:
-		fortune.gain(roundi(amount * region().xp_mult * SOUL_BOOST * (Vow.CALL_SOULS if Vow.on(&"call") else 1.0) * (1.0 + fortune.sum(&"souls"))))
+		fortune.gain(roundi(amount * region().xp_mult * SOUL_BOOST * (DESCENT_SOULS if is_descent() else 1.0) * (Vow.CALL_SOULS if Vow.on(&"call") else 1.0) * (1.0 + fortune.sum(&"souls"))))
 
 
 func _grow() -> void:
@@ -167,6 +173,11 @@ func add_gold(amount: int, source := "사건") -> void:
 
 func add_boon(id: StringName) -> void:
 	boons[id] = boons.get(id, 0) + 1
+	if not met.has(String(id)):
+		met.append(String(id))
+	for fusion in FusionData.of(Profile.class_id):
+		if fusion.is_awake(boons) and not met.has(CardBook.fusion_key(fusion)):
+			met.append(CardBook.fusion_key(fusion))
 	boons_changed.emit()
 
 
@@ -248,8 +259,15 @@ func finish(victory: bool) -> Dictionary:
 	for key: String in ["jackpots", "bets_won", "forges"]:
 		if fortune.tally[key]:
 			Profile.tally(key, int(fortune.tally[key]))
+	var held := {}
+	for id in boons:
+		held[String(id)] = true
+	for fusion in FusionData.of(Profile.class_id):
+		if fusion.is_awake(boons):
+			held[CardBook.fusion_key(fusion)] = true
+	var fresh := CardBook.write(met, held, wave if is_descent() else 0, victory and is_descent())
 	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() or is_descent() else 0, "difficulty": difficulty})
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}
+	return {"cards": fresh, "looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}

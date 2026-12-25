@@ -1,6 +1,6 @@
 class_name Soul
 extends Node3D
-## 떠도는 혼. 목표가 있으면 날아가 물고, 없으면 주인에게 돌아온다.
+## 떠도는 혼이나 튀어 나간 뼛조각. 목표가 있으면 날아가 물고, 없으면 주인에게 돌아온다.
 
 const SPEED := 11.0
 
@@ -9,13 +9,15 @@ var _target: Combatant
 var _ratio := 0.0
 var _age := 0.0
 var _side := 1.0
+var _piece := ""
 
 
-static func fly(player: Player, from: Vector3, target: Combatant, ratio: float) -> void:
+static func fly(player: Player, from: Vector3, target: Combatant, ratio: float, piece := "a_bone_wisp") -> void:
 	var soul := Soul.new()
 	soul._player = player
 	soul._target = target
 	soul._ratio = ratio
+	soul._piece = piece
 	soul._side = 1.0 if randf() < 0.5 else -1.0
 	player.get_parent().add_child(soul)
 	soul.global_position = from * Vector3(1, 0, 1)
@@ -23,12 +25,16 @@ static func fly(player: Player, from: Vector3, target: Combatant, ratio: float) 
 
 
 func _ready() -> void:
-	var wisp := RegionProps.node(RegionProps.PREFIX + "a_bone_wisp", 0.8)
+	var wisp := RegionProps.node(RegionProps.PREFIX + _piece, 0.8 if _is_wisp() else 1.3)
 	wisp.material_override = RegionProps.material(0.3, true)
 	wisp.position.y = 1.1
 	wisp.rotation.x = PI * 0.5
 	wisp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wisp)
+
+
+func _is_wisp() -> bool:
+	return _piece == "a_bone_wisp"
 
 
 func _physics_process(delta: float) -> void:
@@ -42,7 +48,10 @@ func _physics_process(delta: float) -> void:
 	if way.length() < 0.5:
 		if hunting:
 			_player.boon_effects.strike(_target, _ratio)
-			Vfx.explosion(global_position, 1.0, _player.class_data.fx_color)
+			if _is_wisp():
+				Vfx.explosion(global_position, 1.0, _player.class_data.fx_color)
+			else:
+				Vfx.hit(_target.global_position + Vector3.UP, way.normalized(), false, CardProps.BONE)
 		queue_free()
 		return
 	# 처음에는 옆으로 부풀었다가 점점 곧게 파고든다.

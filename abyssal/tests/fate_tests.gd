@@ -144,18 +144,16 @@ func _state() -> void:
 	check("다음 뽑기는 비싸진다", fate.price() > price)
 	var kept := fate.board.duplicate()
 	check("펴 놓은 판이 있으면 새로 펼 수 없다", not fate.deal({}, &"knight") and fate.board == kept)
-	# 주사위 두 번은 공짜, 그 뒤는 혼을 낸다.
+	# 다시 굴리기는 주사위로만 한다.
 	fate.board.assign([Database.boon(_some(0, 1)[0]), Database.boon(_some(1, 1)[0]), Database.boon(_some(2, 1)[0])])
 	fate.gain(500)
 	var before := fate.souls
 	for i in 2:
 		if not fate.is_jackpot():
 			fate.redraw(0, {}, &"knight")
-	check("주사위 둘은 공짜", fate.dice == 0 and fate.souls == before, fate.dice)
+	check("주사위 하나에 한 번, 혼은 들지 않는다", fate.dice == 0 and fate.souls == before, fate.dice)
 	fate.board.assign([Database.boon(_some(0, 1)[0]), Database.boon(_some(1, 1)[0]), Database.boon(_some(2, 1)[0])])
-	var first := fate.redraw_price()
-	fate.redraw(0, {}, &"knight")
-	check("그 뒤로는 혼을 내고, 거듭하면 비싸진다", first > 0 and fate.souls == before - first and fate.redraw_price() > first, [first, fate.redraw_price()])
+	check("주사위가 없으면 혼이 많아도 다시 굴릴 수 없다", not fate.can_redraw(0) and not fate.redraw(0, {}, &"knight") and fate.souls == before)
 	# 맡기기
 	fate.board.assign([Database.boon(_some(0, 1)[0]), Database.boon(_some(1, 1)[0]), Database.boon(_some(2, 1)[0])])
 	var card := fate.keep(2)

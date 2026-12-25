@@ -5,8 +5,8 @@ class_name Bookmark
 const FORMAT := 1
 ## 버리고 새로 내려갈 때 돌려주는 금화의 몫. 쓰러졌을 때와 같다.
 const FORFEIT := 0.5
-## 그대로 적으면 안 되는 것: 펴 놓은 카드는 데이터 덩어리라 적지 않는다. 뽑기 전으로 돌아간다.
-const SKIP: Array[String] = ["board", "extra", "tries"]
+## 적지 않는 것: 펴 놓은 카드는 데이터 덩어리라 뽑기 전으로 돌아간다. 덱은 시드에서 다시 나온다.
+const SKIP: Array[String] = ["board", "extra", "absent"]
 
 
 ## 지금 걸음을 적는다. at_doors면 싸움을 이기고 문 앞에 서 있다.
@@ -24,7 +24,7 @@ static func write(stage: DescentStage, at_doors: bool) -> void:
 	var page := {
 		"format": FORMAT, "class": Profile.class_id, "difficulty": Run.difficulty, "seed": Run.run_seed,
 		"wave": stage.wave, "door": stage.door, "at_doors": at_doors, "won": stage.won, "laws": stage.laws,
-		"destiny": Run.destiny, "level": Run.level, "gold": Run.gold, "boons": Run.boons, "loot": Run.loot, "pacts": Run.pacts,
+		"destiny": Run.destiny, "level": Run.level, "gold": Run.gold, "boons": Run.boons, "met": Run.met, "loot": Run.loot, "pacts": Run.pacts,
 		"materials": Run.materials, "stats": Run.stats, "income": Run.income, "fate": fate, "drops": drops,
 		"body": stage.player.health / stage.player.max_health,
 		"dice": [Run.rng.state, stage._loot_rng.state, stage._law_rng.state],
@@ -71,6 +71,9 @@ static func forfeit() -> void:
 		return
 	Profile.gold += int(page.gold * (1.0 if page.won else FORFEIT))
 	Profile.record_descent(page.wave, int(page.stats.time), page.won, page.destiny, page["class"])
+	var met: Array[String] = []
+	met.assign(page.get("met", []))
+	CardBook.write(met, {}, page.wave, false)
 	Profile.save()
 
 
@@ -82,6 +85,7 @@ static func open(stage: DescentStage, page: Dictionary) -> void:
 	Run.level = page.level
 	Run.gold = page.gold
 	Run.boons.assign(page.boons)
+	Run.met.assign(page.get("met", page.boons.keys().map(func(id: StringName) -> String: return String(id))))
 	Run.loot.assign(page.loot)
 	Run.pacts.assign(page.pacts)
 	Run.materials = page.materials
@@ -91,6 +95,9 @@ static func open(stage: DescentStage, page: Dictionary) -> void:
 		if key in Run.fortune and typeof(Run.fortune.get(key)) == typeof(page.fate[key]):
 			if page.fate[key] is Array:
 				Run.fortune.get(key).assign(page.fate[key])
+			elif page.fate[key] is Dictionary:
+				# 예전 판에서 적은 것에는 새로 생긴 칸이 없다.
+				Run.fortune.get(key).merge(page.fate[key], true)
 			else:
 				Run.fortune.set(key, page.fate[key])
 	Run.rng.state = page.dice[0]

@@ -65,7 +65,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is CampStage else "hud,map,draw,cards,bet,jackpot,myth,keep,forge,event,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,book,story,regions,enemies,sets,relics,pages,history,smith,set0,set1,set2,set3" if stage is CampStage else "hud,map,draw,cards,bet,jackpot,myth,keep,forge,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				if shot == "looks" and OS.has_environment("OUTFIT"):
@@ -76,13 +76,23 @@ func _run(stage: Stage) -> void:
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
 				if shot == "gear":
 					(ui.modal as InventoryMenu).show_detail(Profile.bag[4], false)
-			"quests", "story", "regions", "enemies", "sets", "relics", "materials", "pages", "history":
+			"quests", "book", "story", "regions", "enemies", "sets", "relics", "pages", "history":
 				for scene: String in ["prologue", "world", "crypt.won", "crypt.after", "frost.arrive", "camp.1", "trail.1", "draft.first", "draft.crypt", "draft.frost"]:
 					Profile.see(scene)
 				CodexMenu.chapter = _env("CHAPTER", "crypt")
+				CodexMenu.bundle = StringName(_env("BUNDLE", ""))
+				CodexMenu.picked = _env("CARD", "")
+				for boon in CardBook.all():
+					if hash(boon.id) % 4 != 0:
+						Profile.cards[String(boon.id)] = {"runs": 1 + absi(hash(boon.id)) % 9, "best": 3 + absi(hash(boon.id)) % 13, "wins": int(hash(boon.id) % 5 == 1)}
+				for fusion: FusionData in Database.table("fusions").values().slice(0, 20):
+					Profile.cards[CardBook.fusion_key(fusion)] = {"runs": 2, "best": 9}
 				var codex := CodexMenu.new()
-				codex.page = ["quests", "story", "regions", "enemies", "sets", "relics", "materials", "pages", "history"].find(shot)
+				codex.page = ["quests", "book", "story", "regions", "enemies", "sets", "relics", "pages", "history"].find(shot)
 				ui.show_modal(codex)
+			"deck":
+				ui.open_draw()
+				(ui.modal as DrawMenu).open_deck()
 			"abyss":
 				ui.show_modal(RegionMenu.new())
 			"vows":

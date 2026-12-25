@@ -1,6 +1,6 @@
 class_name CodexMenu
 extends TabMenu
-## 도감: 의뢰, 이야기, 지역, 몬스터, 유물, 기록 조각, 최근 탐험.
+## 도감: 의뢰, 패첩, 이야기, 지역, 몬스터, 장비 세트, 유물, 기록 조각, 최근 탐험.
 
 const UNKNOWN := preload("res://assets/icons/uncertainty.svg")
 const RANKS := {EnemyData.Rank.ELITE: "정예", EnemyData.Rank.MINIBOSS: "중간 보스", EnemyData.Rank.BOSS: "지역 보스", EnemyData.Rank.FINAL_BOSS: "최종 보스"}
@@ -14,6 +14,9 @@ static var place := &"crypt"
 static var group := "fate"
 static var chapter := "prologue"
 static var kit := &"crypt"
+## 보고 있던 카드 묶음과 카드. 묶음이 비어 있으면 지금 직업의 것
+static var bundle := &""
+static var picked := ""
 
 
 func _init() -> void:
@@ -23,7 +26,7 @@ func _init() -> void:
 
 func _tabs() -> Array:
 	var ready_count := AchievementData.waiting()
-	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["이야기", _story], ["지역", _regions], ["몬스터", _enemies], ["장비 세트", _sets], ["유물", _relics], ["재료", _materials], ["기록 조각", _pages], ["탐험 기록", _history]]
+	return [["의뢰" + (" (%d)" % ready_count if ready_count else ""), _quests], ["패첩", _cards], ["이야기", _story], ["지역", _regions], ["몬스터", _enemies], ["장비 세트", _sets], ["유물", _relics], ["기록 조각", _pages], ["탐험 기록", _history]]
 
 
 ## 왼쪽 목록에서 하나를 고르고 오른쪽에서 자세히 보는 틀. 오른쪽 칸을 돌려준다.
@@ -145,6 +148,107 @@ func _quest(list: Control, goal: AchievementData) -> void:
 				Sfx.play(&"upgrade", -3.0)
 				_buttons[0].text = _tabs()[0][0]
 				refresh.call_deferred(), 180))
+
+
+## 카드를 모아 보는 쪽. 왼쪽에서 묶음을, 가운데에서 카드를 고르고, 오른쪽에서 크게 본다.
+func _cards(_host: Control) -> void:
+	if bundle == &"":
+		bundle = Profile.class_id
+	var entries := []
+	var add := func(id: StringName, text: String, icon: Texture2D, color: Color) -> void:
+		var pack := CardBook.of(id)
+		var have := CardBook.found(pack)
+		entries.append({"name": text, "icon": icon, "color": color, "on": id == bundle, "hot": have == pack.size(), "note": "%d / %d" % [have, pack.size()], "pick": func() -> void:
+			bundle = id
+			picked = ""})
+	for data in ClassMenu.ordered():
+		add.call(data.id, data.display_name, data.builds[0].icon, data.power_color.lightened(0.15))
+	add.call(&"common", "모든 직업", GROUP_ICONS.battle, UiStyle.TEXT)
+	add.call(&"fate", ClassData.LUCK.display_name, ClassData.LUCK.icon, UiStyle.GOLD)
+	add.call(&"pair", "둘이서", preload("res://assets/icons/hearts.svg"), Color(0.6, 0.85, 1.0))
+	var box := _side_list(entries, UiStyle.GOLD_DIM, 47.0)
+	var whose := Database.player_class(bundle)
+	var pack := CardBook.of(bundle)
+	var fusions := FusionData.of(bundle) if whose else ([] as Array[FusionData])
+	var row := UiStyle.row(box, 26)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override(&"h_separation", 11)
+	grid.add_theme_constant_override(&"v_separation", 11)
+	var shelf := UiStyle.scroll(row, Vector2(816, 730))
+	# 금테의 빛이 굴림 칸의 가장자리에서 잘리지 않게 조금 띄운다.
+	var margin := MarginContainer.new()
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_bottom"]:
+		margin.add_theme_constant_override(side, 8)
+	shelf.add_child(margin)
+	margin.add_child(grid)
+	var keys := pack.map(func(b: BoonData) -> String: return String(b.id)) + fusions.map(CardBook.fusion_key)
+	if not keys.has(picked):
+		var known := keys.filter(func(k: String) -> bool: return Profile.cards.has(k))
+		picked = known.back() if known else keys[0]
+	for boon in pack:
+		grid.add_child(SmallCard.make(boon.icon, boon.display_name, boon.color(), CardBook.rim(String(boon.id)), picked == String(boon.id), _look_at.bind(String(boon.id))))
+	for fusion in fusions:
+		grid.add_child(SmallCard.make(fusion.icon, fusion.display_name, fusion.color, CardBook.rim(CardBook.fusion_key(fusion)), picked == CardBook.fusion_key(fusion), _look_at.bind(CardBook.fusion_key(fusion))))
+	_card_side(UiStyle.column(row, 380, 10), whose if whose else Database.player_class(Profile.class_id))
+
+
+func _look_at(key: String) -> void:
+	picked = key
+	refresh.call_deferred()
+
+
+## 고른 카드를 크게 보여 주고, 그 카드와 함께한 판을 적는다.
+func _card_side(side: VBoxContainer, whose: ClassData) -> void:
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	var every := CardBook.all()
+	var rims := [0, 0, 0, 0]
+	for boon in every:
+		rims[CardBook.rim(String(boon.id))] += 1
+	var sum := UiStyle.row(side, 18)
+	sum.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part: Array in [["모은 카드  %d / %d" % [every.size() - rims[0], every.size()], UiStyle.TEXT], ["은테 %d" % rims[2], CardBook.RIM_COLORS[2]], ["금테 %d" % rims[3], CardBook.RIM_COLORS[3]]]:
+		sum.add_child(UiStyle.label(part[0], UiStyle.HEAD_FONT, 20, part[1]))
+	side.add_child(UiStyle.rule())
+	var known := Profile.cards.has(picked)
+	var mine := CardBook.record(picked)
+	if picked.begins_with(CardBook.FUSION):
+		var fusion: FusionData = Database.table("fusions")[StringName(picked.trim_prefix(CardBook.FUSION))]
+		var frame := UiStyle.card(side, Vector2(FateCard.BOX.x, 0), fusion.color.darkened(0.2), Color(fusion.color.r * 0.1, fusion.color.g * 0.1, fusion.color.b * 0.12, 0.97))
+		frame.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		frame.add_child(UiStyle.label("융합", UiStyle.HEAD_FONT, 23, fusion.color))
+		frame.add_child(UiStyle.icon(fusion.icon if known else UNKNOWN, 110, fusion.color.lightened(0.3)))
+		frame.add_child(UiStyle.label(fusion.display_name if known else "???", UiStyle.HEAD_FONT, 28, fusion.color.lightened(0.35)))
+		frame.add_child(UiStyle.rule(0.0, fusion.color.darkened(0.4)))
+		# 만드는 법은 처음부터 보여 준다. 무엇을 모을지 정하는 데 쓴다.
+		for line: String in [fusion.recipe()] + ([fusion.description] if known else []):
+			var text := UiStyle.label(line, UiStyle.BODY_FONT, 20)
+			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			frame.add_child(text)
+	else:
+		var boon := Database.boon(StringName(picked))
+		var card := FateCard.make(boon, whose, boon.tier)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		side.add_child(card)
+		card.card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.card.focus_mode = Control.FOCUS_NONE
+		if known:
+			card.flip(true)
+	var note := func(text: String, color: Color, size := 18) -> void:
+		var line := UiStyle.label(text, UiStyle.BODY_FONT, size, color)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		side.add_child(line)
+	if not known:
+		note.call("아직 깨워 본 적이 없다" if picked.begins_with(CardBook.FUSION) else "둘이서 내려가야 나온다" if bundle == &"pair" else "아직 가져 본 적이 없다", UiStyle.TEXT_DIM)
+		return
+	note.call("%d판에서 가졌다%s%s" % [mine.runs, "   ·   %d번 이겼다" % mine.wins if mine.get("wins", 0) else "", "   ·   %d걸음" % mine.best if mine.get("best", 0) else ""], UiStyle.TEXT)
+	match CardBook.rim(picked):
+		CardBook.Rim.SEEN:
+			note.call("은테까지 %d판" % (CardBook.SILVER_RUNS - mine.runs), CardBook.RIM_COLORS[CardBook.Rim.SILVER].darkened(0.2))
+		CardBook.Rim.SILVER:
+			note.call("이것을 든 채로 끝의 목소리를 이기면 금테", UiStyle.GOLD)
+		CardBook.Rim.GOLD:
+			note.call("금테", CardBook.RIM_COLORS[CardBook.Rim.GOLD], 22)
 
 
 func _regions(_host: Control) -> void:
@@ -287,21 +391,6 @@ func _relics(host: Control) -> void:
 			var cell := UiStyle.column(grid, 480)
 			entry(cell, item.icon if known else UNKNOWN, item.tint if known and item.tint != Color.WHITE else region.accent if known else UiStyle.TEXT_DIM, item.display_name if known else "???",
 				region.display_name, Database.boon(item.effect).description if known else "보스나 숨겨진 방의 상자에서 나온다.")
-
-
-func _materials(host: Control) -> void:
-	var box := UiStyle.card(host, BODY)
-	box.add_child(UiStyle.text("재료는 그 지역의 적과 상자에서 나온다. 대장간에서 장비의 등급을 올리거나 각인을 새길 때 쓴다.", UiStyle.TEXT_DIM.lightened(0.15), 19))
-	box.add_child(UiStyle.rule())
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override(&"h_separation", 40)
-	grid.add_theme_constant_override(&"v_separation", 26)
-	box.add_child(grid)
-	for kind in MaterialData.ordered():
-		var inner := entry(UiStyle.column(grid, 760), kind.icon, kind.color, kind.display_name, "%d개" % Profile.materials.get(String(kind.id), 0), kind.lore, 64)
-		var region := Database.region(kind.region)
-		inner.add_child(UiStyle.text("%s    각인: %s" % [region.display_name if region.is_open() else "???", kind.imprint_text()], kind.color.lightened(0.2), 17))
 
 
 ## 지금 직업이 겪은 이야기를 다시 읽는다. 던전의 자막은 싸우느라 놓치기 쉽다.

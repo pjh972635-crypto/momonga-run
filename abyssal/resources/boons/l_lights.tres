@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/lantern-flame.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_lights"
+display_name = "길잃은 등불"
+description = "등불 셋이 몸을 맴돌다가 8m 안의 적에게 날아가 터진다. 저마다 공격력의 60%. 3초 뒤 되살아난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire", &"storm", &"beast", &"judgement", &"brood", &"hex"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_lights"
+tier = 3

@@ -44,6 +44,8 @@ var endless: Dictionary = {}
 var descent: Dictionary = {}
 ## 내려가던 길 (Bookmark가 읽고 쓴다)
 var bookmark := ""
+## 패첩 (CardBook): 증강의 이름 -> {runs, wins, best}
+var cards: Dictionary = {}
 ## 첫걸음 안내를 마쳤는가.
 var coached := false
 ## 고른 난이도. Run.DIFFICULTIES의 순서.
@@ -94,6 +96,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	claimed.clear()
 	history.clear()
 	endless = {}
+	cards = {}
 	descent = {}
 	bookmark = ""
 	shards = 0
@@ -134,7 +137,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "cards": cards, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -266,6 +269,10 @@ func _apply(data: Dictionary) -> bool:
 	var journeys := _map(data.get("descent"))
 	for owner_class: String in journeys:
 		descent[owner_class] = _ints(_map(journeys[owner_class]))
+	cards = {}
+	var pack := _map(data.get("cards"))
+	for key: String in pack:
+		cards[key] = _ints(_map(pack[key]))
 	looks = {}
 	var saved_looks: Dictionary = _map(data.get("looks"))
 	for owner_class: String in saved_looks:

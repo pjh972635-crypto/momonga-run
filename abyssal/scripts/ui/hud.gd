@@ -627,6 +627,7 @@ func status_list() -> Array:
 		list.append(garb)
 	if _player.relics.gear > 0:
 		list.append([preload("res://assets/icons/gears.svg"), Color(1.0, 0.7, 0.35), -1.0, "톱니 %d" % _player.relics.gear])
+	list.append_array(_player.legends.status())
 	list.append_array(_player.luck.status())
 	list.append_array(_player.pair.status())
 	for pact in Run.pacts:

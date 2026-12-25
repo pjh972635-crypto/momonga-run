@@ -247,7 +247,7 @@ func _state() -> Dictionary:
 	var fate := Run.fortune
 	return {
 		"seed": Run.run_seed, "wave": _stage.wave, "door": _stage.door, "won": _stage.won, "destiny": Run.destiny, "level": Run.level, "gold": Run.gold,
-		"boons": Run.boons.duplicate(), "pacts": Run.pacts.duplicate(true), "loot": Run.loot.size() + get_tree().get_nodes_in_group(&"drops").filter(func(d: Node) -> bool: return d is ItemDrop).size(), "laws": _stage.laws.duplicate(), "kills": Run.stats.kills,
+		"boons": Run.boons.duplicate(), "met": Run.met.duplicate(), "pacts": Run.pacts.duplicate(true), "loot": Run.loot.size() + get_tree().get_nodes_in_group(&"drops").filter(func(d: Node) -> bool: return d is ItemDrop).size(), "laws": _stage.laws.duplicate(), "kills": Run.stats.kills,
 		"fate": [fate.souls, fate.paid, fate.free, fate.luck, fate.dice, fate.dry, fate.room, fate.keeps, fate.kept.duplicate(), fate.step, fate.rate, fate.merge, fate.debt, fate.tally.duplicate()],
 		"dice": [Run.rng.state, _stage._law_rng.state], "attack": roundi(_player.attack_power), "body": [roundi(_player.health), roundi(_player.max_health)], "mending": snappedf(_player.mending, 0.01),
 		"edge": _stage.edge.snappedf(0.001), "doors": _stage.doors.map(func(d: FateDoor) -> StringName: return d.id), "theme": _stage.region.id}
@@ -261,6 +261,7 @@ func _reboot() -> void:
 	get_tree().change_scene_to_file(Router.MENU)
 	await get_tree().scene_changed
 	Run.boons.clear()
+	Run.met.clear()
 	Run.pacts.clear()
 	Run.fortune = Fortune.new()
 	Run.gold = 0

@@ -635,6 +635,7 @@ func _hear_act(kind: int, index: int, changes: Dictionary, facing: float, aim: V
 		mate.act(kind, index, changes, facing, aim, at, power, haste)
 		if kind == 2 and not mate.is_dead:
 			me().pair.on_mate_skill()
+			mate.legends.on_skill()
 
 
 func show_dodge(way: Vector3) -> void:
@@ -711,6 +712,7 @@ func _tick_lift(delta: float) -> void:
 	_lift = clampf(_lift + (delta / LIFT_TIME * own.pair.lift_speed() if near else -delta), 0.0, 1.0)
 	if _lift >= 1.0:
 		_lift = 0.0
+		own.pair.count("lifts")
 		tell("rise", [own.pair.lift_health(LIFT_HEALTH)])
 		mate.stand()
 		Sfx.play(&"heal", -3.0)
@@ -777,6 +779,7 @@ func on_jackpot(tier: int) -> void:
 func _hear_jackpot(step: int, tier: int) -> void:
 	_jack.theirs.append([step, tier])
 	if me() and me().pair.fx(&"d_echo"):
+		me().pair.count("echoes")
 		Run.fortune.gift(1)
 		Events.toast.emit("겹운:  공짜 뽑기 1", Database.boon(&"d_echo").icon, UiStyle.GOLD_BRIGHT)
 	if not _match_jackpots(step) and _jack.paid != step:

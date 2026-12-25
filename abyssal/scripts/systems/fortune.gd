@@ -22,7 +22,7 @@ var paid := 0
 ## 값 없이 뽑을 수 있는 횟수.
 var free := 0
 var luck := 0
-## 공짜로 한 장을 다시 굴릴 수 있는 주사위.
+## 한 장을 다시 굴릴 수 있는 주사위.
 var dice := DICE
 ## 전설 없이 지나간 뽑기 수.
 var dry := 0
@@ -37,10 +37,8 @@ var seats := Fate.CARDS
 var board: Array[BoonData] = []
 ## 이 판에 덤으로 놓인 맡긴 장의 수. 언제나 뒤쪽에 있고 색을 맞출 때는 세지 않는다.
 var extra := 0
-## 이 판에서 값을 치르고 다시 굴린 횟수.
-var tries := 0
 ## 이 판에서 다시 굴린 적이 있는가. (기록용)
-var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1, "echoes": 0}
+var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1, "echoes": 0, "free": 0, "gained": 0}
 ## 나중에 뽑겠다고 창을 닫았다. 다음 싸움이 끝나면 다시 묻는다.
 var waiting := false
 
@@ -71,6 +69,8 @@ var rolls := 0
 var tight := false
 ## 앞으로 이만큼의 뽑기는 희귀 이상만 나온다.
 var blessed := 0
+## 이번 판의 덱에 없는 증강 (Deck). 뽑기, 걸기, 합성 어디에서도 나오지 않는다.
+var absent: Dictionary[StringName, bool] = {}
 ## 갚을 혼. 남아 있으면 들어오는 혼의 절반이 여기로 간다.
 var debt := 0
 
@@ -179,6 +179,7 @@ func gain(amount: int) -> void:
 		debt -= share
 		amount -= share
 	souls = maxi(0, souls + amount)
+	tally.gained += maxi(amount, 0)
 	var able := souls >= cost_at(paid)
 	if able and not _told:
 		_told = true
@@ -199,10 +200,10 @@ func deal(effects: Dictionary, who: StringName) -> bool:
 		return false
 	if free > 0:
 		free -= 1
+		tally.free += 1
 	else:
 		souls -= cost_at(paid)
 		paid += 1
-	tries = 0
 	_rolled = 0
 	extra = 0
 	_floor = floor_tier()
@@ -232,12 +233,8 @@ func is_jackpot() -> bool:
 	return jackpots and Fate.is_jackpot(fresh())
 
 
-func redraw_price() -> int:
-	return 0 if _rolled < rolls or dice > 0 else Fate.redraw_cost(cost_at(paid), tries)
-
-
 func can_redraw(index: int) -> bool:
-	return index >= 0 and index < board.size() - extra and seats >= Fate.CARDS and not is_jackpot() and souls >= redraw_price()
+	return index >= 0 and index < board.size() - extra and seats >= Fate.CARDS and not is_jackpot() and free_rolls() > 0
 
 
 ## 한 장만 다시 굴린다.
@@ -251,11 +248,8 @@ func redraw(index: int, effects: Dictionary, who: StringName) -> bool:
 		next = Fate.raised(next, Run.boons, effects, who, Run.rng, lift, board)
 	if _rolled < rolls:
 		_rolled += 1
-	elif dice > 0:
-		dice -= 1
 	else:
-		souls -= redraw_price()
-		tries += 1
+		dice -= 1
 	board[index] = next
 	tally.redraws += 1
 	tally.best = maxi(tally.best, next.tier)

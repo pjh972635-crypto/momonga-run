@@ -33,6 +33,8 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"descent_wins": return Profile.descent_wins()
 		&"depth": return Profile.descent_depth()
 		&"fates": return Profile.fates_won()
+		&"cards": return CardBook.count(CardBook.Rim.SEEN)
+		&"gilded": return CardBook.count(CardBook.Rim.GOLD)
 		&"vow_best": return Profile.vow_best.values().max() if Profile.vow_best else 0
 		&"drafts": return Database.table("enemies").values().filter(func(e: EnemyData) -> bool: return e.sketch and Profile.codex.has(String(e.id))).size()
 		&"vow_regions": return Profile.vow_best.size()
@@ -63,6 +65,8 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"descent_wins": return "끝의 목소리를 %d번 이기기" % amount
 		&"depth": return "한 판에 %d걸음 내려가기" % amount
 		&"fates": return "운명 %d가지로 이기기" % amount
+		&"cards": return "패첩에 카드 %d장 모으기" % amount
+		&"gilded": return "금테 두른 카드 %d장" % amount
 		&"jackpots": return "같은 색 셋을 %d번 펴기" % amount
 		&"bets_won": return "걸기에서 %d번 이기기" % amount
 		&"forges": return "능력을 %d번 합치기" % amount

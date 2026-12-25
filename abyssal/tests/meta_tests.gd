@@ -81,7 +81,7 @@ func test_goals_reachable() -> void:
 	var count := func(table: String, filter: Callable) -> int: return Database.table(table).values().filter(filter).size()
 	var limits := {&"gear": count.call("items", func(i: ItemData) -> bool: return i.slot in PlayerLook.SLOT_PARTS), &"sets": SetData.ordered().size(),
 		&"clear_all": RegionData.ordered().size(), &"classes": Database.table("classes").size(), &"species": Database.table("enemies").size(),
-		&"pages": Database.table("pages").size(), &"relics": count.call("items", func(i: ItemData) -> bool: return i.slot == "relic")}
+		&"pages": Database.table("pages").size(), &"cards": CardBook.all().size(), &"gilded": CardBook.all().size(), &"relics": count.call("items", func(i: ItemData) -> bool: return i.slot == "relic")}
 	var bad: Array = []
 	var goals: Array = Database.table("achievements").values() + Database.table("cosmetics").values()
 	for entry: Resource in goals:

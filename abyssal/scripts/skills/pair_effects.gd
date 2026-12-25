@@ -16,6 +16,8 @@ const STAR_REACH := 9.0
 const STAR := 2.0
 
 var player: Player
+## 이번 판에서 서로에게 해 준 일: 이름 -> 합계
+var tally := {}
 ## 동료가 때린 적의 번호 -> 남은 시간
 var _marked: Dictionary[int, float] = {}
 var _share := 0.0
@@ -36,6 +38,10 @@ func fx(effect: StringName) -> int:
 	return player.effects.get(effect, 0) if not player.echo and Coop.is_on() else 0
 
 
+func count(what: String, amount := 1.0) -> void:
+	tally[what] = tally.get(what, 0.0) + amount
+
+
 func _physics_process(delta: float) -> void:
 	for id: int in _marked.keys():
 		_marked[id] -= delta
@@ -46,6 +52,7 @@ func _physics_process(delta: float) -> void:
 		_share_wait = SHARE_STEP
 		if Coop.mate_stands():
 			Coop.tell("share", [_share])
+			count("gave", _share)
 		_share = 0.0
 
 
@@ -74,7 +81,10 @@ func taken_multiplier() -> float:
 
 
 func against(target: Combatant) -> float:
-	return 1.0 + FOLLOW * fx(&"d_follow") if _marked.has(target.get_instance_id()) else 1.0
+	if not _marked.has(target.get_instance_id()):
+		return 1.0
+	count("followed")
+	return 1.0 + FOLLOW * fx(&"d_follow")
 
 
 func lift_speed() -> float:
@@ -101,6 +111,7 @@ func on_heal(amount: float) -> void:
 func take_share(amount: float) -> void:
 	_taking = true
 	player.heal(clampf(amount, 0.0, player.max_health))
+	count("got", amount)
 	_taking = false
 
 
@@ -114,6 +125,7 @@ func on_mate_skill() -> void:
 			best = foe
 	if best == null:
 		return
+	count("stars")
 	Vfx.beam(best.global_position, Coop.friend_color(), 1.8)
 	player.boon_effects.blast.call_deferred(best.global_position, 2.4, STAR, Coop.friend_color(), AttackData.Element.NONE, 0.0, 26.0)
 	Sfx.play(&"zap", -8.0)

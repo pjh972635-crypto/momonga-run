@@ -22,6 +22,8 @@ func _ready() -> void:
 	_bets()
 	_draws()
 	_forge()
+	_book()
+	_deck()
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -65,6 +67,7 @@ func _near(a: float, b: float, gap := 0.001) -> bool:
 func _offers() -> void:
 	print("[나올 때와 나오지 않을 때]")
 	_new()
+	Run.fortune.absent.clear()
 	var ids := Fate.pool({}, {}, &"mage").map(func(b: BoonData) -> StringName: return b.id)
 	check("열여섯이 모두 뽑기에 있다", LINE.all(func(id: StringName) -> bool: return ids.has(id)), LINE.filter(func(id: StringName) -> bool: return not ids.has(id)))
 	for rule: Array in [[{"bets": false}, [&"f_nerve", &"f_hope", &"f_net", &"f_streak", &"f_wheel"]], [{"jackpots": false}, [&"f_crown", &"f_double"]], [{"merge": 0}, [&"f_anvil", &"f_recycle"]], [{"seats": 1}, [&"f_spare", &"f_crown", &"f_double"]]]:
@@ -176,6 +179,88 @@ func _forge() -> void:
 	check("살아 있는 카드: 가장 낮은 하나가 한 등급 자란다", fine)
 	var fate := _new([&"f_alive"])
 	check("신화뿐이면 자라지 않는다", fate.ripen({}, &"knight").is_empty())
+
+
+## 패첩: 가져 본 카드가 판마다 적히고, 테가 자라고, 저장되고, 책갈피를 지나도 남는다.
+func _book() -> void:
+	print("[패첩]")
+	Profile.cards = {}
+	var play := func(boons: Array, step: int, won: bool, melted: Array = []) -> Dictionary:
+		Run.region_id = Run.DESCENT
+		_new(boons)
+		for id: StringName in melted:
+			Run.drop_boon(id)
+		Run.stats.rooms = step
+		return Run.finish(won)
+	var first: Dictionary = play.call([&"might", &"f_nerve"], 4, false)
+	check("처음 가진 카드가 결과에 나온다", first.cards == (["might", "f_nerve"] as Array[String]), first.cards)
+	check("가져 본 카드는 앞면", CardBook.rim("might") == CardBook.Rim.SEEN and CardBook.rim("iron") == CardBook.Rim.NONE)
+	check("두 번째 판에는 새 카드가 아니다", play.call([&"might"], 9, false).cards.is_empty() and Profile.cards.might == {"runs": 2, "best": 9})
+	for i in 3:
+		play.call([&"might", &"might"], 2, false)
+	check("다섯 판이면 은테. 한 판에 두 장이어도 한 번", CardBook.rim("might") == CardBook.Rim.SILVER and Profile.cards.might.runs == 5 and Profile.cards.might.best == 9)
+	play.call([&"iron", &"keen"], 16, true, [&"iron"])
+	check("든 채로 이기면 금테, 녹인 것은 아니다", CardBook.rim("keen") == CardBook.Rim.GOLD and CardBook.rim("iron") == CardBook.Rim.SEEN)
+	Run.region_id = &"crypt"
+	_new([&"swift"])
+	Run.finish(true)
+	check("옛길의 돌파로는 금테가 되지 않는다", CardBook.rim("swift") == CardBook.Rim.SEEN)
+	var fusion: FusionData = FusionData.of(&"knight")[0]
+	var parts: Array = []
+	for build: BuildData in [fusion.first, fusion.second]:
+		parts.append_array(CardBook.of(&"knight").filter(func(b: BoonData) -> bool: return b.tags.has(build.id)).slice(0, 2).map(func(b: BoonData) -> StringName: return b.id))
+	play.call(parts, 5, false)
+	check("깨운 융합도 적힌다", Profile.cards.has(CardBook.fusion_key(fusion)), [parts, Profile.cards.keys()])
+	Profile.save()
+	var kept := Profile.cards.duplicate(true)
+	Profile.cards = {}
+	Profile.load_from_disk()
+	check("저장했다 읽어도 같다", Profile.cards == kept)
+	check("유물은 카드가 아니다", not CardBook.all().any(func(b: BoonData) -> bool: return b.relic))
+	var every := 0
+	for bundle: StringName in Database.table("classes").keys() + [&"common", &"fate", &"pair"]:
+		every += CardBook.of(bundle).size()
+	check("모든 카드가 꼭 한 묶음에 있다", every == CardBook.all().size(), [every, CardBook.all().size()])
+	check("열두 장을 모으기 전에는 새 카드라 적지 않는다", not CardBook.is_new(Database.boon(&"stride")))
+	Profile.reset(&"knight")
+	Run.region_id = &"crypt"
+
+
+## 이번 판의 덱: 시드가 정하고, 없는 카드는 어떤 길로도 나오지 않는다.
+func _deck() -> void:
+	print("[이번 판의 덱]")
+	check("같은 시드면 같은 덱", Deck.missing(7) == Deck.missing(7) and Deck.missing(7) != Deck.missing(8))
+	var often := {}
+	var right := true
+	var burnt := true
+	for i in 200:
+		var gone := Deck.missing(i + 1)
+		for id in gone:
+			often[id] = often.get(id, 0) + 1
+		right = right and gone.keys().all(func(id: StringName) -> bool: return Deck.is_mixed(Database.boon(id)))
+		burnt = burnt and (gone.has(&"burn") == gone.has(&"burn_explode"))
+		for tier in [2, 3, 4]:
+			var shelf := CardBook.all().filter(func(b: BoonData) -> bool: return b.tier == tier and Deck.is_mixed(b) and not b.requires)
+			var left := shelf.filter(func(b: BoonData) -> bool: return not gone.has(b.id)).size()
+			right = right and left == ceili(shelf.size() * Deck.SHARE[tier])
+	check("직업 카드와 둘이서 쓰는 카드, 낮은 등급은 빠지지 않고, 등급마다 정한 몫만 남는다", right)
+	check("불길이 없으면 불길을 터뜨리는 카드도 없다", burnt)
+	var mixed := CardBook.all().filter(Deck.is_mixed)
+	check("어느 카드도 늘 있거나 늘 없지 않다", mixed.all(func(b: BoonData) -> bool: return often.get(b.id, 0) in range(30, 151)), [mixed.map(func(b: BoonData) -> int: return often.get(b.id, 0))])
+	_new([], 9)
+	var fate := Run.fortune
+	check("판을 시작하면 덱이 정해진다", fate.absent == Deck.missing(9) and fate.absent.size() > 10)
+	var leak := 0
+	for i in 400:
+		for card in Fate.deal({}, {}, &"mage", Run.rng, 10, i % 5 == 0):
+			leak += int(fate.absent.has(card.id))
+		var made := Fate.forge([&"l_second", &"l_second", &"l_second"] as Array[StringName], {}, {}, &"mage", Run.rng, 10)
+		leak += int(fate.absent.has(made.id))
+		var won := Fate.gamble(Database.boon(&"might"), {}, {}, &"mage", Run.rng, 10, [], 0.0)
+		leak += int(fate.absent.has(won.id))
+	check("뽑기, 합성, 걸기 어디에서도 없는 카드가 나오지 않는다", leak == 0, leak)
+	check("덱 쪽에는 이 직업이 만날 수 있는 것만", range(2, 5).all(func(t: int) -> bool: return Deck.of(t, &"mage").all(func(b: BoonData) -> bool: return not fate.absent.has(b.id) and (b.classes.is_empty() or b.classes.has(&"mage")) and b.asks != &"pair")) and Deck.of(4, &"mage").size() == 5, Deck.of(4, &"mage").size())
+	Run.active = false
 
 
 func _fight() -> void:

@@ -74,6 +74,7 @@ var active_builds: Array[StringName] = []
 var relics: RelicEffects
 var sets: SetEffects
 var augments: AugmentEffects
+var legends: LegendEffects
 var luck: LuckEffects
 var pair: PairEffects
 ## 뛰어내려 찍는 충격의 남은 대기시간.
@@ -153,6 +154,8 @@ func _ready() -> void:
 	add_child(sets)
 	augments = AugmentEffects.new()
 	add_child(augments)
+	legends = LegendEffects.new()
+	add_child(legends)
 	luck = LuckEffects.new()
 	add_child(luck)
 	pair = PairEffects.new()
@@ -330,6 +333,7 @@ func heal(amount: float) -> void:
 	pair.on_heal(amount)
 	if amount - healed > 0.01:
 		kit.on_overheal(amount - healed)
+		legends.on_overheal(amount - healed)
 
 
 ## 능력 창에 보여 줄 [이름, 값, 장비에서 오는 능력치 열쇠].
@@ -557,6 +561,7 @@ func _try_skill() -> bool:
 	relics.on_skill()
 	sets.on_skill()
 	augments.on_skill(_skill_index)
+	legends.on_skill()
 	return true
 
 
@@ -782,7 +787,7 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * sets.damage_multiplier() * augments.damage_multiplier() * luck.damage_multiplier() * pair.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * sets.damage_multiplier() * augments.damage_multiplier() * legends.damage_multiplier() * luck.damage_multiplier() * pair.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
 
 
@@ -825,7 +830,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:
-	dealt = relics.absorb(kit.soften(dealt, info))
+	dealt = relics.absorb(legends.absorb(kit.soften(dealt, info), info))
 	if shield <= 0.0:
 		return dealt
 	var blocked := minf(shield, dealt)

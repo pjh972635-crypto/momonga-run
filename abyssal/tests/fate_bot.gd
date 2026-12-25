@@ -37,7 +37,7 @@ static func _choose(menu: DrawMenu, fate: Fortune) -> void:
 		menu.pick(0)
 		return
 	var odd := _odd(fate) if fate.jackpots else -1
-	if odd >= 0 and (fate.free_rolls() > 0 or fate.tries < 1) and fate.can_redraw(odd):
+	if odd >= 0 and fate.can_redraw(odd):
 		menu.pick(odd)
 		menu.redraw()
 		return

@@ -173,6 +173,13 @@ func _show_face() -> void:
 	_face.add_child(body)
 	for note: Array in progress(boon, _class_data):
 		_face.add_child(UiStyle.label(note[0], UiStyle.BODY_FONT, font(16), note[1]))
+	var mark := CardBook.rim(String(boon.id))
+	if mark >= CardBook.Rim.SILVER or CardBook.is_new(boon):
+		var top := Control.new()
+		top.set_anchors_preset(Control.PRESET_FULL_RECT)
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top.draw.connect(_draw_mark.bind(top, mark))
+		card.add_child(top)
 
 
 static func font(points: int) -> int:
@@ -200,6 +207,13 @@ func shatter() -> void:
 	var fall := create_tween().set_parallel()
 	fall.tween_property(card, "scale", Vector2(1.15, 0.0), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	fall.tween_property(card, "modulate", Color(1.0, 0.25, 0.2, 0.0), 0.3)
+
+
+## 패첩의 테. 한 번도 가져 보지 않은 카드면 귀퉁이에 적어 준다.
+func _draw_mark(top: Control, mark: CardBook.Rim) -> void:
+	SmallCard.draw_rim(top, Rect2(Vector2.ZERO, BOX), mark, 16.0)
+	if mark == CardBook.Rim.NONE:
+		top.draw_string(UiStyle.HEAD_FONT, Vector2(BOX.x - 92.0, 38.0), "새 카드", HORIZONTAL_ALIGNMENT_RIGHT, 72.0, font(16), UiStyle.GOLD_BRIGHT)
 
 
 ## 이 증강을 얻으면 나아가는 시너지. 깨어나는 것이 먼저, 셋까지.

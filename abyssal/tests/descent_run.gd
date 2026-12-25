@@ -2,6 +2,7 @@ extends Node
 ## 봇이 이어지는 한 판을 처음부터 끝까지 내려간다. 걸음마다 걸린 시간, 남은 체력, 세기를 적는다.
 ## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 DIFFICULTY LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
 
+var _curve: PackedStringArray = []
 var _log: PackedStringArray = []
 var _book := ""
 var _from := 0.0
@@ -52,6 +53,10 @@ func _go() -> void:
 		_from = Run.stats.time
 		_hurt = Run.stats.damage_taken)
 	Events.room_cleared.connect(func(_r: DungeonLayout.Room) -> void:
+		var hand := [0, 0, 0, 0, 0]
+		for id in Run.boons:
+			hand[Database.boon(id).tier] += Run.boons[id]
+		_curve.append("/".join(hand.map(func(n: int) -> String: return str(n))))
 		var plan := stage.plan as DescentPlan
 		_log.append("%d%s%s:%.0fs hp%d%% -%d%% d%d" % [stage.wave - (0 if stage.wave == Run.stats.rooms else 1), "L" if DescentPlan.is_lord(int(Run.stats.rooms)) else "E" if stage.door.elite else "C" if stage.door.id == &"curse" else "S" if stage.door.id == &"shade" else "", ["", "떼", "냥", "폭", "저"][plan.kind if plan.number == Run.stats.rooms else 0], Run.stats.time - _from, roundi(stage.player.health * 100.0 / stage.player.max_health), roundi((Run.stats.damage_taken - _hurt) * 100.0 / stage.player.max_health), Run.fortune.tally.draws]))
 	var outcome := {"value": ""}
@@ -63,6 +68,11 @@ func _go() -> void:
 		await get_tree().process_frame
 		if _env("GOD", "0") == "1":
 			stage.player.health = stage.player.max_health
+		# RUSH=1: 적을 바로 쓰러뜨려 뽑기의 경제만 빨리 잰다.
+		if _env("RUSH", "0") == "1":
+			for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+				if not foe.is_dead and foe.state != Enemy.State.SPAWN:
+					foe.accept_drain(99999.0, stage.player)
 		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
 			FateBot.step(stage.ui.modal)
 		elif stage.ui.is_open() and stage.ui.modal is DestinyMenu:
@@ -84,7 +94,7 @@ func _go() -> void:
 				print("LEFT %s %s %s hp=%.0f%% sees=%s" % [foe.data.id, foe.global_position, Enemy.State.keys()[foe.state], foe.health / foe.max_health * 100.0, MeleeQuery.has_line_of_sight(foe.get_world_3d(), foe.global_position, stage.player.global_position)])
 			print("AT %s goal %s doors %d fight %s" % [stage.player.global_position, bot._next_goal(stage.player), stage.doors.size(), stage.in_combat])
 	var tally := Run.fortune.tally
-	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d own=%s | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), ",".join(Run.boons.keys().map(func(id: StringName) -> String: return "%s%s" % [id, "" if Run.boons[id] == 1 else "x%d" % Run.boons[id]])), ", ".join(_log)])
+	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d free=%d gained=%d curve=%s own=%s | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), tally.free, tally.gained, ",".join(_curve), ",".join(Run.boons.keys().map(func(id: StringName) -> String: return "%s%s" % [id, "" if Run.boons[id] == 1 else "x%d" % Run.boons[id]])), ", ".join(_log)])
 	if OS.has_environment("BOOK"):
 		FileAccess.open(OS.get_environment("BOOK"), FileAccess.WRITE).store_string(_book)
 	get_tree().quit(0)

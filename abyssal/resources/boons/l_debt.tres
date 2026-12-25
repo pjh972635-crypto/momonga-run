@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/scales.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_debt"
+display_name = "밀린 셈"
+description = "준 피해의 40%가 적에게 쌓였다가 3초 뒤 한꺼번에 터진다. 그 전에 쓰러지면 3m 안의 적들이 대신 치른다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm", &"pierce", &"hex", &"gaze", &"twin", &"counter", &"coil"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_debt"
+tier = 3

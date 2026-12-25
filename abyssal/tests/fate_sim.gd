@@ -61,22 +61,13 @@ func _run(habit: int, who: StringName, total: float, fights: int, run_seed: int)
 			done += 1
 			out.draws += 1
 			# 두 장이 같은 색이면 남은 한 장을 다시 굴린다.
-			var times := 0
 			while habit in [3, 4] and not Fate.is_jackpot(cards) and cards.size() == 3:
 				var odd := _odd(cards)
 				if odd < 0:
 					break
-				var tier := cards[(odd + 1) % 3].tier
-				var price := 0 if dice > 0 else Fate.redraw_cost(Fate.draw_cost(done - 1), times)
-				if habit == 4 and price > 0 and (Fate.jackpot_chance(tier, luck) * (POWER[tier] * 2.0) < price / 14.0):
+				if dice == 0:
 					break
-				if price > souls or times >= 4:
-					break
-				if dice > 0:
-					dice -= 1
-				else:
-					souls -= price
-				times += 1
+				dice -= 1
 				out.redraws += 1
 				var rest: Array[BoonData] = cards.duplicate()
 				var next := Fate.roll(Fate.pool(owned, effects, who, rest), owned, Fate.odds(luck), rng)

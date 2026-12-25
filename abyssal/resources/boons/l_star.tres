@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/falling-star.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_star"
+display_name = "떨어지는 별"
+description = "스킬을 쓰면 가장 가까운 적의 자리에 별이 떨어진다. 공격력의 180%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire", &"frost", &"lunar", &"charge", &"pressure", &"blast"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_star"
+tier = 3

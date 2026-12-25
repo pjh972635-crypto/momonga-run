@@ -24,8 +24,22 @@ func _fill() -> void:
 	_row = UiStyle.row(column, 26)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.custom_minimum_size.y = FateCard.BOX.y + 10
+	_show_myths()
 	_again = add_button("", again)
 	_lay()
+
+
+## 이번 판의 덱에 섞인 신화. 운명을 고르기 전에 무엇을 노릴 수 있는지 본다.
+func _show_myths() -> void:
+	var tone := BoonData.TIER_COLORS[BoonData.Tier.MYTHIC]
+	var row := UiStyle.row(column, 20)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(UiStyle.label("이번 판의 신화", UiStyle.HEAD_FONT, FateCard.font(21), tone))
+	for boon in Deck.of(BoonData.Tier.MYTHIC, Profile.class_id):
+		var cell := UiStyle.row(row, 7)
+		cell.tooltip_text = FateCard.words(boon)
+		cell.add_child(UiStyle.icon(boon.icon, 30, tone.lightened(0.3)))
+		cell.add_child(UiStyle.label(boon.display_name, UiStyle.BODY_FONT, FateCard.font(18), UiStyle.TEXT))
 
 
 func _lay() -> void:

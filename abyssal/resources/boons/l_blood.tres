@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/blood.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_blood"
+display_name = "넘치는 피"
+description = "준 피해의 2%만큼 회복한다. 가득 찬 몸에서 넘친 회복은 보호막이 된다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"leech", &"life", &"pact", &"rampage", &"bleed", &"devour"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_blood"
+tier = 3

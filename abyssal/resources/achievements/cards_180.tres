@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"cards_180"
+display_name = "거의 다 모은 이"
+group = "fate"
+order = 233
+goal = &"cards"
+goal_amount = 180
+gold = 8000
+shards = 200

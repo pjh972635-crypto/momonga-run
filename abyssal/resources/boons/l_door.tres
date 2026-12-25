@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/locked-door.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_door"
+display_name = "잠긴 문"
+description = "맞은 공격 하나를 통째로 막는다. 8초마다 다시 잠긴다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bulwark", &"sanctuary", &"pressure", &"phantom", &"life", &"twin"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_door"
+tier = 3

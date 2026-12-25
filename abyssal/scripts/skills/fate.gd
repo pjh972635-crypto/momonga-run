@@ -6,8 +6,8 @@ extends RefCounted
 const CARDS := 3
 const LUCK_MAX := 10
 ## 운 0과 운 10에서 등급이 나올 무게(%). 사이는 고르게 잇는다.
-const LOW: Array[float] = [50.0, 32.0, 15.0, 2.7, 0.3]
-const HIGH: Array[float] = [14.0, 25.0, 41.0, 16.0, 4.0]
+const LOW: Array[float] = [52.0, 32.0, 13.5, 2.3, 0.2]
+const HIGH: Array[float] = [20.0, 34.0, 36.0, 8.5, 1.5]
 ## 전설 없이 이만큼 뽑으면 다음 뽑기에 전설 이상이 한 장 반드시 있다.
 const PITY := 10
 ## 걸기가 성공해 한 등급 오를 확률. 신화는 걸 수 없다.
@@ -17,10 +17,10 @@ const LUCKY := 0.01
 ## 같은 등급 몇 개를 합쳐 한 등급 위 하나를 만드는가.
 const MERGE := 3
 ## 합성이 두 등급을 뛸 확률.
-const LEAP := 0.1
+const LEAP := 0.06
 ## 뽑기 값: 처음, 그리고 뽑을 때마다 오르는 만큼.
 const DRAW_FIRST := 24
-const DRAW_STEP := 6
+const DRAW_STEP := 10
 ## 녹이면 돌아오는 혼. 걸다가 깨지면 절반만 남는다.
 const WORTH: Array[int] = [8, 14, 24, 60, 150]
 ## 운을 다루는 증강 (계열 fate)의 값.
@@ -50,11 +50,6 @@ static func draw_cost(done: int, step := DRAW_STEP, rate := 1.0) -> int:
 
 static func luck_cost(luck: int) -> int:
 	return 50 + luck * 30
-
-
-## 한 장만 다시 굴리는 값. 같은 판에서 거듭할수록 비싸진다.
-static func redraw_cost(price: int, times: int) -> int:
-	return ceili(price * 0.9 * pow(1.7, times))
 
 
 static func raise_chance(tier: int, luck: int) -> float:
@@ -90,7 +85,7 @@ static func units(owned: Dictionary) -> int:
 static func pool(owned: Dictionary, effects: Dictionary, player_class: StringName, except: Array[BoonData] = []) -> Array[BoonData]:
 	var found: Array[BoonData] = []
 	for boon: BoonData in Database.table("boons").values():
-		if boon.relic or owned.get(boon.id, 0) >= boon.max_stacks or except.has(boon):
+		if boon.relic or owned.get(boon.id, 0) >= boon.max_stacks or except.has(boon) or Run.fortune.absent.has(boon.id):
 			continue
 		if boon.requires and not effects.has(boon.requires) or boon.asks and not Run.fortune.grants(boon.asks):
 			continue

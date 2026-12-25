@@ -178,8 +178,11 @@ func _ease() -> void:
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.
 func _news() -> void:
-	result.merge({"looks": [], "goals": []})
+	result.merge({"looks": [], "goals": [], "cards": []})
 	var lines: PackedStringArray = []
+	if result.cards:
+		var names: Array = result.cards.slice(0, 6).map(CardBook.title)
+		lines.append("새로 만난 카드:  " + ", ".join(names) + ("  외 %d장" % (result.cards.size() - 6) if result.cards.size() > 6 else ""))
 	if result.looks:
 		lines.append("새 외형:  " + ", ".join(result.looks.map(func(id: StringName) -> String: return Database.table("cosmetics")[id].display_name)))
 	if result.goals:

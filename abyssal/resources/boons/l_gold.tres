@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/locked-chest.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_gold"
+display_name = "황금의 무게"
+description = "가진 금화 100닢마다 피해가 2% 늘어난다. 40%까지."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_gold"
+tier = 3
