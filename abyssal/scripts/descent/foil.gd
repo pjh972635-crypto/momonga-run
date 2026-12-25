@@ -3,8 +3,8 @@ extends Node3D
 ## 지난날의 그늘: 심연이 누군가의 옛 모습을 입고 문 너머에 선다. 혼자 내려갈 때만 만난다.
 ## 지난 하루 셋을 되짚은 이에게는 자기 자신이, 그 밖에는 가끔 다른 주인공의 그늘이 온다.
 
-## 정예보다 세 배 질기고 주인보다는 무르다. 여기에 걸음의 배율이 곱해진다.
-const HEALTH := 1150.0
+## 정예보다 훨씬 질기고 주인보다는 무르다. 여기에 걸음의 배율이 곱해진다.
+const HEALTH := 2000.0
 const ATTACK := 21.0
 ## 빠르게 몰아치는 직업의 그늘은 그만큼 질기다.
 const STURDY: Dictionary[StringName, float] = {&"rogue": 1.15, &"ranger": 1.1, &"mage": 0.95, &"cleric": 0.95}
@@ -39,6 +39,8 @@ var enemy: Enemy
 var _figure: FoilBody
 var _mark: TrailMark
 var _shaken := false
+## 아직 들려주지 못한 마지막 이야기가 있다. 다음 싸움터로 내려가도 따라가 들려준다.
+var owed := false
 
 
 ## 이 걸음의 문 가운데 그늘의 문이 서는가. 서면 누구의 그늘인지, 아니면 빈 이름.
@@ -232,8 +234,13 @@ func pass_away() -> void:
 		Events.toast.emit(ItemFactory.title(item), ItemFactory.data(item).icon, ItemFactory.color(item))
 	Events.toast.emit("%s의 공격과 체력 +%d%%   조각 +%d" % [story.hero, roundi(StoryData.FOIL_POWER * 100.0), SHARDS], story.partner_icon, story.partner_color)
 	stage.player.refresh_stats()
+	owed = true
 	await get_tree().create_timer(1.6, false).timeout
 	while is_inside_tree() and (stage.ui.is_open() or Router.busy or stage.in_combat):
 		await get_tree().process_frame
+	owed = false
 	if is_inside_tree() and not stage.player.is_dead:
-		_talk("foil.won", func() -> void: stage.ui.hud.show_banner(title(), "지난날을 보내 주었다"))
+		_talk("foil.won", func() -> void:
+			stage.ui.hud.show_banner(title(), "지난날을 보내 주었다")
+			if stage.foil != self:
+				queue_free())

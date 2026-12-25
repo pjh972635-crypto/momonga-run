@@ -205,7 +205,7 @@ func _apply(data: Dictionary) -> bool:
 	var version := int(data.get("version", 0))
 	if version < 1 or version > VERSION:
 		return false
-	class_id = StringName(data.get("class", "knight"))
+	class_id = StringName(str(data.get("class", "knight")))
 	if Database.player_class(class_id) == null:
 		class_id = &"knight"
 	gold = int(data.get("gold", 0))

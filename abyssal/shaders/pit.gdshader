@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 // 구덩이에 담긴 것. 자리는 세계 좌표로 그리고, 벽에 가까울수록 어둡다.
 // 0 무덤, 1 얼음물, 2 깊은 물, 3 공허, 4 용암, 5 늪, 6 별, 7 먹, 8 심연의 입
 uniform int look = 0;
@@ -162,7 +163,7 @@ void fragment() {
 		ROUGHNESS = 0.12;
 	}
 	float shade = mix(0.35, 1.0, wall);
-	ALBEDO = color * shade;
-	EMISSION = shine * shade;
+	ALBEDO = give(color * shade);
+	EMISSION = give(shine * shade);
 	SPECULAR = 0.5;
 }

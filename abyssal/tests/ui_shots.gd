@@ -65,7 +65,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,draw,cards,bet,jackpot,myth,keep,forge,event,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is CampStage else "hud,map,draw,cards,bet,jackpot,myth,keep,forge,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				if shot == "looks" and OS.has_environment("OUTFIT"):

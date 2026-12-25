@@ -130,7 +130,7 @@ func _run_touch() -> void:
 			await _wait(DungeonStage)
 		Run.finish(false)
 		Router.go(Router.HUB)
-		await _test_hub(await _wait(HubStage))
+		await _test_hub(await _wait(CampStage))
 
 
 func _test_main_menu(menu: MainMenu) -> void:
@@ -160,7 +160,7 @@ func _test_main_menu(menu: MainMenu) -> void:
 	check("터치로 고른 직업", Profile.class_id == &"mage")
 
 
-## 첫 이야기: 손가락으로 대화를 넘기고, 메뉴에서 건너뛰어 마을로 간다.
+## 첫 이야기: 손가락으로 대화를 넘기고, 메뉴에서 건너뛰어 야영지로 간다.
 func _test_prologue(stage: PrologueStage) -> void:
 	await get_tree().create_timer(0.6).timeout
 	await _snap("prologue")
@@ -175,9 +175,9 @@ func _test_prologue(stage: PrologueStage) -> void:
 	await _tap(_spot_of(stage.ui.pad, &"pause"))
 	await get_tree().create_timer(0.5).timeout
 	check("메뉴에서 이야기를 건너뛴다", await _tap_button("건너뛰고"))
-	var hub: HubStage = await _wait(HubStage)
+	var hub: CampStage = await _wait(CampStage)
 	await get_tree().create_timer(0.6).timeout
-	check("건너뛰면 마을에서 시작한다", hub != null and Profile.has_seen("prologue"))
+	check("건너뛰면 야영지에서 시작한다", hub != null and Profile.has_seen("prologue"))
 	while hub.ui.is_open():
 		await _tap(Vector2(700, 500))
 		await _ticks(3)
@@ -364,14 +364,13 @@ func _test_menus(stage: DungeonStage) -> void:
 	await _modal_shot(stage.ui.modal, "result")
 
 
-func _test_hub(hub: HubStage) -> void:
+func _test_hub(hub: CampStage) -> void:
 	_player = hub.player
 	_pad = hub.ui.pad
 	check("거점에서는 스킬 버튼 숨김", not _pad.buttons().has(&"skill_1"))
-	# 길드의 다섯 시설, 던전 문 하나, 길목석 하나, 사람 하나를 실제로 눌러 본다.
-	var picked: Array = hub.stations.slice(0, 5)
-	for title: String in [Database.region(&"crypt").display_name, "길목석"]:
-		picked.append(hub.stations.filter(func(s: Dictionary) -> bool: return s.title.contains(title))[0])
+	# 창을 여는 여섯 자리와 모닥불, 사람 하나를 실제로 눌러 본다.
+	var picked: Array = hub.stations.filter(func(s: Dictionary) -> bool: return s.kind == &"place").slice(1)
+	picked.append_array(hub.stations.filter(func(s: Dictionary) -> bool: return s.kind == &"fire"))
 	picked.append(hub.stations.filter(func(s: Dictionary) -> bool: return s.kind == &"npc")[0])
 	for station: Dictionary in picked:
 		# 사람이 곁에 서 있을 수 있으니 이름이 뜰 때까지 둘레를 돈다.

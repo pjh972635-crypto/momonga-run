@@ -1,4 +1,4 @@
-extends "res://tests/road_tests.gd"
+extends "res://tests/camp_case.gd"
 ## 동행: 다른 직업의 주인공을 만나 함께 던전에 내려간다.
 
 
@@ -9,14 +9,6 @@ func _dungeon(region: StringName) -> DungeonStage:
 	await get_tree().scene_changed
 	await _wait(0.4)
 	return get_tree().current_scene as DungeonStage
-
-
-func _win(count: int) -> void:
-	var seen: Dictionary = Profile.story.get_or_add(String(Profile.class_id), {})
-	var regions := RegionData.ordered().filter(func(r: RegionData) -> bool: return r.id != Run.ENDLESS)
-	for i in regions.size():
-		seen["%s.won" % regions[i].id] = 1 if i < count else 0
-		seen["%s.after" % regions[i].id] = 1
 
 
 func _dummy(stage: DungeonStage, pos: Vector3) -> Enemy:
@@ -51,20 +43,32 @@ func _run() -> void:
 	check("모든 쌍의 두 장면에 두 사람이 다 나온다", missing.is_empty(), missing)
 
 	_win(0)
-	var hub := await _hub()
+	var hub := await _camp()
 	check("한 곳도 돌파하지 않으면 아무도 없다", hub.spots.is_empty())
 	_win(1)
-	hub = await _hub()
+	hub = await _camp()
 	check("하나를 돌파하면 한 사람이 기다린다", hub.spots.size() == 1 and hub.spots[0].fellow.id == &"cleric", hub.spots.map(func(s: FellowSpot) -> StringName: return s.fellow.id))
 	_win(8)
-	hub = await _hub()
-	check("깊이 내려갈수록 아홉 사람이 모두 나타난다", hub.spots.size() == 9 and not hub.spots.any(func(s: FellowSpot) -> bool: return s.fellow.id == Profile.class_id), hub.spots.size())
-	check("저마다 트인 자리에 선다", hub.spots.all(func(s: FellowSpot) -> bool: return hub.terrain.data.openness(Vector2(s.position.x, s.position.z)) > 0.5))
+	hub = await _camp()
+	var who_sat := hub.spots.map(func(s: FellowSpot) -> StringName: return s.fellow.id)
+	check("불가에는 다섯이 앉는다", hub.spots.size() == CampStage.SEATS.size() and not who_sat.has(Profile.class_id), who_sat)
+	var met := {}
+	for i in 12:
+		Profile.runs = i
+		hub.gather_fellows()
+		for one in hub.spots:
+			met[one.fellow.id] = true
+	check("판을 거듭하면 아홉 사람을 모두 만난다", met.size() == 9, met.keys())
+	for who in all:
+		if who.id != &"mage":
+			Profile.see(who.key("meet"))
+	hub.gather_fellows()
+	check("할 말이 있는 이가 먼저 온다", hub.spots[0].fellow.id == &"mage", hub.spots.map(func(s: FellowSpot) -> StringName: return s.fellow.id))
 
 	var spot: FellowSpot = hub.spots.filter(func(s: FellowSpot) -> bool: return s.fellow.id == &"mage")[0]
 	hub.player.global_position = spot.position + Vector3(1.4, 0, 0)
 	await _wait(0.4)
-	check("다가가면 말을 걸 수 있다", hub._near.get("kind") == &"fellow", [hub._near.get("title"), hub.player.global_position, spot.position, spot.station, hub.fighting(), get_tree().paused])
+	check("다가가면 말을 걸 수 있다", hub._near.get("kind") == &"fellow", [hub._near.get("title"), hub.player.global_position, spot.position, spot.station, get_tree().paused])
 	check("새 이야기가 있으면 이름에 표시", spot.tag.text.ends_with("!"))
 	hub._near.action.call()
 	await get_tree().process_frame
@@ -77,12 +81,8 @@ func _run() -> void:
 	check("함께 가자고 청할 수 있다", menu.is_waiting(), menu._index)
 	(menu._options.get_child(0) as Button).pressed.emit()
 	await _wait(0.4)
-	check("청하면 곁에 따라온다", hub.fellow != null and hub.fellow.data.id == &"mage" and hub.spots.size() == 8 and FellowData.chosen() == &"mage")
+	check("청하면 다음 옛길에 함께 간다", FellowData.chosen() == &"mage" and hub.spots[0].fellow.id == &"mage" and hub.spots[0].tag.text.contains("함께 간다"), hub.spots[0].tag.text)
 	check("만남은 이야기 책에 남는다", StoryData.of(&"knight").is_known("with.mage.meet") and not StoryData.of(&"knight").is_known("with.mage.bond") and StoryData.of(&"knight").lines("with.mage.meet").size() >= 4)
-	hub.player.global_position += Vector3(0, 0, 6)
-	await _wait(1.6)
-	check("걸으면 따라 걷는다", hub.fellow.global_position.distance_to(hub.player.global_position) < 4.0, hub.fellow.global_position.distance_to(hub.player.global_position))
-
 	Profile.save()
 	Profile.fellows = {}
 	Profile.load_from_disk()
@@ -110,7 +110,7 @@ func _run() -> void:
 	var mage := FellowData.of(&"mage")
 	check("함께 돌파한 횟수를 센다", mage.together() == 2 and Profile.totals.fellow_wins == 2 and mage.next_scene() == "bond", mage.together())
 	Profile.fellows = {}
-	hub = await _hub()
+	hub = await _camp()
 	spot = hub.spots.filter(func(s: FellowSpot) -> bool: return s.fellow.id == &"mage")[0]
 	spot.meet()
 	await get_tree().process_frame
@@ -120,9 +120,10 @@ func _run() -> void:
 	await _wait(0.2)
 	spot.ask()
 	await _wait(0.3)
-	hub._part()
-	await _wait(0.3)
-	check("헤어지면 제자리로 돌아간다", hub.fellow == null and hub.spots.size() == 9 and FellowData.chosen() == &"")
+	hub.spots[0].meet()
+	await _answer_all(hub, 0)
+	await _wait(0.2)
+	check("혼자 걷겠다고 하면 불가에 남는다", FellowData.chosen() == &"" and not hub.spots[0].tag.text.contains("함께 간다"), [FellowData.chosen(), hub.spots[0].tag.text])
 	Profile.fellows = {"knight": "mage"}
 	Run.region_id = Run.ENDLESS
 	Run.begin(3)
@@ -130,8 +131,6 @@ func _run() -> void:
 	Run.active = false
 	Run.region_id = &"crypt"
 	check("의뢰의 셈이 맞는다", Goals.progress(&"fellow_wins", &"") == 2 and Goals.progress(&"fellow_bond", &"") == 1)
-	print("TESTS passed=%d failed=%d" % [_passed, _failed])
-	get_tree().quit(1 if _failed else 0)
 
 
 ## 허수아비 셋 앞에서 때리고 돕는지 본다.

@@ -1,142 +1,116 @@
-extends "res://tests/road_tests.gd"
-## 지난날의 그늘. CLASSES="knight mage"만 본다. PART=duel 이면 봇이 끝까지 겨룬다. SHOT=폴더.
+extends "res://tests/camp_case.gd"
+## 그늘의 문: 언제 서는가, 문 너머의 만남과 싸움과 마지막 이야기. CLASSES="knight mage"
+## 봇이 끝까지 겨루는 것은 descent_run SHADE=1 이 본다.
 
+
+func _run() -> void:
+	_plan()
+	for id in _classes():
+		await _tale(StringName(id))
 
 
 func _ripe(id: StringName) -> void:
 	Profile.reset(id)
 	Profile.coached = true
-	Profile.runs = 9
 	for scene in ["prologue", "world", "trail.1", "trail.2", "trail.3"]:
 		Profile.see(scene)
-	for region in RegionData.ordered():
-		if region.order <= 6:
-			Profile.see("%s.won" % region.id)
-			Profile.see("%s.after" % region.id)
-			Profile.region_clears[String(region.id)] = 1
-	# 여섯 지역을 돌파할 무렵의 차림
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var from := RegionData.ordered()[4]
-	for i in 26:
-		var item := ItemFactory.roll(rng, from.luck, 0, from.id)
-		Profile.add_item(item)
-		if Profile.is_better(item):
-			Profile.equip(item)
 
 
-func _run() -> void:
-	var ids := OS.get_environment("CLASSES").replace(",", " ").split(" ", false)
-	for id in ids:
-		if OS.get_environment("PART") == "duel":
-			await _duel(StringName(id))
-		else:
-			await _tale(StringName(id))
-	print("TESTS passed=%d failed=%d" % [_passed, _failed])
-	get_tree().quit(1 if _failed else 0)
+func _plan() -> void:
+	print("[언제 서는가]")
+	Profile.reset(&"knight")
+	Profile.coached = true
+	var none := 0
+	for run_seed in 200:
+		for step in range(1, 21):
+			none += int(Foil.waits_at(step, run_seed) != &"")
+	check("처음 내려가는 이에게는 서지 않는다", none == 0, none)
+	Profile.descent["knight"] = {"runs": 6}
+	var met := {}
+	var steps := {}
+	for run_seed in 1000:
+		for step in range(1, 21):
+			var who := Foil.waits_at(step, run_seed)
+			if who:
+				met[who] = met.get(who, 0) + 1
+				steps[step] = true
+	var total: int = met.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+	check("익숙해지면 열에 넷은 남의 그늘을 만난다", total > 340 and total < 460 and met.size() == 9 and not met.has(&"knight"), met)
+	check("주인이 있는 걸음에는 서지 않는다", not steps.keys().any(func(s: int) -> bool: return DescentPlan.is_lord(s)), steps.keys())
+	_ripe(&"knight")
+	var twice := range(200).map(func(s: int) -> int: return range(1, 21).filter(func(step: int) -> bool: return Foil.waits_at(step, s) == &"knight").size())
+	check("하루 셋을 되짚으면 자기 그늘이 판마다 두 번 기다린다", twice.min() == 2 and twice.max() == 2, [twice.min(), twice.max()])
+	Profile.see("foil.won")
+	check("보내 주면 다시 오지 않는다", range(100).all(func(s: int) -> bool: return range(1, 21).all(func(step: int) -> bool: return Foil.waits_at(step, s) != &"knight")))
+	var door := Doors.offer(8, 5, true).filter(func(d: Dictionary) -> bool: return d.id == &"shade")
+	check("문 셋 가운데 하나가 그늘의 문이다", door.size() == 1 and Doors.offer(8, 5, true).size() == Doors.offer(8, 5, false).size())
+
+
+func _talking(stage: Stage) -> bool:
+	return stage.ui.is_open() and stage.ui.modal is TalkMenu
 
 
 func _tale(id: StringName) -> void:
+	print("[%s의 그늘]" % id)
 	_ripe(id)
-	var hub := await _hub()
-	var foil := hub.foil
-	check("%s: 그늘이 선다" % id, foil != null and hub.step.get("foil", false) and hub.stations.has(foil.station))
+	var run_seed := 5
+	var step: int = range(6, 16).filter(func(s: int) -> bool: return Foil.waits_at(s, run_seed) == id)[0]
+	var stage := await _descent(step - 1, run_seed)
+	# 앞의 싸움을 이긴 것으로 하고, 문 가운데 그늘의 문을 고른다.
+	stage.wave = step - 1
+	stage._show_doors()
+	await get_tree().process_frame
+	var door: Array = stage.doors.filter(func(d: FateDoor) -> bool: return d.id == &"shade")
+	check("%s: 그늘의 문이 선다" % id, door.size() == 1)
+	if door.is_empty():
+		return
+	stage._choose(door[0])
+	await _until(func() -> bool: return is_instance_valid(stage.foil) and stage.ui.is_open(), 8.0)
+	var foil := stage.foil
+	check("%s: 문 너머에 서서 말을 건다" % id, foil != null and foil.is_mine() and _talking(stage) and (stage.ui.modal as TalkMenu).lines.size() >= 5, [foil, stage.ui.modal.get_script().resource_path if stage.ui.modal else "", stage.wave, stage.door, Router.busy, stage._falling])
 	if foil == null:
 		return
-	var home := Vector2(foil.position.x, foil.position.z)
-	check("%s: 겨룰 만큼 트인 자리" % id, hub.terrain.data.openness(home) > 2.5, [home, hub.terrain.data.openness(home)])
-	_put(hub, foil.position + Vector3(1.3, 0, 1.3))
-	await _wait(0.6)
-	check("%s: 말하기 전에는 덤비지 않는다" % id, foil.state == WildPack.State.ASLEEP and hub._near.get("kind", &"") == &"foil", hub._near.get("title", ""))
-	foil.meet()
-	await _wait(0.3)
 	if OS.get_environment("SHOT"):
-		hub.ui.modal.next()
-		hub.ui.modal.next()
-		hub.ui.modal.next()
-		await _snap("foil_%s_talk" % id)
-	await _answer_all(hub)
-	await _wait(1.6)
-	check("%s: 말이 끝나면 겨룬다" % id, foil.state == WildPack.State.AWAKE and foil.members.size() == 1 and not hub.stations.has(foil.station))
-	var enemy := foil.members[0]
-	var names := enemy.data.attacks.map(func(a: AttackData) -> StringName: return a.id)
-	var list := enemy.visual._anim.get_animation_list()
-	var lost := enemy.data.attacks.filter(func(a: AttackData) -> bool: return a.anim and not list.has(String(a.anim)))
-	check("%s: 다섯 기술과 그 동작" % id, names.size() == 5 and lost.is_empty(), lost.map(func(a: AttackData) -> StringName: return a.anim))
-	hub.player.health = hub.player.max_health
-	await _wait(2.0)
-	await _snap("foil_%s_fight" % id)
+		(stage.ui.modal as TalkMenu).next()
+		await _wait(0.5)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/foil_%s.jpg" % [OS.get_environment("SHOT"), id])
+	await get_tree().process_frame
+	check("%s: 말하는 동안에는 싸우지 않는다" % id, not is_instance_valid(foil.enemy))
+	await _answer_all(stage)
+	check("%s: 말이 끝나면 겨룬다" % id, await _until(func() -> bool: return is_instance_valid(foil.enemy), 9.0) and Profile.has_seen("foil.meet") and get_tree().get_nodes_in_group(&"enemies").size() == 1, get_tree().get_nodes_in_group(&"enemies").size())
+	var enemy := foil.enemy
+	stage.player.safe = true
+	await _wait(1.0)
+	check("%s: 몸을 얻으면 선 그림자는 사라진다" % id, not foil._figure.visible and enemy.max_health > Foil.HEALTH * 0.9, enemy.max_health)
 	enemy.health = enemy.max_health * 0.45
-	await _wait(0.4)
-	check("%s: 반쯤 무너지면 흔들린다" % id, enemy.phase == 1 and hub.ui.hud.subtitles.is_talking())
-	await _snap("foil_%s_half" % id)
-	# 진다
-	hub.player.health = 1.0
-	hub.player.take_status_damage(999.0) if hub.player.has_method("take_status_damage") else hub.player.receive_hit(_blow(enemy))
-	await _wait(3.6)
-	check("%s: 지면 다시 기다린다" % id, not hub.player.is_dead and foil.state == WildPack.State.ASLEEP and foil.hidden and hub.stations.has(foil.station) and foil._figure.visible, [hub.player.is_dead, foil.state])
-	# 다시 만나면 바로 겨룬다
-	_put(hub, foil.position + Vector3(1.3, 0, 1.3))
-	await _wait(0.4)
-	foil.meet()
-	await _wait(1.6)
-	check("%s: 두 번째는 긴말이 없다" % id, foil.state == WildPack.State.AWAKE and not hub.ui.is_open())
-	var health := hub.player.max_health
-	var shards := Profile.shards
-	_strike(hub, foil)
-	await _wait(3.0)
-	check("%s: 이기면 마지막 이야기가 열린다" % id, hub.ui.modal is TalkMenu)
-	await _answer_all(hub)
 	await _wait(0.3)
-	check("%s: 힘과 보상을 얻고 사라진다" % id, hub.foil == null and hub.step.is_empty() and Profile.has_seen("foil.won") and Profile.shards >= shards + 30 and hub.player.max_health > health and Goals.progress(&"foils") >= 1)
-	hub = await _hub()
-	check("%s: 두 번 다시 나타나지 않는다" % id, hub.foil == null)
-
-
-func _blow(from: Combatant) -> DamageInfo:
-	var info := DamageInfo.from_attack(load("res://resources/attacks/king_slam.tres"), from, from.global_position)
-	info.amount = 9999.0
-	info.blockable = false
-	return info
-
-
-func _duel(id: StringName) -> void:
-	_ripe(id)
-	var hub := await _hub()
-	var bot := WildBot.new()
-	bot.skill = int(OS.get_environment("SKILL")) if OS.has_environment("SKILL") else 1
-	hub.player.input.free()
-	hub.player.input = bot
-	hub.player.add_child(bot)
-	Profile.see("foil.meet")
-	var out: PackedStringArray = []
-	for again in 3:
-		var foil := hub.foil
-		_put(hub, foil.position + Vector3(1.7, 0, 1.7))
-		await _wait(0.4)
-		hub.player.health = hub.player.max_health
-		bot.goal = foil.position
-		foil.meet()
-		var time := 0.0
-		while time < 120.0 and not hub.player.is_dead and foil.state != WildPack.State.DONE:
-			await get_tree().physics_frame
-			time += 1.0 / 60.0
-			if foil.members:
-				bot.goal = foil.members[0].global_position
-			if time > 90.0 and fmod(time, 5.0) < 0.017 and foil.members:
-				var foe := foil.members[0]
-				print("  길어짐 %.0f초 나 %s 상태 %d 그늘 %s 상태 %d 체력 %d%% 보임 %s" % [time, hub.player.global_position - foil.position, hub.player.state, foe.global_position - foil.position, foe.state, foe.health / foe.max_health * 100.0, MeleeQuery.has_line_of_sight(hub.get_world_3d(), hub.player.global_position, foe.global_position)])
-		if foil.members.is_empty() and not hub.player.is_dead and foil.state != WildPack.State.DONE:
-			print("  시작 못함: 상태 %d 숨음 %s 거리 %.1f 멈춤 %s 창 %s" % [foil.state, foil.hidden, foil.position.distance_to(hub.player.global_position), get_tree().paused, hub.ui.modal])
-		out.append("%s %.0f초 남은체력 %d%%" % ["승" if foil.state == WildPack.State.DONE else "패" if hub.player.is_dead else "시간", time, hub.player.health / hub.player.max_health * 100.0])
-		if foil.state == WildPack.State.DONE:
-			# 보상 이야기를 건너뛰고 다시 세운다
-			hub = await _hub()
-			hub.player.input.free()
-			bot = WildBot.new()
-			bot.skill = int(OS.get_environment("SKILL")) if OS.has_environment("SKILL") else 1
-			hub.player.input = bot
-			hub.player.add_child(bot)
-		else:
-			await _wait(3.4)
-	print("DUEL %-10s 공격 %.0f 체력 %.0f | %s" % [id, hub.player.attack_power, hub.player.max_health, ", ".join(out)])
+	check("%s: 반쯤 무너지면 흔들리며 말한다" % id, enemy.phase == 1 and stage.ui.hud.subtitles.is_talking())
+	var shards := Profile.shards
+	var before := StoryData.resolve()
+	var gifts: int = Run.fortune.free
+	enemy.collapse()
+	# 이긴 자리에서 뽑기판이 먼저 열릴 수 있다. 접으면 이야기가 이어진다.
+	await _until(func() -> bool: return stage.ui.is_open(), 6.0)
+	if stage.ui.modal is DrawMenu:
+		stage.ui.modal.close()
+		stage._choose(stage.doors[0])
+	check("%s: 이기면 마지막 이야기가 열린다" % id, await _until(func() -> bool: return _talking(stage), 10.0) and Profile.has_seen("foil.won"), [stage.ui.is_open(), stage.in_combat, Router.busy, stage.player.is_dead, stage.doors.size(), foil.is_inside_tree(), get_tree().paused])
+	await _answer_all(stage)
+	check("%s: 힘과 조각과 뽑기를 얻는다" % id, StoryData.resolve() > before and Profile.shards >= shards + Foil.SHARDS and Run.fortune.free >= gifts + Doors.SHADE and Goals.progress(&"foils") >= 1, [before, StoryData.resolve(), Profile.shards - shards, Run.fortune.free - gifts])
+	Run.active = false
+	# 남의 그늘은 긴말 없이 바로 싸운다.
+	var other: StringName = &"mage" if id != &"mage" else &"rogue"
+	stage = await _descent(8, 9)
+	stage.door = {"id": &"shade", "elite": false, "who": other}
+	stage._prepare()
+	stage._haunt()
+	await _wait(0.6)
+	check("%s: 남의 그늘은 한마디만 하고 덤빈다" % id, not stage.ui.is_open() and stage.foil != null and not stage.foil.is_mine() and stage.foil.title() == StoryData.of(other).foil)
+	check("%s: 남의 그늘도 몸을 얻는다" % id, await _until(func() -> bool: return is_instance_valid(stage.foil.enemy), 9.0))
+	shards = Profile.shards
+	if is_instance_valid(stage.foil.enemy):
+		stage.foil.enemy.collapse()
+		await _until(func() -> bool: return stage.doors.size() > 0, 8.0)
+	check("%s: 조각을 두고 물러난다" % id, Profile.shards >= shards + Foil.OTHER_SHARDS and not _talking(stage), Profile.shards - shards)
+	Run.active = false

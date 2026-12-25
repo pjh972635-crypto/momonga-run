@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 // 서 있는 카드 모양의 문. 겹친 마름모와 테두리, 그 사이로 번지는 문 너머의 빛.
 uniform vec4 tone : source_color = vec4(0.5, 0.76, 1.0, 1.0);
 uniform float power = 1.0;
@@ -30,10 +31,10 @@ void fragment() {
 	float mist = 0.5 + 0.5 * sin(p.y * 5.0 + TIME * 1.1 + sin(p.x * 6.0 - TIME * 0.7) * 1.2);
 	float core = 1.0 - smoothstep(0.0, 0.75, d);
 	vec3 frame = mix(vec3(0.86, 0.69, 0.4), vec3(1.0, 0.24, 0.2), guard);
-	vec3 col = tone.rgb * (0.055 + 0.05 * mist + 0.3 * core * (0.7 + 0.3 * mist)) * (0.6 + 0.6 * power);
-	col += tone.rgb * a * (0.6 + 0.5 * power);
+	vec3 col = take(tone.rgb) * (0.055 + 0.05 * mist + 0.3 * core * (0.7 + 0.3 * mist)) * (0.6 + 0.6 * power);
+	col += take(tone.rgb) * a * (0.6 + 0.5 * power);
 	col = mix(col, frame * 0.9, line(rim - 0.05, 0.026));
 	col = mix(col, frame * 0.45, line(rim - 0.12, 0.007));
 	col = mix(vec3(0.02, 0.016, 0.026), col, smoothstep(0.0, 0.02, rim));
-	ALBEDO = col;
+	ALBEDO = give(col);
 }

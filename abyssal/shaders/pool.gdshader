@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
+#include "res://shaders/tone.gdshaderinc"
 // 명소의 물. ice가 1이면 얼어붙은 호수로, 얼음 아래 깊은 곳에 다른 하늘이 비친다. 0이면 맑은 샘이다.
 uniform float ice = 0.0;
 uniform float radius = 5.0;
@@ -85,11 +86,11 @@ void fragment() {
 		ALPHA = smoothstep(0.0, 0.35, shore);
 	} else {
 		float depth = smoothstep(0.0, 2.4, shore);
-		color = mix(pale, deep, depth);
+		color = mix(take(pale), take(deep), depth);
 		// 바닥에 어른거리는 빛그물
 		vec2 bed = at.xz - slant * 0.35 * depth;
 		float net = 1.0 - smoothstep(0.0, 0.16, seam(bed * 0.8 + vec2(noise(bed * 1.3 + TIME * 0.3), noise(bed * 1.3 + 7.0 - TIME * 0.26)) * 1.3));
-		color = mix(color, pale * 1.25, net * 0.26 * (1.0 - depth * 0.45));
+		color = mix(color, take(pale) * 1.25, net * 0.26 * (1.0 - depth * 0.45));
 		float foam = smoothstep(0.2, 0.05, abs(shore - 0.24 - 0.09 * sin(TIME * 1.1 + at.x)));
 		color = mix(color, vec3(0.78, 0.88, 0.85), foam * 0.45);
 		shine = color * 0.2;
@@ -101,7 +102,7 @@ void fragment() {
 	float ring = smoothstep(0.82, 1.0, sin(gap * 7.0 - TIME * 7.0)) * smoothstep(2.1, 0.3, gap) * walker.z;
 	color = mix(color, vec3(0.86, 0.95, 0.97), ring * (0.55 - 0.35 * ice));
 	shine += vec3(0.35, 0.5, 0.75) * ring * ice * 0.5;
-	ALBEDO = color;
-	EMISSION = shine;
+	ALBEDO = give(color);
+	EMISSION = give(shine);
 	SPECULAR = 0.6;
 }

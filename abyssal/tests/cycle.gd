@@ -241,8 +241,8 @@ func _play_run() -> void:
 	if outcome.value.begins_with("TIMEOUT"):
 		get_tree().quit(1)
 		return
-	await _press("거점으로 귀환")
-	var hub: HubStage = await _wait_scene(HubStage)
+	await _press("야영지로 귀환")
+	var hub: CampStage = await _wait_scene(CampStage)
 	await get_tree().create_timer(1.0).timeout
 	await snap("_hub")
 	print("HUB power=%d gold=%d bag=%d mastery=%d save=%s" % [Profile.equipped.values().reduce(func(sum: int, i: Dictionary) -> int: return sum + ItemFactory.power(i), 0), Profile.gold, Profile.bag.size(), Profile.mastery_level(), FileAccess.file_exists(Profile.path)])

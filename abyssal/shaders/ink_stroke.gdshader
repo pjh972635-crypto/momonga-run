@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 // 붓으로 그은 획. 끝이 갈라지고 가장자리에 붉은 기운이 돈다. UV.y=1이 시작.
 uniform float draw = 1.0;   // 어디까지 그었나
@@ -33,6 +34,6 @@ void fragment() {
 	vec3 red = rim_color;
 	vec3 c = mix(ink, red, max(rim * (0.45 + 0.55 * heat), heat * 0.55 * (1.0 - side)));
 	c = mix(c, vec3(1.7, 1.6, 1.4), flash * (1.0 - smoothstep(0.0, 0.35, side)));
-	ALBEDO = c;
+	ALBEDO = give(c);
 	ALPHA = clamp(max(body * 0.58, rim * 0.95), 0.0, 1.0) * fade;
 }

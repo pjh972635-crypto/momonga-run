@@ -1,4 +1,4 @@
-extends "res://tests/world_tests.gd"
+extends "res://tests/camp_case.gd"
 ## 눈의 깜박임: 사람 모델에만 있고, 감았다 뜨며, 쓰러지면 감은 채로 남는다. OUT=파일 이면 감은 얼굴을 찍는다.
 
 
@@ -33,8 +33,6 @@ func _run() -> void:
 	check("사람의 눈만 깜박인다", bad.is_empty(), bad)
 	bones.free()
 	await _follow()
-	print("TESTS passed=%d failed=%d" % [_passed, _failed])
-	get_tree().quit(1 if _failed else 0)
 
 
 ## 짝은 곁을 따라다니고, 말할 때 알아차리며, 주인공이 쓰러지면 사라진다.

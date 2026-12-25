@@ -612,7 +612,7 @@ func _process_move(dt: float) -> void:
 	if _try_actions():
 		return
 	var walking := input.walk_held or (input.move.length() > 0.1 and input.move.length() < 0.55)
-	var target := input.move.limit_length(1.0) * _move_speed * stride * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
+	var target := input.move.limit_length(1.0) * speed() * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
 	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-ACCELERATION * lerpf(1.0, ICE_GRIP, slide) * dt))
 	slide = 0.0
 	move_with(_move_velocity, dt)
@@ -625,6 +625,11 @@ func _process_move(dt: float) -> void:
 		_footsteps(dt)
 	else:
 		visual.loop(class_data.idle_anim)
+
+
+## 막히지 않고 걸을 때의 빠르기.
+func speed() -> float:
+	return _move_speed * stride
 
 
 func _footsteps(dt: float) -> void:

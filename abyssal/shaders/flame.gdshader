@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 uniform vec4 inner_color : source_color = vec4(1.0, 0.85, 0.45, 1.0);
 uniform vec4 outer_color : source_color = vec4(1.0, 0.32, 0.05, 1.0);
 varying float seed;
@@ -21,6 +22,6 @@ void fragment() {
 	p.x += n * p.y * 0.9;
 	float width = max(mix(0.55, 0.05, p.y) * smoothstep(0.0, 0.15, p.y), 0.002);
 	float body = (1.0 - smoothstep(width * 0.25, width, abs(p.x))) * (1.0 - smoothstep(0.55, 1.0, p.y + n * 0.5));
-	ALBEDO = mix(outer_color.rgb, inner_color.rgb, body * (1.0 - p.y)) * 2.4;
+	ALBEDO = give(mix(take(outer_color.rgb), take(inner_color.rgb), body * (1.0 - p.y)) * 2.4);
 	ALPHA = body;
 }

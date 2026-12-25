@@ -114,10 +114,10 @@ func _play(id: StringName) -> void:
 	check("마음을 고른다", await _read(stage) == 1 and Profile.mind() != 0)
 	check("심연의 문이 열린다", stage.way_out != null)
 	stage.player.global_position = stage.way_out.global_position
-	check("세계로 나온다", await _until(func() -> bool: return get_tree().current_scene is HubStage and not Router.busy, 12.0))
-	var hub := get_tree().current_scene as HubStage
+	check("야영지에 닿는다", await _until(func() -> bool: return get_tree().current_scene is CampStage and not Router.busy, 12.0))
+	var hub := get_tree().current_scene as CampStage
 	check("탐험으로 세지 않는다", Profile.runs == runs and Profile.history.is_empty() and Profile.has_seen("prologue") and not Run.active)
-	check("마을에서 이야기가 이어진다", await _until(func() -> bool: return _talking(hub), 4.0))
+	check("야영지에서 이야기가 이어진다", await _until(func() -> bool: return _talking(hub), 4.0))
 	await _wait(0.3)
-	await _shot("%s_world" % id)
+	await _shot("%s_camp" % id)
 	await _read(hub)

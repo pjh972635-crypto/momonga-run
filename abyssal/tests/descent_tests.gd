@@ -552,6 +552,7 @@ func test_flow() -> void:
 	await _fight(DescentPlan.LAST + 1)
 	check("끝 아래로 이어진다", _stage.wave == DescentPlan.LAST + 1 and _stage.in_combat)
 	Run.gold = 400
+	Run.fortune.tally.merge({"jackpots": 3, "bets_won": 2, "forges": 4}, true)
 	_player.receive_hit(_death_blow())
 	for i in 600:
 		await get_tree().process_frame
@@ -561,7 +562,11 @@ func test_flow() -> void:
 	check("쓰러져도 이긴 판", result != null and result.result.victory and result.result.gold_kept == result.result.gold_found)
 	var mine := Profile.descent_record()
 	check("기록이 남는다", mine.wins == 1 and mine.runs == 2 and mine.best == DescentPlan.LAST and Profile.wins == 1, mine)
-	check("지역 돌파로 세지 않는다", Profile.region_clears.is_empty(), Profile.region_clears)
+	check("잭팟과 걸기와 합성이 의뢰에 쌓인다", ["jackpots", "bets_won", "forges"].map(func(key: String) -> int: return Goals.progress(StringName(key), &"")) == [3, 2, 4], Profile.totals)
+	var lords := {"origin": 1}
+	for act: int in 3:
+		lords[String(DescentPlan.region_of(act * DescentPlan.PACE + 1, Run.run_seed).id)] = 1
+	check("이긴 막의 주인은 그 지역의 돌파로 센다", Profile.region_clears.recursive_equal(lords, 1), [Profile.region_clears, lords])
 	Profile.save()
 	Profile.load_from_disk()
 	check("저장하고 다시 읽는다", Profile.descent_record().get("best", 0) == DescentPlan.LAST and Profile.descent_wins() == 1)

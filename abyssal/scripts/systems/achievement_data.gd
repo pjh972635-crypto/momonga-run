@@ -2,11 +2,11 @@ class_name AchievementData
 extends Resource
 ## 의뢰(업적) 하나. 조건은 Goals가 계산하고, 보상은 의뢰 게시판에서 직접 받는다.
 
-const GROUPS := {"journey": "탐험", "battle": "전투", "collect": "수집", "region": "지역", "endless": "끝없는 심연"}
+const GROUPS := {"fate": "운", "journey": "탐험", "battle": "전투", "collect": "수집", "region": "지역", "endless": "끝없는 심연"}
 
 @export var id: StringName
 @export var display_name := ""
-@export_enum("journey", "battle", "collect", "region", "endless") var group := "journey"
+@export_enum("fate", "journey", "battle", "collect", "region", "endless") var group := "journey"
 @export var order := 0
 @export var goal: StringName
 @export var goal_target: StringName

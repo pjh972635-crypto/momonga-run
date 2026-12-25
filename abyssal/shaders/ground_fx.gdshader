@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 // 바닥 공격 예고. 평면 하나로 부채꼴 / 원 / 직선을 그린다.
 uniform int shape = 0; // 0 부채꼴, 1 원, 2 직선, 3 소환진, 4 고리(arc가 안쪽 반지름의 비율)
@@ -50,6 +51,6 @@ void fragment() {
 			a = inside * (ring * 0.8 + runes * 0.9 + 0.35 * (1.0 - smoothstep(0.0, 0.7, r)));
 		}
 	}
-	ALBEDO = mix(mix(color.rgb, vec3(1.0), hot * 0.55) * 1.7, vec3(0.02, 0.015, 0.03), ink);
+	ALBEDO = give(mix(mix(take(color.rgb), vec3(1.0), hot * 0.55) * 1.7, vec3(0.02, 0.015, 0.03), ink));
 	ALPHA = max(clamp(a, 0.0, 1.0), ink * 0.8) * color.a * fade;
 }

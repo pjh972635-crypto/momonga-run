@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/tone.gdshaderinc"
 // 그리다 만 몸. 색은 종이와 먹 둘뿐이고, 그늘은 빗금으로 긋는다. 지우개가 지나간 자리는 하얗게 비고, 발끝은 아직 그려지지 않았다.
 uniform sampler2D skin : source_color, filter_linear_mipmap;
 uniform vec4 base : source_color = vec4(1.0);
@@ -40,7 +41,7 @@ void fragment() {
 		discard;
 	}
 	vec4 paint = painted ? COLOR * base : texture(skin, UV) * base;
-	float tone = dot(paint.rgb, vec3(0.3, 0.59, 0.11));
+	float tone = dot(painted ? paint.rgb : take(paint.rgb), vec3(0.3, 0.59, 0.11));
 	float lit = clamp(tone * 0.45 + 0.4 * dot(way, normalize(vec3(0.6, 0.65, 0.35))) + 0.22, 0.0, 1.0);
 	// 지우개가 비스듬히 훑고 지나간다.
 	float rub = abs(fract((p.y + p.x * 0.45) * 0.28 - TIME * 0.07) - 0.5) * 2.0;
@@ -60,10 +61,10 @@ void fragment() {
 	// 지우개 자국의 가장자리에는 낙관의 빛깔이 남는다.
 	float stain = smoothstep(0.79, 0.86, rub + (torn - 0.5) * 0.2) * (1.0 - erased);
 	vec3 color = mix(paper, vec3(0.045, 0.04, 0.045), ink);
-	color = mix(color, mix(seal, vec3(0.3, 0.25, 0.25), 0.45), guide * 0.6);
-	color = mix(color, seal, stain * 0.75);
-	ALBEDO = color * 0.5;
+	color = mix(color, mix(take(seal), vec3(0.3, 0.25, 0.25), 0.45), guide * 0.6);
+	color = mix(color, take(seal), stain * 0.75);
+	ALBEDO = give(color * 0.5);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = color * (0.13 + 0.12 * erased) + seal * stain * 0.4;
+	EMISSION = give(color * (0.13 + 0.12 * erased) + take(seal) * stain * 0.4);
 }

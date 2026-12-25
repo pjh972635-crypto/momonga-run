@@ -279,7 +279,7 @@ func _setup(shot: String, stage: Stage) -> void:
 				dungeon.add_child(altar)
 			await _wait(1.6)
 		"regions":
-			(stage as HubStage)._open_regions()
+			(stage as CampStage).open_regions()
 			await _wait(0.6)
 		"pause":
 			stage.ui.show_modal(PauseMenu.new())

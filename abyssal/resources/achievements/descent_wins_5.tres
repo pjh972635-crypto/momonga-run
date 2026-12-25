@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"descent_wins_5"
+display_name = "다섯 번의 새벽"
+group = "fate"
+order = 207
+goal = &"descent_wins"
+goal_amount = 5
+gold = 2500
+shards = 60

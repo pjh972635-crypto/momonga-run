@@ -90,6 +90,28 @@ func _take(what: String) -> void:
 			await _wait(0.5)
 			await _snap(what)
 			await _close()
+		"sit":
+			_stage._sit()
+			await _wait(1.2)
+			_stage.ui.modal.next()
+			_stage.ui.modal.next()
+			await _wait(1.4)
+			await _snap(what)
+			await _close()
+		"letter":
+			Profile.letter = SaveMove.letter({"gold": 4210, "shards": 145, "materials": {"rime": 3, "bone_ash": 3}, "lines": PackedStringArray(["나의 터에 놓았던 시설 2가지의 금화와 재료", "마치지 못한 부탁 3가지의 보수", "들로 돌아간 탈것 4마리가 두고 간 조각"])})
+			_stage._read_letter()
+			for i in 5:
+				await _wait(0.4)
+				_stage.ui.modal.next()
+			await _wait(1.0)
+			await _snap(what)
+			await _close()
+		"quests":
+			_stage.ui.show_modal(CodexMenu.new())
+			await _wait(0.6)
+			await _snap(what)
+			await _close()
 		"leap":
 			_stage.player.global_position = CampStage.JUMP
 			_stage.camera_rig.snap()

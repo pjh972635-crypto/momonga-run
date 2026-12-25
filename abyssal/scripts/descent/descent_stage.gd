@@ -417,7 +417,7 @@ func _descend() -> void:
 
 ## 문 너머에 그늘을 세운다.
 func _haunt() -> void:
-	if is_instance_valid(foil):
+	if is_instance_valid(foil) and not foil.owed:
 		foil.queue_free()
 	foil = null
 	if plan.shade and not (_page and _page.at_doors):

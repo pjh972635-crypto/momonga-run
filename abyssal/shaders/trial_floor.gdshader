@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 // 보스 시련의 바닥. 0: 안전한 원만 남긴 위험 지대, 1: 해와 달로 갈린 두 땅, 2: 모여드는 문양, 3: 차오르는 먹과 여백
 uniform int mode = 0;
@@ -25,7 +26,7 @@ void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * reach;
 	float r = length(p);
 	float edge = 1.0 - smoothstep(reach - 0.6, reach - 0.1, r);
-	vec3 tint = color.rgb;
+	vec3 tint = take(color.rgb);
 	float a = 0.0;
 	if (mode == 0) {
 		float d = distance(at, safe.xy) - safe.z;
@@ -36,13 +37,13 @@ void fragment() {
 		a = out_side * (0.12 + 0.14 * hatch + 0.3 * step(front, d) + 0.6 * line(d - front, 0.35));
 		float ring = line(d + 0.08, 0.12) + 0.35 * line(d + 0.45, 0.07);
 		float glow = (1.0 - out_side) * (0.12 + 0.1 * sin(TIME * 7.0));
-		tint = mix(tint, other.rgb, 1.0 - out_side);
+		tint = mix(tint, take(other.rgb), 1.0 - out_side);
 		a = max(a, (ring + glow) * (1.0 - out_side));
 		if (later.z > 0.0) {
 			float n = distance(at, later.xy) - later.z;
 			float dash = step(0.5, fract(atan(at.x - later.x, at.y - later.y) * 12.0 / PI));
 			float mark = line(n, 0.09) * dash * 0.8;
-			tint = mix(tint, other.rgb, mark);
+			tint = mix(tint, take(other.rgb), mark);
 			a = max(a, mark);
 		}
 	} else if (mode == 1) {
@@ -57,7 +58,7 @@ void fragment() {
 		float disc = line(far - 1.6, 0.14);
 		float moon = step(far, 2.4) * step(2.1, distance(c, vec2(0.9, -0.5)));
 		float sign_mark = mix(moon, max(rays, disc), sun);
-		tint = mix(other.rgb, color.rgb, sun);
+		tint = mix(take(other.rgb), take(color.rgb), sun);
 		a = 0.07 + 0.42 * sign_mark + 0.7 * line(side, 0.12);
 		if (abs(doomed) > 0.5) {
 			float hit = step(0.5, abs(sun * 2.0 - 1.0 + doomed) * 0.5);
@@ -71,12 +72,12 @@ void fragment() {
 		float wob = 0.16 * sin(atan(at.x - safe.x, at.y - safe.y) * 7.0 + TIME * 1.7) + 0.1 * sin(atan(at.x - safe.x, at.y - safe.y) * 13.0 - TIME * 2.3);
 		float flood = smoothstep(-0.02, 0.1, d + wob * 0.5) * step(mix(reach * 1.5, 0.0, progress), d + wob);
 		float swirl = 0.5 + 0.5 * sin(at.x * 0.9 + sin(at.y * 1.1 + TIME * 0.5) * 1.6 + TIME * 0.4);
-		tint = mix(color.rgb, vec3(0.2, 0.2, 0.23), swirl * 0.35);
+		tint = mix(take(color.rgb), vec3(0.2, 0.2, 0.23), swirl * 0.35);
 		float ring = line(d + wob * 0.5, 0.11);
 		tint = mix(tint, vec3(1.0, 0.16, 0.08), ring * 0.85);
 		a = max(flood * 0.76, ring);
 		float glow = (1.0 - smoothstep(-0.3, 0.0, d)) * 0.3;
-		tint = mix(tint, other.rgb, step(a, glow));
+		tint = mix(tint, take(other.rgb), step(a, glow));
 		a = max(a, glow);
 	} else {
 		float turn = atan(p.x, p.y);
@@ -86,6 +87,6 @@ void fragment() {
 		float runes = step(0.5, fract(turn * 9.0 / PI - TIME * 0.12)) * line(r - reach * 0.8, 0.22);
 		a += runes * 0.55;
 	}
-	ALBEDO = tint * 1.5;
+	ALBEDO = give(tint * 1.5);
 	ALPHA = clamp(a, 0.0, 0.85) * edge * fade;
 }

@@ -4,14 +4,14 @@ extends TabMenu
 
 const UNKNOWN := preload("res://assets/icons/uncertainty.svg")
 const RANKS := {EnemyData.Rank.ELITE: "정예", EnemyData.Rank.MINIBOSS: "중간 보스", EnemyData.Rank.BOSS: "지역 보스", EnemyData.Rank.FINAL_BOSS: "최종 보스"}
-const GROUP_ICONS := {"journey": preload("res://assets/icons/boot-prints.svg"), "battle": preload("res://assets/icons/crossed-swords.svg"), "collect": preload("res://assets/icons/gems.svg"), "region": preload("res://assets/icons/magic-gate.svg"), "endless": preload("res://assets/icons/infinity.svg")}
+const GROUP_ICONS := {"fate": preload("res://assets/icons/clover.svg"), "journey": preload("res://assets/icons/boot-prints.svg"), "battle": preload("res://assets/icons/crossed-swords.svg"), "collect": preload("res://assets/icons/gems.svg"), "region": preload("res://assets/icons/magic-gate.svg"), "endless": preload("res://assets/icons/infinity.svg")}
 ## 이만큼 잡으면 몬스터의 자세한 정보가 열린다.
 const STUDY := 10
 const SIDE := 330.0
 
 ## 보고 있던 지역과 의뢰 갈래는 창을 닫아도 남는다.
 static var place := &"crypt"
-static var group := "journey"
+static var group := "fate"
 static var chapter := "prologue"
 static var kit := &"crypt"
 

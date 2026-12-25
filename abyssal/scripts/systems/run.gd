@@ -245,6 +245,9 @@ func finish(victory: bool) -> Dictionary:
 	for key: String in ["secrets", "events", "parries", "specials", "flawless", "trials", "counters"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
+	for key: String in ["jackpots", "bets_won", "forges"]:
+		if fortune.tally[key]:
+			Profile.tally(key, int(fortune.tally[key]))
 	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() or is_descent() else 0, "difficulty": difficulty})
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))

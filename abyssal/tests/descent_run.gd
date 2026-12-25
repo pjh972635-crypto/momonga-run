@@ -6,6 +6,7 @@ var _log: PackedStringArray = []
 var _book := ""
 var _from := 0.0
 var _hurt := 0.0
+var _met := false
 
 
 func _env(key: String, fallback: String) -> String:
@@ -23,6 +24,10 @@ func _ready() -> void:
 		Profile.reset(StringName(_env("CLASS", "knight")))
 	Profile.difficulty = int(_env("DIFFICULTY", "1"))
 	Profile.coached = true
+	# 그늘의 문을 만나려면 지난 하루 셋을 되짚은 뒤라야 한다.
+	if _env("SHADE", "0") == "1":
+		for i in StoryData.TRAIL_AFTER.size():
+			Profile.see("trail.%d" % (i + 1))
 	DungeonStage.forced_seed = int(_env("SEED", "1"))
 	DescentStage.forced_destiny = StringName(_env("DESTINY", "none"))
 	DescentStage.first_step = int(_env("FROM", "1"))
@@ -48,7 +53,7 @@ func _go() -> void:
 		_hurt = Run.stats.damage_taken)
 	Events.room_cleared.connect(func(_r: DungeonLayout.Room) -> void:
 		var plan := stage.plan as DescentPlan
-		_log.append("%d%s%s:%.0fs hp%d%% -%d%% d%d" % [stage.wave - (0 if stage.wave == Run.stats.rooms else 1), "L" if DescentPlan.is_lord(int(Run.stats.rooms)) else "E" if stage.door.elite else "C" if stage.door.id == &"curse" else "", ["", "떼", "냥", "폭", "저"][plan.kind if plan.number == Run.stats.rooms else 0], Run.stats.time - _from, roundi(stage.player.health * 100.0 / stage.player.max_health), roundi((Run.stats.damage_taken - _hurt) * 100.0 / stage.player.max_health), Run.fortune.tally.draws]))
+		_log.append("%d%s%s:%.0fs hp%d%% -%d%% d%d" % [stage.wave - (0 if stage.wave == Run.stats.rooms else 1), "L" if DescentPlan.is_lord(int(Run.stats.rooms)) else "E" if stage.door.elite else "C" if stage.door.id == &"curse" else "S" if stage.door.id == &"shade" else "", ["", "떼", "냥", "폭", "저"][plan.kind if plan.number == Run.stats.rooms else 0], Run.stats.time - _from, roundi(stage.player.health * 100.0 / stage.player.max_health), roundi((Run.stats.damage_taken - _hurt) * 100.0 / stage.player.max_health), Run.fortune.tally.draws]))
 	var outcome := {"value": ""}
 	Events.run_completed.connect(func() -> void: outcome.value = "WIN")
 	Events.player_died.connect(func() -> void: outcome.value = "WON-DEEP" if stage.won else "DEAD")
@@ -62,6 +67,15 @@ func _go() -> void:
 			FateBot.step(stage.ui.modal)
 		elif stage.ui.is_open() and stage.ui.modal is DestinyMenu:
 			stage.ui.modal.pick(stage.ui.modal.offer[0])
+		elif stage.ui.is_open() and stage.ui.modal is TalkMenu:
+			var menu: TalkMenu = stage.ui.modal
+			if menu.is_waiting():
+				(menu._options.get_child(menu._options.get_child_count() - 1) as Button).pressed.emit()
+			else:
+				menu.next()
+		if is_instance_valid(stage.foil) and is_instance_valid(stage.foil.enemy) and not _met:
+			_met = true
+			print("FOIL %s step=%d hp=%.0f atk=%.0f lv=%d me=%d%%" % [stage.foil.title(), stage.wave, stage.foil.enemy.max_health, stage.foil.enemy.data.attack_power, Run.level, roundi(stage.player.health * 100.0 / stage.player.max_health)])
 		if Profile.bookmark:
 			_book = Profile.bookmark
 		if Run.stats.time > limit:

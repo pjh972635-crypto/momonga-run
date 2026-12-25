@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"forges_30"
+display_name = "셋을 녹여 하나로"
+group = "fate"
+order = 214
+goal = &"forges"
+goal_amount = 30
+gold = 500
+shards = 12

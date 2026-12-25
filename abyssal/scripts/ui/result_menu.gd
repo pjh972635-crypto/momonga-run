@@ -160,7 +160,7 @@ func _guide() -> void:
 ## 돌파한 곳이 생겼는데 아직 맹약을 걸어 본 적이 없으면 한 줄로 알려 준다.
 func _swear_hint() -> void:
 	if result.victory and not result.region in [Run.ENDLESS, Run.DESCENT] and Profile.vow_best.is_empty() and Profile.wins <= 3:
-		column.add_child(UiStyle.label("돌파한 던전에는 '심연의 맹약'을 걸 수 있다. 무거울수록 얻는 것이 많다. 심연의 지도에서 고른다.", UiStyle.BODY_FONT, 20, Color(0.85, 0.75, 1.0)))
+		column.add_child(UiStyle.label("돌파한 던전에는 '심연의 맹약'을 걸 수 있다. 무거울수록 얻는 것이 많다. 야영지의 옛길에서 고른다.", UiStyle.BODY_FONT, 20, Color(0.85, 0.75, 1.0)))
 
 
 ## 거듭 쓰러지면 더 쉬운 길이 있다는 것을 알려 준다.
@@ -173,7 +173,7 @@ func _ease() -> void:
 			break
 		falls += 1
 	if falls >= 2:
-		column.add_child(UiStyle.label("심연의 지도에서 난이도를 '%s'로 낮출 수 있다. 얻은 것은 그대로 이어진다." % Run.DIFFICULTIES[0].name, UiStyle.BODY_FONT, 20, Color(0.7, 0.85, 1.0)))
+		column.add_child(UiStyle.label("야영지의 옛길에서 난이도를 '%s'로 낮출 수 있다. 얻은 것은 그대로 이어진다." % Run.DIFFICULTIES[0].name, UiStyle.BODY_FONT, 20, Color(0.7, 0.85, 1.0)))
 
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.

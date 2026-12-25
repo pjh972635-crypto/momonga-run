@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 // 무기 궤적. +Z(평면의 UV.y = 1)가 정면.
 uniform float sweep = 0.0;  // 0..1 궤적 진행
 uniform float arc = 2.2;
@@ -19,6 +20,6 @@ void fragment() {
 	float body = smoothstep(inner, mid, r) * (1.0 - smoothstep(0.94, 1.0, r));
 	float taper = smoothstep(0.0, 0.2, pos) * (1.0 - smoothstep(0.85, 1.0, pos));
 	float core = smoothstep(0.80, 0.93, r) * (1.0 - smoothstep(0.95, 1.0, r));
-	ALBEDO = color.rgb * (0.7 + 2.2 * core);
+	ALBEDO = give(take(color.rgb) * (0.7 + 2.2 * core));
 	ALPHA = trail * body * mix(0.4, 1.0, taper) * fade * color.a;
 }

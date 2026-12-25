@@ -1,4 +1,4 @@
-extends "res://tests/road_tests.gd"
+extends "res://tests/camp_case.gd"
 ## 심연의 맹약과 다시 찾은 지역의 이야기.
 
 
@@ -111,11 +111,11 @@ func _run() -> void:
 	await _wait(0.3)
 	check("정산 화면에 무게가 적힌다", stage.ui.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("맹약의 무게 19")))
 
-	var hub := await _hub()
+	var hub := await _camp()
 	var menu := RegionMenu.new()
-	menu.only = &"crypt"
 	hub.ui.show_modal(menu)
 	await _wait(0.3)
+	menu.pick(Database.region(&"crypt"))
 	menu._vow_button.pressed.emit()
 	await _wait(0.1)
 	menu._toggle(&"wrath")
@@ -124,6 +124,8 @@ func _run() -> void:
 	menu.pick(Database.region(&"frost"))
 	check("돌파하지 않은 곳에는 단추가 없다", not menu._vow_button.visible)
 	menu.close()
+	for region in RegionData.ordered():
+		Profile.region_clears[String(region.id)] = 1
 	Profile.vows.assign([&"call"])
 	stage = await _dungeon(&"crypt", -1)
 	var room: CombatRoom = stage.combat_rooms.values().filter(func(c: CombatRoom) -> bool: return c.encounter.kind == "combat")[0]
@@ -133,8 +135,6 @@ func _run() -> void:
 	check("깊은 부름: 지하묘지의 적이 깊은 곳의 힘을 갖는다", Vow.weight() == 3 and deep._health_scale > 9.0 and deep._attack_scale > 4.0, [deep._health_scale, deep._attack_scale])
 	check("깊은 부름: 금화도 깊은 곳을 따른다", Vow.reward_region().id == &"ink")
 	Run.active = false
-	print("TESTS passed=%d failed=%d" % [_passed, _failed])
-	get_tree().quit(1 if _failed else 0)
 
 
 ## 왕이 구석 기둥 뒤에 끼어도 싸움이 이어진다. 실제로 났던 자리다.

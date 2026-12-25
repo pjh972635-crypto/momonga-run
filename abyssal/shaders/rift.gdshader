@@ -1,6 +1,7 @@
 shader_type spatial;
 // 허공이 찢긴 자리. 가장자리는 타들어 가듯 빛나고 속으로는 다른 하늘이 비친다.
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://shaders/tone.gdshaderinc"
 uniform vec3 tone : source_color = vec3(0.72, 0.5, 1.0);
 // 0이면 닫혀 있고 1이면 다 벌어졌다.
 uniform float open = 1.0;
@@ -40,7 +41,7 @@ void fragment() {
 	vec2 cell = floor(deep * 5.0);
 	vec2 spot = fract(deep * 5.0) - 0.5;
 	float star = step(0.86, hash(cell)) * smoothstep(0.24, 0.05, length(spot));
-	vec3 inside = mix(vec3(0.02, 0.015, 0.05), tone * 0.42, cloud * cloud) + vec3(0.9, 0.88, 1.0) * star;
+	vec3 inside = mix(vec3(0.02, 0.015, 0.05), take(tone) * 0.42, cloud * cloud) + vec3(0.9, 0.88, 1.0) * star;
 	float rim = smoothstep(-0.2, 0.0, gap);
-	ALBEDO = mix(inside, mix(tone, vec3(1.0), 0.55 * smoothstep(-0.06, 0.03, gap)) * 1.25, rim);
+	ALBEDO = give(mix(inside, mix(take(tone), vec3(1.0), 0.55 * smoothstep(-0.06, 0.03, gap)) * 1.25, rim));
 }

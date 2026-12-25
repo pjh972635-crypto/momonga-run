@@ -1,12 +1,12 @@
 # ABYSSAL : THE LOST DEPTHS
 
-Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 지금 버전은 5.0.0이다.
+Godot 4.6로 만드는 2.5D 액션 로그라이크. 적을 쓰러뜨려 모은 혼으로 능력을 뽑고, 걸고, 합치며 열여섯 걸음을 내려간다. 혼자서도, 둘이서도 한다. 지금 버전은 5.7.0이다.
 
 ## 실행
 Godot 4.6.3에서 `project.godot`를 열고 F5. 빌드는 `godot --headless --export-release Windows build/windows/Abyssal.exe`.
 
 ## 조작
-WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Space 회피 · Q E R F 스킬 · Tab 모험가(장비, 스킬, 외형) · M 지도 · Esc 일시정지
+WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Space 회피 · Q E R F 스킬 · Tab 모험가(장비, 스킬, 외형) · C 뽑기 · M 지도(야영지에서는 옛길) · Esc 일시정지
 
 ## 구조
 - `scripts/classes/kits/` 직업별 규칙 (고유 자원, 능력 효과). 공통 틀은 `class_kit.gd`
@@ -17,8 +17,10 @@ WASD 이동 · 좌클릭 공격 · 우클릭 방어(기사)/보조 공격 · Spa
 - `resources/regions/` 지역 수치, `scripts/regions/` 지역 장치와 소품. 적, 공격, 조우, 장비는 `region` 값으로 지역에 묶인다
 - `resources/cosmetics/`, `resources/achievements/` 외형과 의뢰
 - `scripts/endless/` 끝없는 심연, `resources/materials/` 재료
-- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0), `docs/update4/` (1.0.0), `docs/update5/` (3.0.0을 향한 단계별 기록), `docs/update6/` (3.1.0), `docs/update7/` (3.2.0부터)
-- `scripts/world/` 열린 세계. 지형을 바꾸면 `godot --headless -s tools/bake_world.gd`로 다시 굽는다
+- 업데이트 기록: `docs/update2/` (0.4.0), `docs/update3/` (0.5.0), `docs/update4/` (1.0.0), `docs/update5/` (3.0.0을 향한 단계별 기록), `docs/update6/` (3.1.0), `docs/update7/` (3.2.0부터), `docs/update8/` (5.5.0부터)
+- `scripts/descent/` 이어지는 한 판: 막과 걸음, 갈림길의 문, 오늘의 운명, 그늘. `scripts/skills/fate.gd`와 `scripts/systems/fortune.gd`가 뽑기의 규칙이다. 설계는 `docs/update8/LUCK_DESIGN.md`
+- `scripts/camp/` 등불 야영지와 심연 낚시. `scripts/systems/save_move.gd`가 예전 저장본을 옮긴다
+- 열린 세계는 `../open-world-kit/`으로 옮겼다. 다른 게임의 바탕으로 쓴다
 - `tools/stories/` 이야기 원고. `tools/make_stories.py`와 `tools/make_people.py`가 `.tres`로 옮긴다
 
 ## 검증

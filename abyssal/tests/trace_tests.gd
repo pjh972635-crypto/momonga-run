@@ -1,4 +1,4 @@
-extends "res://tests/world_tests.gd"
+extends "res://tests/camp_case.gd"
 ## 던전에 남은 흔적: 지역마다 하나씩, 방을 비운 뒤에 열리고, 고른 답에 따라 돌려받는다. SHOT=폴더 이면 사진도 남긴다.
 
 
@@ -71,5 +71,3 @@ func _run() -> void:
 			if (get_tree().current_scene as DungeonStage).trace != null:
 				bad.append("돌파한 뒤에도 남음")
 	check("지역마다의 흔적이 열리고 보답한다", bad.is_empty(), bad)
-	print("TESTS passed=%d failed=%d" % [_passed, _failed])
-	get_tree().quit(1 if _failed else 0)

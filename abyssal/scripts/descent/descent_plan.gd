@@ -22,7 +22,10 @@ const CURSE := Vector2(1.35, 1.25)
 const FINAL := Vector2(1.3, 1.08)
 const GUARD := Vector2(1.25, 1.1)
 ## 둘이 내려가면 무리마다 하나씩 더 오고, 이만큼 더 세다. 적의 체력에는 Coop.TOUGH도 곱해진다.
-const PAIR := Vector2(1.9, 1.85)
+## 처음 몇 걸음은 서로 나눌 능력이 적으니 가볍게 시작해 2막의 가운데에 다 찬다.
+const PAIR_FIRST := Vector2(1.2, 1.35)
+const PAIR := Vector2(2.0, 1.9)
+const PAIR_FULL := 8
 
 var act := 0
 ## 이 막에서 몇 번째인가. 1부터.
@@ -93,8 +96,9 @@ static func plan_step(step: int, run_seed: int, hard := false, curse := false, p
 		plan.health *= GUARD.x
 		plan.attack *= GUARD.y
 	if pair:
-		plan.health *= PAIR.x
-		plan.attack *= PAIR.y
+		var both := PAIR_FIRST.lerp(PAIR, clampf((step - 1.0) / (PAIR_FULL - 1.0), 0.0, 1.0))
+		plan.health *= both.x
+		plan.attack *= both.y
 	if plan.boss:
 		plan.health *= plan.theme.boss_health * (FINAL.x if step == LAST else 1.0)
 		plan.attack *= FINAL.y if step == LAST else 1.0

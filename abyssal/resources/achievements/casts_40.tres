@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"casts_40"
+display_name = "이네스의 옆자리"
+group = "fate"
+order = 219
+goal = &"casts"
+goal_amount = 40
+gold = 2500
+shards = 60

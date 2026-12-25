@@ -392,9 +392,9 @@ func test_hub_switch() -> void:
 	check("바꾼 직업으로 거점에 선다", hub.player.class_data.id == target and Profile.class_id == target)
 
 
-func _hub() -> HubStage:
+func _hub() -> CampStage:
 	for i in 600:
-		if get_tree().current_scene is HubStage and not Router.busy:
+		if get_tree().current_scene is CampStage and not Router.busy:
 			break
 		await get_tree().process_frame
 	return get_tree().current_scene

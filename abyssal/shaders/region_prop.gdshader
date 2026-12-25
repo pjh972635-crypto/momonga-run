@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // 코드로 만든 지역 소품. 꼭짓점 색을 쓰고, 알파는 빛나는 정도다.
 #include "res://shaders/cutaway.gdshaderinc"
+#include "res://shaders/tone.gdshaderinc"
 // 플레이어의 소환물과 무기는 시야를 가려도 지우지 않는다.
 uniform bool whole = false;
 uniform float roughness = 0.4;
@@ -41,8 +42,8 @@ void fragment() {
 	color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 0.82);
 	color *= enchant;
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0);
-	ALBEDO = color;
+	ALBEDO = give(color);
 	ROUGHNESS = roughness;
 	SPECULAR = 0.55;
-	EMISSION = color * paint.a * (0.55 + 0.9 * rim) * lantern + enchant * enchant_glow * (0.12 + 0.6 * rim);
+	EMISSION = give(color * paint.a * (0.55 + 0.9 * rim) * lantern + enchant * enchant_glow * (0.12 + 0.6 * rim));
 }

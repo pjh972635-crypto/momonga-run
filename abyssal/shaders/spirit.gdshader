@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/tone.gdshaderinc"
 // 혼령의 몸. 투명하게 비치지 않고 얼굴과 옷의 명암이 남아, 어두운 바닥에서도 형태가 읽힌다.
 // 발치로 갈수록 연기처럼 흩어진다.
 uniform sampler2D skin : source_color, filter_linear_mipmap;
@@ -41,14 +42,14 @@ void fragment() {
 	if (up < 1.0 && torn > up * 1.25 + 0.05) {
 		discard;
 	}
-	float light = dot(painted ? COLOR.rgb : texture(skin, UV).rgb, vec3(0.3, 0.59, 0.11));
+	float light = dot(painted ? COLOR.rgb : take(texture(skin, UV).rgb), vec3(0.3, 0.59, 0.11));
 	float shade = smoothstep(0.05, 0.75, light);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 	// 밝은 천일수록, 그리고 위를 보는 면일수록 accent가 돈다. 어깨와 머리가 바닥에서 떠오른다.
 	float crown = smoothstep(0.35, 0.95, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	float warm = clamp(smoothstep(0.12, 0.5, light) * 0.75 + crown * 0.8, 0.0, 1.0) * (1.0 - gloom);
-	ALBEDO = mix(tint * 0.13, mix(tint, accent, warm), max(shade, crown * 0.75)) * (1.0 - gloom * 0.85);
+	ALBEDO = give(mix(take(tint) * 0.13, mix(take(tint), take(accent), warm), max(shade, crown * 0.75)) * (1.0 - gloom * 0.85));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
-	EMISSION = mix(tint, accent, warm * 0.8) * glow * (0.12 + 0.5 * shade * shade * (1.0 - gloom * 0.7) + edge * (0.9 + gloom * 0.9) + (1.0 - up) * 0.5);
+	EMISSION = give(mix(take(tint), take(accent), warm * 0.8) * glow * (0.12 + 0.5 * shade * shade * (1.0 - gloom * 0.7) + edge * (0.9 + gloom * 0.9) + (1.0 - up) * 0.5));
 }

@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // 던전 공용 재질. 잘라내기는 메인 카메라에만 적용되므로 그림자는 온전히 남는다.
 // 지역마다 색, 덮개(눈/이끼), 바닥 무늬(물결/균열/얼음)를 바꾼다.
 #include "res://shaders/cutaway.gdshaderinc"
+#include "res://shaders/tone.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float saturation = 1.0;
@@ -90,7 +91,7 @@ void fragment() {
 		}
 		if (glow_kind == 1) {
 			float low = 1.0 - smoothstep(0.0, 4.5, world_pos.y - base_y);
-			EMISSION = glow_color * glow_amount * 0.6 * caustic(world_pos.xz * 1.15 + world_pos.y * 0.6, TIME * 0.55) * (0.3 + 0.7 * up) * low;
+			EMISSION = give(take(glow_color) * glow_amount * 0.6 * caustic(world_pos.xz * 1.15 + world_pos.y * 0.6, TIME * 0.55) * (0.3 + 0.7 * up) * low);
 			ROUGHNESS = mix(0.55, 0.3, up);
 		} else if (glow_kind == 2) {
 			float gap = crack(world_pos.xz * 0.34 + 0.25 * noise(world_pos.xz));
@@ -98,7 +99,7 @@ void fragment() {
 			float pulse = 0.55 + 0.45 * sin(TIME * 1.4 + world_pos.x * 0.35 + world_pos.z * 0.22);
 			// 바닥 전체가 갈라지면 전투가 읽히지 않으므로 군데군데만 갈라지게 한다.
 			float torn = smoothstep(0.44, 0.66, noise(world_pos.xz * 0.16));
-			EMISSION = glow_color * glow_amount * up * (line * pulse + (1.0 - smoothstep(0.0, 0.3, gap)) * 0.12) * (0.06 + 0.94 * torn);
+			EMISSION = give(take(glow_color) * glow_amount * up * (line * pulse + (1.0 - smoothstep(0.0, 0.3, gap)) * 0.12) * (0.06 + 0.94 * torn));
 		} else if (glow_kind == 3) {
 			float ice = up * (1.0 - smoothstep(0.3, 0.42, patches));
 			base = mix(base, glow_color, ice * 0.72);
@@ -106,7 +107,7 @@ void fragment() {
 			SPECULAR = mix(SPECULAR, 0.8, ice);
 			float vein = 1.0 - smoothstep(0.0, 0.03, crack(world_pos.xz * 0.55));
 			base += glow_color * ice * vein * 0.35;
-			EMISSION = glow_color * ice * glow_amount * 0.12;
+			EMISSION = give(take(glow_color) * ice * glow_amount * 0.12);
 		} else if (glow_kind == 4) {
 			// 식은 껍질 사이로 비치는 용암. 군데군데만 벌어진다.
 			float gap = crack(world_pos.xz * 0.42 + 0.35 * noise(world_pos.xz * 0.8));
@@ -115,7 +116,7 @@ void fragment() {
 			float flow = 0.6 + 0.4 * noise(world_pos.xz * 1.8 - vec2(TIME * 0.35, TIME * 0.2));
 			float soot = 1.0 - smoothstep(0.0, 0.3, gap);
 			base = mix(base, vec3(0.05, 0.035, 0.03), soot * open * up * 0.7);
-			EMISSION = mix(glow_color, vec3(1.0, 0.78, 0.3), line * flow * 0.5) * glow_amount * up * open * (line * flow * 1.7 + soot * 0.1);
+			EMISSION = give(mix(take(glow_color), vec3(1.0, 0.78, 0.3), line * flow * 0.5) * glow_amount * up * open * (line * flow * 1.7 + soot * 0.1));
 		} else if (glow_kind == 5) {
 			// 핏줄처럼 갈라지는 빛이 맥박에 맞춰 흐른다.
 			vec2 q = world_pos.xz * 0.5 + 0.7 * vec2(noise(world_pos.xz * 0.7), noise(world_pos.zx * 0.7 + 3.0));
@@ -124,7 +125,7 @@ void fragment() {
 			float damp = smoothstep(0.35, 0.65, noise(world_pos.xz * 0.23 + 11.0));
 			base = mix(base, base * vec3(0.75, 0.95, 0.7), damp);
 			ROUGHNESS = mix(ROUGHNESS, 0.32, damp * up);
-			EMISSION = glow_color * glow_amount * vein * damp * (0.25 + 0.75 * beat) * mix(0.35, 1.0, up);
+			EMISSION = give(take(glow_color) * glow_amount * vein * damp * (0.25 + 0.75 * beat) * mix(0.35, 1.0, up));
 		} else if (glow_kind == 6) {
 			// 바닥에 새겨진 동심원과 별자리.
 			vec2 cell = world_pos.xz / 4.0;
@@ -135,7 +136,7 @@ void fragment() {
 			float spoke = (1.0 - smoothstep(0.01, 0.04, abs(f.x * f.y) * 14.0)) * step(r, 1.3) * step(0.62, hash(id + 5.0));
 			float lit = step(0.35, hash(id + 2.0)) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.7 + hash(id) * 6.28), 2.0));
 			float star = step(0.985, hash(floor(world_pos.xz * 5.0))) * (0.4 + 0.6 * sin(TIME * 2.0 + hash(floor(world_pos.xz * 5.0) + 1.0) * 40.0));
-			EMISSION = glow_color * glow_amount * up * (max(ring, spoke) * lit + max(star, 0.0) * 0.8);
+			EMISSION = give(take(glow_color) * glow_amount * up * (max(ring, spoke) * lit + max(star, 0.0) * 0.8));
 			ROUGHNESS = mix(ROUGHNESS, 0.35, up);
 		} else if (glow_kind == 7) {
 			// 한지 위에 번진 먹. 빛나지 않는다.
@@ -172,7 +173,7 @@ void fragment() {
 		ALBEDO = base;
 	} else {
 		// 벽 단면
-		ALBEDO = vec3(0.012, 0.013, 0.02);
+		ALBEDO = give(vec3(0.012, 0.013, 0.02));
 		ROUGHNESS = 1.0;
 		SPECULAR = 0.0;
 	}

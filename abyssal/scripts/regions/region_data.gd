@@ -36,7 +36,7 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 @export var ambient_color := Color(0.566, 0.575, 0.62)
 @export var ambient_energy := 0.4
 ## 웹의 호환 렌더러에서만 쓰는 노출. 어두운 지역이 까맣게 뭉개지지 않게 올린다.
-@export var web_exposure := 0.92
+@export var web_exposure := 0.74
 @export var background := Color(0.01, 0.011, 0.014)
 @export var fog_color := Color(0.047, 0.05, 0.065)
 @export var fog_density := 0.007

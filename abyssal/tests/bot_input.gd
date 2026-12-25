@@ -231,7 +231,7 @@ func _next_goal(player: Player) -> Vector3:
 
 
 ## 이어지는 한 판의 문. 다쳤으면 샘, 아니면 뽑기에 가까운 것. 익숙하면 정예도 마다하지 않는다.
-const DOOR_WISH := {&"heal": 0.0, &"draw": 5.0, &"souls": 4.6, &"luck": 4.2, &"fog": 4.0, &"gear": 3.0, &"curse": 3.4, &"bag": 3.2, &"dice": 2.6, &"home": 9.0}
+const DOOR_WISH := {&"heal": 0.0, &"draw": 5.0, &"souls": 4.6, &"luck": 4.2, &"fog": 4.0, &"gear": 3.0, &"curse": 3.4, &"bag": 3.2, &"dice": 2.6, &"home": 9.0, &"shade": 20.0}
 
 func _pick_door(player: Player) -> Vector3:
 	var best: FateDoor = null

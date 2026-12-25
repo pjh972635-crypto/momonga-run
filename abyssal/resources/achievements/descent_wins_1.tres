@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"descent_wins_1"
+display_name = "끝의 목소리를 넘어"
+group = "fate"
+order = 206
+goal = &"descent_wins"
+goal_amount = 1
+gold = 800
+shards = 25

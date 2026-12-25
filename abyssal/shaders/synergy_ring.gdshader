@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/tone.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 // 깨어난 시너지마다 한 조각씩 밝아지는 발밑의 고리. 신화를 얻으면 안쪽에 별이 돈다.
 uniform vec3 colors[9] : source_color;
@@ -20,7 +21,7 @@ void fragment() {
 	float a = fract((atan(p.y, p.x) + turn) / TAU);
 	float n = float(max(lit, 1));
 	int slot = int(floor(a * n));
-	vec3 tone = colors[min(slot, 8)];
+	vec3 tone = take(colors[min(slot, 8)]);
 	float along = fract(a * n);
 	float gap = smoothstep(0.02, 0.09, along) * smoothstep(0.02, 0.09, 1.0 - along);
 	if (lit == 1) { gap = 1.0; }
@@ -35,6 +36,6 @@ void fragment() {
 	float m = line(star - 0.44, 0.03) * step(r, 0.68) * myth;
 	// 더하기로 섞으면 밝은 바닥에서 하얗게 날아가 색을 알아볼 수 없다.
 	vec3 deep = pow(tone, vec3(1.5)) * (1.15 + surge * 1.5);
-	ALBEDO = mix(deep, myth_tone * 1.2, clamp(m, 0.0, 1.0));
+	ALBEDO = give(mix(deep, myth_tone * 1.2, clamp(m, 0.0, 1.0)));
 	ALPHA = clamp(g * (0.95 + surge) + m, 0.0, 1.0) * (1.0 - smoothstep(0.96, 1.0, r));
 }

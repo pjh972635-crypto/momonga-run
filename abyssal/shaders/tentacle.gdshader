@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/tone.gdshaderinc"
 // 곧은 관을 앞(+Z)으로 구부린다. UV.x는 둘레, UV.y는 뿌리에서 끝까지.
 uniform vec3 skin : source_color = vec3(0.05, 0.2, 0.26);
 uniform vec3 glow : source_color = vec3(0.25, 0.95, 0.85);
@@ -35,9 +36,9 @@ void fragment() {
 	vec2 cell = vec2((UV.x - 0.25) * 9.0, fract(UV.y * 13.0) - 0.5);
 	float ring = smoothstep(0.42, 0.3, length(cell)) * inner;
 	float band = 0.5 + 0.5 * sin(UV.y * 34.0);
-	ALBEDO = mix(skin, skin * 1.9, band * 0.35 + UV.y * 0.5);
+	ALBEDO = give(mix(take(skin), take(skin) * 1.9, band * 0.35 + UV.y * 0.5));
 	ROUGHNESS = 0.32;
-	EMISSION = glow * (ring * 1.3 + pow(UV.y, 5.0) * 0.7);
+	EMISSION = give(take(glow) * (ring * 1.3 + pow(UV.y, 5.0) * 0.7));
 	RIM = 0.6;
 	RIM_TINT = 0.4;
 }

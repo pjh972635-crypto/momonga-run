@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"jackpots_200"
+display_name = "운이라 부르지 마라"
+group = "fate"
+order = 211
+goal = &"jackpots"
+goal_amount = 200
+gold = 5000
+shards = 100

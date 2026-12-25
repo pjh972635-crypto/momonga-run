@@ -32,12 +32,17 @@ func _ready() -> void:
 	refresh()
 
 
+## 다음 옛길에 함께 가기로 한 이인가.
+func is_chosen() -> bool:
+	return FellowData.chosen() == fellow.id
+
+
 func has_news() -> bool:
 	return fellow.next_scene() != ""
 
 
 func refresh() -> void:
-	tag.text = data.display_name + ("  !" if has_news() else "")
+	tag.text = data.display_name + ("  !" if has_news() else "   ·   함께 간다" if is_chosen() else "")
 	tag.color = Color(1.0, 0.86, 0.5) if has_news() else fellow.color().lightened(0.25)
 
 
@@ -52,7 +57,8 @@ func meet() -> void:
 			Events.toast.emit("%s 더 자주 돕는다: %s" % [UiStyle.particle(data.display_name, "이", "가"), fellow.aid_name], preload("res://assets/icons/campfire.svg"), fellow.color())
 		Profile.save()
 		refresh()
-	stage.talk(fellow.lines(scene if scene else ("visit" if Profile.runs % 2 else "wait")), rest, [["옛길에 함께 가자고 한다   ·   %s: %s   ·   금화는 열에 둘을 나눈다" % [fellow.aid_name, fellow.aid_note], ask]], data)
+	var offer: Array = ["이번에는 혼자 걷겠다고 한다", part] if is_chosen() else ["옛길에 함께 가자고 한다   ·   %s: %s   ·   금화는 열에 둘을 나눈다" % [fellow.aid_name, fellow.aid_note], ask]
+	stage.talk(fellow.lines(scene if scene else ("visit" if Profile.runs % 2 else "wait")), rest, [offer], data)
 
 
 func ask() -> void:
@@ -62,6 +68,12 @@ func ask() -> void:
 	stage.ui.hud.subtitles.say(fellow.lines("join"))
 	stage._quiet = maxf(stage._quiet, 10.0)
 	Sfx.play(&"secret", -6.0)
+
+
+func part() -> void:
+	FellowData.part()
+	Profile.save()
+	refresh()
 
 
 func leave() -> void:

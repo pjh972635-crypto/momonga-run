@@ -1,5 +1,5 @@
 class_name HomeProps
-## 나의 터에 놓는 것: 화덕, 허수아비, 상, 진열대와 여덟 전리품. 앞은 +Z다.
+## 야영지에 놓는 것: 허수아비, 진열대와 여덟 전리품. 앞은 +Z다.
 
 const WOOD := Color(0.44, 0.31, 0.21)
 const IRON := Color(0.36, 0.38, 0.44)
@@ -17,43 +17,6 @@ static func _g(color: Color, glow := 0.0) -> Color:
 
 static func draw(b: RegionProps.Brush, piece: String) -> bool:
 	match piece:
-		"home_plot":
-			# 아직 아무것도 없는 자리: 네 귀의 말뚝과 줄
-			for x in [-0.8, 0.8]:
-				for z in [-0.6, 0.6]:
-					b.shaft(Vector3(x, 0, z), Vector3(x, 0.42, z), 0.05, 0.035, 5, _g(WOOD.darkened(0.2)), _g(WOOD))
-			for z in [-0.6, 0.6]:
-				b.shaft(Vector3(-0.8, 0.34, z), Vector3(0.8, 0.34, z), 0.014, 0.014, 4, _g(STRAW), _g(STRAW))
-			for x in [-0.8, 0.8]:
-				b.shaft(Vector3(x, 0.34, -0.6), Vector3(x, 0.34, 0.6), 0.014, 0.014, 4, _g(STRAW), _g(STRAW))
-		"home_hearth":
-			b.box(Vector3(0, 0.3, 0), Vector3(1.9, 0.6, 1.2), _g(STONE.darkened(0.18)))
-			for i in 9:
-				b.box(Vector3(-0.8 + (i % 5) * 0.4, 0.16 + 0.26 * (i / 5), 0.61), Vector3(0.34, 0.2, 0.05), _g(STONE.darkened(0.05 + 0.12 * (i % 3))))
-			b.ball(Vector3(-0.3, 0.6, 0), Vector3(0.72, 0.66, 0.6), _g(BRICK.darkened(0.2)), _g(BRICK.lightened(0.12)), 10, 6)
-			b.ball(Vector3(-0.3, 0.66, 0.42), Vector3(0.34, 0.32, 0.22), _g(Color(0.06, 0.04, 0.04)), _g(Color(0.12, 0.07, 0.05)), 9, 5)
-			b.ball(Vector3(-0.3, 0.62, 0.5), Vector3(0.24, 0.15, 0.14), _g(Color(1.0, 0.4, 0.1), 2.0), _g(Color(1.0, 0.8, 0.4), 3.2), 7, 4)
-			b.shaft(Vector3(-0.3, 1.1, -0.15), Vector3(-0.3, 1.95, -0.15), 0.18, 0.15, 7, _g(BRICK.darkened(0.25)), _g(BRICK))
-			b.shaft(Vector3(-0.3, 1.95, -0.15), Vector3(-0.3, 2.05, -0.15), 0.22, 0.22, 7, _g(STONE.darkened(0.2)), _g(STONE.darkened(0.1)))
-			b.shaft(Vector3(0.62, 0.6, 0.05), Vector3(0.62, 0.88, 0.05), 0.22, 0.25, 10, _g(IRON.darkened(0.3)), _g(IRON))
-			b.shaft(Vector3(0.62, 0.88, 0.05), Vector3(0.62, 0.9, 0.05), 0.21, 0.21, 10, _g(Color(0.75, 0.5, 0.26)), _g(Color(0.86, 0.62, 0.34)))
-			for i in 5:
-				b.shaft(Vector3(1.18 + 0.13 * (i % 3), 0.1 + 0.16 * (i / 3), -0.4), Vector3(1.18 + 0.13 * (i % 3), 0.1 + 0.16 * (i / 3), 0.4), 0.075, 0.075, 6, _g(WOOD.darkened(0.15)), _g(WOOD.lightened(0.2)))
-		"home_table":
-			b.box(Vector3(0, 0.72, 0), Vector3(2.0, 0.09, 1.0), _g(WOOD.lightened(0.12)))
-			for i in 4:
-				b.box(Vector3(-0.75 + 0.5 * i, 0.77, 0), Vector3(0.46, 0.02, 0.98), _g(WOOD.lightened(0.18 + 0.05 * (i % 2))))
-			for x in [-0.82, 0.82]:
-				b.box(Vector3(x, 0.36, 0), Vector3(0.1, 0.72, 0.8), _g(WOOD.darkened(0.12)))
-			for spec: Array in [[-0.55, -0.92], [0.55, -0.92], [-0.55, 0.92], [0.55, 0.92]]:
-				b.shaft(Vector3(spec[0], 0.38, spec[1]), Vector3(spec[0], 0.46, spec[1]), 0.24, 0.25, 9, _g(WOOD), _g(WOOD.lightened(0.25)))
-				for k in 3:
-					var turn := TAU * k / 3.0
-					b.shaft(Vector3(spec[0] + sin(turn) * 0.2, 0, spec[1] + cos(turn) * 0.2), Vector3(spec[0] + sin(turn) * 0.13, 0.39, spec[1] + cos(turn) * 0.13), 0.03, 0.03, 4, _g(WOOD.darkened(0.2)), _g(WOOD))
-				b.shaft(Vector3(spec[0], 0.785, signf(spec[1]) * 0.3), Vector3(spec[0], 0.84, signf(spec[1]) * 0.3), 0.1, 0.15, 9, _g(Color(0.8, 0.77, 0.7)), _g(Color(0.95, 0.92, 0.84)))
-			b.ball(Vector3(0, 0.86, 0), Vector3(0.24, 0.12, 0.15), _g(Color(0.62, 0.38, 0.18)), _g(Color(0.86, 0.6, 0.32)), 8, 5)
-			b.shaft(Vector3(0.0, 0.78, -0.32), Vector3(0.0, 1.0, -0.32), 0.035, 0.03, 6, _g(Color(0.95, 0.92, 0.82)), _g(Color(0.98, 0.95, 0.86)))
-			b.ball(Vector3(0, 1.06, -0.32), Vector3(0.035, 0.07, 0.035), _g(Color(1.0, 0.6, 0.2), 2.4), _g(Color(1.0, 0.9, 0.5), 3.6), 6, 4)
 		"straw_man":
 			b.shaft(Vector3.ZERO, Vector3(0, 1.9, 0), 0.08, 0.07, 6, _g(WOOD.darkened(0.25)), _g(WOOD))
 			b.box(Vector3(0, 0.05, 0), Vector3(0.9, 0.1, 0.16), _g(WOOD.darkened(0.2)))

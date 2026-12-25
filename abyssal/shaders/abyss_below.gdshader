@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
+#include "res://shaders/tone.gdshaderinc"
 // 야영지의 절벽 아래: 느리게 도는 안개와, 아득한 곳의 등불들.
 
 varying vec2 spot;
@@ -41,5 +42,5 @@ void fragment() {
 	vec3 lamp = mix(vec3(0.55, 0.62, 1.0), vec3(1.0, 0.68, 0.35), step(0.93, seed));
 	color += lamp * lit * (smoothstep(0.045, 0.0, d) * 0.9 + 0.012 / (d * d * 14.0 + 0.09) * 0.55);
 	color *= smoothstep(64.0, 34.0, length(spot));
-	ALBEDO = color;
+	ALBEDO = give(color);
 }
