@@ -826,7 +826,13 @@ func _draw_hints() -> void:
 	if _hint_time <= 0.0 or is_instance_valid(coach):
 		return
 	if Controls.touch:
-		_text(UiStyle.BODY_FONT, Vector2(size.x * 0.44, size.y - 58), "왼쪽을 끌어 이동, 버튼을 끌면 직접 조준", 20, Color(UiStyle.TEXT, minf(_hint_time, 1.0) * 0.9), true)
+		var words := "왼쪽을 끌어 이동, 버튼을 끌면 직접 조준"
+		var middle := Vector2(size.x * 0.44, size.y - 58)
+		var wide := UiStyle.BODY_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0
+		var fade := minf(_hint_time, 1.0)
+		# 세계의 이름표와 겹쳐도 읽히게 바탕을 깐다.
+		draw_rect(Rect2(middle.x - wide * 0.5, middle.y - 25, wide, 36), Color(0.03, 0.03, 0.05, 0.86 * fade))
+		_text(UiStyle.BODY_FONT, middle, words, 20, Color(UiStyle.TEXT, fade), true)
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
 	var y := size.y - SLOT - 52 if Run.active or _player.skills_enabled else size.y - 40

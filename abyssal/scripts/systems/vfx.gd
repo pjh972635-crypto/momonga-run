@@ -4,12 +4,14 @@ extends Node
 const SLASH := preload("res://shaders/slash.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
 const GROUND := preload("res://shaders/ground_fx.gdshader")
+const CONTACT := preload("res://shaders/contact.gdshader")
 
 enum GroundShape { SECTOR, CIRCLE, LINE, RUNE, RING }
 
 const WARM_FRAMES := 4
 
 var _warming: Node3D
+var _contact_paint: ShaderMaterial
 var _spark_mesh: QuadMesh
 var _soft_mesh: QuadMesh
 var _sized_mesh: QuadMesh
@@ -232,6 +234,24 @@ func slash(owner_visual: Node3D, attack: AttackData, reach: float, tone := Color
 	tween_param(tween, material, &"sweep", 0.0, 1.0, 0.11)
 	tween_param(tween, material, &"fade", 1.0, 0.0, 0.14)
 	tween.tween_callback(mesh.queue_free)
+
+
+## 발밑 그늘. 몸을 따라다닌다.
+func contact(body: Node3D, radius: float) -> MeshInstance3D:
+	if _contact_paint == null:
+		_contact_paint = ShaderMaterial.new()
+		_contact_paint.shader = CONTACT
+		_contact_paint.render_priority = -1
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * radius * 4.4
+	mesh.name = "Contact"
+	mesh.mesh = plane
+	mesh.material_override = _contact_paint
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_contact_paint.set_shader_parameter(&"density", 0.72 if Settings.values.quality == 0 else 0.5)
+	body.add_child(mesh)
+	return mesh
 
 
 ## 공격 예고 장판. parent가 null이면 월드에 고정된다.

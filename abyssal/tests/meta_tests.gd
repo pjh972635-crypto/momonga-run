@@ -297,6 +297,7 @@ func test_comforts() -> void:
 	(stage.ui.modal as PauseMenu)._confirm(Router.HUB)
 	check("포기하기 전에 한 번 더 묻는다", Run.active and stage.ui.modal.column.find_children("*", "Button", true, false).size() == 2)
 	stage.ui.modal.close()
+	_sharpness()
 	Settings.put("ui_scale", 1.2)
 	check("화면 글자 크기", is_equal_approx(get_window().content_scale_factor, 1.2))
 	Settings.put("ui_scale", 1.0)
@@ -313,3 +314,31 @@ func _press(action: StringName) -> void:
 func _ticks(count: int) -> void:
 	for i in count:
 		await get_tree().physics_frame
+
+
+## 3D 선명도: 화면의 줄 수를 지키고, 느리면 물러서고, 매끄러우면 되돌린다.
+func _sharpness() -> void:
+	var values := Settings.values.duplicate()
+	Settings.values.quality = 0
+	Settings.values.fps_cap = 60
+	Settings.relief = 1.0
+	check("성긴 화면은 줄여 그리지 않는다", Settings.scale_for(0.6, 412.0) == 1.0 and is_equal_approx(Settings.scale_for(0.6, 900.0), 600.0 / 900.0), [Settings.scale_for(0.6, 412.0), Settings.scale_for(0.6, 900.0)])
+	check("촘촘한 화면은 품질대로 낮춘다", is_equal_approx(Settings.scale_for(0.6, 1440.0), 0.6), Settings.scale_for(0.6, 1440.0))
+	Settings.relief = 0.05
+	check("아무리 느려도 바닥은 지킨다", Settings.scale_for(0.6, 1080.0) * 1080.0 >= Settings.LAST_LINES - 1.0 and Settings.scale_for(0.6, 412.0) == 1.0)
+	Settings.relief = 1.0
+	Settings.judge(30.0, 3.1)
+	check("느리면 한 단계 물러선다", is_equal_approx(Settings.relief, Settings.EASE) or Settings.scale_for(1.0, float(get_window().size.y)) == 1.0, Settings.relief)
+	Settings.relief = Settings.EASE
+	Settings._setbacks = 0
+	Settings._raised = false
+	Settings.judge(60.0, 12.1)
+	check("한동안 매끄러우면 되돌린다", is_equal_approx(Settings.relief, 1.0), Settings.relief)
+	Settings._setbacks = 2
+	Settings.relief = Settings.EASE
+	Settings.judge(60.0, 12.1)
+	check("두 번 되돌아왔으면 그 기기의 한계로 여긴다", is_equal_approx(Settings.relief, Settings.EASE), Settings.relief)
+	Settings.values = values
+	Settings.relief = 1.0
+	Settings._setbacks = 0
+	Settings.apply()

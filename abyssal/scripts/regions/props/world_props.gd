@@ -387,7 +387,13 @@ static func _build(b: RegionProps.Brush, piece: String) -> bool:
 		"altar":
 			b.shaft(Vector3.ZERO, Vector3(0, 0.25, 0), 1.5, 1.35, 10, _g(STONE.darkened(0.2)), _g(STONE.darkened(0.05)))
 			b.shaft(Vector3(0, 0.25, 0), Vector3(0, 0.95, 0), 0.7, 0.85, 8, _g(STONE.darkened(0.05)), _g(STONE.lightened(0.08)))
-			b.shaft(Vector3(0, 0.95, 0), Vector3(0, 1.02, 0), 0.7, 0.7, 8, _g(Color(0.95, 0.8, 0.45), 0.9), _g(Color(0.95, 0.8, 0.45), 1.2))
+			# 금테를 두른 검은 석판. 판 위에 뜬 별 조각이 직업의 자리를 가리킨다.
+			b.shaft(Vector3(0, 0.95, 0), Vector3(0, 1.0, 0), 0.8, 0.8, 8, _g(Color(0.62, 0.48, 0.22), 0.1), _g(Color(0.72, 0.56, 0.27), 0.12))
+			b.shaft(Vector3(0, 1.0, 0), Vector3(0, 1.02, 0), 0.66, 0.66, 8, _g(Color(0.09, 0.09, 0.13)), _g(Color(0.11, 0.11, 0.17)))
+			for i in 4:
+				var ray := TAU * i / 4.0
+				b.crystal(Vector3(sin(ray), 0, cos(ray)) * 0.08 + Vector3.UP * 1.05, Vector3(sin(ray), 0.02, cos(ray)), 0.42, 0.07, _g(Color(0.85, 0.68, 0.34), 0.3), _g(Color(0.98, 0.86, 0.55), 0.6))
+			b.crystal(Vector3(0, 1.2, 0), Vector3.UP, 0.34, 0.13, _g(Color(0.45, 0.6, 0.9), 0.4), _g(Color(0.75, 0.88, 1.0), 0.8))
 			for i in 5:
 				var turn := TAU * i / 5.0
 				var out := Vector3(sin(turn), 0, cos(turn))

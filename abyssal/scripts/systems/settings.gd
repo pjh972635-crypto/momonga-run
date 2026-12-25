@@ -12,6 +12,10 @@ const FPS_CAPS: Array[int] = [30, 60, 120]
 ## 휴대폰 화면은 작으므로 UI를 이만큼 키운다.
 const TOUCH_UI_SCALE := 1.5
 const MIN_SCALE := 0.5
+## 3D를 이보다 적은 줄로 그리면 얼굴과 글자가 뭉개진다. 품질마다의 바닥과, 느릴 때 물러설 수 있는 끝이다.
+const FLOOR_LINES: Array[float] = [600.0, 720.0, 900.0]
+const LAST_LINES := 420.0
+const EASE := 0.88
 
 var values := DEFAULT.duplicate()
 var keys := {}
@@ -19,6 +23,10 @@ var keys := {}
 var relief := 1.0
 
 var _slow_time := 0.0
+var _fast_time := 0.0
+## 되돌렸다가 다시 느려진 횟수. 두 번이면 그 기기의 한계로 여기고 더 올리지 않는다.
+var _setbacks := 0
+var _raised := false
 
 
 func _ready() -> void:
@@ -41,6 +49,7 @@ func _ready() -> void:
 			if code is int and code > 0:
 				keys[action] = code
 				Controls.rebind(action, code)
+	get_window().size_changed.connect(_apply_scale)
 	apply()
 	if values.resolution != DEFAULT.resolution:
 		_resize_window()
@@ -49,6 +58,8 @@ func _ready() -> void:
 func put(key: String, value: Variant) -> void:
 	values[key] = value
 	relief = 1.0
+	_setbacks = 0
+	_raised = false
 	apply()
 	if key in ["resolution", "fullscreen"]:
 		_resize_window()
@@ -116,18 +127,42 @@ func _resize_window() -> void:
 func _apply_scale() -> void:
 	# 휴대폰은 화소가 촘촘해 3D를 조금 낮게 그려도 차이가 작다. UI는 항상 원래 해상도다.
 	var steps: Array = [0.6, 0.75, 1.0] if Controls.touch else [0.77, 1.0, 1.0]
-	get_viewport().scaling_3d_scale = maxf(MIN_SCALE, steps[values.quality] * relief)
+	get_viewport().scaling_3d_scale = scale_for(steps[values.quality], float(get_window().size.y))
+
+
+## 화면의 줄 수에 맞춘 3D 배율. 화소가 성긴 화면에서는 덜 낮춘다.
+func scale_for(wanted: float, lines: float) -> float:
+	var least := minf(1.0, FLOOR_LINES[values.quality] / maxf(lines, 1.0))
+	return clampf(maxf(wanted, least) * relief, minf(1.0, maxf(MIN_SCALE * 0.7, LAST_LINES / maxf(lines, 1.0))), 1.0)
 
 
 ## 기기 성능을 미리 알 수 없으므로, 3초 넘게 목표의 80%를 못 내면 3D 해상도를 한 단계 낮춘다.
+## 불러오는 동안의 버벅임으로 낮아졌을 수 있으니, 한동안 매끄러우면 한 단계 되돌려 본다.
 func _process(delta: float) -> void:
 	if not (Controls.touch or OS.has_feature("web")) or not values.auto_scale or get_tree().paused or Router.busy:
 		_slow_time = 0.0
+		_fast_time = 0.0
 		return
-	_slow_time = _slow_time + delta if Engine.get_frames_per_second() < values.fps_cap * 0.8 else 0.0
-	if _slow_time > 3.0 and get_viewport().scaling_3d_scale > MIN_SCALE:
+	judge(Engine.get_frames_per_second(), delta)
+
+
+func judge(frames: float, delta: float) -> void:
+	_slow_time = _slow_time + delta if frames < values.fps_cap * 0.8 else 0.0
+	_fast_time = _fast_time + delta if frames >= values.fps_cap * 0.93 else 0.0
+	if _slow_time > 3.0:
 		_slow_time = 0.0
-		relief *= 0.88
+		if _raised:
+			_setbacks += 1
+			_raised = false
+		var before := get_viewport().scaling_3d_scale
+		relief *= EASE
+		_apply_scale()
+		if is_equal_approx(before, get_viewport().scaling_3d_scale):
+			relief /= EASE
+	elif _fast_time > 12.0 and relief < 1.0 and _setbacks < 2:
+		_fast_time = 0.0
+		_raised = true
+		relief = minf(1.0, relief / EASE)
 		_apply_scale()
 
 

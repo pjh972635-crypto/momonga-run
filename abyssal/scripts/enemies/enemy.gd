@@ -27,6 +27,7 @@ var _time := 0.0
 var _poise := 0.0
 var _poise_timer := 0.0
 var _pause := 0.0
+var _contact: MeshInstance3D
 var _attack: AttackData
 var _cooldowns: Dictionary[StringName, float] = {}
 var _stagger_time := 0.0
@@ -51,7 +52,11 @@ var _since_hurt := 9.0
 var _evade_wait := 0.0
 var _split := false
 ## 땅속에 있는 동안에는 때릴 수도 맞을 수도 없다.
-var buried := false
+var buried := false:
+	set(value):
+		buried = value
+		if _contact:
+			_contact.visible = not value
 var _regen_sparkle := 0.0
 ## 자기가 세운 얼음벽은 몸으로 부수고 지나간다.
 var breaks_walls := false
@@ -116,8 +121,10 @@ func _ready() -> void:
 		visual = data.body_script.new()
 		visual.name = "Visual"
 		add_child(visual)
-	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, trait_data.get("color", data.rim_color), data.model_scale * trait_data.get("size", 1.0) * stature)
-	visual.outline(2.2, 1.0)
+	visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, edge_color(trait_data.get("color", data.rim_color)), data.model_scale * trait_data.get("size", 1.0) * stature)
+	# 먹에서 나온 적은 밝은 종이 위에 서므로 거꾸로 검게 둔다.
+	visual.outline(2.2, 0.3 if String(data.id).begins_with("ink_") else 1.0)
+	_contact = Vfx.contact(self, body_radius)
 	EnemyLook.apply(visual, data, trait_data)
 	_orbit = [-1.0, 1.0].pick_random()
 	_pause = randf_range(0.2, 0.9)
@@ -201,6 +208,11 @@ func affix_data() -> Dictionary:
 
 func max_poise() -> float:
 	return data.poise * affix_data().get("poise", 1.0)
+
+
+## 지역의 빛깔을 띤 적은 그 지역의 바닥에 묻히므로, 윤곽은 달빛 쪽으로 밝힌다.
+static func edge_color(tone: Color) -> Color:
+	return tone.lerp(Color(1.0, 0.97, 0.9), 0.42)
 
 
 func title() -> String:
@@ -641,6 +653,7 @@ func _cancel_attack() -> void:
 func _on_death(info: DamageInfo) -> void:
 	_cancel_attack()
 	_enter(State.DEAD)
+	_contact.hide()
 	collision_layer = 0
 	collision_mask = MeleeQuery.WORLD
 	visual.once(data.death_anim, 1.1, 0.03)

@@ -54,6 +54,7 @@ func _ready() -> void:
 	shape.position.y = 0.75
 	add_child(shape)
 	visual = CharacterVisual.new()
+	Vfx.contact(self, body_radius)
 	add_child(visual)
 	_dress()
 	_sync()

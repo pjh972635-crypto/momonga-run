@@ -21,6 +21,7 @@ func _ready() -> void:
 	_visual = CharacterVisual.new()
 	add_child(_visual)
 	data.dress(_visual)
+	Vfx.contact(self, 0.45)
 	_goal = deg_to_rad(data.facing)
 	_visual.rotation.y = _goal
 	var body := StaticBody3D.new()
