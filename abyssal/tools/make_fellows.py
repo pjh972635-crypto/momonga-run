@@ -6,7 +6,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLASSES = ["knight", "mage", "rogue", "ranger", "cleric", "berserker", "abyssal", "shade", "warlock", "chainer"]
-NEED = ["join", "wait", "down", "rise", "win", "crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"]
+NEED = ["join", "wait", "visit", "down", "rise", "win", "crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"]
 
 
 def quote(text):

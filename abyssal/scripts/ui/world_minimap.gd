@@ -47,6 +47,8 @@ static func icon_of(id: StringName) -> Texture2D:
 			return preload("res://assets/icons/campfire.svg")
 		WorldPlan.Kind.DUNGEON:
 			return Database.region(place.region).icon
+		WorldPlan.Kind.HOME:
+			return Homestead.ICON
 	return preload("res://assets/icons/star-medal.svg")
 
 
@@ -57,6 +59,8 @@ static func tone_of(id: StringName) -> Color:
 			return Color(1.0, 0.82, 0.5)
 		WorldPlan.Kind.DUNGEON:
 			return Database.region(place.region).accent.lightened(0.3)
+		WorldPlan.Kind.HOME:
+			return Homestead.TONE
 	return Color(0.7, 0.85, 1.0)
 
 
@@ -86,7 +90,7 @@ func _draw() -> void:
 		draw_arc(at, mark + 4.0, 0, TAU, 28, tone, 1.6, true)
 		draw_texture_rect(icon_of(id), Rect2(at - Vector2.ONE * mark * 0.8, Vector2.ONE * mark * 1.6), false, tone)
 		if whole:
-			var title: String = WorldPlan.PLACES[id].name
+			var title := Homestead.name_of(id)
 			var width := UiStyle.HEAD_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 			draw_string_outline(UiStyle.HEAD_FONT, at + Vector2(-width * 0.5, mark + 23), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(0, 0, 0, 0.85))
 			draw_string(UiStyle.HEAD_FONT, at + Vector2(-width * 0.5, mark + 23), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiStyle.TEXT)

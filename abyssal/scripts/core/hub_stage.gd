@@ -39,6 +39,7 @@ var siege: Siege
 var spots: Array[FellowSpot] = []
 var nooks: Dictionary[StringName, Vector2] = {}
 var fellow: Fellow
+var homestead: Homestead
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -98,6 +99,8 @@ func _populate() -> void:
 	_roads()
 	_fires()
 	_heroes()
+	homestead = Homestead.create(self)
+	add_child(homestead)
 	gather_fellows()
 	_trail()
 	_siege()
@@ -346,8 +349,8 @@ func _on_siege_won(pack: WildPack) -> void:
 	Events.toast.emit("금화 +%d   조각 +8   %s 2개" % [gold, goods.display_name], goods.icon, UiStyle.GOLD_BRIGHT)
 	if Profile.fare == "":
 		for fare: FareData in Database.table("fares").values():
-			var giver: NpcData = Database.table("npcs")[fare.giver]
-			if giver.place == where and WorldGrowth.has(giver.after):
+			var giver: NpcData = Database.table("npcs").get(fare.giver)
+			if giver and giver.place == where and WorldGrowth.has(giver.after):
 				Profile.fare = String(fare.id)
 				Events.toast.emit("%s %s 그냥 쥐여 주었다   %s" % [UiStyle.particle(giver.display_name, "이", "가"), UiStyle.particle(fare.display_name, "을", "를"), fare.note], fare.icon, UiStyle.GOLD_BRIGHT)
 				break
@@ -388,9 +391,17 @@ func gather_fellows() -> void:
 		fellow = null
 	if with and fellow == null:
 		fellow = Fellow.join(player, with, ui.hud.subtitles)
+	var here := Homestead.guests()
+	for spot in spots.duplicate():
+		if here.has(spot.fellow.id) != spot.visiting:
+			spots.erase(spot)
+			spot.leave()
 	for who in FellowData.all():
 		if who.is_around() and who.id != with and not spots.any(func(s: FellowSpot) -> bool: return s.fellow == who):
-			var spot := FellowSpot.stand(self, who, _nook(who))
+			var at := _nook(who)
+			var visiting := here.has(who.id)
+			var spot := FellowSpot.stand(self, who, Homestead.seat(here.find(who.id)) if visiting else at)
+			spot.visiting = visiting
 			spots.append(spot)
 			villagers.append(spot)
 			add_child(spot)
@@ -401,7 +412,7 @@ func _nook(who: FellowData) -> Vector2:
 	if not nooks.has(who.id):
 		var at := _free_spot(who.place, 2.3)
 		nooks[who.id] = at
-		var home := RegionProps.node("gen_nook_" + who.id)
+		var home := RegionProps.outdoor("gen_nook_" + who.id)
 		home.position = WorldPlan.flat(at) + Vector3(-1.75, 0, 0.75)
 		home.rotation.y = PI * 0.25
 		add_child(home)
@@ -647,7 +658,7 @@ func travel(id: StringName) -> void:
 	if fighting():
 		Events.toast.emit("싸우는 중에는 길목석이 답하지 않는다", null, Color(1.0, 0.7, 0.4))
 		return
-	Router.veil(WorldPlan.PLACES[id].name, WorldPlan.PLACES[id].note, func() -> void:
+	Router.veil(Homestead.name_of(id), Homestead.note_of(id), func() -> void:
 		player.global_position = terrain.spot(id, "waystone") + Vector3(0.4, 0, 1.9)
 		player.reset_physics_interpolation()
 		camera_rig.snap()
@@ -824,9 +835,9 @@ func _inside(id: StringName) -> bool:
 
 func whereabouts() -> String:
 	if _inside(_here):
-		return WorldPlan.PLACES[_here].name
+		return Homestead.name_of(_here)
 	var near := nearest()
-	return WorldPlan.PLACES[near].name + " 근처" if Profile.found.has(String(near)) else "낯선 길"
+	return Homestead.name_of(near) + " 근처" if Profile.found.has(String(near)) else "낯선 길"
 
 
 func _next_region() -> RegionData:
@@ -864,6 +875,8 @@ func _arrive(id: StringName) -> void:
 		ui.hud.show_banner(WorldPlan.PLACES[id].name, WorldPlan.PLACES[id].note)
 		Events.toast.emit("새로운 곳을 찾았다   금화 +%d" % DISCOVERY_GOLD, WorldMinimap.icon_of(id), WorldMinimap.tone_of(id))
 		Events.discovered.emit(id)
+	if id == Homestead.PLACE:
+		homestead.arrive()
 
 
 func _refresh_people() -> void:

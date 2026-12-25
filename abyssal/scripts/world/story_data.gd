@@ -27,6 +27,8 @@ const LEAN := {"+": 1, "-": -1, "=": 0}
 @export var partner_note := ""
 @export var partner_icon: Texture2D
 @export var partner_color := Color(0.7, 0.85, 1.0)
+## 나의 터에 붙인 이름
+@export var home := ""
 ## 세계에 남은 발자취: "곳|제목"을 ;로 잇는다. 대사는 trail.1, trail.2 …
 @export var trail := ""
 ## 지난날의 그늘: "곳|이름". 대사는 foil.meet, foil.half, foil.won
@@ -121,6 +123,7 @@ func chapters() -> Array[Dictionary]:
 			others.append([who.key("meet"), "%s, 처음 만난 날" % who.story().hero])
 			others.append([who.key("bond"), "%s, 함께 걷고 나서" % who.story().hero])
 	out.append({"id": "with", "name": "동행", "icon": preload("res://assets/icons/campfire.svg"), "scenes": others})
+	out.append({"id": "home", "name": "나의 터", "icon": preload("res://assets/icons/lantern-flame.svg"), "scenes": Homestead.chapter()})
 	out.append({"id": "walk", "name": "나란히 걸으며", "icon": partner_icon, "scenes": WALKS.keys().map(func(w: String) -> Array: return ["walk." + w, WALKS[w]])})
 	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})
 	return out

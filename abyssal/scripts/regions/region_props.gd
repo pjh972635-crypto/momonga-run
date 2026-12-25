@@ -37,6 +37,13 @@ static func node(piece: String, scale := 1.0, roughness := 0.4) -> MeshInstance3
 	return instance
 
 
+## 세계의 볕 아래 놓는 노드. 던전의 어둠에 맞춘 빛깔을 밝힌다.
+static func outdoor(piece: String, scale := 1.0) -> MeshInstance3D:
+	var instance := node(piece, scale, 0.75)
+	(instance.material_override as ShaderMaterial).set_shader_parameter(&"enchant", Vector3(1.55, 1.5, 1.45))
+	return instance
+
+
 ## whole: 카메라 앞에 있어도 지우지 않는다. 플레이어의 소환물에 쓴다.
 static func material(roughness := 0.4, whole := false) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
@@ -433,7 +440,7 @@ static func _draw(b: Brush, piece: String) -> void:
 				var angle := TAU * i / 6.0
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.UP, 0.42, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.8))
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.DOWN, 0.3, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.2))
-		_ when NookProps.draw(b, piece) or StoryProps.draw(b, piece) or TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
+		_ when HomeProps.draw(b, piece) or NookProps.draw(b, piece) or StoryProps.draw(b, piece) or TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
 			pass
 		_ when piece.begins_with("golem_"):
 			_golem(b, piece.trim_prefix("golem_"))

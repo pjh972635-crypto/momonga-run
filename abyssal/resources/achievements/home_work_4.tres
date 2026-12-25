@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"home_work_4"
+display_name = "사람 사는 집"
+group = "region"
+order = 70
+goal = &"home_works"
+goal_amount = 4
+gold = 2500
+shards = 40

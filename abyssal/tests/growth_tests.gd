@@ -82,7 +82,7 @@ func _words(hub: HubStage) -> void:
 
 func _fare(hub: HubStage) -> void:
 	var keys := [&"max_health", &"cdr", &"stamina", &"stamina_regen", &"skill", &"resist", &"lifesteal", &"crit", &"attack_pct"]
-	var fares: Array = Database.table("fares").values()
+	var fares: Array = Database.table("fares").values().filter(func(f: FareData) -> bool: return f.id != Homestead.MEAL)
 	check("채비 여덟의 힘은 모두 쓰이는 값이다", fares.size() == 8 and fares.all(func(f: FareData) -> bool: return f.icon and hub.villagers.any(func(v: Villager) -> bool: return v.data.id == f.giver) and f.mods.keys().all(func(k: StringName) -> bool: return k in keys)))
 	var who: Villager = hub.villagers.filter(func(v: Villager) -> bool: return v.data.id == &"florist")[0]
 	_put(hub, who.position + Vector3(0, 0, 1.2))

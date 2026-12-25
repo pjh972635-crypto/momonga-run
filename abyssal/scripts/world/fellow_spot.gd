@@ -5,6 +5,8 @@ extends Villager
 var fellow: FellowData
 var stage: HubStage
 var station := {}
+## 나의 터의 손님상에 와 있는가
+var visiting := false
 
 
 static func stand(hub: HubStage, who: FellowData, pos: Vector2) -> FellowSpot:
@@ -12,7 +14,7 @@ static func stand(hub: HubStage, who: FellowData, pos: Vector2) -> FellowSpot:
 	node.fellow = who
 	node.stage = hub
 	node.data = who.guest()
-	node.data.facing = rad_to_deg((WorldPlan.PLACES[who.place].pos - pos).angle_to(Vector2.DOWN))
+	node.data.facing = rad_to_deg((WorldPlan.PLACES[hub.near_place(WorldPlan.flat(pos))].pos - pos).angle_to(Vector2.DOWN))
 	node.position = WorldPlan.flat(pos)
 	return node
 
@@ -49,7 +51,17 @@ func meet() -> void:
 			Events.toast.emit("%s 더 자주 돕는다: %s" % [UiStyle.particle(data.display_name, "이", "가"), fellow.aid_name], preload("res://assets/icons/campfire.svg"), fellow.color())
 		Profile.save()
 		refresh()
-	stage.talk(fellow.lines(scene if scene else "wait"), rest, [["함께 가자고 한다   ·   %s: %s   ·   금화는 열에 둘을 나눈다" % [fellow.aid_name, fellow.aid_note], ask]], data)
+	stage.talk(fellow.lines(scene if scene else ("visit" if visiting else "wait")), _after, [["함께 가자고 한다   ·   %s: %s   ·   금화는 열에 둘을 나눈다" % [fellow.aid_name, fellow.aid_note], ask]], data)
+
+
+func _after() -> void:
+	rest()
+	var key := "gift_" + String(fellow.id)
+	if visiting and Profile.gathered.get(key, -1) < Profile.runs:
+		Profile.gathered[key] = Profile.runs
+		Profile.shards += Homestead.GIFT
+		Profile.save()
+		Events.toast.emit("%s 두고 간 선물   조각 +%d" % [UiStyle.particle(data.display_name, "이", "가"), Homestead.GIFT], Homestead.ICON, fellow.color())
 
 
 func ask() -> void:

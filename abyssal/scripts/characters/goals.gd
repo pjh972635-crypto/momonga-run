@@ -77,6 +77,7 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"fellow_meet": return "다른 주인공 %d명과 만나기" % amount
 		&"fellow_wins": return "동행과 함께 %d번 돌파" % amount
 		&"fellow_bond": return "동행 %d명과 속마음 나누기" % amount
+		&"home_works": return "나의 터에 시설 %d가지 놓기" % amount
 		&"vow_best": return "무게 %d의 맹약으로 돌파" % amount
 		&"vow_regions": return "지역 %d곳을 맹약으로 돌파" % amount
 		&"foils": return "지난날의 그늘 %d번 넘어서기" % amount

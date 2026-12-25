@@ -171,7 +171,12 @@ func _wake(hub: HubStage) -> void:
 	_put(hub, pack.position + Vector3(0, 0, 6))
 	await _wait(1.0)
 	pack.members[0].global_position = pack.position + Vector3(22, 0, 22)
-	hub.player.global_position += Vector3(0, 0, 40)
+	# 길도 터도 아닌 깊은 숲 한 곳
+	for i in 24:
+		var deep := pack.position + Vector3(20, 0, 0).rotated(Vector3.UP, TAU * i / 24.0)
+		if hub.terrain.data.openness(Vector2(deep.x, deep.z)) < -3.0:
+			hub.player.global_position = deep
+			break
 	await _wait(0.6)
 	check("숲 너머로 튕기면 되돌아온다", hub.terrain.data.openness(Vector2(hub.player.global_position.x, hub.player.global_position.z)) > -1.0 and hub.terrain.data.openness(Vector2(pack.members[0].global_position.x, pack.members[0].global_position.z)) > -0.5)
 	_put(hub, pack.position + Vector3(0, 0, 6))

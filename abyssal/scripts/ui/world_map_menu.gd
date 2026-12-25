@@ -63,8 +63,8 @@ func pick(id: StringName) -> void:
 	var known := Profile.found.has(String(id))
 	var tone := WorldMinimap.tone_of(id) if known else UiStyle.TEXT_DIM
 	_detail.add_child(UiStyle.icon(WorldMinimap.icon_of(id) if known else preload("res://assets/icons/uncertainty.svg"), 84, tone))
-	_detail.add_child(UiStyle.text(place.name if known else "가 보지 못한 곳", tone.lightened(0.2), 32, UiStyle.HEAD_FONT))
-	_detail.add_child(UiStyle.text(place.note if known else "안개에 가려 보이지 않는다. 길을 따라 걸어가면 지도에 새겨진다.", UiStyle.TEXT, 19))
+	_detail.add_child(UiStyle.text(Homestead.name_of(id) if known else "가 보지 못한 곳", tone.lightened(0.2), 32, UiStyle.HEAD_FONT))
+	_detail.add_child(UiStyle.text(Homestead.note_of(id) if known else "안개에 가려 보이지 않는다. 길을 따라 걸어가면 지도에 새겨진다.", UiStyle.TEXT, 19))
 	if known and place.has("region"):
 		var region := Database.region(place.region)
 		var state := "들어갈 수 있다" if region.is_open() else "아직 닫혀 있다"

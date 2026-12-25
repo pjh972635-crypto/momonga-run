@@ -2,7 +2,7 @@ class_name WorldPlan
 ## 심연 위의 세계: 마을, 던전 입구, 명소와 그 사이의 길.
 ## x는 동쪽, z는 남쪽이다. 지형과 나무는 tools/bake_world.gd가 이 표로 미리 굽는다.
 
-enum Kind { VILLAGE, DUNGEON, SIGHT }
+enum Kind { VILLAGE, DUNGEON, SIGHT, HOME }
 
 const RECT := Rect2(-168, -132, 336, 264)
 const SEA := -3.4
@@ -23,6 +23,7 @@ const PLACES: Dictionary[StringName, Dictionary] = {
 	&"origin": {"name": "태초의 심연", "note": "별이 땅에 떨어져 멈춘 언덕", "kind": Kind.DUNGEON, "pos": Vector2(116, -84), "radius": 13.0, "height": 8.0, "biome": &"star", "region": &"origin", "stone": Vector2(-7, 6)},
 	&"ink": {"name": "먹빛 여백", "note": "그림이 끝나고 여백이 시작되는 곳", "kind": Kind.DUNGEON, "pos": Vector2(120, 88), "radius": 12.0, "height": 2.5, "biome": &"ink", "region": &"ink", "stone": Vector2(-7, 5)},
 	&"pit": {"name": "끝없는 심연", "note": "바닥에서 바람이 거슬러 부는 구덩이", "kind": Kind.DUNGEON, "pos": Vector2(-52, 66), "radius": 12.0, "height": -1.6, "biome": &"grave", "region": &"endless", "stone": Vector2(7, -6)},
+	&"home": {"name": "서쪽 빈터", "note": "주인을 기다리는 집 한 채", "kind": Kind.HOME, "pos": Vector2(-40, 28), "radius": 10.0, "height": 0.6, "biome": &"meadow", "stone": Vector2(6.6, -5.0)},
 	&"star_hill": {"name": "별바라기 언덕", "note": "떨어지는 별에 소원을 빌던 언덕", "kind": Kind.SIGHT, "pos": Vector2(52, -40), "radius": 10.0, "height": 6.5, "biome": &"meadow", "stone": Vector2(4, 5)},
 	&"heroes": {"name": "이름의 뜰", "note": "지난날을 보낸 이들의 석상이 서는 뜰", "kind": Kind.SIGHT, "pos": Vector2(40, 38), "radius": 10.0, "height": 2.4, "biome": &"meadow", "stone": Vector2(3.4, 7.2)},
 	&"three_stones": {"name": "세 문지기의 돌", "note": "옛 문지기들의 이름을 새긴 돌", "kind": Kind.SIGHT, "pos": Vector2(-76, -26), "radius": 9.0, "height": 1.5, "biome": &"grave", "stone": Vector2(4, 5)},
@@ -69,6 +70,7 @@ const ROADS: Array[Array] = [
 	[&"star_hill", &"frost", [Vector2(48, -62), Vector2(42, -86)]],
 	[&"guild", &"heroes", [Vector2(16, 18), Vector2(24, 36), Vector2(34, 46)]],
 	[&"heroes", &"ash_inn", [Vector2(52, 40), Vector2(68, 36)]],
+	[&"guild", &"home", [Vector2(-18, 10), Vector2(-28, 19)]],
 ]
 
 ## 땅의 빛깔마다 스며 나오는 것들의 지역.

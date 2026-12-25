@@ -24,6 +24,13 @@ func _ready() -> void:
 		Profile.see(id + ".won")
 		Profile.see(id + ".after")
 		Profile.region_clears[id] = 1
+	if _env("HOME_WORKS", ""):
+		for work in Homestead.WORKS:
+			Profile.home[String(work)] = 1
+		Profile.see("home.first")
+		Profile.see("home.full")
+		for who in FellowData.all():
+			Profile.see(who.key("meet"))
 	for id in HeroStatue.ORDER.slice(0, int(_env("STATUES", "0"))):
 		Profile.story.get_or_add(String(id), {})["foil.won"] = 1
 	(func() -> void:

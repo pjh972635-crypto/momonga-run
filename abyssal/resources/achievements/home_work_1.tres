@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"home_work_1"
+display_name = "뿌리를 내리다"
+group = "region"
+order = 69
+goal = &"home_works"
+goal_amount = 1
+gold = 400
+shards = 10

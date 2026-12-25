@@ -82,6 +82,10 @@ const SITES: Dictionary[StringName, Array] = {
 		["hero_plinth", -4.0, -5.6, 36], ["hero_plinth", -1.8, -6.7, 15], ["hero_plinth", 0.7, -6.9, -6], ["hero_plinth", 3.0, -6.2, -26], ["hero_plinth", 5.0, -4.7, -46],
 		["oak_gold", -9, -4.4, 0], ["oak_gold", -3.2, -9.6, 60], ["lamp_post", -2, 7.8, 180], ["lamp_post", 7.4, 1.8, 0], ["flowers", -3, -3, 0], ["flowers_blue", 1.8, -4, 40], ["flowers", 3.4, 2.6, 0], ["flowers_blue", -4.2, 1.2, 70],
 	],
+	&"home": [
+		["house", -1.6, -6.4, 14], ["oak_big", -8.4, -5.4, 0], ["oak_gold", -9.4, 3.4, 40], ["lamp_post", 3.6, -4.6, 0], ["lamp_post", -6.8, 8.2, 180], ["fence", 4.6, -8.6, 24], ["fence", -9.6, -1.2, 92], ["hay", 2.6, -7.6, 0],
+		["flowers", -4.2, -3.4, 0], ["flowers_red", 0.9, -3.6, 40], ["flowers_blue", -8.6, 0.8, 0], ["flowers", 7.4, 7.0, 0], ["flowers_blue", -1.4, 9.2, 60],
+	],
 	&"three_stones": [
 		["trilith", 0, -4.6, 0], ["trilith", -5.2, -0.8, 65], ["trilith", 5, -1.4, -60], ["plinth", 0, 0.4, 0], ["flowers", 1.6, 1.8, 0], ["grave_broken", -3.4, 4.2, 0],
 	],

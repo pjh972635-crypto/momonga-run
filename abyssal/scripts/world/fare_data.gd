@@ -28,4 +28,4 @@ func can_take() -> bool:
 
 
 func offer() -> String:
-	return "%s   %s   ·   %s" % [display_name, note, "챙겼다" if is_packed() else "금화 %d" % gold]
+	return "%s   %s   ·   %s" % [display_name, note, "챙겼다" if is_packed() else "금화 %d" % gold if gold else "거저"]
