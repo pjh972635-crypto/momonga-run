@@ -660,6 +660,17 @@ func _descend() -> void:
 		if why:
 			Events.toast.emit(why, null, Color(1.0, 0.7, 0.45))
 		return
+	if Bookmark.exists():
+		var menu := ResumeMenu.new()
+		menu.resumed.connect(_go_down.bind(true))
+		menu.renewed.connect(_go_down.bind(false))
+		ui.show_modal(menu)
+		return
+	_go_down(false)
+
+
+func _go_down(resume: bool) -> void:
+	DescentStage.resume = resume
 	Run.region_id = Run.DESCENT
 	Router.go(Router.DESCENT)
 

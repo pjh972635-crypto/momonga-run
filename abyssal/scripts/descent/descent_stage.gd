@@ -8,6 +8,8 @@ extends EndlessStage
 ## 시험용
 static var first_step := 1
 static var forced_destiny := &""
+## 참이면 책갈피부터 잇는다.
+static var resume := false
 
 const START_REST := 1.6
 const ARRIVE_REST := 1.5
@@ -27,6 +29,10 @@ var door := {"id": &"draw", "elite": false}
 var edge := Vector2.ONE
 var won := false
 var _begun := false
+## 둘이 시작한 판인가. 책갈피를 적지 않는다.
+var shared := false
+var _page := {}
+var _unwritten := false
 ## 둘이 내려갈 때: 동료가 준비를 마친 걸음, 내가 준비를 알린 걸음, 문 앞에 모인 뜻과 지난 시간
 var _friend_step := 0
 var _told_step := 0
@@ -37,7 +43,13 @@ var _flipping := false
 
 func _build() -> void:
 	Run.region_id = Run.DESCENT
-	if Coop.wants_run():
+	shared = Coop.wants_run()
+	_page = Bookmark.read() if resume and not shared else {}
+	resume = false
+	if _page:
+		_reopen()
+		return
+	if shared:
 		Run.begin(Coop.plan.seed, Coop.plan)
 		if not Coop.hosting:
 			# 같은 길이라도 능력과 전리품은 저마다 다르게 나온다.
@@ -57,12 +69,28 @@ func _build() -> void:
 	dungeon.build(layout, Run.run_seed, _theme)
 
 
+## 적어 둔 걸음부터 잇는다. 문 앞에서 적었으면 이긴 싸움터에, 아니면 다음 싸움터에 선다.
+func _reopen() -> void:
+	Profile.select_class(_page["class"])
+	Bookmark.open(self, _page)
+	_spoils = 0.25
+	if _page.at_doors:
+		plan = DescentPlan.plan_step(wave, Run.run_seed, door.elite, door.id == &"curse")
+	else:
+		_prepare()
+	_theme = plan.theme
+	region = _theme
+	_place = wave + int(not _page.at_doors)
+	layout = _lay_out()
+	dungeon.build(layout, Run.run_seed, _theme)
+
+
 func _lay_out() -> DungeonLayout:
 	return DungeonLayout.arena(hash([Run.run_seed, _place]), _theme, plan.boss)
 
 
 func _prepare() -> void:
-	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse", Coop.wants_run())
+	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse", shared)
 
 
 func _make_room() -> EndlessRoom:
@@ -73,7 +101,7 @@ func _make_room() -> EndlessRoom:
 
 
 func _populate() -> void:
-	if Coop.wants_run():
+	if shared:
 		Coop.enter(self)
 	edge = _measure()
 	_open_arena()
@@ -90,10 +118,33 @@ func _populate() -> void:
 	if Coop.is_on():
 		Coop.tell("edge", [edge])
 		Coop.settle()
+	Run.boons_changed.connect(func() -> void: _unwritten = true)
+	Run.fortune.changed.connect(func() -> void: _unwritten = true)
+	if _page:
+		_begun = true
+		Bookmark.restore_body(self, _page)
+		if _page.at_doors:
+			_show_doors()
 
 
 ## 가지고 온 장비가 이 직업의 맨몸보다 얼마나 앞서는가. 새 저장본도 오래된 저장본도 같은 판을 겨룬다.
 func _measure() -> Vector2:
+	if _page:
+		# 이 판에서 얻은 능력은 빼고 잰다.
+		var kept := [Run.boons.duplicate(), Run.level, Run.pacts.duplicate()]
+		Run.boons.clear()
+		Run.level = 1
+		Run.pacts.clear()
+		player.refresh_stats()
+		var page := _page
+		_page = {}
+		var found := _measure()
+		_page = page
+		Run.boons.assign(kept[0])
+		Run.level = kept[1]
+		Run.pacts.assign(kept[2])
+		player.refresh_stats()
+		return found
 	var bare := player.class_data
 	var hurt := bare.attack_power * (1.0 + bare.crit_chance * (bare.crit_mult - 1.0))
 	var strong := player.attack_power * (1.0 + player.crit_chance * (player.crit_mult - 1.0)) * player._haste
@@ -132,6 +183,9 @@ func _wait(delta: float) -> void:
 	if not _begun:
 		_begin()
 		return
+	if doors and _unwritten:
+		_unwritten = false
+		Bookmark.write(self, true)
 	if doors and Coop.is_on():
 		_gather_will(delta)
 	if doors or _falling:
@@ -155,6 +209,7 @@ func _begin() -> void:
 	if forced_destiny == &"none" or Profile.descent_runs() == 0 and forced_destiny == &"":
 		# 처음 온 이에게는 본래의 규칙부터 보여 준다.
 		Run.fortune.gift(1)
+		Bookmark.write(self, false)
 		return
 	if forced_destiny:
 		_take_destiny(forced_destiny)
@@ -170,6 +225,7 @@ func _take_destiny(id: StringName) -> void:
 	Vfx.explosion(player.global_position, 1.6, Destiny.TABLE[id].color)
 	if Coop.is_on():
 		Coop.tell("fate", [String(id)])
+	Bookmark.write(self, false)
 
 
 func _herald() -> void:
@@ -223,9 +279,22 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 			if wave > DescentPlan.LAST:
 				_add_law()
 		else:
-			ui.hud.show_banner("정적이 돌아왔다", "문이 열린다")
-		_open_doors(Doors.offer(wave + 1, Run.run_seed))
+			ui.hud.show_banner("정적이 돌아왔다", "문이 열린다" if Profile.has_seen("tip.door") else "문 위에 다음 싸움의 보상이 적혀 있다. 고른 문 앞에 잠깐 선다")
+			Profile.see("tip.door")
+		_show_doors()
+	_unwritten = false
+	(func() -> void:
+		if is_inside_tree():
+			Bookmark.write(self, true)).call_deferred()
 	Profile.save()
+
+
+## 다음으로 가는 문. 끝의 목소리를 이긴 자리에서는 돌아가는 문과 끝 아래의 문이 선다.
+func _show_doors() -> void:
+	if wave == DescentPlan.LAST:
+		_open_doors([{"id": &"home", "elite": false}, {"id": &"deeper", "elite": false}] as Array[Dictionary])
+	else:
+		_open_doors(Doors.offer(wave + 1, Run.run_seed))
 
 
 ## 문에 적혀 있던 것을 준다.
@@ -312,6 +381,7 @@ func _descend() -> void:
 		tell("arrive")
 	Vfx.dust(player.global_position, 14)
 	Events.camera_shake.emit(0.4)
+	Bookmark.write(self, false)
 
 
 func _rebuild() -> void:
@@ -421,7 +491,7 @@ func _finish_line() -> void:
 	ui.hud.show_banner("끝의 목소리가 잦아든다", "돌아가거나, 더 내려가거나")
 	Sfx.play(&"achievement", -2.0)
 	Run.fortune.gift(1)
-	_open_doors([{"id": &"home", "elite": false}, {"id": &"deeper", "elite": false}] as Array[Dictionary])
+	_show_doors()
 
 
 func settle() -> void:

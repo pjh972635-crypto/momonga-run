@@ -29,6 +29,11 @@ func _fill() -> void:
 		add.call("건너뛰고 마을로", (get_tree().current_scene as PrologueStage).leave)
 	elif Run.active:
 		add.call("여기서 마치기" if _keeps_all() else "탐험 포기", _confirm.bind(Router.HUB))
+	if _can_rest():
+		add.call("적어 두고 나가기", _rest)
+		var at := get_tree().current_scene as DungeonStage
+		_run_card(row, at)
+		return
 	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active and not Run.tale else _leave.bind(Router.MENU))
 	var stage := get_tree().current_scene as DungeonStage
 	if Run.active and stage:
@@ -81,6 +86,23 @@ func _synergy(box: Control, icon: Texture2D, title: String, note: String, color:
 	line.add_child(UiStyle.icon(icon, 26, color if begun else UiStyle.TEXT_DIM))
 	line.add_child(UiStyle.text(title, UiStyle.TEXT if begun else UiStyle.TEXT_DIM, 17))
 	line.add_child(UiStyle.label(note, UiStyle.BODY_FONT, 16, UiStyle.GOOD if on else UiStyle.TEXT_DIM))
+
+
+## 이어지는 한 판은 걸음마다 적혀 있다. 잃는 것 없이 나갔다가 이어서 할 수 있다.
+func _can_rest() -> bool:
+	var stage := get_tree().current_scene as DescentStage
+	return stage != null and Run.active and not Run.shared and Bookmark.exists()
+
+
+func _rest() -> void:
+	clear_column()
+	column.add_child(UiStyle.label("쉬었다 갈까", UiStyle.HEAD_FONT, 50))
+	column.add_child(UiStyle.label("여기까지 온 길은 적혀 있다. 첫 화면에서 이어서 내려갈 수 있다." + ("\n싸우던 중이면 이 싸움의 처음부터 다시 한다." if get_tree().current_scene.in_combat else ""), UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+	column.add_child(UiStyle.gap(16))
+	add_button("돌아가기", _fill, true)
+	add_button("나가기", func() -> void:
+		Run.active = false
+		Router.go(Router.MENU))
 
 
 ## 탐험을 버리기 전에 무엇을 잃는지 알려준다.

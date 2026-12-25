@@ -57,6 +57,8 @@ var _done_before: Array[StringName] = []
 
 ## 직업 이야기의 첫 무대인가. 탐험으로 세지 않는다.
 var tale := false
+## 둘이 함께 떠난 탐험인가. 도중에 헤어져도 그대로다.
+var shared := false
 ## 이번 탐험에 건 맹약 (Vow.TABLE의 이름)
 var vows: Array[StringName] = []
 ## 함께 내려온 다른 주인공. 혼자면 빈 이름
@@ -67,6 +69,7 @@ var fellow: StringName = &""
 func begin(new_seed := 0, plan := {}) -> void:
 	active = true
 	tale = false
+	shared = not plan.is_empty()
 	difficulty = 1 if is_endless() else clampi(plan.get("difficulty", Profile.difficulty), 0, DIFFICULTIES.size() - 1)
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
@@ -233,6 +236,8 @@ func finish(victory: bool) -> Dictionary:
 	if is_descent():
 		first = victory and Profile.descent_record().get("wins", 0) == 0
 		record = Profile.record_descent(wave, int(stats.time), victory, destiny)
+		if not shared:
+			Bookmark.clear()
 	if victory and not is_endless():
 		Profile.wins += 1
 		if not is_descent():

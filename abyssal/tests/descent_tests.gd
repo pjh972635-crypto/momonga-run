@@ -1,5 +1,5 @@
 extends "res://tests/run_tests.gd"
-## 이어지는 한 판 검증. PART=plan(설계와 운명)|flow(처음부터 끝까지)|fates(운명마다 실제 창으로)
+## 이어지는 한 판 검증. PART=plan(설계와 운명)|flow(처음부터 끝까지)|fates(운명마다 실제 창으로)|book(책갈피)
 
 func _ready() -> void:
 	seed(7)
@@ -15,6 +15,7 @@ func _detach() -> void:
 	match OS.get_environment("PART"):
 		"flow": await test_flow()
 		"fates": await test_fates()
+		"book": await test_bookmark()
 		_:
 			test_plan()
 			test_doors()
@@ -236,6 +237,135 @@ func test_fates() -> void:
 			await get_tree().process_frame
 		check("  창을 비운다: 뽑기 %d 잭팟 %d 합성 %d" % [fate.tally.draws, fate.tally.jackpots, fate.tally.forges], not _stage.ui.is_open() and fate.tally.draws >= 6 and not fate.can_draw(), [steps, fate.used(), fate.room, fate.souls])
 		await ticks(2)
+	Run.active = false
+
+
+# --- 책갈피 ---
+
+func _state() -> Dictionary:
+	var fate := Run.fortune
+	return {
+		"seed": Run.run_seed, "wave": _stage.wave, "door": _stage.door, "won": _stage.won, "destiny": Run.destiny, "level": Run.level, "gold": Run.gold,
+		"boons": Run.boons.duplicate(), "pacts": Run.pacts.duplicate(true), "loot": Run.loot.size() + get_tree().get_nodes_in_group(&"drops").filter(func(d: Node) -> bool: return d is ItemDrop).size(), "laws": _stage.laws.duplicate(), "kills": Run.stats.kills,
+		"fate": [fate.souls, fate.paid, fate.free, fate.luck, fate.dice, fate.dry, fate.room, fate.keeps, fate.kept.duplicate(), fate.step, fate.rate, fate.merge, fate.debt, fate.tally.duplicate()],
+		"dice": [Run.rng.state, _stage._law_rng.state], "attack": roundi(_player.attack_power), "body": [roundi(_player.health), roundi(_player.max_health)], "mending": snappedf(_player.mending, 0.01),
+		"edge": _stage.edge.snappedf(0.001), "doors": _stage.doors.map(func(d: FateDoor) -> StringName: return d.id), "theme": _stage.region.id}
+
+
+## 저장본만 남기고 모두 껐다 켠 것처럼 다시 연다.
+func _reboot() -> void:
+	Run.active = false
+	Router.busy = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Router.MENU)
+	await get_tree().scene_changed
+	Run.boons.clear()
+	Run.pacts.clear()
+	Run.fortune = Fortune.new()
+	Run.gold = 0
+	Run.destiny = &""
+	Profile.bookmark = ""
+	Profile.load_from_disk()
+	DescentStage.resume = true
+	DescentStage.first_step = 1
+	Run.region_id = Run.DESCENT
+	get_tree().change_scene_to_file(Router.DESCENT)
+	await get_tree().scene_changed
+	_stage = get_tree().current_scene
+	_player = _stage.player
+	_player.input = StubInput.new()
+	_player.add_child(_player.input)
+	await ticks(4)
+
+
+func _compare(what: String, before: Dictionary, after: Dictionary) -> void:
+	var off := before.keys().filter(func(key: String) -> bool: return before[key] != after[key])
+	check(what, off.is_empty(), off.map(func(key: String) -> String: return "%s: %s -> %s" % [key, before[key], after[key]]))
+
+
+func test_bookmark() -> void:
+	print("[책갈피]")
+	# 장비가 좋은 저장본이어야 힘을 덜어 내는 셈까지 확인된다.
+	for i in 6:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i + 3
+		var item := ItemFactory.roll(rng, 2.0, 3, &"void")
+		Profile.add_item(item)
+		if Profile.is_better(item):
+			Profile.equip(item)
+	await _open(1, &"pact")
+	await ticks(4)
+	check("시작하자마자 적힌다", Bookmark.exists() and Bookmark.read().wave == 0 and Bookmark.read().destiny == &"pact")
+	check("장비로 앞선 만큼을 잰다", _stage.edge.x > 1.2, _stage.edge)
+	_stage.ui.modal.close() if _stage.ui.is_open() else null
+	await _fight(1)
+	await _clear()
+	await ticks(3)
+	if _stage.ui.is_open():
+		_stage.ui.modal.close()
+	Run.fortune.gain(420)
+	Run.fortune.luck = 2
+	Run.fortune.free = 0
+	Run.fortune.kept.append(&"swift")
+	for id in _some(2, 3) + _some(1, 2):
+		Run.add_boon(id)
+	Run.add_gold(300)
+	_player.health = _player.max_health * 0.6
+	Run.fortune.waiting = true
+	await ticks(30)
+	var before := _state()
+	check("문 앞에서 적힌다", Bookmark.read().at_doors and Bookmark.read().gold == Run.gold)
+	await _reboot()
+	_compare("문 앞에서 그대로 이어진다", before, _state())
+	check("운명을 다시 묻지 않는다", not _stage.ui.modal is DestinyMenu and _stage._begun)
+	Run.fortune.souls = 0
+	_stage.doors[0].locked = true
+	_stage._choose(_stage.doors[0])
+	while Router.busy or _stage._falling:
+		await get_tree().process_frame
+	before = _state()
+	await _fight(2)
+	Run.add_gold(900)
+	await _reboot()
+	_compare("싸우다 꺼지면 그 싸움의 처음부터", before, _state())
+	await _fight(2)
+	check("이어서 둘째 싸움이 시작된다", _stage.wave == 2 and _stage.in_combat)
+	# 뽑기판을 펴 놓은 채로 꺼지면 뽑기 전으로 돌아가고, 다시 뽑아도 같은 장이 나온다.
+	await _clear()
+	await ticks(3)
+	if _stage.ui.is_open():
+		_stage.ui.modal.close()
+	Run.fortune.gain(500)
+	Run.fortune.waiting = true
+	await ticks(20)
+	Run.fortune.deal(_player.effects, &"knight")
+	var cards := Run.fortune.board.map(func(b: BoonData) -> StringName: return b.id)
+	await ticks(20)
+	await _reboot()
+	Run.fortune.deal(_player.effects, &"knight")
+	check("껐다 켜도 같은 장이 나온다", Run.fortune.board.map(func(b: BoonData) -> StringName: return b.id) == cards, cards)
+	Run.fortune.board.clear()
+	print("[나가기와 버리기]")
+	_stage.ui.toggle_pause() if _stage.ui.has_method(&"toggle_pause") else _stage.ui.show_modal(PauseMenu.new())
+	await ticks(3)
+	var words := _stage.ui.modal.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	check("적어 두고 나갈 수 있다", words.has("적어 두고 나가기") and words.has("탐험 포기") and not words.has("메인 메뉴"), words)
+	_stage.ui.modal.close()
+	var gold := Profile.gold
+	var held: int = Bookmark.read().gold
+	var runs := Profile.descent_runs()
+	Run.active = false
+	Bookmark.forfeit()
+	check("버리면 금화는 절반, 판은 센다", Profile.gold == gold + int(held * 0.5) and Profile.descent_runs() == runs + 1 and not Bookmark.exists(), [Profile.gold - gold, held])
+	Profile.bookmark = "깨진 글"
+	check("깨진 책갈피는 없는 것으로 친다", not Bookmark.exists())
+	Profile.bookmark = Marshalls.raw_to_base64(var_to_bytes({"format": 99}))
+	check("모르는 형식도 없는 것으로 친다", not Bookmark.exists())
+	Profile.bookmark = ""
+	await _open(1)
+	await ticks(4)
+	Run.finish(false)
+	check("판이 끝나면 책갈피가 사라진다", not Bookmark.exists())
 	Run.active = false
 
 

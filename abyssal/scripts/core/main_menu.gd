@@ -125,7 +125,7 @@ func show_main() -> void:
 		if CoopMenu.has_invite():
 			_add_button(column, "초대받은 방으로", Router.go.bind(Router.HUB), true)
 		else:
-			_add_button(column, "심연으로 내려가기", _descend, true)
+			_add_button(column, "이어서 내려가기" if Bookmark.exists() else "심연으로 내려가기", _descend, true)
 			_add_button(column, "거점으로", Router.go.bind(Router.HUB))
 	elif CoopMenu.has_invite():
 		column.add_child(_left(UiStyle.label("친구의 초대를 받았다. 직업을 고르면 바로 친구의 방으로 간다", UiStyle.BODY_FONT, 21, UiStyle.GOLD_BRIGHT)))
@@ -143,6 +143,18 @@ func show_main() -> void:
 
 ## 거점을 거치지 않고 바로 한 판을 시작한다.
 func _descend() -> void:
+	if Bookmark.exists():
+		var menu := ResumeMenu.new()
+		menu.pauses = false
+		menu.resumed.connect(_go_down.bind(true))
+		menu.renewed.connect(_go_down.bind(false))
+		$UI.add_child(menu)
+		return
+	_go_down(false)
+
+
+func _go_down(resume: bool) -> void:
+	DescentStage.resume = resume
 	Run.region_id = Run.DESCENT
 	Router.go(Router.DESCENT)
 
