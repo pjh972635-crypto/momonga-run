@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ranger"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "약한 나사를 짚어 본다", "note": "치명타 확률 +5%", "say": "손끝이 닿자 갑판이 열렸다", "pact": "이음매 읽기", "mods": {"crit": 0.05}},
+&"ash_sundial": {"label": "해가 진 쪽을 찾는다", "note": "이동 속도 +6%", "say": "해는 지지 않았다. 숨어 있을 뿐이었다", "pact": "해를 따라간 발", "mods": {"move": 0.06}},
+&"blood_altar": {"label": "사냥감의 피를 붓는다", "note": "능력 하나를 고른다. 대신 체력 12%를 잃는다", "say": "제단은 피를 가리지 않았다", "boon": 1, "hp": 0.12},
+&"drowned_king_table": {"label": "고기를 남겨 둔다", "note": "이동 속도 +4%", "say": "식탁 밑에서 무언가 꼬리를 쳤다", "pact": "나눠 먹은 저녁", "mods": {"move": 0.04}},
+&"falling_star": {"label": "별을 과녁 삼아 쏜다", "note": "치명타 확률 +5%", "say": "화살이 별을 밀어 올렸다. 하늘 쪽으로", "pact": "별을 맞힌 활", "mods": {"crit": 0.05}},
+&"frozen_traveler": {"label": "신발 자국을 거슬러 간다", "note": "금화 70, 기록 조각", "say": "발자국 끝에 하이레의 매듭이 있었다", "gold": 70, "page": true},
+&"gambler": {"label": "구르는 주사위를 쏘아 맞힌다", "note": "금화 100", "say": "화살이 여섯을 위로 꿰어 놓았다", "gold": 100},
+&"grove_host": {"label": "한 발로 끝내 준다", "note": "치명타 확률 +5%", "say": "그는 웃는 얼굴이었다", "pact": "아프지 않은 화살", "mods": {"crit": 0.05}},
+&"grove_pool": {"label": "숲에게 먹이를 준다", "note": "공격 속도 +5%", "say": "덩굴이 길을 비켜 주었다", "pact": "숲의 허락", "mods": {"haste": 0.05}},
+&"hot_spring": {"label": "짐승의 자국을 찾는다", "note": "체력 50% 회복, 금화 60", "say": "늑대와 사슴이 나란히 쉬다 간 자리였다", "heal": 0.5, "gold": 60},
+&"ink_portrait": {"label": "그림 속 발자국을 따라간다", "note": "이동 속도 +5%, 치명타 확률 +3%", "say": "족자 끝에 작은 마을의 지붕이 보였다", "pact": "그림 속의 길", "mods": {"move": 0.05, "crit": 0.03}},
+&"ink_seller": {"label": "먹의 재료를 묻는다", "note": "치명타 확률 +4%, 기록 조각", "say": "노인이 말했다. 지운 마을의 굴뚝이라고", "pact": "그을음의 냄새", "mods": {"crit": 0.04}, "page": true},
+&"merchant": {"label": "나가는 길의 냄새를 알려 준다", "note": "이동 속도 +5%", "say": "답례로 받은 장화는 발소리가 나지 않았다", "pact": "가벼운 발", "mods": {"move": 0.05}},
+&"mirror_self": {"label": "저쪽 너머의 마을을 본다", "note": "이동 속도 +6%", "say": "거울 속 집에서 누군가 문턱에 걸려 넘어졌다", "pact": "보고 온 문턱", "mods": {"move": 0.06}},
+&"origin_mirror": {"label": "하이레라고 적는다", "note": "치명타 확률 +8%", "say": "지워진 마을에 불이 하나 켜졌다", "pact": "적힌 마을", "mods": {"crit": 0.08}},
+&"origin_scale": {"label": "깃털 하나를 얹는다", "note": "이동 속도 +8%", "say": "저울은 깃털 쪽으로 기울었다", "pact": "깃털의 무게", "mods": {"move": 0.08}},
+&"pact": {"label": "석상의 귀를 쏜다", "note": "금화 90", "say": "귀 안에서 금화가 쏟아졌다", "gold": 90},
+&"prisoner": {"label": "어둠 속으로 한 발 쏜다", "note": "금화 90, 기록 조각", "say": "어둠이 쓰러지는 소리가 났다", "gold": 90, "page": true},
+&"siren_shell": {"label": "리안을 부르는지 듣는다", "note": "공격 속도 +5%", "say": "조개가 한 번, 분명히 불렀다. 리안", "pact": "들은 이름", "mods": {"haste": 0.05}}
+})

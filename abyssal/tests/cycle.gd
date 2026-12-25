@@ -222,7 +222,7 @@ func _play_run() -> void:
 				stage.ui.modal.choose(_best(stage.ui.modal.choices))
 		if stage.ui.is_open() and stage.ui.modal is EventMenu:
 			await snap("_event")
-			var options: Array = stage.event.choices.filter(func(c: Dictionary) -> bool: return EventData.affordable(c))
+			var options: Array = stage.event.options().filter(func(c: Dictionary) -> bool: return EventData.affordable(c))
 			var pick: Dictionary = options.pick_random()
 			_log.append("event:%s/%s" % [stage.event.id, pick.label])
 			stage.ui.modal._pick(pick)

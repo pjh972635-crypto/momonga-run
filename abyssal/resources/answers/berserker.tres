@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"berserker"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "일어나서 붙자고 한다", "note": "공격력 +5%. 대신 특수 정예와 싸운다", "say": "기계의 눈이 처음으로 기쁘게 타올랐다", "pact": "기계와의 승부", "mods": {"attack_pct": 0.05}, "ambush": true},
+&"ash_sundial": {"label": "바늘을 힘으로 민다", "note": "공격 속도 +6%", "say": "정오가 삐걱거리며 오후가 되었다", "pact": "밀어낸 정오", "mods": {"haste": 0.06}},
+&"blood_altar": {"label": "상처에서 난 피를 뿌린다", "note": "피해량 흡혈 +3%", "say": "제단이 배부른 소리를 냈다", "pact": "되받은 피", "mods": {"lifesteal": 0.03}},
+&"drowned_king_table": {"label": "앉아서 다 먹는다", "note": "최대 체력 +15, 체력 60% 회복", "say": "접시 서른 개가 비었다", "pact": "잔칫상", "mods": {"max_health": 15.0}, "heal": 0.6},
+&"falling_star": {"label": "별을 쳐서 마저 떨어뜨린다", "note": "공격력 +6%", "say": "하늘이 한 번 울렸다", "pact": "별 쪼갠 도끼", "mods": {"attack_pct": 0.06}},
+&"frozen_traveler": {"label": "안아서 녹인다", "note": "최대 체력 +25", "say": "재로 데운 가슴이 얼음을 이겼다", "pact": "남의 온기", "mods": {"max_health": 25.0}},
+&"gambler": {"label": "판을 엎는다", "note": "금화 140. 대신 특수 정예와 싸운다", "say": "엎어진 판 밑에서 무언가 기어 나왔다", "ambush": true, "gold": 140},
+&"grove_host": {"label": "기생체를 맨손으로 뜯는다", "note": "희귀 등급 이상의 장비. 대신 특수 정예와 싸운다", "say": "뜯긴 것이 악을 쓰며 자랐다", "ambush": true, "item": 2},
+&"grove_pool": {"label": "자기 심장 소리를 들려준다", "note": "최대 체력 +20, 공격력 +3%", "say": "웅덩이가 브란의 박자로 출렁였다", "pact": "두 심장", "mods": {"max_health": 20.0, "attack_pct": 0.03}},
+&"hot_spring": {"label": "뛰어든다", "note": "최대 체력 +15, 체력 80% 회복", "say": "온천의 물이 절반 넘쳤다", "pact": "풀린 근육", "mods": {"max_health": 15.0}, "heal": 0.8},
+&"ink_portrait": {"label": "웃는 입을 그린다", "note": "공격력 +5%, 최대 체력 +20", "say": "삐뚤빼뚤한 입이 정말로 웃었다", "pact": "웃는 얼굴", "mods": {"attack_pct": 0.05, "max_health": 20.0}},
+&"ink_seller": {"label": "먹으로 팔에 이름을 쓴다", "note": "공격력 +7%", "say": "가르, 두 글자는 땀에도 지워지지 않았다", "pact": "팔에 쓴 이름", "mods": {"attack_pct": 0.07}},
+&"merchant": {"label": "짐을 절반 들어 준다", "note": "공격력 +5%", "say": "창고 하나가 어깨에 올라갔다", "pact": "짐꾼의 어깨", "mods": {"attack_pct": 0.05}},
+&"mirror_self": {"label": "거울을 깬다", "note": "능력 하나를 고른다. 대신 특수 정예와 싸운다", "say": "깨진 조각이 저마다 도끼를 들었다", "ambush": true, "boon": 1},
+&"origin_mirror": {"label": "가르의 이름을 승자 칸에 적는다", "note": "공격력 +8%, 피해량 흡혈 +2%", "say": "어디선가 재로 된 박수 대신 진짜 박수가 났다", "pact": "백한 번째 승자", "mods": {"attack_pct": 0.08, "lifesteal": 0.02}},
+&"origin_scale": {"label": "도끼를 얹는다", "note": "공격력 +8%", "say": "거인이 두 손으로 저울을 붙들었다", "pact": "저울질한 도끼", "mods": {"attack_pct": 0.08}},
+&"pact": {"label": "하나를 주먹으로 준다", "note": "공격력 +6%", "say": "석상의 턱이 떨어졌다. 약속대로 하나가 돌아왔다", "pact": "준 만큼 받은 것", "mods": {"attack_pct": 0.06}},
+&"prisoner": {"label": "사슬째 들어 업는다", "note": "최대 체력 +25", "say": "모험가는 업힌 채로 울다가 잠들었다", "pact": "업고 걸은 길", "mods": {"max_health": 25.0}},
+&"siren_shell": {"label": "시끄럽다고 뚜껑을 닫는다", "note": "금화 90", "say": "조개가 진주를 뱉고 얌전해졌다", "gold": 90}
+})

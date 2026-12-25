@@ -83,7 +83,7 @@ func _populate() -> void:
 			holder.add_child(shrine)
 		elif room.type == RoomType.EVENT:
 			event = EventData.pick(region.id, rng)
-			altar = EventAltar.create(region)
+			altar = EventAltar.create(region, event)
 			altar.position = room.center()
 			altar.touched.connect(_open_event)
 			holder.add_child(altar)
@@ -399,6 +399,9 @@ func apply_event(choice: Dictionary) -> void:
 		_ambush()
 	if outcome.has("say"):
 		ui.hud.show_banner(event.title, outcome.say)
+	if choice.has("own"):
+		ui.hud.subtitles.say(StoryData.of(Profile.class_id).lines(choice.own))
+		AnswerData.remember(choice)
 
 
 ## 사건방에서 벌어지는 특수 정예와의 싸움.

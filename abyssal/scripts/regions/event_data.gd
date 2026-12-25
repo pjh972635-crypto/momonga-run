@@ -14,6 +14,15 @@ extends Resource
 @export var choices: Array[Dictionary] = []
 
 
+## 모두의 선택지에 지금 직업만의 답을 더한 것.
+func options() -> Array[Dictionary]:
+	var out := choices.duplicate()
+	var own := AnswerData.of(id)
+	if own:
+		out.append(own)
+	return out
+
+
 static func pick(place: StringName, rng: RandomNumberGenerator) -> EventData:
 	var options: Array[EventData] = []
 	for entry: EventData in Database.table("events").values():

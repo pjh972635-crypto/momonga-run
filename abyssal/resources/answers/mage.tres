@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mage"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "명령어를 다시 적는다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "‘태워라’를 지우고 ‘데워라’라고 썼다", "boon": 1, "hp": 0.1},
+&"ash_sundial": {"label": "시간을 거꾸로 읽는다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "해시계 뒷면에 오전이 적혀 있었다", "boon": 1, "hp": 0.1},
+&"blood_altar": {"label": "홈에 새겨진 글을 고친다", "note": "능력 하나를 고른다. 대신 체력 12%를 잃는다", "say": "‘바치라’가 ‘빌려라’가 되었다", "boon": 1, "hp": 0.12},
+&"drowned_king_table": {"label": "초대 명단을 읽는다", "note": "기록 조각, 능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "마지막 줄에 불청객의 이름이 있었다", "page": true, "boon": 1, "hp": 0.1},
+&"falling_star": {"label": "별자리 이름을 붙인다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "이름이 생기자 별이 마저 떨어졌다", "boon": 1, "hp": 0.1},
+&"frozen_traveler": {"label": "녹지 않는 불을 켠다", "note": "기록 조각, 체력 20% 회복", "say": "얼음을 상하지 않고 품속의 일지만 꺼냈다", "page": true, "heal": 0.2},
+&"gambler": {"label": "확률을 계산해 준다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "해골이 이를 딱딱거리다 멈췄다", "boon": 1, "hp": 0.1},
+&"grove_host": {"label": "마지막 말을 받아 적는다", "note": "기록 조각, 능력 하나를 고른다. 대신 체력 15%를 잃는다", "say": "한 사람분의 책이 얇게 완성되었다", "page": true, "boon": 1, "hp": 0.15},
+&"grove_pool": {"label": "맥박을 글자로 옮긴다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "심장은 같은 말을 되풀이하고 있었다. ‘읽어’", "boon": 1, "hp": 0.1},
+&"hot_spring": {"label": "젖지 않게 책을 말린다", "note": "체력 70% 회복, 능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "오르도의 빈 장에 김이 글자를 남겼다", "heal": 0.7, "boon": 1, "hp": 0.1},
+&"ink_portrait": {"label": "낙관 자리에 서명한다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "그림은 그린 이가 아니라 이름 쓴 이를 따랐다", "boon": 1, "hp": 0.1},
+&"ink_seller": {"label": "벼루의 물을 맞춰 준다", "note": "능력 하나를 고른다. 대신 체력 8%를 잃는다", "say": "먹이 처음으로 제 빛깔을 냈다", "boon": 1, "hp": 0.08},
+&"merchant": {"label": "창고의 재고 목록을 바로잡는다", "note": "희귀 등급 이상의 장비, 체력 20% 회복", "say": "세 칸이 밀려 있었다. 상인이 울먹였다", "item": 2, "heal": 0.2},
+&"mirror_self": {"label": "거울 속 책의 마지막 장을 본다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "저쪽의 책도 비어 있었다. 다행이었다", "boon": 1, "hp": 0.1},
+&"origin_mirror": {"label": "쓰지 않고 비워 둔다", "note": "스킬 피해 +8%, 재사용 대기시간 감소 +4%", "say": "빈칸이 가장 밝게 빛났다", "pact": "비워 둔 자리", "mods": {"skill": 0.08, "cdr": 0.04}},
+&"origin_scale": {"label": "책 한 권을 얹는다", "note": "능력 하나를 고른다. 대신 체력 8%를 잃는다", "say": "빈 장 하나가 저울을 기울였다", "boon": 1, "hp": 0.08},
+&"pact": {"label": "계약서를 요구한다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "석상은 글을 몰랐다. 세라핀이 대신 썼다", "boon": 1, "hp": 0.1},
+&"prisoner": {"label": "사슬에 적힌 글을 읽는다", "note": "기록 조각, 체력 15% 회복", "say": "사슬 마디마다 이름이 적혀 있었다", "page": true, "heal": 0.15},
+&"siren_shell": {"label": "부른 이름을 받아 적는다", "note": "기록 조각, 체력 20% 회복", "say": "이름은 서른두 개였다. 모두 처음 듣는 이름이었다", "page": true, "heal": 0.2}
+})

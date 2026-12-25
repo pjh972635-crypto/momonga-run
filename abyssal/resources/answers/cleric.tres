@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cleric"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "태운 이들의 명복을 빌게 한다", "note": "체력 40% 회복, 기록 조각", "say": "쇳소리로 된 기도는 서툴고 길었다", "heal": 0.4, "page": true},
+&"ash_sundial": {"label": "종 대신 시각을 알린다", "note": "체력 40% 회복, 금화 40", "say": "정오를 알리자 재 속의 집들이 창을 열었다", "heal": 0.4, "gold": 40},
+&"blood_altar": {"label": "물로 제단을 씻는다", "note": "체력 50% 회복", "say": "물이 닿자 돌이 오래 참은 숨을 쉬었다", "heal": 0.5},
+&"drowned_king_table": {"label": "식사 기도를 마저 해 준다", "note": "체력 50% 회복, 금화 40", "say": "물속의 손님들이 비로소 수저를 들었다", "heal": 0.5, "gold": 40},
+&"falling_star": {"label": "떨어진 자리에 촛불을 켠다", "note": "체력 50% 회복", "say": "별과 촛불이 같은 숨으로 흔들렸다", "heal": 0.5},
+&"frozen_traveler": {"label": "눈을 감겨 준다", "note": "체력 45% 회복", "say": "놀란 얼굴이 천천히 풀렸다", "heal": 0.45},
+&"gambler": {"label": "해골의 마지막 판을 들어 준다", "note": "체력 40% 회복, 기록 조각", "say": "졌다는 말을 들은 해골이 편히 누웠다", "heal": 0.4, "page": true},
+&"grove_host": {"label": "종부 성사를 한다", "note": "체력 50% 회복, 금화 30", "say": "기생체가 기도 소리를 견디지 못하고 떨어졌다", "heal": 0.5, "gold": 30},
+&"grove_pool": {"label": "물로 상처를 씻어 준다", "note": "체력 80% 회복", "say": "심장의 상처와 루시엘의 상처가 함께 아물었다", "heal": 0.8},
+&"hot_spring": {"label": "물을 축복한다", "note": "체력을 모두 회복", "say": "김이 종소리처럼 울렸다", "heal": 1.0},
+&"ink_portrait": {"label": "눈을 감은 얼굴로 둔다", "note": "체력 60% 회복", "say": "그림 속의 사람이 편히 잠들었다", "heal": 0.6},
+&"ink_seller": {"label": "붓을 놓게 한다", "note": "체력 60% 회복", "say": "노인의 손에서 먹물이 천천히 빠졌다", "heal": 0.6},
+&"merchant": {"label": "길 잃은 이를 위해 축복한다", "note": "체력 50% 회복, 금화 30", "say": "상인은 축복을 받고 장부 한 줄을 지웠다", "heal": 0.5, "gold": 30},
+&"mirror_self": {"label": "거울 속 자신을 용서한다", "note": "체력 60% 회복", "say": "저쪽의 루시엘이 먼저 고개를 숙였다", "heal": 0.6},
+&"origin_mirror": {"label": "물에 잠긴 이들의 이름을 적는다", "note": "체력 50% 회복, 능력 하나를 고른다. 대신 체력 5%를 잃는다", "say": "자리가 모자라자 하늘이 넓어졌다", "heal": 0.5, "boon": 1, "hp": 0.05},
+&"origin_scale": {"label": "저울을 든 팔을 받쳐 준다", "note": "체력 80% 회복", "say": "거인이 처음으로 팔을 내렸다", "heal": 0.8},
+&"pact": {"label": "다정한 목소리를 의심한다", "note": "스킬 피해 +5%, 체력 30% 회복", "say": "되묻자 석상의 목소리가 갈라졌다", "pact": "되물은 기도", "mods": {"skill": 0.05}, "heal": 0.3},
+&"prisoner": {"label": "그 뒤의 것에게 기도한다", "note": "체력 40% 회복, 능력 하나를 고른다", "say": "등 뒤의 것이 고개를 숙이고 물러났다", "heal": 0.4, "boon": 1},
+&"siren_shell": {"label": "노래의 끝소절을 불러 준다", "note": "체력 50% 회복", "say": "끝을 들은 조개가 조용히 입을 닫았다", "heal": 0.5}
+})

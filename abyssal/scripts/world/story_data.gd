@@ -123,6 +123,7 @@ func chapters() -> Array[Dictionary]:
 			others.append([who.key("meet"), "%s, 처음 만난 날" % who.story().hero])
 			others.append([who.key("bond"), "%s, 함께 걷고 나서" % who.story().hero])
 	out.append({"id": "with", "name": "동행", "icon": preload("res://assets/icons/campfire.svg"), "scenes": others})
+	out.append({"id": "answer", "name": "나만의 답", "icon": AnswerData.ICON, "scenes": AnswerData.chapter()})
 	out.append({"id": "home", "name": "나의 터", "icon": preload("res://assets/icons/lantern-flame.svg"), "scenes": Homestead.chapter()})
 	out.append({"id": "walk", "name": "나란히 걸으며", "icon": partner_icon, "scenes": WALKS.keys().map(func(w: String) -> Array: return ["walk." + w, WALKS[w]])})
 	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})

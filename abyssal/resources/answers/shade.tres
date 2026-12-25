@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shade"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "꺼지지 않은 불을 베어 준다", "note": "공격력 +6%", "say": "소리 없이, 한 번에 끝났다", "pact": "고요한 끝", "mods": {"attack_pct": 0.06}},
+&"ash_sundial": {"label": "해시계의 그림자를 놓아준다", "note": "공격 속도 +5%", "say": "풀려난 그림자가 황무지를 한 바퀴 달렸다", "pact": "놓아준 그림자", "mods": {"haste": 0.05}},
+&"blood_altar": {"label": "처형인의 이름으로 거절한다", "note": "치명타 확률 +5%", "say": "홈의 피가 렌의 칼끝을 피해 갈라졌다", "pact": "거절한 칼", "mods": {"crit": 0.05}},
+&"drowned_king_table": {"label": "촛불 뒤의 그림자를 센다", "note": "기록 조각, 금화 60", "say": "그림자 하나가 왕관을 쓰고 달아나고 있었다", "page": true, "gold": 60},
+&"falling_star": {"label": "별빛에 그림자를 비춘다", "note": "공격 속도 +5%", "say": "처음으로 에코의 얼굴이 또렷이 보였다", "pact": "또렷한 그림자", "mods": {"haste": 0.05}},
+&"frozen_traveler": {"label": "얼지 않은 그림자를 본다", "note": "이동 속도 +5%", "say": "그의 그림자는 이미 집에 가 있었다", "pact": "먼저 떠난 그림자", "mods": {"move": 0.05}},
+&"gambler": {"label": "그림자끼리 겨루게 한다", "note": "공격 속도 +3%, 금화 60", "say": "에코가 이겼다. 어쨌든 렌이 이긴 셈이다", "pact": "두 번 던진 손", "mods": {"haste": 0.03}, "gold": 60},
+&"grove_host": {"label": "두 그림자를 갈라 준다", "note": "공격력 +6%", "say": "하나였던 그림자가 둘이 되었다. 사람이 숨을 쉬었다", "pact": "갈라 준 하나", "mods": {"attack_pct": 0.06}},
+&"grove_pool": {"label": "웅덩이에 칼을 씻는다", "note": "공격력 +7%", "say": "칼에서 빠져나온 검은 것이 바닥으로 가라앉았다", "pact": "씻은 칼", "mods": {"attack_pct": 0.07}},
+&"hot_spring": {"label": "물에 비친 것을 본다", "note": "치명타 확률 +4%, 체력 50% 회복", "say": "물에는 두 사람이 나란히 비쳤다", "pact": "김 서린 거울", "mods": {"crit": 0.04}, "heal": 0.5},
+&"ink_portrait": {"label": "그림의 그림자를 그린다", "note": "치명타 확률 +5%, 공격 속도 +4%", "say": "그림이 혼자가 아니게 되었다", "pact": "그려 준 짝", "mods": {"crit": 0.05, "haste": 0.04}},
+&"ink_seller": {"label": "먹에 비친 얼굴을 산다", "note": "치명타 확률 +6%", "say": "노인은 값으로 이야기 하나를 받았다", "pact": "산 얼굴", "mods": {"crit": 0.06}},
+&"merchant": {"label": "상인의 그림자에게 묻는다", "note": "기록 조각, 금화 50", "say": "그림자는 상인보다 정직했다", "page": true, "gold": 50},
+&"mirror_self": {"label": "어느 쪽이 그림자인지 묻지 않는다", "note": "치명타 확률 +5%, 공격 속도 +3%", "say": "거울이 먼저 눈을 돌렸다", "pact": "묻지 않은 물음", "mods": {"crit": 0.05, "haste": 0.03}},
+&"origin_mirror": {"label": "지워진 처형 명부를 채운다", "note": "치명타 확률 +5%, 공격력 +5%", "say": "번진 먹이 물러나며 글자가 드러났다", "pact": "번진 이름", "mods": {"crit": 0.05, "attack_pct": 0.05}},
+&"origin_scale": {"label": "제 그림자를 얹는다", "note": "공격 속도 +6%, 치명타 확률 +3%", "say": "저울은 꿈쩍도 하지 않았다. 그림자는 이미 내려와 있었다", "pact": "그림자의 무게", "mods": {"haste": 0.06, "crit": 0.03}},
+&"pact": {"label": "이미 준 것을 말한다", "note": "공격 속도 +5%", "say": "석상은 렌의 발밑을 보고 셈을 멈췄다", "pact": "먼저 치른 값", "mods": {"haste": 0.05}},
+&"prisoner": {"label": "그의 그림자를 먼저 벤다", "note": "치명타 확률 +5%", "say": "사슬은 그림자에 걸려 있었다. 둘 다 풀려났다", "pact": "가벼워진 칼", "mods": {"crit": 0.05}},
+&"siren_shell": {"label": "부른 이름을 벤 적이 있는지 센다", "note": "공격력 +6%", "say": "셋이었다. 렌은 셋 모두를 소리 내어 불렀다", "pact": "기억한 명단", "mods": {"attack_pct": 0.06}}
+})

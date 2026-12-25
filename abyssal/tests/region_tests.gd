@@ -497,7 +497,7 @@ func test_events() -> void:
 		if data.region and data.region != _region.id:
 			continue
 		_stage.event = data
-		for choice in data.choices:
+		for choice in data.options():
 			count += 1
 			Run.gold = 500
 			_player.health = _player.max_health * 0.8
@@ -520,6 +520,7 @@ func test_events() -> void:
 				check("%s/%s 결과가 적용됨" % [data.id, choice.label], _event_state() != before or choice.has("odds") or choice.has("page"))
 			Run.pending_choices = 0
 	check("사건 선택지를 모두 확인", count >= 6, count)
+	await _answers()
 	_stage.in_combat = true
 	for child in _stage.get_children():
 		if child is ItemDrop:
@@ -527,6 +528,51 @@ func test_events() -> void:
 	Run.pacts.clear()
 	_player.refresh_stats()
 	_reset_player()
+
+
+## 직업마다의 답: 모두 갖추었는지, 창에 뜨는지, 고르면 말하고 기억하는지.
+func _answers() -> void:
+	var broken: PackedStringArray = []
+	var labels := {}
+	for who: StringName in Database.table("classes"):
+		var story := StoryData.of(who)
+		for data: EventData in Database.table("events").values():
+			var own := AnswerData.of(data.id, who)
+			if own.is_empty() or own.note == "" or own.say == "" or story.lines(own.own).size() != 2 or own.has("mods") and not own.has("pact"):
+				broken.append("%s %s" % [who, data.id])
+			labels[own.get("label", "")] = true
+			for key: Variant in own.get("mods", {}):
+				if not Stats.INFO.has(StringName(key)):
+					broken.append("%s %s %s" % [who, data.id, key])
+	check("열 직업이 모든 사건에 저만의 답을 갖고 있다", broken.is_empty() and labels.size() == Database.table("classes").size() * Database.table("events").size(), [broken, labels.size()])
+	var bare: PackedStringArray = []
+	for data: EventData in Database.table("events").values():
+		var altar := EventAltar.create(_region, data)
+		altar.position = Vector3(0, -80, 0)
+		_stage.add_child(altar)
+		var prop := altar.scene.get_child(0) as MeshInstance3D
+		if prop.mesh == null or prop.mesh.get_surface_count() == 0 or EventAltar.PEOPLE.has(data.id) != (altar.scene.find_child("AnimationPlayer", true, false) != null):
+			bare.append(data.id)
+		altar.queue_free()
+	check("사건마다 제 모습이 있다", bare.is_empty(), bare)
+	var event: EventData = Database.table("events").values().filter(func(e: EventData) -> bool: return e.region == _region.id or e.region == &"")[0]
+	Profile.story.get_or_add(String(Profile.class_id), {}).erase("answer." + event.id)
+	Profile.totals.erase("answers")
+	var menu := EventMenu.new()
+	menu.event = event
+	menu.chosen.connect(_stage.apply_event)
+	_stage.event = event
+	_stage.ui.show_modal(menu)
+	await ticks(3)
+	var own := AnswerData.of(event.id)
+	var shown := menu.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check("창에 내 답이 따로 뜬다", shown.has(own.label) and shown.has(StoryData.of(Profile.class_id).hero + "  !"), own.label)
+	menu._pick(own)
+	await ticks(3)
+	check("고르면 말하고, 처음 한 번만 센다", _stage.ui.hud.subtitles.is_talking() and Profile.has_seen(own.own) and Profile.totals.get("answers") == 1)
+	AnswerData.remember(own)
+	check("같은 답은 다시 세지 않는다", Profile.totals.answers == 1 and Goals.progress(&"answers", &"") == 1)
+	Run.pending_choices = 0
 
 
 func _event_state() -> Array:

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knight"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "임무 해제를 명한다", "note": "희귀 등급 이상의 장비, 체력 15% 회복", "say": "기계는 창을 내려놓고 꿇은 채 멈췄다", "item": 2, "heal": 0.15},
+&"ash_sundial": {"label": "정오의 보초를 선다", "note": "받는 피해 감소 +5%", "say": "그림자가 한 뼘 움직였다. 교대가 끝났다", "pact": "정오의 보초", "mods": {"resist": 0.05}},
+&"blood_altar": {"label": "제단 앞을 가로막고 선다", "note": "방어력 +8", "say": "피는 방패 앞에서 되돌아 흘렀다", "pact": "막아선 자리", "mods": {"defense": 8.0}},
+&"drowned_king_table": {"label": "빈 왕좌를 향해 잔을 엎는다", "note": "방어력 +8", "say": "촛불이 한 줄로 꺼졌다", "pact": "엎은 잔", "mods": {"defense": 8.0}},
+&"falling_star": {"label": "별이 떨어질 자리를 비운다", "note": "받는 피해 감소 +5%", "say": "별은 방패 위에 살며시 내려앉았다", "pact": "비워 둔 자리", "mods": {"resist": 0.05}},
+&"frozen_traveler": {"label": "얼음 앞에서 경례한다", "note": "희귀 등급 이상의 장비", "say": "얼음에 금이 가고 품속의 것이 떨어졌다", "item": 2},
+&"gambler": {"label": "정면으로 주사위를 받아 친다", "note": "금화 80", "say": "방패에 튕긴 주사위가 여섯에 섰다", "gold": 80},
+&"grove_host": {"label": "끝까지 손을 잡아 준다", "note": "기록 조각, 체력 20% 회복", "say": "그는 ‘문지기’ 하고 불러 주고 눈을 감았다", "page": true, "heal": 0.2},
+&"grove_pool": {"label": "심장에 방패를 씌워 준다", "note": "최대 체력 +30", "say": "맥박이 카일의 걸음에 맞춰졌다", "pact": "지킨 심장", "mods": {"max_health": 30.0}},
+&"hot_spring": {"label": "갑옷을 입은 채 발만 담근다", "note": "방어력 +4, 체력 60% 회복", "say": "석 달 만에 갑옷에서 김이 났다", "pact": "데운 갑옷", "mods": {"defense": 4.0}, "heal": 0.6},
+&"ink_portrait": {"label": "투구를 그려 넣는다", "note": "방어력 +10", "say": "족자 속의 기사 어깨에 아이가 하나 앉아 있었다", "pact": "그려 넣은 투구", "mods": {"defense": 10.0}},
+&"ink_seller": {"label": "노인의 문패를 묻는다", "note": "영웅 등급 이상의 장비. 대신 체력 8%를 잃는다", "say": "노인은 문패 대신 칼 한 자루를 내밀었다", "item": 3, "hp": 0.08},
+&"merchant": {"label": "출구까지 지켜 주겠다고 한다", "note": "희귀 등급 이상의 장비, 금화 40", "say": "상인이 가장 무거운 꾸러미를 내밀었다", "item": 2, "gold": 40},
+&"mirror_self": {"label": "그날 밤의 자신에게 묻는다", "note": "방어력 +8", "say": "거울 속의 카일이 문고리에서 손을 뗐다", "pact": "문을 닫은 손", "mods": {"defense": 8.0}},
+&"origin_mirror": {"label": "토비의 이름을 적는다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "별 하나가 켜졌다. 주근깨처럼 작은 별이었다", "boon": 1, "hp": 0.1},
+&"origin_scale": {"label": "저울 반대쪽에 선다", "note": "방어력 +10, 받는 피해 감소 +3%", "say": "갑옷과 아이 하나의 무게가 땅과 맞먹었다", "pact": "맞춘 무게", "mods": {"defense": 10.0, "resist": 0.03}},
+&"pact": {"label": "명령은 듣지 않겠다고 한다", "note": "받는 피해 감소 +5%", "say": "석상의 입이 처음으로 다물어졌다", "pact": "듣지 않은 명령", "mods": {"resist": 0.05}},
+&"prisoner": {"label": "방패를 등 뒤로 돌린다", "note": "금화 120. 대신 특수 정예와 싸운다", "say": "등 뒤의 것이 방패를 때렸다", "ambush": true, "gold": 120},
+&"siren_shell": {"label": "토비의 이름을 묻는다", "note": "스킬 피해 +8%", "say": "조개가 아이의 웃음소리를 뱉었다", "pact": "돌려받은 이름", "mods": {"skill": 0.08}}
+})

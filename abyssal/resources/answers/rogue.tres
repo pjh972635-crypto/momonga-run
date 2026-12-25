@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rogue"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "가슴의 불씨만 빼낸다", "note": "희귀 등급 이상의 장비, 금화 50", "say": "기계는 심장을 도둑맞고도 모르는 눈치였다", "item": 2, "gold": 50},
+&"ash_sundial": {"label": "바늘을 떼어 간다", "note": "희귀 등급 이상의 장비, 금화 50", "say": "바늘은 꽤 좋은 단검이었다", "item": 2, "gold": 50},
+&"blood_altar": {"label": "바친 척하고 챙긴다", "note": "능력 하나를 고른다. 대신 체력 8%를 잃는다", "say": "붉은 잉크였다. 제단은 속아 넘어갔다", "boon": 1, "hp": 0.08},
+&"drowned_king_table": {"label": "은수저를 센다", "note": "금화 130", "say": "여섯 벌이 모자랐다. 누가 먼저 다녀갔다", "gold": 130},
+&"falling_star": {"label": "별을 주머니에 넣는다", "note": "금화 150. 대신 체력 5%를 잃는다", "say": "주머니에 구멍이 났지만 별은 챙겼다", "gold": 150, "hp": 0.05},
+&"frozen_traveler": {"label": "품속만 살짝 빼낸다", "note": "희귀 등급 이상의 장비, 금화 40", "say": "얼굴은 조금 덜 놀란 것 같았다", "item": 2, "gold": 40},
+&"gambler": {"label": "주사위를 바꿔치기한다", "note": "금화 140", "say": "해골은 자기 주사위에 졌다", "gold": 140},
+&"grove_host": {"label": "그의 이름을 물려받는다", "note": "이동 속도 +4%, 치명타 확률 +4%", "say": "닉스는 처음으로 이름을 훔치지 않고 받았다", "pact": "물려받은 이름", "mods": {"move": 0.04, "crit": 0.04}},
+&"grove_pool": {"label": "심장 소리에 맞춰 숨는다", "note": "치명타 확률 +4%, 이동 속도 +4%", "say": "숲은 닉스를 제 일부로 알았다", "pact": "맞춘 숨", "mods": {"crit": 0.04, "move": 0.04}},
+&"hot_spring": {"label": "바닥의 동전을 줍는다", "note": "금화 110, 체력 20% 회복", "say": "누군가 소원을 빈 동전이었다", "gold": 110, "heal": 0.2},
+&"ink_portrait": {"label": "족자째 말아 간다", "note": "금화 200", "say": "벽에는 닉스 모양의 흰 자리만 남았다", "gold": 200},
+&"ink_seller": {"label": "붓을 슬쩍했다가 돌려준다", "note": "금화 120, 체력 20% 회복", "say": "노인은 알고 있었다. 금화까지 얹어 주었다", "gold": 120, "heal": 0.2},
+&"merchant": {"label": "물건값을 치르는 척한다", "note": "금화 110", "say": "상인은 웃으며 거스름돈까지 내주었다", "gold": 110},
+&"mirror_self": {"label": "자기 주머니를 턴다", "note": "금화 120", "say": "거울 속의 닉스는 웃으며 털려 주었다", "gold": 120},
+&"origin_mirror": {"label": "진짜 이름을 적는다", "note": "공격력 +10%", "say": "아무도 보지 못하게 얼른 손으로 가렸다", "pact": "버린 이름", "mods": {"attack_pct": 0.1}},
+&"origin_scale": {"label": "저울 밑에 손가락을 넣는다", "note": "금화 180", "say": "거인은 알면서도 모른 척해 주었다", "gold": 180},
+&"pact": {"label": "가짜 이름으로 계약한다", "note": "공격력 +8%", "say": "석상은 없는 사람과 계약했다", "pact": "남의 이름", "mods": {"attack_pct": 0.08}},
+&"prisoner": {"label": "자물쇠를 3초 만에 딴다", "note": "희귀 등급 이상의 장비", "say": "딸깍. 그림자가 덮치기 전에 셋 다 빠져나왔다", "item": 2},
+&"siren_shell": {"label": "제 이름이 나올까 귀를 막는다", "note": "치명타 확률 +5%", "say": "조개는 마지막 이름을 부르지 않았다", "pact": "못 들은 이름", "mods": {"crit": 0.05}}
+})

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warlock"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "열을 식혀 준다", "note": "체력 40% 회복, 금화 40", "say": "삼백 년 묵은 열이 내렸다", "heal": 0.4, "gold": 40},
+&"ash_sundial": {"label": "뜨거운 바늘에 약을 달인다", "note": "체력 60% 회복, 금화 30", "say": "삼백 년 꺼지지 않은 약탕기였다", "heal": 0.6, "gold": 30},
+&"blood_altar": {"label": "피 대신 약초즙을 올린다", "note": "체력 25% 회복, 능력 하나를 고른다", "say": "돌에서 풀이 돋았다. 모트가 항의했다", "heal": 0.25, "boon": 1},
+&"drowned_king_table": {"label": "음식의 독을 가려낸다", "note": "체력 40% 회복, 희귀 등급 이상의 장비", "say": "독은 왕의 접시에만 있었다", "heal": 0.4, "item": 2},
+&"falling_star": {"label": "별에게 진맥을 한다", "note": "능력 하나를 고른다. 대신 체력 10%를 잃는다", "say": "맥이 아주 느렸다. 천 년에 한 번쯤", "boon": 1, "hp": 0.1},
+&"frozen_traveler": {"label": "심장에 약초를 문지른다", "note": "희귀 등급 이상의 장비, 체력 15% 회복", "say": "얼굴에 잠깐 핏기가 돌았다. 그가 품을 열었다", "item": 2, "heal": 0.15},
+&"gambler": {"label": "모트에게 맡긴다", "note": "희귀 등급 이상의 장비, 금화 40", "say": "악마와 해골이 서로 속이다가 둘 다 져 버렸다", "item": 2, "gold": 40},
+&"grove_host": {"label": "치료를 시작한다", "note": "체력 25% 회복, 희귀 등급 이상의 장비", "say": "세 시간이 걸렸다. 그는 걸어서 나갔다", "heal": 0.25, "item": 2},
+&"grove_pool": {"label": "심장에 접을 붙인다", "note": "스킬 피해 +8%", "say": "심장 옆에 하얀 꽃이 피었다", "pact": "접붙인 가지", "mods": {"skill": 0.08}},
+&"hot_spring": {"label": "약탕을 끓인다", "note": "체력을 모두 회복, 금화 30", "say": "쑥 냄새가 얼음 끝까지 퍼졌다", "heal": 1.0, "gold": 30},
+&"ink_portrait": {"label": "눈 밑에 약을 발라 준다", "note": "스킬 피해 +5%, 체력 40% 회복", "say": "먹이 번지고 얼굴에 혈색이 돌았다", "pact": "그림의 처방", "mods": {"skill": 0.05}, "heal": 0.4},
+&"ink_seller": {"label": "먹으로 약방문을 쓴다", "note": "체력 50% 회복, 금화 60", "say": "노인은 처방을 읽고 껄껄 웃었다. ‘햇볕, 하루 두 번’", "heal": 0.5, "gold": 60},
+&"merchant": {"label": "거래 조건을 고쳐 쓴다", "note": "금화 70, 체력 20% 회복", "say": "상인은 이득을 본 줄 안다. 실제로도 그렇다", "gold": 70, "heal": 0.2},
+&"mirror_self": {"label": "거울 속 화형대의 불을 끈다", "note": "스킬 피해 +5%, 체력 40% 회복", "say": "저쪽에서 누군가 물 한 동이를 들고 왔다", "pact": "꺼 준 불", "mods": {"skill": 0.05}, "heal": 0.4},
+&"origin_mirror": {"label": "태어나지 못한 아이들을 적는다", "note": "스킬 피해 +6%, 체력 40% 회복", "say": "작은 별 일곱이 나란히 켜졌다", "pact": "받은 아기들", "mods": {"skill": 0.06}, "heal": 0.4},
+&"origin_scale": {"label": "살린 사람과 못 살린 사람을 잰다", "note": "체력 40% 회복, 능력 하나를 고른다", "say": "저울은 끝내 어느 쪽으로도 기울지 않았다", "heal": 0.4, "boon": 1},
+&"pact": {"label": "겹치는 계약이라고 알린다", "note": "스킬 피해 +8%", "say": "모트가 도장을 내밀자 석상이 물러섰다", "pact": "선순위 계약", "mods": {"skill": 0.08}},
+&"prisoner": {"label": "상처에 약초를 붙인다", "note": "기록 조각, 금화 60", "say": "열이 내렸다. 그는 가진 것을 다 털어 놓았다", "page": true, "gold": 60},
+&"siren_shell": {"label": "환자의 이름인지 묻는다", "note": "체력 30% 회복, 기록 조각", "say": "조개는 병명까지 불러 주었다", "heal": 0.3, "page": true}
+})

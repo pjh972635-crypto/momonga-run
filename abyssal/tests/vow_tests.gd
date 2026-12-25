@@ -80,6 +80,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	check("왕의 격노: 다른 왕의 기술 셋을 빌린다", boss != null and boss.data.attacks.filter(func(a: AttackData) -> bool: return String(a.id).ends_with("_borrowed")).size() == 3)
 	await _pinned(stage, boss)
+	# 가만히 선 기사가 무게 16의 왕 앞에서 먼저 쓰러지면 돌파를 잴 수 없다.
+	stage.player._iframes = 60.0
 	await _wait(3.0)
 	check("다시 찾은 날의 이야기", Profile.has_seen("crypt.again"))
 	var shards := Profile.shards

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"answers_60"
+display_name = "열 사람의 대답"
+group = "region"
+order = 73
+goal = &"answers"
+goal_amount = 60
+gold = 8000
+shards = 90

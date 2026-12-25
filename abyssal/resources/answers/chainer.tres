@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chainer"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "근무표를 보여 준다", "note": "최대 체력 +20", "say": "기계는 제 이름 칸에 ‘퇴근’을 새겼다", "pact": "교대 시간", "mods": {"max_health": 20.0}},
+&"ash_sundial": {"label": "남은 형기를 센다", "note": "방어력 +7", "say": "바늘 아래에 눈금이 천 개 새겨져 있었다", "pact": "끝난 형기", "mods": {"defense": 7.0}},
+&"blood_altar": {"label": "제단에 사슬을 감는다", "note": "최대 체력 +25", "say": "제단이 닫혔다. 안에서 누군가 고맙다고 두드렸다", "pact": "잠근 제단", "mods": {"max_health": 25.0}},
+&"drowned_king_table": {"label": "빈 그릇을 걷는다", "note": "최대 체력 +15, 체력 30% 회복", "say": "물속에서 설거지는 금방 끝났다", "pact": "설거지", "mods": {"max_health": 15.0}, "heal": 0.3},
+&"falling_star": {"label": "별에 사슬을 걸어 내려 준다", "note": "방어력 +7", "say": "별은 소리 없이 바닥에 닿았다", "pact": "조심히 내린 별", "mods": {"defense": 7.0}},
+&"frozen_traveler": {"label": "옆에 죽 한 그릇을 둔다", "note": "체력 30% 회복, 기록 조각", "say": "죽에서 김이 오르는 동안만 얼음이 물러났다", "heal": 0.3, "page": true},
+&"gambler": {"label": "노름빚을 탕감해 준다", "note": "체력 30% 회복, 금화 50", "say": "해골이 삼백 년 묵은 차용증을 찢었다", "heal": 0.3, "gold": 50},
+&"grove_host": {"label": "기생체에게 수갑을 채운다", "note": "방어력 +5, 기록 조각", "say": "현행범은 저항하지 않았다", "pact": "침입 현행범", "mods": {"defense": 5.0}, "page": true},
+&"grove_pool": {"label": "맥을 재고 이상 없다고 적는다", "note": "체력 50% 회복, 기록 조각", "say": "장부 한 줄에 숲이 안심했다", "heal": 0.5, "page": true},
+&"hot_spring": {"label": "온도를 재어 장부에 적는다", "note": "체력 60% 회복, 기록 조각", "say": "장부에 처음으로 ‘쉼’이라는 칸이 생겼다", "heal": 0.6, "page": true},
+&"ink_portrait": {"label": "족자의 끈을 풀어 준다", "note": "최대 체력 +35", "say": "족자가 스스로 말려 벽에서 내려왔다", "pact": "풀어 준 끈", "mods": {"max_health": 35.0}},
+&"ink_seller": {"label": "외상 장부를 정리해 준다", "note": "방어력 +5, 금화 100", "say": "노인의 빚은 셈이 틀려 있었다. 한참 전에 다 갚았다", "pact": "맞춘 장부", "mods": {"defense": 5.0}, "gold": 100},
+&"merchant": {"label": "장부에 도장을 찍어 준다", "note": "최대 체력 +20", "say": "통행 허가. 심연에서도 도장은 통했다", "pact": "통행 허가", "mods": {"max_health": 20.0}},
+&"mirror_self": {"label": "거울 속 감방의 문을 연다", "note": "최대 체력 +25", "say": "빈 감방에서 바람이 불어 나왔다", "pact": "열어 둔 문", "mods": {"max_health": 25.0}},
+&"origin_mirror": {"label": "일곱째라고 적으려다 멈춘다", "note": "최대 체력 +40", "say": "빈칸이 기다려 주겠다는 듯 깜박였다", "pact": "기다리는 빈칸", "mods": {"max_health": 40.0}},
+&"origin_scale": {"label": "죄의 무게를 재지 않겠다고 한다", "note": "방어력 +8, 최대 체력 +15", "say": "거인이 저울을 엎고 도르칸에게 고개를 숙였다", "pact": "내려놓은 저울", "mods": {"defense": 8.0, "max_health": 15.0}},
+&"pact": {"label": "석상의 죄목을 묻는다", "note": "방어력 +5, 기록 조각", "say": "석상은 오래 생각하다 모른다고 했다", "pact": "빈 죄목", "mods": {"defense": 5.0}, "page": true},
+&"prisoner": {"label": "사슬을 넘겨받는다", "note": "방어력 +8", "say": "사슬은 도르칸의 손에서 얌전해졌다", "pact": "남의 사슬", "mods": {"defense": 8.0}},
+&"siren_shell": {"label": "출석을 부르듯 답해 준다", "note": "체력 30% 회복, 금화 60", "say": "이름마다 ‘여기’ 하고 답하자 노래가 멎었다", "heal": 0.3, "gold": 60}
+})

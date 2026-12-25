@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnswerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/answer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"abyssal"
+table = Dictionary[StringName, Dictionary]({
+&"ash_machine": {"label": "기계에게 이름을 지어 준다", "note": "방어력 +5, 체력 25% 회복", "say": "‘뚝딱이’가 제 가슴의 판을 떼어 주었다", "pact": "뚝딱이", "mods": {"defense": 5.0}, "heal": 0.25},
+&"ash_sundial": {"label": "해에게 자장가를 불러 준다", "note": "체력 50% 회복", "say": "황무지에 잠깐 저녁이 왔다", "heal": 0.5},
+&"blood_altar": {"label": "제단에게 이야기를 들려준다", "note": "스킬 피해 +5%, 체력 30% 회복", "say": "제단은 피보다 이야기를 좋아했다", "pact": "들려준 이야기", "mods": {"skill": 0.05}, "heal": 0.3},
+&"drowned_king_table": {"label": "손님들에게 자리를 권한다", "note": "희귀 등급 이상의 장비, 체력 20% 회복", "say": "빈 의자에 물결이 하나씩 앉았다", "item": 2, "heal": 0.2},
+&"falling_star": {"label": "별에게 바다를 보여 준다", "note": "스킬 피해 +5%, 체력 30% 회복", "say": "별빛이 물빛으로 바뀌었다", "pact": "별이 본 바다", "mods": {"skill": 0.05}, "heal": 0.3},
+&"frozen_traveler": {"label": "얼음에 볼을 댄다", "note": "체력 30% 회복, 금화 50", "say": "얼음 속에서 심장이 아주 느리게 뛰었다", "heal": 0.3, "gold": 50},
+&"gambler": {"label": "주사위 눈을 세어 준다", "note": "치명타 확률 +4%", "say": "해골은 하나부터 여섯까지 처음으로 끝까지 들었다", "pact": "운수 좋은 날", "mods": {"crit": 0.04}},
+&"grove_host": {"label": "기생체를 타이른다", "note": "체력 30% 회복, 금화 70", "say": "기생체가 머쓱하게 어깨에서 내려왔다", "heal": 0.3, "gold": 70},
+&"grove_pool": {"label": "심장을 토닥인다", "note": "스킬 피해 +4%, 체력 60% 회복", "say": "맥박이 느려지고 숲이 눈을 감았다", "pact": "잠든 숲", "mods": {"skill": 0.04}, "heal": 0.6},
+&"hot_spring": {"label": "누누와 물장구를 친다", "note": "체력 80% 회복", "say": "물속의 무언가도 함께 첨벙거렸다", "heal": 0.8},
+&"ink_portrait": {"label": "그림에 촉수를 그려 준다", "note": "스킬 피해 +7%, 체력 30% 회복", "say": "그림이 새 팔로 인사했다", "pact": "덧그린 팔", "mods": {"skill": 0.07}, "heal": 0.3},
+&"ink_seller": {"label": "먹을 한 모금 마신다", "note": "스킬 피해 +8%", "say": "노인이 벼루를 떨어뜨렸다", "pact": "먹 한 모금", "mods": {"skill": 0.08}},
+&"merchant": {"label": "진주와 바꾸자고 한다", "note": "영웅 등급 이상의 장비. 대신 체력 10%를 잃는다", "say": "상인은 진주를 보고 한참 말을 잃었다", "item": 3, "hp": 0.1},
+&"mirror_self": {"label": "거울에 대고 손을 맞춘다", "note": "체력 40% 회복, 희귀 등급 이상의 장비", "say": "거울 속의 손은 촉수였다. 따뜻했다", "heal": 0.4, "item": 2},
+&"origin_mirror": {"label": "엄마 이름을 묻는다", "note": "스킬 피해 +8%", "say": "이름들이 한꺼번에 파도 소리를 냈다", "pact": "부르는 말", "mods": {"skill": 0.08}},
+&"origin_scale": {"label": "거인에게 무겁냐고 묻는다", "note": "영웅 등급 이상의 장비. 대신 체력 5%를 잃는다", "say": "아무도 물어본 적이 없었는지 거인이 주저앉았다", "item": 3, "hp": 0.05},
+&"pact": {"label": "껍데기 하나를 준다", "note": "재사용 대기시간 감소 +5%", "say": "석상은 껍데기를 귀에 대고 오래 있었다", "pact": "조개껍데기 계약", "mods": {"cdr": 0.05}},
+&"prisoner": {"label": "뒤에 있는 것에게 손을 흔든다", "note": "체력 30% 회복, 희귀 등급 이상의 장비", "say": "그것이 쑥스러운 듯 상자 하나를 밀어 주었다", "heal": 0.3, "item": 2},
+&"siren_shell": {"label": "엄마의 노래인지 듣는다", "note": "능력 하나를 고른다. 대신 체력 8%를 잃는다", "say": "한 소절이 똑같았다", "boon": 1, "hp": 0.08}
+})

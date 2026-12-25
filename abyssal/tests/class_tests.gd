@@ -736,7 +736,11 @@ func test_shade() -> void:
 	var r := [await _measure(mail, {}, near), await _measure(mail, {&"sh_umbra": 1}, near)]
 	check("본그림자 %d → %d" % r, r[1] > r[0] * 1.8)
 	var fall := func() -> void: await _cast(3, 100)
-	r = [await _measure(fall, {}, near), await _measure(fall, {&"sh_fall": 1}, near)]
+	# 피해마다 주사위가 굴러가므로 세 번을 더해 견준다.
+	r = [0.0, 0.0]
+	for i in 3:
+		r[0] += await _measure(fall, {}, near)
+		r[1] += await _measure(fall, {&"sh_fall": 1}, near)
 	check("떨어지는 달 %d → %d, 어둠 환급" % r, r[1] > r[0] * 1.15 and kit.value >= 40.0)
 	Run.level = 1
 	var swing := func() -> void:

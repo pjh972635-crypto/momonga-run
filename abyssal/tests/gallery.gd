@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "events", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial"]
 
 
 func _ready() -> void:
@@ -189,6 +189,20 @@ func _setup(shot: String, stage: Stage) -> void:
 		"eventmenu":
 			dungeon._open_event()
 			await _wait(0.6)
+		"events":
+			# EVENTS에 적은 사건들을 한 방에 늘어놓는다.
+			var names := OS.get_environment("EVENTS").split(",")
+			var room := dungeon.layout.room_of_type(DungeonLayout.RoomType.EVENT)
+			dungeon.enter_chunk(room.id) if dungeon.has_method("enter_chunk") else null
+			dungeon.dungeon.reveal(room.id)
+			dungeon.altar.hide()
+			dungeon.player.global_position = room.center() + Vector3(2.4, 0, 2.4)
+			for i in names.size():
+				var altar := EventAltar.create(Run.region(), Database.table("events")[StringName(names[i])])
+				altar.position = room.center() + Vector3(1, 0, -1) * (i - (names.size() - 1) * 0.5) * 3.4 + Vector3(0.8, 0, 0.8)
+				altar.used = true
+				dungeon.add_child(altar)
+			await _wait(1.6)
 		"regions":
 			(stage as HubStage)._open_regions()
 			await _wait(0.6)
