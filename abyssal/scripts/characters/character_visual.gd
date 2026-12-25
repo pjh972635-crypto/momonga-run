@@ -57,6 +57,8 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 		var whole := root.find_child("Body", true, false) as MeshInstance3D
 		whole.mesh = body
 		whole.skin = body.get_meta(&"skin")
+		# 겹겹이 입은 옷은 일찍 단순해지면 속이 비친다.
+		whole.lod_bias = 2.0
 		# 모자와 두건은 벗을 수 있고, 얼굴 그림은 온몸의 재질을 바꿀 때 따로 다룬다.
 		for part: String in {"hat": "Class_Hat", "face": FACE}:
 			if body.has_meta(part):

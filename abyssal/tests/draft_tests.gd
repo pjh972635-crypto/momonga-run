@@ -172,7 +172,10 @@ func _test_look() -> void:
 	check("종이 옷을 입는다", Profile.set_look(&"knight", "outfit", Database.table("cosmetics")[&"outfit_sketch"]))
 	_player.look.refresh(Profile.equipped, Profile.looks_of(&"knight"))
 	await ticks(3)
-	check("온몸이 그림이 된다", sketched.call() > 3, sketched.call())
+	# 얼굴 그림과 손에 든 것만 빼고 모두 그림이어야 한다.
+	var bare := _player.visual.root.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.name != CharacterVisual.FACE and not _player.visual._in_hand(m) and not (m.material_override is ShaderMaterial and m.material_override.shader.resource_path.ends_with("sketch.gdshader")))
+	check("온몸이 그림이 된다", sketched.call() > 0 and bare.is_empty(), [sketched.call(), bare])
+	check("얼굴은 남는다", _player.visual.root.find_child(CharacterVisual.FACE, true, false).material_override == null)
 	Profile.set_look(&"knight", "outfit", null)
 	_player.look.refresh(Profile.equipped, Profile.looks_of(&"knight"))
 	await ticks(3)

@@ -79,6 +79,10 @@ func _ready() -> void:
 					worn[slot].upgrade = int(OS.get_environment("UP")) if OS.has_environment("UP") else 0
 			PlayerLook.new(visual, data).refresh(worn, looks)
 			visual.loop(data.idle_anim)
+			if OS.has_environment("ANIM"):
+				# ANIM="Death_A,0.6"처럼 동작의 한순간을 본다.
+				var pose := OS.get_environment("ANIM").split(",")
+				visual.pose_at(StringName(pose[0]), float(pose[1]))
 			if OS.has_environment("BLINK"):
 				visual._blink = 9.0 if OS.get_environment("BLINK") == "0" else 0.06
 	if OS.has_environment("FACE"):
