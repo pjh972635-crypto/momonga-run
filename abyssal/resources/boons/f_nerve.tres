@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/gloves.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_nerve"
+display_name = "떨리지 않는 손"
+description = ""
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 3
+weight = 1.0
+asks = &"bets"
+mods = Dictionary[StringName, float]({&"bet": 0.03, &"attack": 2.0})
+tier = 0

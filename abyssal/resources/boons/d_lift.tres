@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/heart-plus.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"d_lift"
+display_name = "일으키는 손"
+description = "쓰러진 동료를 두 배 빨리 일으키고, 동료는 체력 70%로 일어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([])
+max_stacks = 1
+weight = 1.0
+asks = &"pair"
+effect = &"d_lift"
+tier = 1

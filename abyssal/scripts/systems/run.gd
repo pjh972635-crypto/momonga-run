@@ -150,7 +150,7 @@ func is_descent() -> bool:
 ## 쓰러진 적의 혼을 거둔다.
 func add_souls(amount: int) -> void:
 	if active:
-		fortune.gain(roundi(amount * region().xp_mult * SOUL_BOOST * (Vow.CALL_SOULS if Vow.on(&"call") else 1.0)))
+		fortune.gain(roundi(amount * region().xp_mult * SOUL_BOOST * (Vow.CALL_SOULS if Vow.on(&"call") else 1.0) * (1.0 + fortune.sum(&"souls"))))
 
 
 func _grow() -> void:

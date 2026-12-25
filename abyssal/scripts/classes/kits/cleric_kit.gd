@@ -11,6 +11,8 @@ var zone: SkillZone
 var _atoning := false
 const PILLAR_STEP := 1.5
 const ANGEL_STEP := 5.0
+const TOLL_DELAY := 1.0
+const TOLL_POWER := 0.6
 
 var _regen := 0.0
 var _pillar := 0.0
@@ -35,6 +37,18 @@ func on_secondary(_attack: AttackData) -> void:
 	player.heal(player.max_health * RING_HEAL)
 	if fx(&"cl_veil"):
 		player.add_shield(player.max_health * 0.12 * fx(&"cl_veil"))
+	if fx(&"cl_bell"):
+		get_tree().create_timer(TOLL_DELAY, false, true).timeout.connect(_toll)
+
+
+## 울리는 종: 심판의 고리가 서 있는 자리에서 한 번 더 울린다.
+func _toll() -> void:
+	if not is_instance_valid(player) or player.is_dead:
+		return
+	var ring := data.secondary
+	Vfx.beam(player.global_position, ring.trail_color, 1.4)
+	Sfx.play(ring.release_sound, -8.0)
+	blast(player.global_position, ring.aoe_radius, ring.damage_mult * TOLL_POWER, ring.trail_color, AttackData.Element.HOLY, 20.0)
 
 
 func damage_multiplier() -> float:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shield-echoes.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_return"
+display_name = "돌아온 방패"
+description = "반격력을 실은 반격이 적을 맞힐 때마다 반격력이 1씩 되돌아온다. 한 번에 2까지."
+icon = ExtResource("i")
+tags = Array[StringName]([&"counter", &"charge"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"knight"])
+effect = &"kn_return"
+tier = 3

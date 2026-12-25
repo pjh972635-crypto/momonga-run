@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/orbital.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_wheel"
+display_name = "바퀴의 주인"
+description = "걸기 확률이 두 배가 된다. 95%까지."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+asks = &"bets"
+effect = &"f_wheel"
+tier = 4

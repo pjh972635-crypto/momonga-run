@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/spiral-bloom.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_alive"
+display_name = "살아 있는 카드"
+description = "싸움에서 이길 때마다 가장 낮은 증강 하나가 한 등급 위의 것으로 자란다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+effect = &"f_alive"
+tier = 4

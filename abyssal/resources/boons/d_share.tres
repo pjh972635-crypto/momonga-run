@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/holy-grail.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"d_share"
+display_name = "나눠 마시기"
+description = "내가 회복할 때마다 그 절반만큼 동료도 회복한다."
+icon = ExtResource("i")
+tags = Array[StringName]([])
+max_stacks = 1
+weight = 1.0
+asks = &"pair"
+effect = &"d_share"
+tier = 2

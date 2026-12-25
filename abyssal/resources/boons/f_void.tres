@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/knapsack.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_void"
+display_name = "빈 주머니"
+description = "비어 있는 칸 하나마다 피해가 3% 늘어난다. 열둘까지 센다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+effect = &"f_void"
+tier = 2

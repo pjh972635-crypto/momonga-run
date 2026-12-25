@@ -32,6 +32,8 @@ var _strip: HBoxContainer
 var _dealing := false
 ## 건 장이 떨고 있다. 결과가 나올 때까지는 아무것도 누를 수 없다.
 var betting := false
+## 시너지가 일곱이라 칸을 좁힌다.
+var _tight := false
 var _reveal: Tween
 var _altar: ShaderMaterial
 var _guard := 0.25
@@ -70,6 +72,7 @@ func _fill() -> void:
 		_lay_cards(true)
 	elif _fate.crowded():
 		page = Page.FORGE
+	_fate.parted.connect(_on_parted)
 	refresh()
 
 
@@ -79,6 +82,16 @@ static func _wide() -> float:
 
 func _process(delta: float) -> void:
 	_guard -= delta
+
+
+## 뽑는 도중에 동료가 떠나 펴 놓은 장이 바뀌었다. 바뀐 장으로 다시 편다.
+func _on_parted() -> void:
+	if not cards.is_empty() and not betting:
+		if _reveal:
+			_reveal.kill()
+		_dealing = false
+		_lay_cards(true)
+	refresh()
 
 
 # --- 그리기 ---
@@ -255,13 +268,20 @@ func _pick_acts() -> void:
 	if _fate.can_bet(picked):
 		var bet_button := _act("건다  %d%%%s" % [roundi(_fate.bet_chance(picked) * 100.0), _key("G")], bet)
 		bet_button.add_theme_color_override(&"font_color", BoonData.TIER_COLORS[card.tier + 1])
-		_say("걸면 %d%%로 %s, 아니면 세 장 모두 사라지고 혼 %d" % [roundi(_fate.bet_chance(picked) * 100.0), BoonData.TIER_NAMES[card.tier + 1], Fate.shard(card.tier)], UiStyle.TEXT_DIM)
+		_say("걸면 %d%%로 %s, 아니면 %s" % [roundi(_fate.bet_chance(picked) * 100.0), BoonData.TIER_NAMES[card.tier + 1], _stake(card)], UiStyle.TEXT_DIM)
 	if picked < _fate.board.size() - _fate.extra and _fate.seats >= Fate.CARDS:
 		var again := _act("이 장만 다시  %s%s" % ["공짜 %d" % _fate.free_rolls() if _fate.free_rolls() > 0 else "%d혼" % _fate.redraw_price(), _key("R")], redraw)
 		again.disabled = not _fate.can_redraw(picked)
 	if _fate.can_keep(picked):
 		var gift := Coop.can_gift(card)
 		_act("%s  %d%s" % ["넘긴다" if gift else "맡긴다", _fate.keeps, _key("K")], keep)
+
+
+## 졌을 때 일어나는 일.
+func _stake(card: BoonData) -> String:
+	if _fate.has(&"f_net"):
+		return "절반은 이 장만 남고, 절반은 모두 사라지고 혼 %d" % _fate.shard(card.tier)
+	return "%s 사라지고 혼 %d" % ["세 장 모두" if _fate.board.size() > 1 else "이 장도", _fate.shard(card.tier)]
 
 
 func _say(text: String, color: Color) -> void:
@@ -298,22 +318,25 @@ func _pair_tier() -> int:
 	return -1
 
 
-## 지금 모으는 시너지 여섯: 빌드 셋과 융합 셋.
+## 지금 모으는 시너지: 빌드 셋과 융합 셋, 그리고 하나라도 모았으면 운명의 손.
 func _draw_synergies() -> void:
 	UiStyle.clear(_strip)
-	for build in _class_data.builds:
-		_chip(build.icon, build.display_name, build.count(Run.boons), build.goal(Run.boons), _class_data.power_color, build.rank(Run.boons) > 0)
+	var luck := ClassData.LUCK.count(Run.boons) > 0
+	_tight = luck
+	for build in _class_data.lines():
+		if build != ClassData.LUCK or luck:
+			_chip(build.icon, build.display_name, build.count(Run.boons), build.goal(Run.boons), LUCK_COLOR if build == ClassData.LUCK else _class_data.power_color, build.rank(Run.boons) > 0)
 	for fusion in FusionData.of(_class_data.id):
 		_chip(fusion.icon, fusion.display_name, fusion.progress(Run.boons), FusionData.NEED * 2, fusion.color, fusion.is_awake(Run.boons))
 
 
 func _chip(icon: Texture2D, title: String, have: int, need: int, color: Color, on: bool) -> void:
 	var holder := PanelContainer.new()
-	holder.custom_minimum_size = Vector2(232, 66) if Controls.touch else Vector2(184, 58)
+	holder.custom_minimum_size = Vector2(212 if _tight else 232, 66) if Controls.touch else Vector2(166 if _tight else 184, 58)
 	var frame := OrnateBox.make(Color(color.r * 0.16, color.g * 0.16, color.b * 0.18, 0.92) if on else Color(0.05, 0.045, 0.065, 0.85), color if on else UiStyle.GOLD_DIM.darkened(0.25), 8.0)
 	frame.halo = 0.8 if on else 0.0
 	for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
-		frame.set_content_margin(side, 10)
+		frame.set_content_margin(side, 7 if _tight else 10)
 	holder.add_theme_stylebox_override(&"panel", frame)
 	_strip.add_child(holder)
 	var line := UiStyle.row(holder, 8)
@@ -459,6 +482,9 @@ func take() -> void:
 		return
 	var before := Run.boons.duplicate()
 	_fate.take(picked)
+	if _fate.mimicked:
+		var also := Database.boon(_fate.mimicked)
+		Events.toast.emit("흉내쟁이:  %s 다음 뽑기에 따라온다" % UiStyle.particle(also.display_name, "이", "가"), also.icon, also.color())
 	_got(before)
 
 
@@ -490,7 +516,7 @@ func _clear_table() -> void:
 
 
 func _announce(before: Dictionary) -> void:
-	for build in _class_data.builds:
+	for build in _class_data.lines():
 		if build.rank(Run.boons) > build.rank(before):
 			var title := "시너지" if build.rank(Run.boons) == 1 else "극의"
 			Events.toast.emit("%s: %s (%s)" % [title, build.display_name, build.bonus_text(build.rank(Run.boons))], build.icon, _class_data.power_color)
@@ -564,10 +590,17 @@ func bet() -> void:
 			FateBurst.pop(self, boon.color(), "성공!", "%s → %s" % [BoonData.TIER_NAMES[lost.tier], BoonData.TIER_NAMES[boon.tier]], 0.5 + 0.2 * boon.tier)
 			Sfx.play(&"jackpot" if boon.tier >= BoonData.Tier.LEGENDARY else &"boon_open", -3.0)
 			refresh()
+		elif _fate.netted:
+			_dealing = false
+			betting = false
+			_lay_cards(true, "그물에 걸렸다")
+			Sfx.play(&"block", -3.0)
+			Events.toast.emit("%s 그물에 걸려 남았다" % UiStyle.particle(lost.display_name, "이", "가"), Database.boon(&"f_net").icon, UiStyle.GOLD_BRIGHT)
+			refresh()
 		else:
 			old.shatter()
 			Sfx.play(&"ice_break", -2.0)
-			Events.toast.emit("%s 깨졌다   혼 +%d" % [UiStyle.particle(lost.display_name, "이", "가"), Fate.shard(lost.tier)], SOUL, UiStyle.BAD)
+			Events.toast.emit("%s 깨졌다   혼 +%d" % [UiStyle.particle(lost.display_name, "이", "가"), _fate.shard(lost.tier)], SOUL, UiStyle.BAD)
 			get_tree().create_timer(0.3).timeout.connect(_clear_table))
 
 
@@ -618,7 +651,7 @@ func _draw_rules() -> void:
 	UiStyle.clear(_stage)
 	var view := UiStyle.column(_stage, _wide() - 120.0, 12)
 	view.alignment = BoxContainer.ALIGNMENT_CENTER
-	var raise := Fate.RAISE.map(func(odds: float) -> String: return "%d%%" % roundi((odds + Fate.LUCKY * _fate.luck + _fate.edge) * 100.0))
+	var raise := range(BoonData.Tier.MYTHIC).map(func(tier: int) -> String: return "%d%%" % roundi(_fate.raise_chance(tier) * 100.0))
 	for line: Array in [
 		[SOUL, SOUL_COLOR, "뽑기", "혼을 내고 세 장을 펴서 한 장을 가진다. 뽑을 때마다 값이 %d혼씩 오른다." % roundi(_fate.step * _fate.rate)],
 		[BoonData.TIER_COLORS[2], BoonData.TIER_COLORS[2], "잭팟", "세 장의 색이 모두 같으면 셋을 다 가진다."],
@@ -727,7 +760,7 @@ func toggle(id: StringName, index := 0) -> void:
 
 
 func suggest() -> void:
-	chosen = Fate.suggest(Run.boons, _class_data.builds, FusionData.of(_class_data.id), BoonData.Tier.LEGENDARY, _fate.merge) if _fate.merge else ([] as Array[StringName])
+	chosen = Fate.suggest(Run.boons, _class_data.lines(), FusionData.of(_class_data.id), BoonData.Tier.LEGENDARY, _fate.merge) if _fate.merge else ([] as Array[StringName])
 	if chosen.is_empty():
 		Events.toast.emit("합칠 수 있는 %s이 없다" % _many(), null, UiStyle.TEXT_DIM)
 	refresh()
@@ -741,7 +774,7 @@ func _forge_acts() -> void:
 	if _fate.can_forge(chosen):
 		var tier := Database.boon(chosen[0]).tier + 1
 		if tier < BoonData.Tier.MYTHIC:
-			_say("%s   대박 %d%%로 %s" % [BoonData.TIER_NAMES[tier], roundi(Fate.leap_chance(_fate.luck) * 100.0), BoonData.TIER_NAMES[tier + 1]], BoonData.TIER_COLORS[tier])
+			_say("%s   대박 %d%%로 %s" % [BoonData.TIER_NAMES[tier], roundi(_fate.leap_chance() * 100.0), BoonData.TIER_NAMES[tier + 1]], BoonData.TIER_COLORS[tier])
 		_act("합친다%s" % _key("Enter"), forge, true)
 	else:
 		if _fate.merge:
@@ -758,6 +791,8 @@ func forge() -> void:
 	var from := Database.boon(chosen[0]).tier
 	var made := _fate.forge(chosen, _class_data.id)
 	chosen.clear()
+	if _fate.spared:
+		Events.toast.emit("아껴 쓴 재료:  %s 남았다" % UiStyle.particle(Database.boon(_fate.spared).display_name, "이", "가"), Database.boon(&"f_recycle").icon, UiStyle.GOLD_BRIGHT)
 	if made:
 		var leap := made.tier > from + 1
 		FateBurst.pop(self, made.color(), "대박!" if leap else made.display_name, "%s  %s" % [BoonData.TIER_NAMES[made.tier], made.display_name] if leap else BoonData.TIER_NAMES[made.tier], 0.45 + 0.2 * made.tier)

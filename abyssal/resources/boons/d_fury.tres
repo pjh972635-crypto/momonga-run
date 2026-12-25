@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/enrage.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"d_fury"
+display_name = "홀로 남은 분노"
+description = "동료가 쓰러져 있는 동안 피해가 80% 늘고 받는 피해가 40% 줄어든다."
+icon = ExtResource("i")
+tags = Array[StringName]([])
+max_stacks = 1
+weight = 1.0
+asks = &"pair"
+effect = &"d_fury"
+tier = 3

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/anvil.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_anvil"
+display_name = "달군 모루"
+description = ""
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 2
+weight = 1.0
+asks = &"merge"
+mods = Dictionary[StringName, float]({&"leap": 0.08, &"attack_pct": 0.05})
+tier = 1

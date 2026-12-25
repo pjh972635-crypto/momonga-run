@@ -127,6 +127,57 @@ func _take(what: String) -> void:
 			await get_tree().create_timer(2.5).timeout
 			_quiet()
 			await _snap("fight%d_b" % step)
+		"die":
+			# 던지는 주사위: 나온 눈마다 위를 향하는지
+			await _open(step)
+			_quiet()
+			_stage.rest_left = 99.0
+			await get_tree().create_timer(1.2).timeout
+			_quiet()
+			for value in 6:
+				Die.toss(_stage.player, value + 1)
+				await get_tree().create_timer(0.95).timeout
+				_quiet()
+				await _snap("die%d" % (value + 1))
+				await get_tree().create_timer(1.0).timeout
+		"orbit":
+			# 도는 사슬 (CLASS=chainer)
+			await _open(step)
+			_quiet()
+			Run.add_boon(&"ch_orbit")
+			_stage.player.kit.value = 100.0
+			_stage.rest_left = 0.1
+			await get_tree().create_timer(3.2).timeout
+			_quiet()
+			_stage.player.kit.value = 100.0
+			await get_tree().create_timer(0.8).timeout
+			_quiet()
+			await _snap("orbit")
+			await get_tree().create_timer(0.2).timeout
+			await _snap("orbit_b")
+		"luck":
+			# 운을 다루는 증강이 놓인 뽑기판
+			await _open(step)
+			_quiet()
+			for id: StringName in _env("OWN", "f_void,f_crown,f_streak,f_nerve,c_brute,f_dice").split(","):
+				Run.add_boon(id)
+			Run.fortune.streak = 3
+			Run.fortune.tally.jackpots = 4
+			_stage.player.luck.pips = 5
+			await get_tree().create_timer(0.3).timeout
+			await _snap("luck_hud")
+			Run.fortune.souls = 260
+			_stage.ui.open_draw()
+			await get_tree().create_timer(0.3).timeout
+			for id: StringName in _env("CARDS", "f_double,f_net,f_wheel").split(","):
+				Run.fortune.board.append(Database.boon(id))
+			var menu: DrawMenu = _stage.ui.modal
+			menu._lay_cards(true)
+			menu.refresh()
+			menu.pick(int(_env("PICK", "1")))
+			await get_tree().create_timer(0.9).timeout
+			await _snap("luck")
+			_stage.ui.modal.close()
 		"end":
 			await _open(DescentPlan.LAST, &"clover")
 			_quiet()

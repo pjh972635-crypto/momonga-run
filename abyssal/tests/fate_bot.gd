@@ -88,7 +88,7 @@ static func best(cards: Array[BoonData], data: ClassData) -> int:
 		var after := Run.boons.duplicate()
 		after[cards[i].id] = after.get(cards[i].id, 0) + 1
 		var score := cards[i].tier * 1.4
-		for build in data.builds:
+		for build in data.lines():
 			score += (build.rank(after) - build.rank(Run.boons)) * 2.0 + (0.7 if build.count(after) > build.count(Run.boons) else 0.0)
 		for fusion in FusionData.of(data.id):
 			score += 2.0 if fusion.is_awake(after) and not fusion.is_awake(Run.boons) else 0.0

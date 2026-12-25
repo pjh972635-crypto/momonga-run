@@ -627,6 +627,8 @@ func status_list() -> Array:
 		list.append(garb)
 	if _player.relics.gear > 0:
 		list.append([preload("res://assets/icons/gears.svg"), Color(1.0, 0.7, 0.35), -1.0, "톱니 %d" % _player.relics.gear])
+	list.append_array(_player.luck.status())
+	list.append_array(_player.pair.status())
 	for pact in Run.pacts:
 		var bad: bool = pact.mods.values().any(func(v: float) -> bool: return v < 0.0)
 		list.append([preload("res://assets/icons/uncertainty.svg"), Color(0.85, 0.55, 1.0) if bad else Color(0.6, 1.0, 0.75), -1.0, pact.name])

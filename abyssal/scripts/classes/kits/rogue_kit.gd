@@ -8,6 +8,7 @@ const FINISH_POWER := 0.6
 const EVADE_POINTS := 2.0
 
 const AMBUSH_TIME := 3.0
+const RAIN_KNIVES := 5
 
 var _idle := 0.0
 var _ambush := 0.0
@@ -117,6 +118,26 @@ func on_hit(info: DamageInfo, target: Combatant, dealt: float) -> void:
 		blast(target.global_position, 2.2, 1.2 + burst / player.attack_power, Color(0.9, 0.12, 0.15))
 
 
+## 칼비: 흘려낸 순간 단검이 부채꼴로 나간다. 가까운 적이 있으면 그쪽으로.
+func _knife_rain() -> void:
+	if player.is_dead:
+		return
+	var blade: AttackData = data.skills[1].attack.duplicate()
+	blade.id = &"knife_rain"
+	blade.damage_mult = 0.7
+	var way := player.forward()
+	var nearest := INF
+	for target in enemies_near(player.global_position, blade.max_range):
+		var gap := (target.global_position - player.global_position) * Vector3(1, 0, 1)
+		if gap.length() > 0.1 and gap.length() < nearest:
+			nearest = gap.length()
+			way = gap.normalized()
+	for i in RAIN_KNIVES:
+		var knife := Projectile.launch(player.get_parent(), player, blade, blade.projectile_model, way.rotated(Vector3.UP, deg_to_rad(8.0 * (i - (RAIN_KNIVES - 1) * 0.5))), MeleeQuery.ENEMY)
+		knife.is_proc = true
+	Sfx.play(&"swing", -5.0, 0.15)
+
+
 func on_kill(_who: Enemy, info: DamageInfo) -> void:
 	if fx(&"rg_execute") and info.attack and info.attack.id == data.secondary.id:
 		gain(3.0)
@@ -129,5 +150,7 @@ func on_evade(_info: DamageInfo) -> void:
 	gain(EVADE_POINTS)
 	if fused(&"rg_ambush"):
 		_ambush = AMBUSH_TIME
+	if fx(&"rg_knives"):
+		_knife_rain.call_deferred()
 	if fx(&"rg_afterimage"):
 		Decoy.spawn(player, player.global_position - player.forward() * 1.5, 2.5)

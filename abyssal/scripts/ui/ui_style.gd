@@ -26,6 +26,8 @@ const SIZE_NOTE := 16
 static func label(text: String, font: Font, size: int, color := TEXT) -> Label:
 	var node := Label.new()
 	node.text = text
+	# 줄이 낱말 중간에서 바뀌지 않게 한다.
+	node.language = "ko-u-lw-phrase"
 	node.add_theme_font_override(&"font", font)
 	node.add_theme_font_size_override(&"font_size", size)
 	node.add_theme_color_override(&"font_color", color)
@@ -219,6 +221,16 @@ static func clear(box: Node) -> void:
 static func particle(word: String, closed: String, open: String) -> String:
 	var code := word.unicode_at(word.length() - 1) if word else 0
 	return word + (closed if code >= 0xAC00 and code <= 0xD7A3 and (code - 0xAC00) % 28 else open)
+
+
+## 직접 그리는 여러 줄 글이 낱말 중간에서 끊기지 않게, 글자 사이에 보이지 않는 이음표를 넣는다.
+static func whole(content: String) -> String:
+	var out := ""
+	for i in content.length():
+		out += content[i]
+		if i + 1 < content.length() and content.unicode_at(i) >= 0xAC00 and content.unicode_at(i + 1) >= 0xAC00 and content.unicode_at(i + 1) <= 0xD7A3:
+			out += char(0x2060)
+	return out
 
 
 ## "묘지로", "망각으로", "뜰로".

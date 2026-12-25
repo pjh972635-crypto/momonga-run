@@ -17,6 +17,10 @@ const INFO := {
 	&"resist": ["받는 피해 감소", true],
 	&"resource": ["고유 자원 획득", true],
 	&"skill": ["스킬 피해", true],
+	# 아래 셋은 몸이 아니라 뽑기판이 쓴다 (Fortune.sum).
+	&"souls": ["혼 획득", true],
+	&"bet": ["걸기 확률", true],
+	&"leap": ["합성 대박 확률", true],
 }
 
 

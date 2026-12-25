@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/echo-ripples.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"wl_echo"
+display_name = "되돌아온 저주"
+description = "영혼 수확이 저주의 절반을 남긴다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"hex"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_echo"
+tier = 3

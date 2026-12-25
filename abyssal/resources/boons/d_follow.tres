@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/crossed-swords.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"d_follow"
+display_name = "이어치기"
+description = "동료가 2초 안에 때린 적에게 주는 피해가 30% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([])
+max_stacks = 2
+weight = 1.0
+asks = &"pair"
+effect = &"d_follow"
+tier = 2

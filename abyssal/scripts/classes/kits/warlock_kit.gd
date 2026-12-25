@@ -16,6 +16,7 @@ const KILL_SOUL := 10.0
 const DOOM_STEP := 0.18
 const DRAIN_HEAL := 0.04
 const LICH_WAIT := 50.0
+const PACT_SHIELD := 1.5
 const BLOOD := Color(1.0, 0.25, 0.2)
 
 var demons: Array[Demon] = []
@@ -112,7 +113,13 @@ func on_secondary(attack: AttackData) -> void:
 		var target: Combatant = entry.who
 		var stacks: int = entry.stacks
 		total += stacks
-		_curses.erase(target.get_instance_id())
+		# 되돌아온 저주: 거둔 뒤에도 절반이 남는다.
+		var stay := stacks / 2 if fx(&"wl_echo") else 0
+		if stay > 0:
+			entry.stacks = stay
+			entry.left = CURSE_TIME
+		else:
+			_curses.erase(target.get_instance_id())
 		Soul.fly(player, target.global_position, null, 0.0)
 		Vfx.beam(target.global_position, data.fx_color, 0.7)
 		var info := DamageInfo.from_attack(attack, player, target.global_position)
@@ -174,6 +181,11 @@ func on_kill(who: Enemy, _info: DamageInfo) -> void:
 		for i in 2:
 			if near:
 				Soul.fly(player, who.global_position, near[i % near.size()], 1.2)
+
+
+func on_pay(amount: float) -> void:
+	if fx(&"wl_bloodpact"):
+		player.add_shield(amount * PACT_SHIELD)
 
 
 func cheat_death() -> bool:

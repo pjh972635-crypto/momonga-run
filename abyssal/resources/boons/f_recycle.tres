@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/gear-hammer.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_recycle"
+display_name = "아껴 쓴 재료"
+description = "합성할 때 30% 확률로 재료 하나가 남는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+asks = &"merge"
+effect = &"f_recycle"
+tier = 2

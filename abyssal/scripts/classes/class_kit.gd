@@ -177,6 +177,11 @@ func on_shield_broken() -> void:
 	pass
 
 
+## 스킬 대가로 체력을 냈을 때. 실제로 낸 만큼.
+func on_pay(_amount: float) -> void:
+	pass
+
+
 ## 치명적인 피해를 버텼으면 true.
 func cheat_death() -> bool:
 	return false

@@ -11,12 +11,15 @@ const MAIL_SHIELD := 0.22
 const MOON_AT := 60.0
 const LEGION_WAIT := 18.0
 const LEGION_TIME := 6.0
+const BLINK_TIME := 2.0
 
 var shades: Array[Shade] = []
 var _swapping := false
 var _swing_paid := false
 var _mail := 0.0
 var _legion := 0.0
+## 자리를 바꾼 뒤 그림자가 온전한 세기로 베는 시간.
+var _blink := 0.0
 
 
 ## 자리를 바꿀 수 있는 그림자. 벽이나 닫힌 문 너머로는 넘어가지 못한다.
@@ -62,7 +65,7 @@ func on_secondary(_attack: AttackData) -> void:
 
 
 func echo_power() -> float:
-	return ECHO * (1.0 + 0.25 * fx(&"sh_echo"))
+	return (1.0 if _blink > 0.0 else ECHO) * (1.0 + 0.25 * fx(&"sh_echo"))
 
 
 func _call() -> void:
@@ -93,6 +96,8 @@ func _swap() -> void:
 	var there := shade.global_position
 	Vfx.dust(here, 14, Color(data.fx_color, 0.5))
 	Vfx.dust(there, 14, Color(data.fx_color, 0.5))
+	if fx(&"sh_blink"):
+		_blink = BLINK_TIME
 	player.warp_to(there)
 	shade.move_to(here)
 	shade.perform(data.secondary, null, 0.0)
@@ -122,6 +127,7 @@ func damage_multiplier() -> float:
 
 func tick(dt: float) -> void:
 	_legion = maxf(0.0, _legion - dt)
+	_blink = maxf(0.0, _blink - dt)
 	if _mail > 0.0:
 		_mail -= dt
 		if _mail <= 0.0 or player.shield <= 0.0:
@@ -136,11 +142,31 @@ func tick(dt: float) -> void:
 				shades.append(Shade.rise(player, spot, LEGION_TIME, false))
 
 
-func on_swing(attack: AttackData, _finisher: bool) -> void:
+func on_swing(attack: AttackData, finisher: bool) -> void:
 	_swing_paid = false
+	if finisher and fx(&"sh_moonrise") and value >= MOON_AT:
+		_moonrise()
 	_sweep()
 	for shade in shades:
 		shade.perform(attack, null, attack.windup * 0.6)
+
+
+## 떠오르는 달: 마무리 칼질이 초승달을 날려 보낸다.
+func _moonrise() -> void:
+	var moon := AttackData.new()
+	moon.id = &"moonrise"
+	moon.damage_mult = 1.2
+	moon.projectile_speed = 17.0
+	moon.projectile_radius = 0.8
+	moon.max_range = 11.0
+	moon.pierce = 9
+	moon.knockback = 4.0
+	moon.poise_damage = 18.0
+	moon.hitstop = 0.0
+	moon.trail_color = data.fx_color
+	var shot := Projectile.launch(player.get_parent(), player, moon, null, player.forward(), MeleeQuery.ENEMY)
+	shot.make_crescent(moon.trail_color, 1.0)
+	shot.is_proc = true
 
 
 func on_skill(skill: SkillData) -> void:

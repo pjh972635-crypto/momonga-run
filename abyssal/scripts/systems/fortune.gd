@@ -7,6 +7,8 @@ signal changed()
 signal ready_to_draw()
 ## 한 번 뽑았다. 뽑을 때마다 몸도 한 단계 자란다.
 signal drew()
+## 동료가 떠나 펴 놓은 장이 바뀌었다.
+signal parted()
 ## 여러 장을 한꺼번에 가졌다.
 signal hit_jackpot(tier: int)
 
@@ -72,9 +74,54 @@ var blessed := 0
 ## 갚을 혼. 남아 있으면 들어오는 혼의 절반이 여기로 간다.
 var debt := 0
 
+# --- 증강이 바꾸는 규칙 ---
+
+## 이어서 이긴 걸기의 수.
+var streak := 0
+## 마지막 걸기에서 졌지만 그물이 장을 붙잡았다.
+var netted := false
+## 마지막으로 가질 때 따라온 장, 마지막 합성에서 남은 재료. 없으면 빈 이름
+var mimicked: StringName = &""
+var spared: StringName = &""
+
 var _told := false
 var _rolled := 0
 var _floor := 0
+
+
+## 가진 증강의 수. 운을 다루는 증강은 몸이 아니라 여기서 묻는다.
+func has(id: StringName) -> int:
+	return Run.boons.get(id, 0)
+
+
+## 가진 증강과 운명 시너지가 주는, 뽑기판의 능력치 합.
+func sum(stat: StringName) -> float:
+	var luck_line := ClassData.LUCK
+	var total: float = luck_line.rank(Run.boons) * luck_line.bonus.get(stat, 0.0)
+	for id in Run.boons:
+		total += worth(Database.boon(id)).get(stat, 0.0) * Run.boons[id]
+	return total
+
+
+## 이 증강이 지금 주는 능력치. 거꾸로 된 왕관을 쓰면 일반 증강이 세 배가 된다.
+func worth(boon: BoonData) -> Dictionary[StringName, float]:
+	if boon.tier > BoonData.Tier.COMMON or boon.mods.is_empty() or not has(&"f_upside"):
+		return boon.mods
+	var more := boon.mods.duplicate()
+	for stat in more:
+		more[stat] *= Fate.UPSIDE
+	return more
+
+
+## 이 판에 그 규칙이 살아 있는가. 쓸모없는 증강이 나오지 않게 뽑기 전에 묻는다.
+func grants(rule: StringName) -> bool:
+	match rule:
+		&"bets": return bets and not blind
+		&"jackpots": return twins or jackpots and seats >= Fate.CARDS
+		&"merge": return merge > 0
+		&"dice": return seats >= Fate.CARDS and Run.destiny != &"gambler"
+		&"pair": return Coop.is_on()
+	return true
 
 
 func price() -> int:
@@ -219,7 +266,24 @@ func redraw(index: int, effects: Dictionary, who: StringName) -> bool:
 
 
 func bet_chance(index: int) -> float:
-	return minf(Fate.raise_chance(board[index].tier, luck) + edge, 1.0) if index >= 0 and index < board.size() else 0.0
+	return raise_chance(board[index].tier) if index >= 0 and index < board.size() else 0.0
+
+
+## 이 등급의 장을 걸었을 때 이길 확률. 화면에 적는 값이고 그대로 쓰인다.
+func raise_chance(tier: int) -> float:
+	if tier >= BoonData.Tier.MYTHIC:
+		return 0.0
+	var chance := Fate.raise_chance(tier, luck) + edge + sum(&"bet")
+	return minf(chance * Fate.WHEEL, Fate.WHEEL_TOP) if has(&"f_wheel") else minf(chance, 1.0)
+
+
+func leap_chance() -> float:
+	return minf(Fate.leap_chance(luck) + sum(&"leap"), 1.0)
+
+
+## 걸다가 깨졌을 때 남는 혼.
+func shard(tier: int) -> int:
+	return Fate.shard(tier) * (Fate.HOPE if has(&"f_hope") else 1)
 
 
 func can_bet(index: int) -> bool:
@@ -235,11 +299,21 @@ func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 	var card := board[index]
 	tally.bets += 1
 	cast = Run.rng.randf()
-	var next := Fate.gamble(card, Run.boons, effects, who, Run.rng, luck, board, cast, edge)
+	netted = false
+	var next := Fate.gamble(card, Run.boons, effects, who, Run.rng, luck, board, cast, raise_chance(card.tier) - Fate.raise_chance(card.tier, luck))
 	if next == null:
+		streak = 0
+		if has(&"f_net") and Run.rng.randf() < Fate.NET:
+			# 그물: 건 장만 남고 나머지는 사라진다.
+			netted = true
+			board = [card]
+			extra = 1
+			_settle()
+			return false
 		board.clear()
-		gain(Fate.shard(card.tier))
+		gain(shard(card.tier))
 		return false
+	streak += 1
 	tally.bets_won += 1
 	tally.best = maxi(tally.best, next.tier)
 	# 이긴 장만 남는다. 나머지는 거는 순간 사라졌다.
@@ -255,16 +329,38 @@ func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 func take(index: int) -> BoonData:
 	var card := board[index]
 	var also := partners(index)
+	_mimic(index, also)
 	board.clear()
 	Run.add_boon(card.id)
 	for twin in also:
 		if Run.boons.get(twin.id, 0) < twin.max_stacks:
 			Run.add_boon(twin.id)
 	if also:
-		tally.jackpots += 1
-		hit_jackpot.emit(card.tier)
+		_burst(card.tier)
 	_settle()
 	return card
+
+
+## 흉내쟁이: 남은 장 가운데 가장 좋은 것이 다음 뽑기에 따라온다.
+func _mimic(index: int, also: Array[BoonData]) -> void:
+	mimicked = &""
+	if not has(&"f_mirror") or Run.rng.randf() >= Fate.MIMIC:
+		return
+	var best: BoonData = null
+	for i in board.size() - extra:
+		if i != index and not also.has(board[i]) and (best == null or board[i].tier > best.tier):
+			best = board[i]
+	if best:
+		mimicked = best.id
+		kept.append(best.id)
+
+
+## 여러 장을 한꺼번에 가졌다.
+func _burst(tier: int) -> void:
+	tally.jackpots += 1
+	if has(&"f_double"):
+		free += 1
+	hit_jackpot.emit(tier)
 
 
 ## 쌍둥이의 운명: 이 장과 함께 따라오는 같은 색의 장들.
@@ -286,8 +382,7 @@ func free_rolls() -> int:
 func take_all() -> Array[BoonData]:
 	var cards := fresh()
 	board.clear()
-	tally.jackpots += 1
-	hit_jackpot.emit(cards[0].tier)
+	_burst(cards[0].tier)
 	for card in cards:
 		if Run.boons.get(card.id, 0) < card.max_stacks:
 			Run.add_boon(card.id)
@@ -346,8 +441,12 @@ func forge(ids: Array[StringName], who: StringName) -> BoonData:
 	for id in Run.boons:
 		if Database.boon(id).effect:
 			effects[Database.boon(id).effect] = 1
-	var made := Fate.forge(ids, Run.boons, effects, who, Run.rng, luck)
+	var made := Fate.forge(ids, Run.boons, effects, who, Run.rng, luck, sum(&"leap"))
 	tally.forges += 1
+	spared = &""
+	if has(&"f_recycle") and Run.rng.randf() < Fate.SPARE:
+		spared = ids[Run.rng.randi() % ids.size()]
+		Run.add_boon(spared)
 	if made:
 		tally.leaps += int(made.tier > Database.boon(ids[0]).tier + 1)
 		tally.best = maxi(tally.best, made.tier)
@@ -362,6 +461,71 @@ func melt(id: StringName) -> int:
 	var worth := Fate.WORTH[Database.boon(id).tier]
 	gain(worth)
 	return worth
+
+
+## 살아 있는 카드: 가장 낮은 등급의 증강 하나가 한 등급 위의 것으로 자란다. [옛것, 새것], 자랄 것이 없으면 빈 목록.
+func ripen(effects: Dictionary, who: StringName) -> Array[BoonData]:
+	var young: Array[BoonData] = []
+	for id in Run.boons:
+		var boon := Database.boon(id)
+		if boon.tier < BoonData.Tier.MYTHIC and (young.is_empty() or boon.tier <= young[0].tier):
+			if young and boon.tier < young[0].tier:
+				young.clear()
+			young.append(boon)
+	if young.is_empty():
+		return []
+	var old := young[Run.rng.randi() % young.size()]
+	var left := Run.boons.duplicate()
+	left[old.id] -= 1
+	if left[old.id] == 0:
+		left.erase(old.id)
+	var next := Fate.raised(old, left, effects, who, Run.rng, 1)
+	if next == old:
+		return []
+	Run.drop_boon(old.id)
+	Run.add_boon(next.id)
+	tally.best = maxi(tally.best, next.tier)
+	_settle()
+	return [old, next]
+
+
+## 동료가 떠났다. 둘일 때만 뜻이 있는 증강은 같은 등급의 다른 것으로 바꿔 준다. 바꾼 장수를 돌려준다.
+func part(effects: Dictionary, who: StringName) -> int:
+	var swapped := 0
+	for id: StringName in Run.boons.keys():
+		if Database.boon(id).asks != &"pair":
+			continue
+		var count: int = Run.boons[id]
+		Run.boons.erase(id)
+		for i in count:
+			var other := _instead(id, effects, who)
+			if other:
+				Run.boons[other.id] = Run.boons.get(other.id, 0) + 1
+			swapped += 1
+	for i in kept.size():
+		if Database.boon(kept[i]).asks == &"pair":
+			kept[i] = _instead(kept[i], effects, who).id
+			swapped += 1
+	for i in board.size():
+		if board[i].asks == &"pair":
+			board[i] = _instead(board[i].id, effects, who)
+			swapped += 1
+	if swapped:
+		Run.boons_changed.emit()
+		Events.toast.emit("둘이서 쓰던 증강 %d장이 다른 증강으로 바뀌었다" % swapped, preload("res://assets/icons/two-shadows.svg"), UiStyle.GOLD_BRIGHT)
+		parted.emit()
+		_settle()
+	return swapped
+
+
+func _instead(id: StringName, effects: Dictionary, who: StringName) -> BoonData:
+	var tier := Database.boon(id).tier
+	while tier >= 0:
+		var list := Fate.pool(Run.boons, effects, who, board).filter(func(b: BoonData) -> bool: return b.tier == tier and b.asks != &"pair")
+		if list:
+			return list[Run.rng.randi() % list.size()]
+		tier -= 1
+	return Database.boon(&"might")
 
 
 func widen(by: int) -> void:

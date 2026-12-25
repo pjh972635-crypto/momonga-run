@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/tornado.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ch_orbit"
+display_name = "도는 사슬"
+description = "장력이 60 이상이면 사슬 날 둘이 몸을 돌며 3.4m 안의 적을 0.5초마다 친다. 공격력의 45%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"coil", &"drag"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"chainer"])
+effect = &"ch_orbit"
+tier = 3

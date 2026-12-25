@@ -23,6 +23,14 @@ const DRAW_FIRST := 24
 const DRAW_STEP := 6
 ## 녹이면 돌아오는 혼. 걸다가 깨지면 절반만 남는다.
 const WORTH: Array[int] = [8, 14, 24, 60, 150]
+## 운을 다루는 증강 (계열 fate)의 값.
+const UPSIDE := 3.0
+const WHEEL := 2.0
+const WHEEL_TOP := 0.95
+const HOPE := 4
+const NET := 0.5
+const MIMIC := 0.3
+const SPARE := 0.3
 ## 증강을 담는 칸. 쌓인 것은 쌓인 만큼 센다.
 const ROOM := 12
 
@@ -84,7 +92,7 @@ static func pool(owned: Dictionary, effects: Dictionary, player_class: StringNam
 	for boon: BoonData in Database.table("boons").values():
 		if boon.relic or owned.get(boon.id, 0) >= boon.max_stacks or except.has(boon):
 			continue
-		if boon.requires and not effects.has(boon.requires):
+		if boon.requires and not effects.has(boon.requires) or boon.asks and not Run.fortune.grants(boon.asks):
 			continue
 		if boon.classes and not boon.classes.has(player_class):
 			continue
@@ -167,9 +175,9 @@ static func shown_odds(luck: int, bar := 0, lift := 0) -> PackedFloat32Array:
 
 ## 같은 등급 셋을 한 등급 위로. 재료의 계열 가운데 하나를 따라간다.
 ## 돌려주는 것은 새 증강. owned는 재료가 이미 빠진 것이어야 한다.
-static func forge(materials: Array[StringName], owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int) -> BoonData:
+static func forge(materials: Array[StringName], owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int, edge := 0.0) -> BoonData:
 	var tier := Database.boon(materials[0]).tier + 1
-	if tier < BoonData.Tier.MYTHIC and rng.randf() < leap_chance(luck):
+	if tier < BoonData.Tier.MYTHIC and rng.randf() < leap_chance(luck) + edge:
 		tier += 1
 	var tags: Array[StringName] = []
 	for id in materials:

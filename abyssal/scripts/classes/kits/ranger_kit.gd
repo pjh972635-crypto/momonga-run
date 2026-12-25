@@ -18,6 +18,8 @@ var _check := 0.0
 
 
 func status_text() -> String:
+	if value >= maximum and fx(&"ra_focus"):
+		return "멈춘 숨"
 	return "정밀 +15%" if value >= STEADY else ""
 
 
@@ -34,7 +36,9 @@ func can_secondary() -> bool:
 
 
 func begin_secondary() -> AttackData:
-	spend(_aim_cost())
+	# 멈춘 숨: 가득 찬 집중은 쏘아도 흐트러지지 않는다. 맞기 전까지.
+	if not fx(&"ra_focus") or value < maximum:
+		spend(_aim_cost())
 	return data.secondary
 
 

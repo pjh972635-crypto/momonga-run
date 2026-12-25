@@ -74,6 +74,8 @@ var active_builds: Array[StringName] = []
 var relics: RelicEffects
 var sets: SetEffects
 var augments: AugmentEffects
+var luck: LuckEffects
+var pair: PairEffects
 ## 뛰어내려 찍는 충격의 남은 대기시간.
 var _plunge_wait := 0.0
 ## 깨어난 융합 시너지.
@@ -151,6 +153,10 @@ func _ready() -> void:
 	add_child(sets)
 	augments = AugmentEffects.new()
 	add_child(augments)
+	luck = LuckEffects.new()
+	add_child(luck)
+	pair = PairEffects.new()
+	add_child(pair)
 	add_child(SynergyAura.new())
 	refresh_stats()
 	health = max_health
@@ -180,14 +186,14 @@ func refresh_stats() -> void:
 		Stats.merge(mods, class_data.per_level, Run.level - 1)
 		for id in Run.boons:
 			var boon := Database.boon(id)
-			Stats.merge(mods, boon.mods, Run.boons[id])
+			Stats.merge(mods, Run.fortune.worth(boon), Run.boons[id])
 			if boon.effect:
 				effects[boon.effect] = effects.get(boon.effect, 0) + Run.boons[id]
 			if boon.skill:
 				skill_ranks[boon.skill] = Run.boons[id]
 		for pact in Run.pacts:
 			Stats.merge(mods, pact.mods)
-		for build in class_data.builds:
+		for build in class_data.lines():
 			var rank := build.rank(Run.boons)
 			if rank:
 				active_builds.append(build.id)
@@ -296,8 +302,10 @@ func _tick_shield(dt: float) -> void:
 
 ## 스킬 대가로 체력을 낸다. 죽지는 않는다.
 func pay_health(amount: float) -> void:
+	var had := health
 	health = maxf(1.0, health - amount)
 	health_changed.emit(health, max_health)
+	kit.on_pay(had - health)
 
 
 ## 죽음을 버티고 잠시 무적이 된다.
@@ -319,6 +327,7 @@ func heal(amount: float) -> void:
 	if healed >= 1.0:
 		Events.player_healed.emit(healed)
 	kit.on_heal(amount)
+	pair.on_heal(amount)
 	if amount - healed > 0.01:
 		kit.on_overheal(amount - healed)
 
@@ -773,12 +782,12 @@ func _process_hurt(dt: float) -> void:
 # --- 피격 ---
 
 func outgoing_multiplier() -> float:
-	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * sets.damage_multiplier() * augments.damage_multiplier()
+	var multiplier := boon_effects.damage_multiplier() * kit.damage_multiplier() * relics.damage_multiplier() * sets.damage_multiplier() * augments.damage_multiplier() * luck.damage_multiplier() * pair.damage_multiplier()
 	return multiplier * (1.0 + WARCRY_POWER if warcry_left > 0.0 else 1.0)
 
 
 func taken_multiplier() -> float:
-	return kit.taken_multiplier() * relics.taken_multiplier() * augments.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
+	return kit.taken_multiplier() * relics.taken_multiplier() * augments.taken_multiplier() * pair.taken_multiplier() * (1.0 - minf(stat(&"resist"), 0.6))
 
 
 ## 도약 기술은 2층으로도 뛰어오른다.
@@ -811,7 +820,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 		if not info.is_proc and not info.label:
 			info.label = "고지"
 	kit.modify_hit(info, target)
-	info.amount *= relics.against(target) * sets.against(target) * augments.against(target)
+	info.amount *= relics.against(target) * sets.against(target) * augments.against(target) * pair.against(target)
 	info.knockback *= augments.shoving()
 
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sun-radiations.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_bell"
+display_name = "울리는 종"
+description = "심판의 고리가 1초 뒤 서 있는 자리에서 한 번 더 울린다. 피해는 60%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"judgement"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_bell"
+tier = 3

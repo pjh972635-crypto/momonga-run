@@ -105,6 +105,12 @@ func _play(round: int) -> void:
 	bot.stage = stage
 	stage.player.add_child(bot)
 	stage.player.input = bot
+	# OWN=증강,증강: 둘 다 처음부터 들고 시작한다.
+	for id in OS.get_environment("OWN").split(",", false):
+		Run.boons[StringName(id)] = Run.boons.get(StringName(id), 0) + 1
+	if OS.has_environment("OWN"):
+		Run.boons_changed.emit()
+		Run.fortune.parted.connect(func() -> void: print("PARTED ", Run.boons.keys()))
 	var limit := _clock + _env("LIMIT", 600)
 	var begun := _clock
 	if stage is DescentStage:
@@ -158,7 +164,7 @@ func _play(round: int) -> void:
 			_outcome = "TIMEOUT goal=%s at=%s state=%s combat=%s modal=%s cleared=%s rooms=%s" % [bot._next_goal(player), player.global_position, player.state, stage.in_combat, stage.ui.is_open(), stage.cleared.keys(), stage.combat_rooms.values().map(func(r: CombatRoom) -> String: return "%d:%d:%d/%d:%d" % [r.room.id, r.state, r._wave, r._waves.size(), r._members.size()])]
 		await get_tree().process_frame
 	var stats := Run.stats
-	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d echoes=%d" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got, Run.fortune.tally.echoes])
+	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d echoes=%d pair=%s" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got, Run.fortune.tally.echoes, Run.boons.keys().filter(func(id: StringName) -> bool: return Database.boon(id).asks == &"pair")])
 	if not await _until(func() -> bool: return stage.ui.is_open() and stage.ui.modal is ResultMenu, 10.0):
 		_fail("정산 화면이 뜨지 않았다")
 		return

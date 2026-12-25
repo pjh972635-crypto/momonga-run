@@ -22,6 +22,8 @@ const PULL: Array[int] = [1, 1, 1, 2, 3]
 @export var weight := 1.0
 ## 이 효과를 이미 가지고 있어야 등장한다.
 @export var requires: StringName
+## 뽑기의 이 규칙이 살아 있을 때만 등장한다 (Fortune.grants).
+@export var asks: StringName
 @export var classes: Array[StringName] = []
 @export var mods: Dictionary[StringName, float] = {}
 @export var effect: StringName
@@ -40,7 +42,7 @@ static func standalone_effects() -> Array[StringName]:
 	var found: Array[StringName] = []
 	for id: StringName in Database.table("boons"):
 		var boon := Database.boon(id)
-		if boon.effect and boon.tier <= Tier.RARE and not boon.requires and not boon.classes and not boon.relic:
+		if boon.effect and boon.tier <= Tier.RARE and not boon.requires and not boon.asks and not boon.tags.has(&"fate") and not boon.classes and not boon.relic:
 			found.append(id)
 	found.sort()
 	return found

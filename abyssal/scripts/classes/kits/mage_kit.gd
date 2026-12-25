@@ -5,8 +5,11 @@ const REGEN := 7.0
 const HIT_MANA := 4.0
 const WAVE_COST := 18.0
 const SHATTER_CHILL := 0.35
+const TWIN_EVERY := 3
+const TWIN_DELAY := 0.4
 
 var _casts := 0
+var _twin := 0
 var _overload := 0.0
 
 
@@ -21,7 +24,9 @@ func tick(dt: float) -> void:
 
 
 func status_text() -> String:
-	return "과부하" if _overload > 0.0 else ""
+	if _overload > 0.0:
+		return "과부하"
+	return "쌍둥이 별 %d / %d" % [_twin, TWIN_EVERY] if fx(&"mg_twincast") else ""
 
 
 func can_secondary() -> bool:
@@ -56,8 +61,26 @@ func chain_bonus() -> int:
 func on_skill(skill: SkillData) -> void:
 	if fx(&"mg_trinity"):
 		_trinity.call_deferred()
+	if fx(&"mg_twincast"):
+		_twin += 1
+		if _twin >= TWIN_EVERY:
+			_twin = 0
+			_cast_again(skill)
 	if skill.id == &"frost_nova" and fx(&"mg_icearmor"):
 		player.add_shield(player.max_health * 0.18)
+
+
+## 쌍둥이 별: 같은 스킬이 한 박자 뒤에 저절로 한 번 더 나간다.
+func _cast_again(skill: SkillData) -> void:
+	var attack: AttackData = skill.scaled_attack(player.skill_ranks.get(skill.id, 0)).duplicate()
+	attack.damage_mult *= 1.0 + player.stat(&"skill")
+	tune_skill(skill, attack)
+	await get_tree().create_timer(attack.windup + TWIN_DELAY, false, true).timeout
+	if not is_instance_valid(player) or player.is_dead:
+		return
+	Vfx.class_burst(player.global_position, data)
+	Sfx.play(attack.release_sound, -6.0)
+	SkillRunner.release(player, skill, attack)
 
 
 ## 삼원소의 왕관: 가까운 적 셋에게 원소를 하나씩.

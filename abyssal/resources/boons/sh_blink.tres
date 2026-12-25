@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/two-shadows.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"sh_blink"
+display_name = "두 곳의 칼"
+description = "자리를 바꾼 뒤 2초 동안 그림자가 온전한 세기로 벤다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"twin", &"devour"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"shade"])
+effect = &"sh_blink"
+tier = 3

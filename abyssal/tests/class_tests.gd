@@ -20,6 +20,11 @@ func _detach() -> void:
 	test_loadouts()
 	await _open_stage()
 	_use_stub()
+	if OS.get_environment("PART") == "legends":
+		await test_legends()
+		print("%s TESTS passed=%d failed=%d" % [OS.get_environment("CLASS"), _passed, _failed])
+		get_tree().quit(1 if _failed else 0)
+		return
 	await test_basic_combo()
 	await test_animations()
 	await test_every_skill()
@@ -29,6 +34,7 @@ func _detach() -> void:
 	await test_builds()
 	await test_stats_shown()
 	await call(StringName("test_" + _player.class_data.id))
+	await test_legends()
 	await test_hub_switch()
 	print("%s TESTS passed=%d failed=%d" % [OS.get_environment("CLASS"), _passed, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -398,6 +404,145 @@ func _hub() -> CampStage:
 			break
 		await get_tree().process_frame
 	return get_tree().current_scene
+
+
+## 5.8.0에서 더한 직업 전설. 직업마다 전설이 셋 이상이어야 한다.
+func test_legends() -> void:
+	print("[전설 증강]")
+	var own := Database.table("boons").values().filter(func(b: BoonData) -> bool: return b.classes.has(_player.class_data.id) and b.tier == BoonData.Tier.LEGENDARY)
+	check("전설이 %d장" % own.size(), own.size() >= 3)
+	Run.level = 5
+	var kit := _player.kit
+	var near := [Vector3(0, 0, 1.9)]
+	match _player.class_data.id:
+		&"knight":
+			for on in 2:
+				_boons({&"kn_return": 1} if on else {})
+				await _dummies([Vector3(-0.7, 0, 1.6), Vector3(0, 0, 1.8), Vector3(0.7, 0, 1.6)])
+				for charges: float in [0.0, 3.0]:
+					kit.value = charges
+					_player.input.guard_held = true
+					await ticks(2)
+					_player.input.attack_pressed = true
+					await ticks(1)
+					_player.input.attack_pressed = false
+					_player.input.guard_held = false
+					await ticks(60)
+					check("돌아온 방패 %s, 반격력 %d을 실으면 %d 남음" % ["있음" if on else "없음", charges, kit.value], kit.value == (2.0 if on and charges else 0.0), kit.value)
+		&"mage":
+			var boom := func() -> void:
+				kit.value = 100.0
+				await _cast(0, 90)
+			for before in 3:
+				_boons({&"mg_twincast": 1})
+				await _dummies([Vector3(0, 0, 4)])
+				_player.crit_chance = 0.0
+				kit.set("_twin", before)
+				await boom.call()
+				print("     %d번째 화염구 피해 %d" % [before + 1, _lost(_foes[0])])
+				set_meta(StringName("cast%d" % before), _lost(_foes[0]))
+			check("쌍둥이 별: 세 번째만 두 번 나간다", get_meta(&"cast2") > get_meta(&"cast0") * 1.7 and get_meta(&"cast1") < get_meta(&"cast0") * 1.2)
+			check("한 번 더 나간 것은 세지 않는다", kit.get("_twin") == 0)
+		&"rogue":
+			for on in 2:
+				_boons({&"rg_knives": 1} if on else {})
+				await _dummies([Vector3(0, 0, -4)])
+				kit.on_evade(null)
+				await ticks(40)
+				check("칼비 %s: 등 뒤의 적에게 %d, 출혈 %d" % ["있음" if on else "없음", _lost(_foes[0]), _foes[0].statuses.bleed_stacks], (_lost(_foes[0]) > _player.attack_power * 1.2 and _foes[0].statuses.bleed_stacks > 0) if on else _lost(_foes[0]) == 0.0)
+		&"ranger":
+			for on in 2:
+				for full: float in [70.0, 100.0]:
+					_boons({&"ra_focus": 1} if on else {})
+					await _dummies([Vector3(0, 0, 3.5)])
+					kit.value = full
+					await _secondary(70)
+					check("멈춘 숨 %s, 집중 %d → %d" % ["있음" if on else "없음", full, kit.value], kit.value >= 99.0 if on and full == 100.0 else kit.value < full - 15.0, kit.value)
+		&"cleric":
+			var ring := func() -> void:
+				kit.value = 40.0
+				await _secondary(110)
+			var once: float = await _measure(ring, {}, near)
+			var twice: float = await _measure(ring, {&"cl_bell": 1}, near)
+			check("울리는 종 %d → %d" % [once, twice], twice > once * 1.45 and twice < once * 1.8)
+		&"chainer":
+			for power: float in [20.0, 100.0]:
+				_boons({&"ch_orbit": 1})
+				await _dummies([Vector3(0, 0, -2.6), Vector3(0, 0, 5.5)])
+				_player.crit_chance = 0.0
+				kit.value = power
+				await ticks(122)
+				var spun := _lost(_foes[0]) / _player.attack_power
+				check("도는 사슬, 장력 %d: 2초에 공격력의 %d%%, 닿지 않는 적은 멀쩡" % [power, spun * 100.0], (spun > 1.3 and spun < 2.6 if power > 60.0 else spun == 0.0) and _lost(_foes[1]) == 0.0 and _count(OrbitChain) == (1 if power > 60.0 else 0), [_lost(_foes[1]), _count(OrbitChain)])
+			kit.value = 0.0
+			await ticks(40)
+			check("장력이 풀리면 거둬들인다", _count(OrbitChain) == 0 and _count(ChainLine) == 0, [_count(OrbitChain), _count(ChainLine)])
+		&"abyssal":
+			_boons({&"ab_mirror": 1})
+			await _dummies(near)
+			_player.crit_chance = 0.0
+			var hp := _player.health
+			_player._iframes = 0.0
+			_player.receive_hit(_incoming(30.0))
+			var bare := hp - _player.health
+			await ticks(2)
+			check("응시당하지 않은 적은 그대로 때린다", _lost(_foes[0]) == 0.0 and bare > 0.0)
+			_player.health = _player.max_health
+			hp = _player.health
+			kit.gaze(_foes[0], 5.0)
+			_player._iframes = 0.0
+			_player.receive_hit(_incoming(30.0))
+			var held := hp - _player.health
+			await ticks(3)
+			check("마주 보는 심연: %.1f 대신 %.1f 받고 %.1f 돌려준다" % [bare, held, _lost(_foes[0])], absf(held / bare - 0.5) < 0.12 and _lost(_foes[0]) > held * 2.4)
+			_boons({&"ab_tide": 1})
+			await _dummies([Vector3(0, 0, 9)])
+			kit.value = 80.0
+			kit.set("_idle", -10.0)
+			check("깊은 숨: 심도 80에도 더 아프지 않다", kit.taken_multiplier() == 1.0)
+			_player.health = _player.max_health * 0.5
+			hp = _player.health
+			await ticks(185)
+			check("3초에 최대 체력의 3%% (%.1f)" % (_player.health - hp), absf((_player.health - hp) / _player.max_health - 0.03) < 0.011)
+		&"shade":
+			for on in 2:
+				_boons({&"sh_blink": 1} if on else {})
+				await _dummies(near)
+				var shade := Shade.rise(_player, _player.global_position + Vector3(0, 0, 4), 8.0, true)
+				kit.shades.assign([shade])
+				await _secondary(10)
+				var swapped: float = kit.echo_power()
+				await ticks(130)
+				check("두 곳의 칼 %s: 바꾼 직후 %.1f, 2초 뒤 %.1f" % ["있음" if on else "없음", swapped, kit.echo_power()], is_equal_approx(swapped, 1.0 if on else 0.4) and is_equal_approx(kit.echo_power(), 0.4))
+			for power: float in [20.0, 80.0]:
+				_boons({&"sh_moonrise": 1})
+				await _dummies([Vector3(0, 0, 1.7), Vector3(0, 0, 8.0)])
+				kit.value = power
+				await _tap_attack(3)
+				await ticks(60)
+				check("떠오르는 달, 어둠 %d: 멀리 있는 적에게 %d" % [power, _lost(_foes[1])], _lost(_foes[1]) > _player.attack_power * 0.8 if power > 60.0 else _lost(_foes[1]) == 0.0)
+		&"warlock":
+			for on in 2:
+				_boons({&"wl_echo": 1} if on else {})
+				await _dummies([Vector3(0, 0, 3)])
+				kit.curse(_foes[0], 5)
+				kit.value = 60.0
+				await _secondary(20)
+				check("되돌아온 저주 %s: 다섯 겹을 거두고 %d겹 남음" % ["있음" if on else "없음", kit.curses(_foes[0])], kit.curses(_foes[0]) == (2 if on else 0))
+			_boons({&"wl_bloodpact": 1})
+			await _dummies([Vector3(0, 0, 9)])
+			await _cast(2, 1)
+			for i in 60:
+				if _player.shield > 0.0:
+					break
+				await ticks(1)
+			check("피의 계약서: 낸 체력의 1.5배 보호막 (%.1f)" % _player.shield, absf(_player.shield / _player.max_health - 0.12) < 0.01)
+			_player.health = 1.0
+			_player.shield = 0.0
+			_player.pay_health(50.0)
+			check("낼 체력이 없으면 보호막도 없다", _player.shield == 0.0)
+	Run.level = 1
+	_boons({})
 
 
 # --- 직업별 ---

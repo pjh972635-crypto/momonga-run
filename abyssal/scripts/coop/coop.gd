@@ -18,7 +18,7 @@ signal failed(reason: String)
 signal setting_out()
 
 const PROTOCOL := 1
-const VERSION := "5.7.0"
+const VERSION := "5.8.0"
 ## 둘이 싸우면 적이 이만큼 더 버틴다. 공격력은 그대로다.
 const TOUGH := 1.7
 const SNAP_RATE := 0.05
@@ -44,7 +44,7 @@ const NOTES := {
 	"wake": true, "spawn": true, "wave": true, "seal": true, "open": true, "ambush": true, "secret": true, "broke": true,
 	"strike": true, "reel": true, "expose": true, "phase": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
 	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true, "gift": true,
-	"edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true,
+	"edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true, "share": true,
 }
 
 ## 두 화면에서 똑같이 벌어지는 일. 듣고 따라 한 것을 다시 알리면 끝없이 메아리친다.
@@ -270,6 +270,7 @@ func _split(reason: String) -> void:
 	var own := me()
 	if own.is_dead:
 		own.rise(LIFT_HEALTH)
+	Run.fortune.part(own.effects, own.class_data.id)
 	if leaving:
 		stage.call(&"_complete")
 
@@ -632,6 +633,8 @@ static func _changes(attack: AttackData, base: AttackData) -> Dictionary:
 func _hear_act(kind: int, index: int, changes: Dictionary, facing: float, aim: Vector3, at: Vector3, power: float, haste: float) -> void:
 	if is_instance_valid(mate):
 		mate.act(kind, index, changes, facing, aim, at, power, haste)
+		if kind == 2 and not mate.is_dead:
+			me().pair.on_mate_skill()
 
 
 func show_dodge(way: Vector3) -> void:
@@ -705,10 +708,10 @@ func _tick_lift(delta: float) -> void:
 			own.rise(DAWN_HEALTH)
 		return
 	var near := mate.is_dead and (own.global_position - mate.global_position).slide(Vector3.UP).length() < LIFT_REACH
-	_lift = clampf(_lift + (delta / LIFT_TIME if near else -delta), 0.0, 1.0)
+	_lift = clampf(_lift + (delta / LIFT_TIME * own.pair.lift_speed() if near else -delta), 0.0, 1.0)
 	if _lift >= 1.0:
 		_lift = 0.0
-		tell("rise", [LIFT_HEALTH])
+		tell("rise", [own.pair.lift_health(LIFT_HEALTH)])
 		mate.stand()
 		Sfx.play(&"heal", -3.0)
 		Vfx.explosion(mate.global_position, 1.8, friend_color())
@@ -722,6 +725,12 @@ func _dawn() -> void:
 
 
 # --- 귀환 ---
+
+func _hear_share(amount: float) -> void:
+	var own := me()
+	if own and not own.is_dead and is_finite(amount):
+		own.pair.take_share(amount)
+
 
 ## 귀환의 문에 들었다. 둘 다 들면 바로, 아니면 잠시 뒤에 함께 돌아간다.
 func step_out() -> void:
@@ -767,6 +776,9 @@ func on_jackpot(tier: int) -> void:
 
 func _hear_jackpot(step: int, tier: int) -> void:
 	_jack.theirs.append([step, tier])
+	if me() and me().pair.fx(&"d_echo"):
+		Run.fortune.gift(1)
+		Events.toast.emit("겹운:  공짜 뽑기 1", Database.boon(&"d_echo").icon, UiStyle.GOLD_BRIGHT)
 	if not _match_jackpots(step) and _jack.paid != step:
 		Events.toast.emit("%s %s 잭팟을 터뜨렸다. 같은 색이면 겹잭팟" % [UiStyle.particle(friend_name(), "이", "가"), BoonData.TIER_NAMES[clampi(tier, 0, 4)]], null, BoonData.TIER_COLORS[clampi(tier, 0, 4)])
 

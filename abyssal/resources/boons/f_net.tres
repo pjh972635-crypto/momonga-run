@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/life-in-the-balance.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_net"
+display_name = "그물"
+description = "걸다 깨져도 절반은 건 장이 그대로 남는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+asks = &"bets"
+effect = &"f_net"
+tier = 2

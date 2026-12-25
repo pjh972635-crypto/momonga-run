@@ -17,6 +17,7 @@ var _swing_paid := false
 var _barb := 0.0
 var _abyss := 0.0
 var _sharing := false
+var _orbit: OrbitChain
 
 
 func status_text() -> String:
@@ -174,6 +175,11 @@ func tick(dt: float) -> void:
 		_bound[id].left -= dt
 		if _bound[id].left <= 0.0 or not is_instance_valid(_bound[id].who) or _bound[id].who.is_dead:
 			_bound.erase(id)
+	var whirl: bool = fx(&"ch_orbit") > 0 and value >= TAUT_AT and not player.is_dead
+	if whirl and not is_instance_valid(_orbit):
+		_orbit = OrbitChain.swing(player)
+	elif not whirl and is_instance_valid(_orbit):
+		_orbit.stop()
 	if fx(&"ch_abyss") and value >= maximum and _abyss <= 0.0:
 		var near := enemies_near(player.global_position, ABYSS_RADIUS)
 		if near:

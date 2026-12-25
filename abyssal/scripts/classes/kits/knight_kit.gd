@@ -12,10 +12,13 @@ var squire: Squire
 const MIRROR_RATE := 1.5
 const MIRROR_CAP := 2.5
 const AVATAR_STEP := 0.8
+const RETURN_MAX := 2
 
 var _momentum := 0.0
 var _stomp := 0.0
 var _lance := 0
+## 이번 반격으로 되돌아온 반격력.
+var _returned := 0
 var _cover_rest := 0.0
 
 
@@ -27,6 +30,7 @@ func begin_secondary() -> AttackData:
 	var attack: AttackData = data.secondary.duplicate()
 	var charges := int(value)
 	_lance = charges
+	_returned = 0
 	if charges > 0:
 		attack.damage_mult *= 1.0 + COUNTER_POWER * charges
 		attack.arc_deg = minf(360.0, attack.arc_deg + 40.0 * charges)
@@ -151,6 +155,11 @@ func modify_hit(info: DamageInfo, target: Combatant) -> void:
 
 
 func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
+	if info.attack and info.attack.id == data.secondary.id and not info.is_proc and _lance > 0 and _returned < RETURN_MAX and fx(&"kn_return"):
+		_returned += 1
+		value = minf(maximum, value + 1.0)
+		changed.emit()
+		Vfx.lightning(target.global_position + Vector3.UP, player.global_position + Vector3.UP)
 	if info.attack and info.attack.id == &"skill_shield_charge" and fused(&"kn_ram"):
 		target.statuses.hold(1.0)
 		player.add_shield(player.max_health * 0.05)

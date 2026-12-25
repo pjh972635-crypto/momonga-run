@@ -2,6 +2,11 @@ class_name ClassData
 extends Resource
 ## 플레이어블 직업 정의. 새 직업은 이 리소스, AttackData/SkillData, ClassKit 모듈 하나로 추가한다.
 
+## 어느 직업이든 모을 수 있는 계열: 운을 다루는 증강.
+static var LUCK: BuildData:
+	get:
+		return load("res://resources/builds/fate.tres")
+
 @export var id: StringName
 @export var display_name := ""
 @export_multiline var description := ""
@@ -78,3 +83,8 @@ extends Resource
 @export var skills: Array[SkillData] = []
 ## 던전 레벨이 오를 때마다 더해지는 능력치.
 @export var per_level: Dictionary[StringName, float] = {}
+
+
+## 이 직업이 모을 수 있는 계열 모두: 직업의 것과 운명의 손.
+func lines() -> Array[BuildData]:
+	return builds + ([LUCK] as Array[BuildData])

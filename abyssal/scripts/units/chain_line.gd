@@ -17,6 +17,8 @@ static func stretch(from: Variant, to: Variant, piece: String, seconds: float, _
 	line._to = to
 	line._left = seconds
 	line._slack = slack
+	# 매 화면 새로 놓으므로 한 박자 늦게 따라오지 않게 한다.
+	line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	line.multimesh = MultiMesh.new()
 	line.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	# 호환 렌더러는 색이 없는 묶음을 검게 그린다.

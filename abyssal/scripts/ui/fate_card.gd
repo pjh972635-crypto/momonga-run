@@ -158,7 +158,7 @@ func _show_face() -> void:
 	_face = UiStyle.column(card, 0, 5)
 	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 20)
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var kind := "스킬 강화" if boon.skill else "특수 효과" if boon.effect else "능력치"
+	var kind := "둘이서" if boon.asks == &"pair" else "운을 다룬다" if boon.tags.has(ClassData.LUCK.id) else "스킬 강화" if boon.skill else "특수 효과" if boon.effect else "능력치"
 	_face.add_child(UiStyle.label(BoonData.TIER_NAMES[tier], UiStyle.HEAD_FONT, font(23), accent.lightened(0.1)))
 	_face.add_child(UiStyle.label(ribbon if ribbon else kind, UiStyle.BODY_FONT, font(15), UiStyle.GOLD_BRIGHT if ribbon else accent.lerp(UiStyle.TEXT_DIM, 0.6)))
 	_face.add_child(UiStyle.icon(boon.icon, 84 if Controls.touch else 96, accent.lightened([0.12, 0.12, 0.15, 0.55, 0.75][tier])))
@@ -181,8 +181,9 @@ static func font(points: int) -> int:
 
 static func words(boon: BoonData) -> String:
 	var text := boon.description
-	for stat in boon.mods:
-		text += ("\n" if text else "") + Stats.describe(stat, boon.mods[stat])
+	var worth := Run.fortune.worth(boon)
+	for stat in worth:
+		text += ("\n" if text else "") + Stats.describe(stat, worth[stat])
 	return text
 
 
@@ -207,7 +208,7 @@ static func progress(boon: BoonData, class_data: ClassData) -> Array:
 	after[boon.id] = after.get(boon.id, 0) + 1
 	var wakes := []
 	var grows := []
-	for build in class_data.builds:
+	for build in class_data.lines():
 		var have := build.count(after)
 		if have == build.count(Run.boons):
 			continue

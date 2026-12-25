@@ -55,7 +55,9 @@ func _run_card(row: Control, stage: DungeonStage) -> void:
 		line.add_child(UiStyle.text("%s  %d" % [kind.display_name, Run.materials[id]], kind.color.lightened(0.3), 17))
 	var player: Player = get_tree().get_first_node_in_group(&"player")
 	box.add_child(UiStyle.rule())
-	for build in player.class_data.builds:
+	for build in player.class_data.lines():
+		if build == ClassData.LUCK and build.count(Run.boons) == 0:
+			continue
 		_synergy(box, build.icon, build.display_name, build.state_text(Run.boons), player.class_data.power_color, build.count(Run.boons) > 0, build.rank(Run.boons) > 0)
 	for fusion in FusionData.of(player.class_data.id):
 		var have := fusion.progress(Run.boons)

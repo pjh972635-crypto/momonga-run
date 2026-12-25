@@ -3,6 +3,7 @@ extends Node3D
 ## 깨어난 시너지를 몸 둘레에 보여 준다: 발밑 고리 한 장과 떠오르는 빛 한 무리.
 
 const SIZE := 2.7
+const LUCKY := Color(0.55, 0.92, 0.6)
 
 var player: Player
 var _ring := MeshInstance3D.new()
@@ -47,7 +48,7 @@ func _ready() -> void:
 static func colors_of(who: Player) -> PackedColorArray:
 	var colors: PackedColorArray = []
 	for i in who.active_builds.size():
-		colors.append(who.class_data.power_color.lerp(who.class_data.fx_color, i * 0.5))
+		colors.append(LUCKY if who.active_builds[i] == ClassData.LUCK.id else who.class_data.power_color.lerp(who.class_data.fx_color, i * 0.5))
 	for fusion in FusionData.of(who.class_data.id):
 		if who.fusions.has(fusion.id):
 			colors.append(fusion.color)

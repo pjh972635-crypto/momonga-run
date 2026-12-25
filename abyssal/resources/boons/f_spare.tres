@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/dice.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_spare"
+display_name = "여벌 주사위"
+description = "싸움에서 이길 때마다 절반의 확률로 주사위를 하나 얻는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 2
+weight = 1.0
+asks = &"dice"
+effect = &"f_spare"
+tier = 1

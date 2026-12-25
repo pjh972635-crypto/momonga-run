@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shadow-follower.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"f_mirror"
+display_name = "흉내쟁이"
+description = "한 장을 가질 때 30% 확률로 남은 장 하나가 따라와, 다음 뽑기에 덤으로 나온다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fate"])
+max_stacks = 1
+weight = 1.0
+effect = &"f_mirror"
+tier = 2

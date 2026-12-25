@@ -16,11 +16,15 @@ const MARK_HITS := 4
 const LEVIATHAN_WAIT := 12.0
 const LEVIATHAN_RADIUS := 7.0
 const TENTACLES := 2
+const MIRROR_CUT := 0.5
+const MIRROR_BACK := 3.0
+const TIDE_HEAL := 0.01
 const VIOLET := Color(0.5, 0.42, 1.0)
 
 var tentacles: Array[Tentacle] = []
 var _idle := 0.0
 var _leviathan := 0.0
+var _tide := 0.0
 ## 응시당한 적 -> 남은 시간, 적 -> 맞은 횟수. 열쇠는 인스턴스 번호다.
 var _gazed: Dictionary[int, float] = {}
 var _marks: Dictionary[int, int] = {}
@@ -90,7 +94,20 @@ func damage_multiplier() -> float:
 
 
 func taken_multiplier() -> float:
-	return 1.0 + HURT_STEP * value
+	return 1.0 if fx(&"ab_tide") else 1.0 + HURT_STEP * value
+
+
+## 마주 보는 심연: 응시당한 적의 공격은 절반만 닿고, 깎인 만큼 세 배로 되돌아간다.
+func soften(dealt: float, info: DamageInfo) -> float:
+	if not fx(&"ab_mirror") or info.source is not Combatant or not is_gazed(info.source):
+		return dealt
+	var cut := dealt * MIRROR_CUT
+	var foe: Combatant = info.source
+	(func() -> void:
+		if is_instance_valid(foe) and not foe.is_dead and not player.is_dead:
+			Vfx.lightning(player.global_position + Vector3.UP, foe.global_position + Vector3.UP)
+			player.boon_effects.strike(foe, cut * MIRROR_BACK / player.attack_power)).call_deferred()
+	return dealt - cut
 
 
 func tick(dt: float) -> void:
@@ -99,6 +116,10 @@ func tick(dt: float) -> void:
 	_idle += dt
 	if _idle > IDLE_LIMIT and value > 0.0:
 		spend(SINK * dt)
+	_tide = _tide + dt if fx(&"ab_tide") and value >= CRUSH_AT else 0.0
+	if _tide >= 1.0:
+		_tide -= 1.0
+		player.heal(player.max_health * TIDE_HEAL)
 	for id: int in _gazed.keys():
 		_gazed[id] -= dt
 		if _gazed[id] <= 0.0:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/ringed-planet.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_twincast"
+display_name = "쌍둥이 별"
+description = "스킬을 세 번 쓸 때마다 그 스킬이 저절로 한 번 더 나간다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"frost", &"fire"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_twincast"
+tier = 3

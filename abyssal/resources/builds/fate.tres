@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/clover.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"fate"
+display_name = "운명의 손"
+description = "뽑기의 규칙 자체를 손에 쥔다."
+icon = ExtResource("1")
+bonus = Dictionary[StringName, float]({&"bet": 0.05, &"souls": 0.1})

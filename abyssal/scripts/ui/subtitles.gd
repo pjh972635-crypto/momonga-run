@@ -62,7 +62,7 @@ func _draw() -> void:
 	var alpha := clampf(minf(_age * 6.0, _left * 4.0), 0.0, 1.0)
 	var font_size := 23 if Controls.touch else 22
 	var wide := minf(size.x * (0.46 if Controls.touch else 0.56), 860.0)
-	var text: String = line.text
+	var text := UiStyle.whole(line.text)
 	var box := UiStyle.BODY_FONT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wide, font_size)
 	var tall := box.y + (30.0 if line.who else 0.0)
 	var top := size.y * (0.86 if Controls.touch else 0.815) - tall
