@@ -35,7 +35,7 @@ func _ready() -> void:
 	var data := _player.class_data
 	_visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, COLOR, data.height, data.body)
 	_visual.decorate(data)
-	PlayerLook.new(_visual, data).refresh(Profile.equipped, Profile.looks_of(data.id))
+	PlayerLook.new(_visual, data).refresh(_player.worn(), _player.worn_looks())
 	_visual.make_ghost(Color(0.16, 0.05, 0.34), 0.72, 1.6)
 	_visual.loop(data.idle_anim)
 	_turn(_facing)

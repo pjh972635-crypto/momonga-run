@@ -14,6 +14,7 @@ var _chips := {}
 
 func _init() -> void:
 	dismissible = false
+	shelters = true
 
 
 func _fill() -> void:

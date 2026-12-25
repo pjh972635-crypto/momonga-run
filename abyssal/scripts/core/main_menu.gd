@@ -118,7 +118,9 @@ func show_main() -> void:
 	column.add_child(UiStyle.gap(18))
 	if Profile.exists:
 		_progress(column)
-		_add_button(column, "이어하기", Router.go.bind(Router.HUB), true)
+		_add_button(column, "초대받은 방으로" if CoopMenu.has_invite() else "이어하기", Router.go.bind(Router.HUB), true)
+	elif CoopMenu.has_invite():
+		column.add_child(_left(UiStyle.label("친구의 초대를 받았다. 직업을 고르면 바로 친구의 방으로 간다", UiStyle.BODY_FONT, 21, UiStyle.GOLD_BRIGHT)))
 	_add_button(column, "새 게임", _confirm_new if Profile.exists else show_classes, not Profile.exists)
 	_add_button(column, "설정", func() -> void:
 		var menu := SettingsMenu.new()
@@ -155,4 +157,5 @@ func show_classes() -> void:
 
 func _start(id: StringName) -> void:
 	Profile.reset(id)
-	Router.go(Router.PROLOGUE)
+	# 초대받은 이는 친구가 기다리므로 첫 무대를 건너뛴다. 마을의 제단에서 직업을 다시 고르면 볼 수 있다.
+	Router.go(Router.HUB if CoopMenu.has_invite() else Router.PROLOGUE)

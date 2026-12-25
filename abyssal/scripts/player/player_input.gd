@@ -20,7 +20,22 @@ const SEEK_RANGE := 13.0
 const CLOSE_RANGE := 3.0
 
 
+## 창을 보는 동안에는 가만히 선다.
+func rest(player: Player) -> void:
+	move = Vector3.ZERO
+	attack_pressed = false
+	attack_held = false
+	guard_held = false
+	guard_pressed = false
+	dodge_pressed = false
+	skill_pressed = -1
+	aim_point = player.global_position + player.forward() * 4.0
+
+
 func poll(player: Player) -> void:
+	if Modal.holding():
+		rest(player)
+		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

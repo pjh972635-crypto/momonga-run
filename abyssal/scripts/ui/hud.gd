@@ -287,6 +287,7 @@ func _draw() -> void:
 		return
 	_draw_enemy_bars()
 	_draw_fellows()
+	_draw_comrade()
 	_draw_numbers()
 	_draw_vitals()
 	if Run.active:
@@ -399,6 +400,47 @@ func _draw_power(pos: Vector2) -> void:
 		pos.x += bar.x + 10
 	var status := Controls.hint(kit.status_text())
 	_text(UiStyle.BODY_FONT, pos + Vector2(4, 17), data.power_name + ("  " + status if status else ""), 16, color.lerp(UiStyle.TEXT, 0.35))
+
+
+## 함께 온 동료: 머리 위 이름과 체력, 쓰러지면 일으키는 고리. 화면 밖이면 가장자리의 화살표.
+func _draw_comrade() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var friend: Comrade = Coop.mate if Coop.is_on() and is_instance_valid(Coop.mate) else null
+	if friend == null or camera == null:
+		return
+	var tone := friend.tone()
+	var head := Ground.feet(friend) + Vector3.UP * (0.6 if friend.is_dead else 2.75)
+	var pos := camera.unproject_position(head) - position
+	var frame := Rect2(Vector2.ZERO, size).grow(-70)
+	if not frame.has_point(pos) or camera.is_position_behind(head):
+		var way := (friend.global_position - _player.global_position).rotated(Vector3.UP, -camera.global_rotation.y)
+		var out := Vector2(way.x, way.z).normalized()
+		var reach := minf(frame.size.x * 0.5 / maxf(absf(out.x), 0.001), frame.size.y * 0.5 / maxf(absf(out.y), 0.001))
+		pos = frame.get_center() + out * reach
+		draw_colored_polygon(PackedVector2Array([pos + out * 20, pos + out.rotated(2.4) * 15, pos + out.rotated(-2.4) * 15]), Color(1.0, 0.45, 0.35) if friend.is_dead else tone)
+		_text(UiStyle.HEAD_FONT, pos - out * 34 + Vector2(0, 7), "%s %dm" % [friend.title(), roundi((friend.global_position - _player.global_position).length())], 18, tone.lightened(0.3), true)
+	elif friend.is_dead:
+		_draw_lift(pos, Coop.lifting(), tone, "곁에 서서 %s 일으킨다" % UiStyle.particle(friend.title(), "을", "를"))
+	else:
+		var bar := Vector2(88, 7)
+		_text(UiStyle.HEAD_FONT, pos + Vector2(0, -9), friend.title(), 18, tone.lightened(0.35), true)
+		pos.x -= bar.x * 0.5
+		draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0, 0, 0, 0.75))
+		draw_rect(Rect2(pos, Vector2(bar.x * friend.health / friend.max_health, bar.y)), Color(0.45, 0.8, 0.5))
+		if friend.shield > 0.0:
+			draw_rect(Rect2(pos, Vector2(bar.x * minf(1.0, friend.shield / friend.max_health), 3)), Color(0.65, 0.85, 1.0))
+		if friend.is_choosing:
+			_text(UiStyle.BODY_FONT, pos + Vector2(bar.x * 0.5, -32), "능력을 고르는 중", 16, UiStyle.GOLD_BRIGHT, true)
+	if _player.is_dead and Run.active:
+		var mine := camera.unproject_position(Ground.feet(_player) + Vector3.UP * 0.6) - position
+		_draw_lift(mine, Coop.lifting(), Color(1.0, 0.6, 0.5), "%s 곁에 서면 일어난다" % UiStyle.particle(friend.title(), "이", "가"))
+
+
+func _draw_lift(pos: Vector2, done: float, tone: Color, words: String) -> void:
+	draw_circle(pos, 19, Color(0, 0, 0, 0.7), true, -1.0, true)
+	draw_arc(pos, 19, 0, TAU, 40, Color(1, 1, 1, 0.25), 3.0, true)
+	draw_arc(pos, 19, -PI * 0.5, -PI * 0.5 + TAU * done, 40, tone, 4.5, true)
+	_text(UiStyle.HEAD_FONT, pos + Vector2(0, -28), words, 19, tone.lightened(0.3), true)
 
 
 func _draw_enemy_bars() -> void:

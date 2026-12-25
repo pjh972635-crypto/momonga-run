@@ -13,6 +13,8 @@ signal summon_requested(enemies: Array[EnemyData])
 
 var trial: BossTrial
 var exposed := 0.0
+## 협동에서 두 화면의 시련이 같은 모습으로 열리게 하는 씨앗.
+var trial_dice := 0
 
 var _transition := 0.0
 var _due: StringName = &""
@@ -36,6 +38,8 @@ func _physics_process(delta: float) -> void:
 		_transition -= delta
 		move_with(Vector3.ZERO, delta)
 		if _transition <= 0.0 and _due and not is_dead:
+			if trial_dice:
+				seed(trial_dice)
 			trial = BossTrial.open(_due, self)
 			_due = &""
 		return
@@ -73,10 +77,13 @@ func _on_hurt(info: DamageInfo) -> void:
 
 ## 시련이 끝나기 전에는 다음 페이즈로 넘어가지 않는다.
 func _check_phase() -> void:
-	if trial or _due:
+	if trial or _due or echo:
 		return
 	if phase < data.phase_thresholds.size() and health / max_health <= data.phase_thresholds[phase]:
 		phase += 1
+		if Coop.leads():
+			trial_dice = randi_range(1, 0x7fffffff)
+			Coop.relay("phase", [net_id, phase, trial_dice])
 		_begin_phase()
 
 
@@ -108,16 +115,24 @@ func end_trial(done: BossTrial) -> void:
 	trial = null
 	if is_dead:
 		return
+	if echo:
+		Coop.relay("untie", [net_id])
+		return
 	_pause = maxf(_pause, 0.8)
 	summon_requested.emit(data.phase_summon)
 
 
 ## 무방비: 비틀거리며 더 아프게 맞는다.
-func expose(seconds: float) -> void:
+## won은 시련을 풀어 얻은 틈인가. 협동에서는 한 사람이 풀면 둘 다 푼 것이다.
+func expose(seconds: float, won := false) -> void:
 	if is_dead:
 		return
+	if net_id >= 0:
+		Coop.relay("expose", [net_id, seconds, won])
 	exposed = seconds
+	Coop.hush += 1
 	_stagger(seconds)
+	Coop.hush -= 1
 	FoeMark.put(self, "a_trial_stars", func() -> float: return data.model_scale * 0.8 if exposed > 0.0 else 0.0)
 
 
@@ -135,6 +150,25 @@ func receive_hit(info: DamageInfo) -> int:
 	if trial and result == DamageInfo.Result.HIT and not is_dead:
 		trial.on_boss_hit(info, before - health)
 	return result
+
+
+func accept_hit(info: DamageInfo, dealt: float) -> void:
+	super(info, dealt)
+	if trial and not is_dead:
+		trial.on_boss_hit(info, dealt)
+
+
+## 시련에 매달린 보스는 두 화면에서 저마다 움직인다.
+func _is_anchored() -> bool:
+	return is_channeling()
+
+
+func strike_as_told(id: StringName, target: Combatant, at: Vector3, facing_angle: float, dice: int) -> void:
+	_transition = 0.0
+	_due = &""
+	if trial and trial.holds:
+		trial._close()
+	super(id, target, at, facing_angle, dice)
 
 
 func _filter_hit(info: DamageInfo) -> int:

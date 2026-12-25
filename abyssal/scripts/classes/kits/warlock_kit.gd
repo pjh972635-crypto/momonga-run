@@ -61,6 +61,8 @@ func soften(dealt: float, info: DamageInfo) -> float:
 
 
 func _gnaw(dt: float) -> void:
+	if player.echo:
+		return
 	_tick += dt
 	var beat := _tick >= TICK
 	if beat:

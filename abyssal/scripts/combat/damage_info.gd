@@ -3,7 +3,8 @@ extends RefCounted
 ## 한 번의 타격이 전달하는 모든 정보.
 
 enum Kind { MELEE, PROJECTILE, AREA }
-enum Result { HIT, EVADED, BLOCKED, PARRIED }
+## ECHO는 다른 기기에서 셈할 타격이다. 닿은 것처럼 보이기만 한다.
+enum Result { HIT, EVADED, BLOCKED, PARRIED, ECHO }
 
 const CRIT_VARIANCE := 0.08
 
@@ -20,6 +21,8 @@ var blockable := true
 ## 시련에 실패한 벌은 구르는 순간에도 피하지 못한다.
 var unavoidable := false
 var is_proc := false
+## 동료의 화면에서 맞받아친 타격.
+var answered := false
 var hitstop := 0.0
 var shake := 0.0
 var attack: AttackData

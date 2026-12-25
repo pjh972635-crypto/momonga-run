@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="ABYSSAL : THE LOST DEPTHS"
-config/version="5.0.0"
+config/version="5.1.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://assets/launcher/icon.png"
@@ -23,6 +23,7 @@ Sfx="*res://scripts/systems/sfx.gd"
 Vfx="*res://scripts/systems/vfx.gd"
 Ground="*res://scripts/systems/ground.gd"
 Router="*res://scripts/core/router.gd"
+Coop="*res://scripts/coop/coop.gd"
 
 [display]
 

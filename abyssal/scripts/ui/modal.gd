@@ -10,6 +10,12 @@ var pauses := true
 var dismissible := true
 var column: VBoxContainer
 
+## 협동 던전에서는 세상이 멈추지 않는다. 그동안 손만 뗀다.
+static var _open := 0
+static var _sheltered := 0
+## 고르는 동안 다치지 않는 창인가. 싸움이 없을 때만 열리는 창에 쓴다.
+var shelters := false
+
 var _center := CenterContainer.new()
 
 
@@ -27,6 +33,13 @@ func _ready() -> void:
 	_center.add_child(column)
 	column.minimum_size_changed.connect(_fit.call_deferred)
 	resized.connect(_fit)
+	if pauses and Coop.is_on():
+		pauses = false
+		_open += 1
+		_sheltered += int(shelters)
+		tree_exiting.connect(func() -> void:
+			_open -= 1
+			_sheltered -= int(shelters), CONNECT_ONE_SHOT)
 	if pauses:
 		get_tree().paused = true
 	modulate.a = 0.0
@@ -60,6 +73,15 @@ func _fill() -> void:
 	pass
 
 
+## 창을 보느라 손을 뗀 상태인가.
+static func holding() -> bool:
+	return _open > 0
+
+
+static func sheltering() -> bool:
+	return _sheltered > 0
+
+
 func close() -> void:
 	if is_queued_for_deletion():
 		return
@@ -75,7 +97,9 @@ func add_button(text: String, action: Callable, focus := false) -> Button:
 	column.add_child(node)
 	if focus:
 		UiStyle.primary(node)
-		node.grab_focus.call_deferred()
+		(func() -> void:
+			if is_instance_valid(node) and node.is_inside_tree():
+				node.grab_focus()).call_deferred()
 	return node
 
 

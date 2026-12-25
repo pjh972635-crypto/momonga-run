@@ -32,7 +32,7 @@ static func spawn(player: Player, pos: Vector3, seconds: float) -> Decoy:
 	var data := player.class_data
 	decoy.visual.setup(data.model, data.hidden_nodes, data.right_hand, data.left_hand, COLOR, data.height, data.body)
 	decoy.visual.decorate(data)
-	PlayerLook.new(decoy.visual, data).refresh(Profile.equipped, Profile.looks_of(data.id))
+	PlayerLook.new(decoy.visual, data).refresh(player.worn(), player.worn_looks())
 	decoy.visual.make_ghost(COLOR)
 	decoy.visual.loop(data.idle_anim)
 	decoy.face_direction(player.forward())

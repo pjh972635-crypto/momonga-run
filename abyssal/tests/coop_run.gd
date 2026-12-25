@@ -1,0 +1,165 @@
+extends Node
+## 봇 둘이 함께 던전을 돈다. 두 프로세스를 띄워 하나는 ROLE=host, 하나는 ROLE=guest로 돌린다.
+## 환경변수: PORT CLASS REGION SEED SKILL DIFFICULTY LIMIT GOD LAG(초) LOSS(비율) VOWS
+## CUT=초: 그때 방을 연 쪽의 연결이 끊긴다. FALL=초 FALLER=host|guest|both: 그때 그 모험가가 쓰러진다. RUNS=연달아 도는 횟수
+## 1초마다 SNAP 줄을 남긴다. tools/coop_compare.py가 두 기록을 맞춰 본다.
+
+var _clock := 0.0
+var _host := OS.get_environment("ROLE") == "host"
+var _step: Lockstep
+var _outcome := ""
+var _falls := 0
+var _rises := 0
+var _was_dead := false
+var _alone := false
+var _fell := false
+
+
+func _env(key: String, fallback: float) -> float:
+	return float(OS.get_environment(key)) if OS.has_environment(key) else fallback
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	seed(int(_env("SEED", 1)) * 2 + int(_host))
+	var id := StringName(OS.get_environment("CLASS"))
+	Profile.path = "user://coop_%s_%s.json" % [OS.get_environment("ROLE"), OS.get_environment("PORT")]
+	Profile.reset(id)
+	for scene: String in ["prologue", "world"]:
+		Profile.see(scene)
+	Profile.difficulty = int(_env("DIFFICULTY", 1))
+	for region in RegionData.ordered():
+		Profile.region_clears[String(region.id)] = 1
+	Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
+	Coop.set_meta(&"local", true)
+	Coop.make_link = func() -> Link:
+		var link := EnetLink.new()
+		link.port = int(_env("PORT", 24117))
+		link.lag = _env("LAG", 0.0)
+		link.loss = _env("LOSS", 0.0)
+		return link
+	Coop.left.connect(func(reason: String) -> void:
+		_alone = true
+		print("LEFT@%.0f %s" % [_clock, reason]))
+	Coop.failed.connect(func(reason: String) -> void: _fail("연결 실패 " + reason))
+	Events.run_completed.connect(func() -> void: _outcome = "WIN")
+	Events.player_died.connect(func() -> void: _outcome = "DEAD")
+	_drive.call_deferred()
+
+
+func _drive() -> void:
+	get_tree().current_scene = null
+	_step = Lockstep.meet(_host, int(_env("PORT", 24117)) + 1000)
+	if not _step.alive:
+		_fail("두 게임이 만나지 못했다")
+		return
+	get_tree().root.add_child(_step)
+	get_tree().change_scene_to_file(Router.HUB)
+	Coop.went("hub")
+	await get_tree().scene_changed
+	await get_tree().create_timer(0.5).timeout
+	if _host:
+		Coop.host()
+	else:
+		await get_tree().create_timer(0.5).timeout
+		Coop.join("123456")
+	if not await _until(func() -> bool: return Coop.is_linked(), 10.0):
+		_fail("이어지지 않았다")
+		return
+	print("LINKED %s + %s" % [Profile.class_id, Coop.friend])
+	for i in int(_env("RUNS", 1)):
+		await _play(i)
+	get_tree().quit()
+
+
+func _until(check: Callable, seconds: float) -> bool:
+	var end := _clock + seconds
+	while _clock < end:
+		if check.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _play(round: int) -> void:
+	_outcome = ""
+	if _host:
+		await get_tree().create_timer(0.5).timeout
+		await _until(func() -> bool: return Coop.friend_place in ["hub", "result"], 20.0)
+		var why: String = Coop.depart(StringName(OS.get_environment("REGION")))
+		if why:
+			_fail("떠나지 못했다: " + why)
+			return
+	var old := get_tree().current_scene.get_instance_id()
+	if not await _until(func() -> bool: return get_tree().current_scene is DungeonStage and get_tree().current_scene.get_instance_id() != old and get_tree().current_scene.is_node_ready() and not Router.busy, 60.0):
+		_fail("던전에 들어서지 못했다")
+		return
+	var stage: DungeonStage = get_tree().current_scene
+	print("START round=%d seed=%d rooms=%s together=%s gather=%.1f" % [round, Run.run_seed, stage.combat_rooms.keys(), Coop.together, _clock])
+	var bot := CoopBot.new()
+	bot.skill = int(_env("SKILL", 1))
+	bot.stage = stage
+	stage.player.add_child(bot)
+	stage.player.input = bot
+	var limit := _clock + _env("LIMIT", 600)
+	var begun := _clock
+	var next := _step.frame - _step.frame % 60 + 60
+	if is_instance_valid(stage.trace):
+		stage.trace.spend()
+	while _outcome == "":
+		var player := stage.player
+		if _env("GOD", 0) > 0 and not player.is_dead:
+			player.health = player.max_health
+		if player.is_dead != _was_dead:
+			_was_dead = player.is_dead
+			_falls += int(_was_dead)
+			_rises += int(not _was_dead)
+			print("%s@%.0f %s" % ["DOWN" if _was_dead else "UP", _clock, player.global_position])
+		if OS.has_environment("FALL") and OS.get_environment("FALLER") in ["both", OS.get_environment("ROLE")] and not _fell and _clock - begun > _env("FALL", 0):
+			_fell = true
+			player._iframes = 0.0
+			player.safe = false
+			player.drain(99999.0)
+		if OS.has_environment("CUT") and _host and Coop.link and _clock - begun > _env("CUT", 0):
+			print("CUT@%.0f" % _clock)
+			Coop.link.shut("시험으로 끊었다")
+		if stage.ui.is_open() and stage.ui.modal is LevelUpMenu and randf() < 0.02:
+			stage.ui.modal.choose(randi() % maxi(1, stage.ui.modal.choices.size()))
+		elif stage.ui.is_open() and stage.ui.modal is EventMenu:
+			stage.ui.modal._pick(stage.event.options().filter(func(c: Dictionary) -> bool: return EventData.affordable(c)).pick_random())
+		if _step.frame >= next:
+			next = _step.frame - _step.frame % 60 + 60
+			_snap(stage)
+		if _clock > limit:
+			_outcome = "TIMEOUT goal=%s at=%s state=%s combat=%s modal=%s cleared=%s rooms=%s" % [bot._next_goal(player), player.global_position, player.state, stage.in_combat, stage.ui.is_open(), stage.cleared.keys(), stage.combat_rooms.values().map(func(r: CombatRoom) -> String: return "%d:%d:%d/%d:%d" % [r.room.id, r.state, r._wave, r._waves.size(), r._members.size()])]
+		await get_tree().process_frame
+	var stats := Run.stats
+	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked()])
+	if not await _until(func() -> bool: return stage.ui.is_open() and stage.ui.modal is ResultMenu, 10.0):
+		_fail("정산 화면이 뜨지 않았다")
+		return
+	await get_tree().create_timer(1.0).timeout
+	Router.go(Router.HUB)
+	await get_tree().scene_changed
+	await _until(func() -> bool: return not Router.busy, 10.0)
+
+
+func _snap(stage: DungeonStage) -> void:
+	var foes: PackedStringArray = []
+	for id: int in Coop.foes:
+		var enemy := Coop.foe(id)
+		if enemy and not enemy.is_dead:
+			foes.append("%d:%s:%d:%.1f:%.1f:%d" % [id, enemy.data.id, roundi(enemy.health), enemy.global_position.x, enemy.global_position.z, enemy.state])
+	var mate := ""
+	if is_instance_valid(Coop.mate):
+		mate = "%.1f:%.1f:%d:%d" % [Coop.mate.global_position.x, Coop.mate.global_position.z, roundi(Coop.mate.health), Coop.mate.state]
+	print("SNAP %d me=%.1f:%.1f:%d:%d mate=%s cleared=%s foes=%s" % [_step.frame, stage.player.global_position.x, stage.player.global_position.z, roundi(stage.player.health), stage.player.state, mate, ",".join(stage.cleared.keys().filter(func(i: int) -> bool: return stage.combat_rooms.has(i)).map(func(i: int) -> String: return str(i))), "|".join(foes)])
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+
+
+func _fail(reason: String) -> void:
+	print("FAIL ", reason)
+	get_tree().quit(1)

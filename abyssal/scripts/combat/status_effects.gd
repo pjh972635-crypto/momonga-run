@@ -86,7 +86,14 @@ func apply(info: DamageInfo) -> void:
 			add_chill(info.status_power)
 
 
+## 협동에서 동료의 그림자가 흉내 낸 것인가. 진짜는 소식으로 따로 온다.
+func _is_shadow(source: Combatant) -> bool:
+	return source and source.echo and not Coop.trusted
+
+
 func burn(source: Combatant, dps: float, seconds: float) -> void:
+	if _is_shadow(source):
+		return
 	if immunities.has(AttackData.Element.FIRE):
 		return
 	_source = source
@@ -101,6 +108,8 @@ func scorch(power: float) -> void:
 
 
 func poison(source: Combatant, stacks: int) -> void:
+	if _is_shadow(source):
+		return
 	_source = source
 	poison_stacks = mini(poison_stacks + stacks, POISON_MAX)
 	poison_dps = source.attack_power * POISON_SOURCE_RATIO if source is Player else _owner.max_health * POISON_RATIO
@@ -152,6 +161,8 @@ func _refresh() -> void:
 
 
 func bleed(source: Combatant, stacks: int) -> void:
+	if _is_shadow(source):
+		return
 	_source = source
 	bleed_stacks = mini(bleed_stacks + stacks, BLEED_MAX)
 	bleed_dps = source.attack_power * BLEED_RATIO

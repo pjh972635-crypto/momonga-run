@@ -133,7 +133,7 @@ func on_skill() -> void:
 	if not has(&"relic_eye"):
 		return
 	for target in MeleeQuery.targets_in_circle(player.get_world_3d(), player.global_position, 6.5, MeleeQuery.ENEMY):
-		if target is Enemy and target.data.rank < EnemyData.Rank.BOSS:
+		if target is Enemy and target.data.rank < EnemyData.Rank.BOSS and not player.echo:
 			var to := (player.global_position - target.global_position) * Vector3(1, 0, 1)
 			if to.length() > 1.6:
 				target.shove(to.normalized() * minf(to.length() * 6.0, 26.0))
@@ -159,7 +159,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 	if has(&"relic_worlds"):
 		_world = (_world + 1) % WORLDS.size()
 		_imbue(target, WORLDS[_world])
-	if has(&"relic_frostheart"):
+	if has(&"relic_frostheart") and not player.echo:
 		target.statuses.add_chill(0.12)
 	if info.is_crit and _spend(&"relic_horn", HORN_WAIT):
 		player.boon_effects.blast.call_deferred(target.global_position, 3.2, 0.7, Color(0.6, 0.88, 1.0), AttackData.Element.ICE, 0.6)
@@ -234,7 +234,7 @@ func _spread_poison(from: Vector3) -> void:
 func _imbue(target: Combatant, element: AttackData.Element) -> void:
 	match element:
 		AttackData.Element.FIRE: target.statuses.burn(player, player.attack_power * StatusEffects.BURN_RATIO, StatusEffects.BURN_TIME)
-		AttackData.Element.ICE: target.statuses.add_chill(0.2)
+		AttackData.Element.ICE when not player.echo: target.statuses.add_chill(0.2)
 		AttackData.Element.POISON: target.statuses.poison(player, 1)
 		AttackData.Element.LIGHTNING: player.boon_effects.arc_from.call_deferred(target.global_position, target, 1, 0.35)
 

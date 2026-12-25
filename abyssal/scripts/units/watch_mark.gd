@@ -9,7 +9,7 @@ var _target: Combatant
 var _kit: ClassKit
 
 
-static func put(target: Combatant, _seconds: float) -> void:
+static func put(target: Combatant, kit: ClassKit) -> void:
 	if _ball == null:
 		_ball = SphereMesh.new()
 		_ball.radius = 0.16
@@ -20,7 +20,7 @@ static func put(target: Combatant, _seconds: float) -> void:
 		_paint.shader = preload("res://shaders/abyss_eye.gdshader")
 	var mark := WatchMark.new()
 	mark._target = target
-	mark._kit = (target.get_tree().get_first_node_in_group(&"player") as Player).kit
+	mark._kit = kit
 	mark.mesh = _ball
 	mark.material_override = _paint
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -197,7 +197,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 		return
 	if fx(&"r_venom") and info.attack and player.class_data.combo.any(func(a: AttackData) -> bool: return a.id == info.attack.id):
 		target.statuses.poison(player, fx(&"r_venom"))
-	if fx(&"r_frost") and info.attack and String(info.attack.id).begins_with("skill_"):
+	if fx(&"r_frost") and not player.echo and info.attack and String(info.attack.id).begins_with("skill_"):
 		target.statuses.add_chill(FROST_POWER)
 	if fx(&"l_ninth"):
 		_hits += 1
@@ -216,7 +216,7 @@ func _collapse(at: Vector3) -> void:
 	Vfx.telegraph(null, at, Vfx.GroundShape.RUNE, Vector2.ONE * VOID_RANGE, 360, 0.4, Color(0.6, 0.25, 1.0))
 	Sfx.play(&"gravity", -5.0)
 	for foe in MeleeQuery.targets_in_circle(player.get_world_3d(), at, VOID_RANGE, MeleeQuery.ENEMY):
-		if foe is Enemy and foe.data.rank < EnemyData.Rank.BOSS:
+		if foe is Enemy and foe.data.rank < EnemyData.Rank.BOSS and not player.echo:
 			var to := (at - foe.global_position) * Vector3(1, 0, 1)
 			foe.shove(to.limit_length(5.0) * 7.0)
 	get_tree().create_timer(0.4, false, true).timeout.connect(player.boon_effects.blast.bind(at, 3.6, 3.2, Color(0.65, 0.3, 1.0), AttackData.Element.NONE, 0.0, 60.0))
@@ -237,4 +237,6 @@ func _on_death(who: Combatant, info: DamageInfo) -> void:
 			_avatar = ABYSS_TIME
 			Vfx.explosion(player.global_position, 4.0, Color(0.7, 0.15, 0.6))
 			Sfx.play(&"roar", -4.0)
+			if player.echo:
+				return
 			Events.toast.emit("심연의 화신", Database.boon(&"m_abyss").icon, BoonData.TIER_COLORS[BoonData.Tier.MYTHIC])

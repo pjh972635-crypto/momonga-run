@@ -224,14 +224,27 @@ func refresh_stats() -> void:
 
 ## 장착한 장비를 실제 모델에 반영한다.
 func _refresh_equipment() -> void:
-	var outfit := [Profile.equipped, Profile.looks_of(class_data.id)]
+	var outfit := [worn(), worn_looks()]
 	# 능력치만 바뀐 경우에는 다시 입히지 않는다.
 	if _worn_state == hash(outfit):
 		return
 	_worn_state = hash(outfit)
-	look.refresh(Profile.equipped, outfit[1])
-	var weapon: Dictionary = Profile.equipped.get("weapon", {})
+	look.refresh(outfit[0], outfit[1])
+	var weapon: Dictionary = outfit[0].get("weapon", {})
 	_edge = Color(ItemFactory.color(weapon), 0.5) if weapon and weapon.rarity >= 3 else Color.TRANSPARENT
+
+
+## 입고 있는 장비와 고른 외형. 협동의 동료는 적혀 온 것을 돌려준다.
+func worn() -> Dictionary:
+	return Profile.equipped
+
+
+func worn_looks() -> Dictionary:
+	return Profile.looks_of(class_data.id)
+
+
+func has_myth() -> bool:
+	return Run.active and Run.boons.keys().any(func(id: StringName) -> bool: return Database.boon(id).tier == BoonData.Tier.MYTHIC)
 
 
 func stat(key: StringName) -> float:
@@ -325,7 +338,7 @@ func stat_table() -> Array:
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	if state != State.LOCKED and not is_dead:
-		if Run.active:
+		if Run.active and not echo:
 			Run.stats.time += delta
 		input.poll(self)
 		_buffer_input(delta)
@@ -449,20 +462,26 @@ func _try_dodge() -> bool:
 	if not _spend_stamina(class_data.dodge_cost * kit.dodge_cost_multiplier()):
 		return false
 	_dodge_dir = input.move.normalized() if input.move.length() > 0.1 else forward()
-	face_direction(_dodge_dir)
-	_enter(State.DODGE)
-	collision_mask &= ~MeleeQuery.ENEMY
+	_roll(_dodge_dir)
 	_iframes = maxf(_iframes, class_data.dodge_iframes)
 	_combo_index = 0
 	_evaded = false
+	Coop.show_dodge(_dodge_dir)
+	dodged.emit(global_position)
+	kit.on_dodge(global_position)
+	return true
+
+
+func _roll(way: Vector3) -> void:
+	_dodge_dir = way
+	face_direction(way)
+	_enter(State.DODGE)
+	collision_mask &= ~MeleeQuery.ENEMY
 	visual.once(class_data.dodge_anim, class_data.dodge_time, 0.03)
 	visual.pulse(0.09)
 	Vfx.dust(global_position)
 	Vfx.dash_trail(self, class_data.fx_color, class_data.dodge_time)
 	Sfx.play(&"dodge", -6.0)
-	dodged.emit(global_position)
-	kit.on_dodge(global_position)
-	return true
 
 
 ## 방어가 없는 직업의 우클릭. 자원이 모자라면 조용히 넘어간다(누르고 있을 수 있으므로).
@@ -553,6 +572,8 @@ func _start_attack(attack: AttackData, skill: SkillData = null) -> void:
 	visual.pulse(-0.09 if skill else -0.045)
 	if skill:
 		Vfx.sigil(global_position, class_data, attack.windup + 0.35)
+	if not echo:
+		Coop.show_attack(self, attack, skill)
 
 
 ## 조준 방향 근처에 적이 있으면 살짝 보정한다.
@@ -827,6 +848,8 @@ func _cheat_death() -> bool:
 
 
 func _filter_hit(info: DamageInfo) -> int:
+	if Modal.sheltering():
+		return DamageInfo.Result.EVADED
 	if (_iframes > 0.0 and not info.unavoidable) or state == State.LOCKED:
 		if state == State.DODGE and not _evaded:
 			_evaded = true
@@ -920,7 +943,8 @@ func _on_death(_info: DamageInfo) -> void:
 	visual.once(&"Death_A")
 	collision_layer = 0
 	Sfx.play(&"player_death")
-	Events.player_died.emit()
+	if not Coop.fall():
+		Events.player_died.emit()
 
 
 ## 쓰러진 뒤 마을에서 다시 일어난다.
@@ -934,6 +958,16 @@ func revive() -> void:
 	visual.loop(class_data.idle_anim, 1.0, 0.0)
 	health_changed.emit(health, max_health)
 	stamina_changed.emit(stamina, max_stamina)
+
+
+## 협동에서 쓰러졌다가 다시 선다.
+func rise(ratio: float) -> void:
+	revive()
+	health = max_health * ratio
+	health_changed.emit(health, max_health)
+	brace(2.0)
+	Vfx.explosion(global_position, 2.0, Color(0.6, 1.0, 0.7))
+	Sfx.play(&"heal", -2.0)
 
 
 # --- 기력 ---

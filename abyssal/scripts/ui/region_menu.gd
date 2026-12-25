@@ -183,7 +183,8 @@ func pick(place: RegionData) -> void:
 
 ## 입구를 찾은 던전이면 길드의 문으로도 갈 수 있다.
 func _is_reached(place: RegionData) -> bool:
-	return Profile.found.has(String(WorldPlan.gate_of(place.id)))
+	# 친구와 이어져 있으면 입구를 찾지 않았어도 함께 간다.
+	return Coop.is_linked() or Profile.found.has(String(WorldPlan.gate_of(place.id)))
 
 
 func go(id: StringName) -> void:

@@ -117,6 +117,10 @@ func _populate() -> void:
 	Events.discovered.connect(func(_id: StringName) -> void: _refresh_people())
 	Events.player_died.connect(_on_fallen)
 	growth.announce()
+	Coop.setting_out.connect(_remember)
+	Coop.changed.connect(_mark_coop)
+	_mark_coop()
+	_answer_invite.call_deferred()
 	if not _tell_tale():
 		ui.hud.show_banner(whereabouts(), "돌아온 것을 환영한다" if Profile.runs else WorldPlan.PLACES[_here].note)
 
@@ -605,7 +609,7 @@ func _quick_bar() -> void:
 	bar = HBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 10)
 	ui.hud.add_child(bar)
-	for entry: Array in [["지도", _open_map], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes]]:
+	for entry: Array in [["지도", _open_map], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes], ["함께", open_coop]]:
 		var chip := UiStyle.chip(entry[0], func() -> void:
 			if not ui.is_open() and not Router.busy:
 				entry[1].call(), 96)
@@ -617,6 +621,25 @@ func _quick_bar() -> void:
 	Profile.changed.connect(_badge)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	bar.position.x -= Hud.TOUCH_MAP.x + 180 if Controls.touch else Hud.MAP_SIZE.x + 36
+
+
+## 동료와 이어져 있으면 단추에 그 이름이 뜬다.
+func _mark_coop() -> void:
+	var chip: Button = bar.get_child(bar.get_child_count() - 1)
+	chip.text = Coop.friend_name() if Coop.is_linked() else "대기 중" if Coop.link else "함께"
+	chip.add_theme_color_override(&"font_color", Coop.friend_color().lightened(0.3) if Coop.is_linked() else UiStyle.GOOD if Coop.link else UiStyle.TEXT)
+
+
+## 초대 링크로 들어왔으면 마을에 닿자마자 그 방으로 이어 준다.
+func _answer_invite() -> void:
+	var room := CoopMenu.take_invite()
+	if not room or Coop.link:
+		return
+	while Router.busy or ui.is_open():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	open_coop(room)
 
 
 ## 받을 의뢰 보상이 있으면 도감 단추에 수를 적는다.
@@ -634,8 +657,21 @@ func _open_regions(at: StringName = &"") -> void:
 	menu.only = at
 	menu.chosen.connect(func(id: StringName) -> void:
 		_remember()
+		if Coop.is_linked():
+			var why := Coop.depart(id)
+			if why:
+				Events.toast.emit(why, null, Color(1.0, 0.7, 0.45))
+			return
 		Run.region_id = id
 		Router.go(Router.ENDLESS if id == Run.ENDLESS else Router.DUNGEON))
+	ui.show_modal(menu)
+
+
+## 친구와 방을 만들거나 들어가는 창.
+func open_coop(invite := "") -> void:
+	var menu := CoopMenu.new()
+	menu.invite = invite
+	menu.pick_region.connect(_open_regions)
 	ui.show_modal(menu)
 
 

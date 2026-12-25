@@ -43,13 +43,19 @@ var _loot_rng := RandomNumberGenerator.new()
 
 
 func _build() -> void:
-	Run.begin(forced_seed)
+	if Coop.wants_run():
+		Run.begin(Coop.plan.seed, Coop.plan)
+		if not Coop.hosting:
+			# 같은 던전이라도 능력과 전리품은 저마다 다르게 나온다.
+			Run.rng.seed ^= 0x3a7e
+	else:
+		Run.begin(forced_seed)
 	Run.unpack_fare()
 	region = Run.region()
 	layout = DungeonLayout.generate(Run.run_seed, region)
 	dungeon.build(layout, Run.run_seed, region)
 	dungeon.hide_all()
-	_loot_rng.seed = Run.run_seed ^ 0x10075
+	_loot_rng.seed = Run.run_seed ^ (0x6b0f1 if Coop.wants_run() and not Coop.hosting else 0x10075)
 
 
 func _start_position() -> Vector3:
@@ -57,6 +63,8 @@ func _start_position() -> Vector3:
 
 
 func _populate() -> void:
+	if Coop.wants_run():
+		Coop.enter(self)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = Run.run_seed ^ 0xe4c0
 	var used: Array[StringName] = []
@@ -100,7 +108,9 @@ func _populate() -> void:
 	Sfx.music(region.music_ambient)
 	ui.hud.show_banner(region.display_name, region.subtitle)
 	_enter_chunk(layout.chunk_at(player.global_position))
-	if not Profile.coached:
+	if Coop.is_on():
+		Coop.settle()
+	if not Profile.coached and not Coop.is_on():
 		ui.hud.coach = Coach.start(self)
 	_swear()
 	if Run.fellow:
@@ -340,6 +350,7 @@ func _read_trace() -> void:
 	var scene := "%s.trace" % region.id
 	var menu := TalkMenu.new()
 	menu.lines = StoryData.of(Profile.class_id).lines(scene)
+	menu.shelters = true
 	menu.replay = Profile.has_seen(scene)
 	var leaning := [0]
 	menu.chose.connect(func(mind: int) -> void: leaning[0] = mind)
@@ -379,6 +390,7 @@ func _place_seal(rng: RandomNumberGenerator) -> void:
 
 
 func _on_seal_opened() -> void:
+	Coop.relay("secret", [])
 	layout.secret_open = true
 	Run.stats.secrets += 1
 	Events.secret_found.emit()
@@ -444,14 +456,27 @@ func apply_event(choice: Dictionary) -> void:
 
 ## 사건방에서 벌어지는 특수 정예와의 싸움.
 func _ambush() -> void:
+	if Coop.follows():
+		Coop.tell("ambush", [])
+	else:
+		open_ambush()
+
+
+func open_ambush() -> void:
 	var room := layout.room_of_type(RoomType.EVENT)
+	# 둘이 거의 함께 고르면 싸움은 하나만 벌인다.
+	if Coop.is_on() and combat_rooms.has(room.id) and combat_rooms[room.id].state == CombatRoom.State.FIGHTING:
+		return
+	if Coop.leads():
+		Coop.tell("ambush", [])
 	var combat := CombatRoom.new()
 	add_child(combat)
 	combat.setup(layout, room, [], EncounterData.pick("rare", room.depth, _loot_rng, [], region.id), player)
 	combat_rooms[room.id] = combat
 	cleared.erase(room.id)
 	Run.stats.rooms_total += 1
-	combat.ambush()
+	if not combat.echo:
+		combat.ambush()
 
 
 # --- 보상 ---
@@ -549,6 +574,49 @@ func _on_leveled_up(level: int) -> void:
 	ui.hud.show_banner("레벨 %d" % level, "전투가 끝나면 능력을 고를 수 있다" if in_combat else "")
 
 
+# --- 협동: 방을 연 쪽이 시키는 대로 ---
+
+## 동료가 이 방을 보았다.
+func wake_room(id: int) -> void:
+	if combat_rooms.has(id):
+		combat_rooms[id].awaken()
+
+
+func mirror_enemy(id: int, room: int, kind: StringName, affix: StringName, at: Vector3, patrolling: bool, facing: float) -> Enemy:
+	var data: EnemyData = Database.table("enemies").get(kind)
+	return combat_rooms[room].mirror_enemy(id, data, at, affix, patrolling, facing) if data and combat_rooms.has(room) else null
+
+
+func mirror_wave(room: int, wave: int) -> void:
+	if combat_rooms.has(room):
+		combat_rooms[room].mirror_wave(wave)
+
+
+func mirror_seal(room: int, ambushed: bool) -> void:
+	if combat_rooms.has(room):
+		combat_rooms[room].mirror_seal(ambushed)
+
+
+func mirror_open(room: int) -> void:
+	if combat_rooms.has(room):
+		combat_rooms[room].mirror_open()
+
+
+func mirror_secret() -> void:
+	if seal:
+		seal.open()
+
+
+## 혼자 남았다. 모든 방을 넘겨받는다.
+func adopt_all() -> void:
+	for room: CombatRoom in combat_rooms.values():
+		room.come_alive()
+
+
+func _exit_tree() -> void:
+	Coop.exit(self)
+
+
 # --- 진행 ---
 
 func _on_room_cleared(room: DungeonLayout.Room) -> void:
@@ -566,7 +634,11 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 		fellow.say("win")
 	var portal := ExitPortal.new()
 	portal.position = room.center()
-	portal.on_enter = _complete
+	portal.on_enter = func() -> void:
+		if Coop.is_on():
+			Coop.step_out()
+		else:
+			_complete()
 	add_child(portal)
 	portal.activate()
 	way_out = portal

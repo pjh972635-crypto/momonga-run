@@ -68,10 +68,11 @@ var vows: Array[StringName] = []
 var fellow: StringName = &""
 
 
-func begin(new_seed := 0) -> void:
+## plan은 협동에서 방을 연 쪽이 정한 것: {difficulty, vows}
+func begin(new_seed := 0, plan := {}) -> void:
 	active = true
 	tale = false
-	difficulty = 1 if is_endless() else Profile.difficulty
+	difficulty = 1 if is_endless() else clampi(plan.get("difficulty", Profile.difficulty), 0, DIFFICULTIES.size() - 1)
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
@@ -79,9 +80,11 @@ func begin(new_seed := 0) -> void:
 	gold = 0
 	pending_choices = 0
 	choice_levels.clear()
-	fellow = &"" if is_endless() else FellowData.chosen()
+	fellow = &"" if is_endless() or plan else FellowData.chosen()
 	vows.clear()
-	if Vow.can_swear(region_id):
+	if plan:
+		vows.assign(plan.vows)
+	elif Vow.can_swear(region_id):
 		vows = Vow.fitting(region_id)
 	rerolls = 0 if vows.has(&"narrow") else REROLLS
 	dry = 0

@@ -21,6 +21,8 @@ const REGEN_DELAY := 2.5
 var data: EnemyData
 var state := State.SPAWN
 var director: CombatDirector
+## 협동에서 두 기기가 같은 적을 가리키는 번호. 없으면 -1.
+var net_id := -1
 
 var _target: Combatant
 var _time := 0.0
@@ -85,6 +87,14 @@ var _orbit_timer := 0.0
 var _path: PackedVector3Array = []
 var _path_timer := 0.0
 var _move := Vector3.ZERO
+## 누구를 노릴지 다시 정할 때까지(협동에서 둘 중 하나를 고른다).
+var _focus := 0.0
+## 협동: 방을 연 쪽이 알려 준 자리와 빠르기, 방향, 하는 일.
+var _told_at := Vector3.INF
+var _told_way := Vector3.ZERO
+var _told_age := 0.0
+var _told_facing := 0.0
+var _told_state := State.SPAWN
 
 
 func setup(enemy_data: EnemyData, combat_director: CombatDirector) -> void:
@@ -96,6 +106,12 @@ func setup(enemy_data: EnemyData, combat_director: CombatDirector) -> void:
 func start_patrolling(points: Array[Vector3]) -> void:
 	_patrol_points = points
 	state = State.PATROL
+
+
+## 다른 기기의 적을 비추는 그림자가 된다. 트리에 넣기 전에 부른다.
+func become_echo() -> void:
+	echo = true
+	statuses = MirrorStatus.new(self)
 
 
 func _ready() -> void:
@@ -166,6 +182,7 @@ func _physics_process(delta: float) -> void:
 		_cooldowns[key] -= dt
 	_evade_wait -= dt
 	_wary -= dt
+	_focus -= dt
 	_slam_wait -= dt
 	_regenerate(dt)
 	_poise_timer -= dt
@@ -229,7 +246,7 @@ func title() -> String:
 
 ## 보스가 쓰러졌을 때 소환된 적을 정리한다.
 func collapse() -> void:
-	if is_dead:
+	if is_dead or echo:
 		return
 	is_dead = true
 	health = 0.0
@@ -246,6 +263,9 @@ func is_targetable() -> bool:
 # --- 순찰과 감지 ---
 
 func _process_patrol(dt: float) -> void:
+	if echo:
+		_shadow(dt)
+		return
 	if _can_see_player():
 		director.alert()
 		return
@@ -266,6 +286,8 @@ func _process_patrol(dt: float) -> void:
 
 
 func _can_see_player() -> bool:
+	if Coop.is_on():
+		_target = _hero()
 	if not is_instance_valid(_target) or _target.is_dead:
 		return false
 	var offset := (_target.global_position - global_position) * Vector3(1, 0, 1)
@@ -279,14 +301,31 @@ func _on_alerted() -> void:
 		return
 	_enter(State.ENGAGE)
 	_pause = randf_range(0.6, 1.4)
+	if not is_instance_valid(_target):
+		_target = _hero()
 	face_direction(_target.global_position - global_position)
 
 
 # --- 이동 ---
 
+## 노릴 모험가. 둘이면 가까운 쪽을 노리되, 이따금 다른 쪽으로 눈을 돌린다.
+func _hero() -> Combatant:
+	var own: Combatant = get_tree().get_first_node_in_group(&"player")
+	if not Coop.is_on() or echo:
+		return own
+	var list := Coop.heroes()
+	if list.size() < 2:
+		return list[0] if list else own
+	if _focus > 0.0 and is_instance_valid(_target) and _target is Player and not _target.is_dead:
+		return _target
+	_focus = randf_range(3.0, 6.0)
+	var near := list[0] if global_position.distance_squared_to(list[0].global_position) < global_position.distance_squared_to(list[1].global_position) else list[1]
+	return near if randf() < 0.7 else list[0] if near == list[1] else list[1]
+
+
 ## 가까이에 분신이 있으면 그쪽에 속는다. 보스는 속지 않는다.
 func _pick_target() -> Combatant:
-	var best: Combatant = get_tree().get_first_node_in_group(&"player")
+	var best := _hero()
 	if data.rank >= EnemyData.Rank.BOSS:
 		return best
 	for decoy: Combatant in get_tree().get_nodes_in_group(&"decoys"):
@@ -301,6 +340,9 @@ func _pick_target() -> Combatant:
 
 
 func _process_engage(dt: float) -> void:
+	if echo:
+		_shadow(dt)
+		return
 	_target = _pick_target()
 	if not is_instance_valid(_target) or _target.is_dead:
 		_steer(Vector3.ZERO, dt)
@@ -423,6 +465,8 @@ func _start_attack(attack: AttackData) -> void:
 	_move = Vector3.ZERO
 	_cooldowns[attack.id] = attack.cooldown
 	_enter(State.WINDUP)
+	if Coop.leads() and net_id >= 0:
+		Coop.show_strike(self, attack, _target)
 	if attack.special:
 		AttackPowers.begin(self, attack, _target)
 	face_direction(_target.global_position - global_position, 0.7)
@@ -536,6 +580,9 @@ func _process_strike(dt: float) -> void:
 
 
 func _finish_attack() -> void:
+	if echo:
+		_enter(State.ENGAGE)
+		return
 	if _attack.follow_up and _attack.special != &"counter" and is_instance_valid(_target) and not _target.is_dead:
 		_start_attack(_attack.follow_up)
 		return
@@ -550,7 +597,7 @@ func on_landed(target: Combatant, dealt: float) -> void:
 		AttackPowers.landed(self, _attack, target)
 	var trait_data := affix_data()
 	if trait_data.has("leech"):
-		heal(maxf(dealt * 3.0, max_health * trait_data.leech * 0.2))
+		_drink(maxf(dealt * 3.0, max_health * trait_data.leech * 0.2))
 		Vfx.explosion(global_position, 0.8, trait_data.color)
 	if trait_data.has("chill"):
 		target.statuses.add_chill(trait_data.chill)
@@ -565,9 +612,9 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 ## 떠밀려 떨어지면 다치고 비틀거린다.
 func _on_landed_down() -> void:
 	super()
-	if data.rank >= EnemyData.Rank.MINIBOSS:
+	if echo or data.rank >= EnemyData.Rank.MINIBOSS:
 		return
-	drain(max_health * FALL_DAMAGE, _target if is_instance_valid(_target) and _target is Player else null)
+	accept_drain(max_health * FALL_DAMAGE, _target if is_instance_valid(_target) and _target is Player else null)
 	if not is_dead:
 		_stagger(1.1)
 	Sfx.play(&"hit_heavy", -7.0)
@@ -586,7 +633,13 @@ func _on_hurt(info: DamageInfo) -> void:
 	if state == State.WINDUP and _attack.special == &"counter" and info.kind == DamageInfo.Kind.MELEE and not info.is_proc:
 		_riposte()
 		return
-	if _is_answered(info):
+	if is_instance_valid(info.source) and info.source.echo:
+		# 맞받아쳤는지는 때린 이의 화면이 정한다.
+		if info.answered:
+			Vfx.explosion(global_position + forward() * body_radius, 2.6, COUNTER_COLOR)
+			on_countered()
+			return
+	elif _is_answered(info):
 		_countered()
 		return
 	if data.splits and not _split and room and health <= max_health * 0.5:
@@ -638,13 +691,13 @@ func _on_pit(at: Vector3) -> void:
 	var sink := visual.create_tween().set_parallel()
 	if data.rank < EnemyData.Rank.ELITE and affix == &"":
 		_swallowed = true
-		drain(health, killer)
+		accept_drain(health, killer)
 		sink.tween_property(visual, "position", visual.position + from + from.normalized() * 0.7 + Vector3.DOWN * (deep + 2.2), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		sink.tween_property(visual, "rotation:x", 1.1, 0.5)
 		sink.chain().tween_callback(visual.hide)
 		return
 	_wary = Pit.WARY
-	drain(max_health * Pit.HURT, killer)
+	accept_drain(max_health * Pit.HURT, killer)
 	if is_dead:
 		return
 	_stagger(1.2)
@@ -657,6 +710,9 @@ func _on_slam(at: Vector3) -> void:
 	if _slam_wait > 0.0 or not (is_instance_valid(_pushed_by) and _pushed_by is Player):
 		return
 	_slam_wait = 0.8
+	if _pushed_by.echo:
+		Coop.relay("slam", [net_id, at])
+		return
 	_pushed_by.augments.slam(self, at)
 
 
@@ -666,6 +722,8 @@ func _tumbles() -> bool:
 
 
 func _stagger(seconds: float) -> void:
+	if net_id >= 0:
+		Coop.relay("reel", [net_id, seconds])
 	_cancel_attack()
 	_poise = max_poise()
 	_stagger_time = seconds
@@ -758,7 +816,7 @@ func _hop_back(offset: Vector3) -> void:
 func _regenerate(dt: float) -> void:
 	_since_hurt += dt
 	var rate := data.regen + extra_regen
-	if rate <= 0.0 or is_dead or _since_hurt < REGEN_DELAY or statuses.is_burning() or health >= max_health:
+	if echo or rate <= 0.0 or is_dead or _since_hurt < REGEN_DELAY or statuses.is_burning() or health >= max_health:
 		return
 	heal(max_health * rate * dt)
 	_regen_sparkle -= dt
@@ -785,7 +843,8 @@ func _on_partner_died(who: Combatant, _info: DamageInfo) -> void:
 	_speed_scale *= 1.35
 	attack_power *= 1.25
 	_pause = 0.0
-	heal(max_health * 0.3)
+	if not echo:
+		heal(max_health * 0.3)
 	visual.flash(data.rim_color, 1.0)
 	Sfx.play(&"roar", -4.0)
 	Events.region_warning.emit("남은 하나가 격노한다", data.display_name, 1.8, data.rim_color)
@@ -801,6 +860,238 @@ func _burst() -> void:
 		if is_instance_valid(host) and host.is_inside_tree():
 			Sfx.play(&"explosion", -4.0)
 			Hazard.blast(host, spot, 2.5, ratio, Color(1.0, 0.5, 0.15), 8.0))
+
+
+# --- 협동: 다른 기기의 적을 비춘다 ---
+
+func was_swallowed() -> bool:
+	return _swallowed
+
+
+## 방을 연 쪽이 알려 준 모습. owed는 아직 저쪽이 받아 적지 못한 내 타격의 합이다.
+func mirror(news: PackedFloat32Array, owed: float) -> void:
+	var at := Vector3(news[1], 0, news[2])
+	_told_way = ((at - _told_at) / maxf(_told_age, 0.03)).limit_length(16.0) if _told_at != Vector3.INF else Vector3.ZERO
+	_told_at = at
+	_told_age = 0.0
+	_told_facing = news[3]
+	_told_state = int(news[4]) as State
+	max_health = maxf(1.0, news[6])
+	health = clampf(news[5] - owed, 1.0, max_health)
+	health_changed.emit(health, max_health)
+	(statuses as MirrorStatus).mirror(news)
+	if state == State.PATROL and _told_state != State.PATROL:
+		_enter(State.ENGAGE)
+
+
+## 시련처럼 이 화면에서 따로 움직이는 동안에는 저쪽의 자리를 따르지 않는다.
+func _is_anchored() -> bool:
+	return false
+
+
+func move_with(desired: Vector3, dt: float) -> void:
+	if not echo:
+		super(desired, dt)
+		return
+	drift = Vector3.ZERO
+	wade = 1.0
+	_told_age += dt
+	var before := global_position
+	if _told_at != Vector3.INF and not _is_anchored():
+		var gap := _told_at + _told_way * minf(_told_age, 0.18) - global_position
+		gap.y = 0.0
+		if gap.length() > 5.0:
+			global_position = _told_at
+			_floor = Ground.height(_told_at)
+			before = global_position
+			reset_physics_interpolation()
+		else:
+			global_position += gap * (1.0 - exp(-13.0 * dt))
+	global_position.y = 0.0
+	velocity = (global_position - before) / maxf(dt, 0.001)
+	_move = _move.lerp(velocity, 1.0 - exp(-12.0 * dt))
+	_follow_ground(dt)
+
+
+func _shadow(dt: float) -> void:
+	move_with(Vector3.ZERO, dt)
+	face_direction(Vector3(sin(_told_facing), 0, cos(_told_facing)), 10.0 * dt)
+	_animate_walk()
+
+
+func attack_named(id: StringName) -> AttackData:
+	for attack in data.attacks:
+		var next := attack
+		for link in 6:
+			if next == null:
+				break
+			if next.id == id:
+				return next
+			next = next.follow_up
+	return null
+
+
+## 저쪽에서 시작한 공격을 이 화면에서도 펼친다. 닿았는지는 이 화면이 정한다.
+func strike_as_told(id: StringName, target: Combatant, at: Vector3, facing_angle: float, dice: int) -> void:
+	var attack := attack_named(id)
+	if attack == null:
+		return
+	if state in [State.WINDUP, State.STRIKE]:
+		_cancel_attack()
+	_told_at = at * Vector3(1, 0, 1)
+	_told_way = Vector3.ZERO
+	_told_age = 0.0
+	_target = target
+	_facing = facing_angle
+	visual.rotation.y = _facing
+	seed(dice)
+	_start_attack(attack)
+
+
+func perish(killer: Combatant, swallowed: bool, at: Vector3) -> void:
+	if is_dead:
+		return
+	is_dead = true
+	health = 0.0
+	_swallowed = _swallowed or swallowed
+	if not _swallowed and (at - global_position).slide(Vector3.UP).length() < 5.0:
+		global_position = at * Vector3(1, 0, 1)
+	var info := DamageInfo.new()
+	info.source = killer
+	info.direction = -forward()
+	_on_death(info)
+	Events.combatant_died.emit(self, info)
+
+
+## 저쪽에서 구덩이에 떨어졌다.
+func sink_as_told(at: Vector3) -> void:
+	_inside = global_position
+	_on_pit(at)
+
+
+func receive_hit(info: DamageInfo) -> int:
+	if is_instance_valid(info.source) and info.source.echo:
+		return DamageInfo.Result.EVADED if is_dead or _filter_hit(info) != DamageInfo.Result.HIT else DamageInfo.Result.ECHO
+	return _claim_hit(info) if echo else super(info)
+
+
+## 비친 적을 때렸다. 이 화면에서 셈하고 방을 연 쪽에 알린다. 환경이 준 피해는 저쪽이 셈한다.
+func _claim_hit(info: DamageInfo) -> int:
+	if is_dead or info.source == null:
+		return DamageInfo.Result.EVADED
+	info.source.prepare_hit(info, self)
+	var result := _filter_hit(info)
+	var dealt := 0.0
+	if result == DamageInfo.Result.HIT:
+		dealt = _absorb(DamageInfo.mitigate(info.amount, defense) * taken_multiplier() * statuses.vulnerability(), info)
+		health = maxf(1.0, health - dealt)
+		health_changed.emit(health, max_health)
+		visual.flash()
+		apply_hitstop(info.hitstop)
+		info.answered = _is_answered(info)
+		statuses.apply(info)
+		Coop.show_hit(self, info, dealt)
+		if info.answered:
+			Coop.hush += 1
+			_countered()
+			Coop.hush -= 1
+		info.source.on_landed(self, dealt)
+	Events.hit_landed.emit(info, self, result, dealt)
+	return result
+
+
+## 동료의 화면에서 셈이 끝난 타격을 받아 적는다.
+func accept_hit(info: DamageInfo, dealt: float) -> void:
+	if is_dead or state == State.SPAWN:
+		return
+	_suffer(info, dealt)
+	Events.hit_landed.emit(info, self, DamageInfo.Result.HIT, dealt)
+
+
+## 누구의 것인지 따지지 않고 깎는다. 비친 적의 체력은 방을 연 쪽만 깎는다.
+func accept_drain(amount: float, from: Combatant) -> void:
+	if not echo:
+		super.drain(amount, from)
+
+
+func _tick_status(delta: float) -> void:
+	if not is_dead:
+		accept_drain(statuses.advance(delta) * taken_multiplier(), statuses.source())
+
+
+## 비친 적은 저쪽이 알려 준 자리에만 있다.
+func _keep_inside() -> void:
+	if not echo:
+		super()
+
+
+func accept_shove(force: Vector3, from: Combatant) -> void:
+	_pushed_by = from
+	super.shove(force)
+
+
+func drain(amount: float, source: Combatant = null) -> void:
+	if is_instance_valid(source) and source.echo:
+		return
+	if not echo:
+		super(amount, source)
+		return
+	if source == null or is_dead or amount <= 0.0:
+		return
+	health = maxf(1.0, health - amount)
+	health_changed.emit(health, max_health)
+	Events.status_damage.emit(self, amount)
+	Coop.show_drain(self, amount)
+
+
+func sear(ratio: float, element: AttackData.Element, power: float) -> void:
+	if not echo:
+		super(ratio, element, power)
+
+
+func shove(force: Vector3) -> void:
+	if echo:
+		Coop.relay("shove", [net_id, force])
+	else:
+		super(force)
+
+
+## 동료의 소용돌이는 방을 연 쪽에도 비쳐 있어 저쪽에서 당긴다.
+func push(flow: Vector3) -> void:
+	if not echo:
+		super(flow)
+
+
+func heal(amount: float) -> void:
+	if not echo:
+		super(amount)
+
+
+## 때려서 얻는 회복. 맞은 이의 화면에서 일어나므로 알려야 한다.
+func _drink(amount: float) -> void:
+	if echo:
+		Coop.relay("mend", [net_id, amount])
+	else:
+		heal(amount)
+
+
+## 헤어져 혼자 남았다. 이제부터 이 화면이 이 적을 움직인다.
+func come_alive() -> void:
+	if is_dead:
+		return
+	max_health /= Coop.TOUGH
+	health = clampf(health / Coop.TOUGH, 1.0, max_health)
+	health_changed.emit(health, max_health)
+	net_id = -1
+	_target = get_tree().get_first_node_in_group(&"player")
+	if not echo:
+		return
+	statuses = (statuses as MirrorStatus).inherit()
+	echo = false
+	_inside = global_position
+	_pause = 0.8
+	if state == State.PATROL:
+		_patrol_goal = global_position
 
 
 func _process_dead(dt: float) -> void:

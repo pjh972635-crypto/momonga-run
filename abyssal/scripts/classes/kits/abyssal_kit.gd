@@ -64,7 +64,7 @@ func on_secondary(_attack: AttackData) -> void:
 
 ## center 쪽으로 끌어당긴다. share 1이면 거의 한가운데까지 온다.
 func drag(target: Combatant, center: Vector3, share: float) -> void:
-	if target.is_dead:
+	if target.is_dead or player.echo:
 		return
 	var way := (center - target.global_position) * Vector3(1, 0, 1)
 	var gap := maxf(0.0, way.length() - 0.6)
@@ -75,7 +75,7 @@ func drag(target: Combatant, center: Vector3, share: float) -> void:
 
 func gaze(target: Combatant, seconds: float) -> void:
 	if not is_gazed(target):
-		WatchMark.put(target, seconds)
+		WatchMark.put(target, self)
 	_gazed[target.get_instance_id()] = maxf(seconds, _gazed.get(target.get_instance_id(), 0.0))
 
 

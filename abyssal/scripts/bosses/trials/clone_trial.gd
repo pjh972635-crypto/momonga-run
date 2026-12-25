@@ -26,6 +26,7 @@ func _begin() -> void:
 		var shell := Node3D.new()
 		var fake := Breakable.create(shell, Vector3(1.3, 2.4, 1.3), 1, color, false)
 		fake.sound = &"warp"
+		fake.shared = false
 		fake.add_to_group(&"wards")
 		get_parent().add_child(fake)
 		fake.global_position = spots[i]

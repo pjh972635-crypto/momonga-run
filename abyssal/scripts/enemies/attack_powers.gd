@@ -86,7 +86,7 @@ static func landed(user: Enemy, attack: AttackData, target: Combatant) -> void:
 		&"root":
 			target.statuses.hold(0.75)
 			Vfx.shatter(target.global_position, Color(0.4, 0.6, 0.2), 8)
-		&"drain": user.heal(user.max_health * 0.05)
+		&"drain": user._drink(user.max_health * 0.05)
 
 
 # --- 먹 ---

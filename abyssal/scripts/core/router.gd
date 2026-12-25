@@ -89,6 +89,8 @@ func go(scene: String, fade := 0.35) -> void:
 		_title.text = PrologueStage.SETS[Profile.class_id].name if tale else Run.region().display_name
 		_tip.text = "%s   %s" % [StoryData.of(Profile.class_id).hero, StoryData.of(Profile.class_id).epithet] if tale else TIPS.pick_random()
 		tween.parallel().tween_property(_card, "modulate:a", 1.0, fade)
+	if scene != DUNGEON:
+		Coop.went("hub" if scene == HUB else "away")
 	await tween.finished
 	# 장면을 읽는 동안에는 화면이 멈춘다. 글이 먼저 그려지게 한다.
 	await get_tree().process_frame
@@ -101,6 +103,9 @@ func go(scene: String, fade := 0.35) -> void:
 	var stage := get_tree().current_scene as Stage
 	if stage and stage.player:
 		await Vfx.warm_up(stage.player.global_position, stage.player.class_data)
+	if Coop.is_on() and not Coop.together:
+		_tip.text = "동료가 도착하기를 기다린다"
+		await Coop.gather()
 	busy = false
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var out := create_tween().set_parallel()

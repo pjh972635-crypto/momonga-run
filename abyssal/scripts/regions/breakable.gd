@@ -17,6 +17,8 @@ class Shell extends CharacterVisual:
 		pass
 
 
+## 협동에서 한 사람이 부수면 상대의 화면에서도 부서지는가.
+var shared := true
 var debris := Color(0.6, 0.86, 1.0)
 var sound: StringName = &"ice_break"
 
@@ -39,6 +41,7 @@ func _assemble(size: Vector3, hits: int, color: Color, blocks: bool) -> void:
 	node.body_radius = maxf(size.x, size.z) * 0.42
 	node.collision_layer = MeleeQuery.ENEMY
 	node.collision_mask = 0
+	node.add_to_group(&"breakables")
 	node.visual = Shell.new()
 	node.add_child(node.visual)
 	node.add_child(_mesh)
@@ -74,6 +77,8 @@ func _add_shape(body: CollisionObject3D, size: Vector3) -> void:
 func receive_hit(info: DamageInfo) -> int:
 	if is_dead or info.is_proc:
 		return DamageInfo.Result.EVADED
+	if info.source and info.source.echo:
+		return DamageInfo.Result.ECHO
 	health -= 1.0
 	Sfx.play(sound, -8.0)
 	Vfx.shatter(global_position, debris, 6)
@@ -81,6 +86,8 @@ func receive_hit(info: DamageInfo) -> int:
 	tween.tween_property(_mesh, "position:x", 0.07, 0.04)
 	tween.tween_property(_mesh, "position:x", 0.0, 0.08)
 	if health <= 0.0:
+		if shared:
+			Coop.relay("broke", [global_position])
 		shatter()
 	return DamageInfo.Result.HIT
 

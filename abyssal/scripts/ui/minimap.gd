@@ -97,6 +97,10 @@ func _draw() -> void:
 			draw_circle(spot.call(foe.global_position), (4.5 if foe.data.rank >= EnemyData.Rank.ELITE else 2.8) * grow, Color(1.0, 0.32, 0.26), true, -1.0, true)
 	for mark: Array in _stage.landmarks():
 		OrnateBox._diamond(get_canvas_item(), spot.call(mark[0]), 5.0 * grow, mark[1])
+	if Coop.is_on() and is_instance_valid(Coop.mate):
+		var mate: Vector2 = spot.call(Coop.mate.global_position)
+		draw_circle(mate, 5.5 * grow, Color(0, 0, 0, 0.8), true, -1.0, true)
+		draw_circle(mate, 4.0 * grow, Color(1.0, 0.4, 0.35) if Coop.mate.is_dead else Coop.mate.tone(), true, -1.0, true)
 	_draw_target(spot, grow)
 	var facing := _stage.player.forward()
 	var dir := Vector2(facing.x, facing.z).rotated(deg_to_rad(45.0))

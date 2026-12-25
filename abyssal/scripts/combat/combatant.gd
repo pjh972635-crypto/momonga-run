@@ -26,6 +26,8 @@ var body_radius := 0.45
 var is_dead := false
 var visual: CharacterVisual
 var statuses := StatusEffects.new(self)
+## 협동에서 다른 기기가 셈하는 이의 그림자인가.
+var echo := false
 
 ## 부술 수 있는 벽처럼 스스로 시야를 막는 대상.
 var is_structure := false
@@ -93,6 +95,10 @@ func apply_hitstop(seconds: float) -> void:
 		visual.set_frozen(true)
 
 
+func facing() -> float:
+	return _facing
+
+
 func forward() -> Vector3:
 	return Vector3(sin(_facing), 0, cos(_facing))
 
@@ -117,24 +123,29 @@ func receive_hit(info: DamageInfo) -> int:
 	var dealt := 0.0
 	if result == DamageInfo.Result.HIT:
 		dealt = _absorb(DamageInfo.mitigate(info.amount, defense) * taken_multiplier() * statuses.vulnerability(), info)
-		health = maxf(0.0, health - dealt)
-		health_changed.emit(health, max_health)
-		_knock = info.direction * info.knockback
-		if is_instance_valid(info.source):
-			_pushed_by = info.source
-		visual.flash()
-		apply_hitstop(info.hitstop)
-		if health <= 0.0 and not _cheat_death():
-			is_dead = true
-			_on_death(info)
-			Events.combatant_died.emit(self, info)
-		else:
-			_on_hurt(info)
-			statuses.apply(info)
+		_suffer(info, dealt)
 	if result == DamageInfo.Result.HIT and is_instance_valid(info.source):
 		info.source.on_landed(self, dealt)
 	Events.hit_landed.emit(info, self, result, dealt)
 	return result
+
+
+## 셈이 끝난 피해를 몸에 새긴다.
+func _suffer(info: DamageInfo, dealt: float) -> void:
+	health = maxf(0.0, health - dealt)
+	health_changed.emit(health, max_health)
+	_knock = info.direction * info.knockback
+	if is_instance_valid(info.source):
+		_pushed_by = info.source
+	visual.flash()
+	apply_hitstop(info.hitstop)
+	if health <= 0.0 and not _cheat_death():
+		is_dead = true
+		_on_death(info)
+		Events.combatant_died.emit(self, info)
+	else:
+		_on_hurt(info)
+		statuses.apply(info)
 
 
 ## 모든 일이 끝나 더는 다치지 않는다. 돌파한 뒤 남은 독에 쓰러지면 안 된다.

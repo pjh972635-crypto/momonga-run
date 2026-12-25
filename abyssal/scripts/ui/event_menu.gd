@@ -7,6 +7,10 @@ signal chosen(choice: Dictionary)
 var event: EventData
 
 
+func _init() -> void:
+	shelters = true
+
+
 func _fill() -> void:
 	var accent := Run.region().accent
 	var box := UiStyle.card(column, Vector2(860, 0), accent.darkened(0.35))

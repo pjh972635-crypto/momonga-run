@@ -19,6 +19,8 @@ const KINDS := {
 	&"mirror": preload("res://scripts/bosses/trials/mirror_trial.gd"),
 }
 const REACH := 13.0
+## 협동에서 내가 쓰러진 동안 동료를 기다리는 시간.
+const PATIENCE := 32.0
 
 var boss: Boss
 var player: Player
@@ -55,8 +57,14 @@ static func open(kind: StringName, user: Boss) -> BossTrial:
 func _physics_process(delta: float) -> void:
 	if over:
 		return
-	if not is_instance_valid(boss) or boss.is_dead or not is_instance_valid(player) or player.is_dead:
+	if not is_instance_valid(boss) or boss.is_dead or not is_instance_valid(player):
 		_close()
+		return
+	if player.is_dead:
+		# 쓰러져 있어도 동료의 시련이 끝날 때까지 보스를 붙들어 둔다.
+		age += delta
+		if boss.echo or not Coop.mate_stands() or age > PATIENCE:
+			_close()
 		return
 	age += delta
 	_run(delta)
@@ -108,7 +116,19 @@ func succeed(reward: float) -> void:
 		Run.stats.trials += 1
 	var user := boss
 	_close()
-	user.expose(reward)
+	user.expose(reward, true)
+
+
+## 동료가 먼저 풀었다.
+func share_win() -> void:
+	if over:
+		return
+	Events.toast.emit("동료가 시련을 넘었다", null, Color(0.6, 0.85, 1.0))
+	Sfx.play(&"parry", 0.0)
+	Vfx.explosion(boss.global_position, 3.4, Color(0.6, 0.85, 1.0))
+	if Run.active:
+		Run.stats.trials += 1
+	_close()
 
 
 func fail(ratio: float) -> void:

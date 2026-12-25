@@ -56,7 +56,7 @@ static func colors_of(who: Player) -> PackedColorArray:
 
 func _refresh() -> void:
 	var colors := colors_of(player)
-	var myth := Run.active and Run.boons.keys().any(func(id: StringName) -> bool: return Database.boon(id).tier == BoonData.Tier.MYTHIC)
+	var myth := player.has_myth()
 	var state := hash([colors, myth])
 	if state == _shown:
 		return

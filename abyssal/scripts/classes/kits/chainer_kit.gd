@@ -26,7 +26,7 @@ func status_text() -> String:
 # --- 묶기 ---
 
 func bind(target: Combatant, seconds: float) -> void:
-	if target.is_dead or target.is_structure:
+	if target.is_dead or target.is_structure or player.echo:
 		return
 	seconds += 0.6 * fx(&"ch_lock")
 	target.statuses.hold(seconds)
@@ -137,7 +137,7 @@ func _leap(target: Combatant) -> Vector3:
 
 ## center까지 끌어온다. 넉넉한 몸집은 조금 덜 끌린다.
 func reel(target: Combatant, center: Vector3, share: float) -> void:
-	if target.is_dead:
+	if target.is_dead or player.echo:
 		return
 	var way := (center - target.global_position) * Vector3(1, 0, 1)
 	target.shove(way * Combatant.KNOCKBACK_DAMPING * share * (0.1 if target.statuses.resists_control else 1.0))

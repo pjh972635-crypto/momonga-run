@@ -2,6 +2,8 @@ class_name ResultMenu
 extends Modal
 ## 탐험 정산 화면. 승리/사망 모두 거점으로 돌아간다.
 
+## 협동에서 다시 떠나지 못하는 까닭을 적는 줄.
+var note: Label
 var result: Dictionary
 
 
@@ -76,6 +78,17 @@ func _fill() -> void:
 	var back := UiStyle.primary(UiStyle.button("거점으로 귀환", Router.go.bind(Router.HUB)))
 	buttons.add_child(back)
 	back.grab_focus.call_deferred()
+	Coop.went("result")
+	if Coop.is_linked():
+		if Coop.hosting:
+			buttons.add_child(UiStyle.button("함께 한 번 더", func() -> void:
+				var why := Coop.depart(result.region)
+				if why:
+					Events.toast.emit(why, null, Color(1.0, 0.7, 0.45))
+					note.text = why))
+		note = UiStyle.label("%s 이어져 있다%s" % [UiStyle.particle(Coop.friend_name(), "과", "와"), "" if Coop.hosting else ". 방을 연 이가 길을 고르면 함께 떠난다"], UiStyle.BODY_FONT, 19, Coop.friend_color().lightened(0.2))
+		column.add_child(note)
+		return
 	buttons.add_child(UiStyle.button("다시 도전" if not result.victory else "한 번 더", Router.go.bind(Router.ENDLESS if result.region == Run.ENDLESS else Router.DUNGEON)))
 
 
