@@ -35,6 +35,10 @@ var _seat: WildPack
 var foil: Foil
 ## 마을에 열린 균열
 var siege: Siege
+## 세계 곳곳에 머무는 다른 주인공들과, 지금 함께 걷는 이
+var spots: Array[FellowSpot] = []
+var nooks: Dictionary[StringName, Vector2] = {}
+var fellow: Fellow
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -94,6 +98,7 @@ func _populate() -> void:
 	_roads()
 	_fires()
 	_heroes()
+	gather_fellows()
 	_trail()
 	_siege()
 	_quick_bar()
@@ -368,6 +373,58 @@ func _heroes() -> void:
 		stations.append({"title": statue.title(), "pos": statue.front(), "reach": 1.5, "kind": &"statue", "action": func() -> void: talk(statue.words(), Callable())})
 
 
+## 다른 주인공들을 제자리에 세운다. 함께 걷는 이는 곁에 따라온다.
+func gather_fellows() -> void:
+	var with := FellowData.chosen()
+	if with:
+		_nook(FellowData.of(with))
+	for spot in spots.duplicate():
+		if spot.fellow.id == with:
+			spots.erase(spot)
+			spot.leave()
+	if fellow and fellow.data.id != with:
+		remove_child(fellow)
+		fellow.queue_free()
+		fellow = null
+	if with and fellow == null:
+		fellow = Fellow.join(player, with, ui.hud.subtitles)
+	for who in FellowData.all():
+		if who.is_around() and who.id != with and not spots.any(func(s: FellowSpot) -> bool: return s.fellow == who):
+			var spot := FellowSpot.stand(self, who, _nook(who))
+			spots.append(spot)
+			villagers.append(spot)
+			add_child(spot)
+
+
+## 그 사람의 살림이 놓인 자리. 함께 떠난 뒤에도 살림은 남는다.
+func _nook(who: FellowData) -> Vector2:
+	if not nooks.has(who.id):
+		var at := _free_spot(who.place, 2.3)
+		nooks[who.id] = at
+		var home := RegionProps.node("gen_nook_" + who.id)
+		home.position = WorldPlan.flat(at) + Vector3(-1.75, 0, 0.75)
+		home.rotation.y = PI * 0.25
+		add_child(home)
+		var body := StaticBody3D.new()
+		body.collision_layer = MeleeQuery.WORLD
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.6, 2.0, 1.1)
+		shape.shape = box
+		shape.position.y = 1.0
+		body.add_child(shape)
+		home.add_child(body)
+	return nooks[who.id]
+
+
+func _part() -> void:
+	var words := fellow.data.lines("wait")
+	FellowData.part()
+	Profile.save()
+	gather_fellows()
+	ui.hud.subtitles.say(words)
+
+
 ## 직업마다의 발자취. 돌파한 지역이 늘면 세계 어딘가에 하나씩 드러난다.
 func _trail() -> void:
 	var story := StoryData.of(Profile.class_id)
@@ -443,12 +500,12 @@ func _on_foil_won(_pack: WildPack) -> void:
 
 
 ## 시설과 사람에게 가리지 않는 빈 자리.
-func _free_spot(place: StringName) -> Vector2:
+func _free_spot(place: StringName, wide := 1.5) -> Vector2:
 	var home: Dictionary = WorldPlan.PLACES[place]
 	for ring: float in [0.42, 0.58, 0.72, 0.28, 0.86]:
 		for i in 12:
 			var pos: Vector2 = home.pos + Vector2.from_angle(TAU * i / 12.0 + 0.6) * home.radius * ring
-			if terrain.data.openness(pos) > 1.5 and terrain.is_clear(pos, 1.5) and not stations.any(func(s: Dictionary) -> bool: return Vector2(s.pos.x, s.pos.z).distance_to(pos) < s.reach + 1.6):
+			if terrain.data.openness(pos) > wide and terrain.is_clear(pos, wide) and not stations.any(func(s: Dictionary) -> bool: return Vector2(s.pos.x, s.pos.z).distance_to(pos) < s.reach + 1.6):
 				return pos
 	return home.pos
 
@@ -506,6 +563,8 @@ func _sit(pos: Vector3) -> void:
 		extras.append(["아침까지 쉰다", _rest_until.bind(DayTime.MORNING)])
 	if not DayTime.is_night(Profile.hour):
 		extras.append(["밤까지 쉰다   ·   밤의 무리는 사납지만 더 많이 떨군다", _rest_until.bind(21.5)])
+	if fellow:
+		extras.append(["%s 여기서 헤어진다" % UiStyle.particle(fellow.title(), "과", "와"), _part])
 	talk(lines, Callable(), extras)
 
 

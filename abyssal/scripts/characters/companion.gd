@@ -5,7 +5,8 @@ extends Node3D
 const RATE := 5.0
 const REST := Vector3(-0.72, 1.5, 0.12)
 
-var player: Player
+## 따라다니는 이: 주인공이나 동행
+var player: Combatant
 var subtitles: Subtitles
 var _name := ""
 var _tone := Color.WHITE
@@ -20,7 +21,7 @@ var _look := 0.0
 var _danger := false
 
 
-static func create(story: StoryData, id: StringName, who: Player, voice: Subtitles) -> Companion:
+static func create(story: StoryData, id: StringName, who: Combatant, voice: Subtitles) -> Companion:
 	var node := Companion.new()
 	node.name = "Companion"
 	node.player = who
@@ -31,6 +32,19 @@ static func create(story: StoryData, id: StringName, who: Player, voice: Subtitl
 	node._paint = RegionProps.material(0.45, true)
 	node._shape.material_override = node._paint
 	node._shape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## 제자리에 머무는 주인공 곁에 떠 있는 모습. 따라다니지 않는다.
+static func idle(id: StringName) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = shape(id)
+	node.material_override = RegionProps.material(0.45, true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.ready.connect(func() -> void:
+		var bob := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		bob.tween_property(node, "position:y", 0.09, 1.1).as_relative()
+		bob.tween_property(node, "position:y", -0.09, 1.1).as_relative())
 	return node
 
 

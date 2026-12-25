@@ -63,6 +63,8 @@ var requests: Dictionary = {}
 var story: Dictionary = {}
 ## 다음 탐험에 가져갈 채비 (FareData의 id)
 var fare := ""
+## 직업 -> 그 여정에 함께하는 다른 주인공
+var fellows: Dictionary = {}
 ## 다음 탐험에 걸 맹약. Vow.TABLE의 이름.
 var vows: Array[StringName] = []
 ## 지역 id -> 맹약을 걸고 돌파한 가장 큰 무게
@@ -106,6 +108,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	fare = ""
 	vows.clear()
 	vow_best = {}
+	fellows = {}
 	story = {}
 	save()
 	changed.emit()
@@ -133,7 +136,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "vows": vows, "vow_best": vow_best}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "fellows": fellows, "vows": vows, "vow_best": vow_best}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -240,6 +243,11 @@ func _apply(data: Dictionary) -> bool:
 		if Vow.TABLE.has(StringName(str(vow))) and not vows.has(StringName(str(vow))):
 			vows.append(StringName(str(vow)))
 	vow_best = _ints(_map(data.get("vow_best")))
+	fellows = {}
+	var walkers := _map(data.get("fellows"))
+	for who: Variant in walkers:
+		if FellowData.of(StringName(str(walkers[who]))):
+			fellows[str(who)] = str(walkers[who])
 	story = {}
 	var told := _map(data.get("story"))
 	for owner_class: String in told:

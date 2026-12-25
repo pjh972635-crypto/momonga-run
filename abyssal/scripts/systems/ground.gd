@@ -147,11 +147,13 @@ func _on_node_added(node: Node) -> void:
 	if parent == _host or parent.has_meta(&"ground") or parent is CombatRoom:
 		if node is Camera3D or node is CameraRig or node is DungeonBuilder or node is CombatRoom or node is RegionWeather or node.has_meta(&"grounded"):
 			return
-		_lift.call_deferred(node)
+		_lift.call_deferred(node.get_instance_id())
 
 
-func _lift(node: Node3D) -> void:
-	if not is_instance_valid(node) or not node.is_inside_tree() or node.has_meta(&"grounded"):
+## 붙자마자 사라지는 것도 있어 번호로 찾는다.
+func _lift(id: int) -> void:
+	var node := instance_from_id(id) as Node3D
+	if node == null or not node.is_inside_tree() or node.has_meta(&"grounded"):
 		return
 	node.set_meta(&"grounded", true)
 	raise(node, height(node.global_position))

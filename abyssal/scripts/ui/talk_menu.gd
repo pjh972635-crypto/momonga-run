@@ -27,6 +27,8 @@ var _options: VBoxContainer
 var _hero_face: ModelPreview
 var _guest_face: ModelPreview
 var _partner_face: ModelPreview
+## 마주 선 주인공의 짝
+var _second_face: ModelPreview
 var _emblem: TextureRect
 var _halo: TextureRect
 var _plate: Panel
@@ -119,10 +121,21 @@ func _portraits() -> void:
 		_partner_face.close_up(-22.0)
 		_plate.add_child(_partner_face)
 		_partner_face.present_shape(Companion.shape(Profile.class_id), 0.75 if Profile.class_id == &"mage" else 0.0)
-	for face: Control in [_hero_face, _guest_face, _partner_face]:
+	var other := _other_story()
+	if other:
+		_second_face = ModelPreview.create(FACE)
+		_second_face.close_up(-22.0)
+		_plate.add_child(_second_face)
+		_second_face.present_shape(Companion.shape(other.id), 0.75 if other.id == &"mage" else 0.0)
+	for face: Control in [_hero_face, _guest_face, _partner_face, _second_face]:
 		if face:
 			face.position = Vector2(4, 4)
 			face.size = FACE
+
+
+## 마주 선 이도 이야기의 주인공이면 그 이야기.
+func _other_story() -> StoryData:
+	return StoryData.of(guest.body) if guest and guest.id == StringName("fellow_" + guest.body) else null
 
 
 func _show_face(entry: Dictionary) -> void:
@@ -135,6 +148,9 @@ func _show_face(entry: Dictionary) -> void:
 	var partner: bool = story != null and entry.who == story.partner
 	if _partner_face:
 		_partner_face.visible = partner
+	if _second_face:
+		_second_face.visible = entry.who == _other_story().partner
+		partner = partner or _second_face.visible
 	_emblem.visible = not hero and not known and not partner
 	_halo.visible = not hero and not known
 	_halo.modulate = entry.color

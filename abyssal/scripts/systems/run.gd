@@ -64,6 +64,8 @@ var _done_before: Array[StringName] = []
 var tale := false
 ## 이번 탐험에 건 맹약 (Vow.TABLE의 이름)
 var vows: Array[StringName] = []
+## 함께 내려온 다른 주인공. 혼자면 빈 이름
+var fellow: StringName = &""
 
 
 func begin(new_seed := 0) -> void:
@@ -77,6 +79,7 @@ func begin(new_seed := 0) -> void:
 	gold = 0
 	pending_choices = 0
 	choice_levels.clear()
+	fellow = &"" if is_endless() else FellowData.chosen()
 	vows.clear()
 	if Vow.can_swear(region_id):
 		vows = Vow.fitting(region_id)
@@ -173,7 +176,7 @@ func finish_choice() -> void:
 
 
 func add_gold(amount: int, source := "사건") -> void:
-	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (1.0 + Vow.GOLD * Vow.weight())) if amount > 0 else amount
+	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (1.0 + Vow.GOLD * Vow.weight()) * (FellowData.SHARE if fellow else 1.0)) if amount > 0 else amount
 	gold += gained
 	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
@@ -236,6 +239,9 @@ func finish(victory: bool) -> Dictionary:
 	if victory and not is_endless():
 		Profile.wins += 1
 		Profile.record_clear(region_id)
+		if fellow:
+			FellowData.of(fellow).add_win()
+			Profile.tally("fellow_wins")
 		if vows:
 			reward = Vow.weight() * Vow.SHARDS
 			Profile.shards += reward

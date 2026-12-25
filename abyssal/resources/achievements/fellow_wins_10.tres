@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"fellow_wins_10"
+display_name = "둘이서 걷는 길"
+group = "region"
+order = 67
+goal = &"fellow_wins"
+goal_amount = 10
+gold = 3500
+shards = 50

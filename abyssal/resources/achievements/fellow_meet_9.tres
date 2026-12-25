@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"fellow_meet_9"
+display_name = "아홉 개의 이름"
+group = "region"
+order = 66
+goal = &"fellow_meet"
+goal_amount = 9
+gold = 3000
+shards = 40

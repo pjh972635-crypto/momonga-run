@@ -36,6 +36,9 @@ func _run() -> void:
 	get_tree().change_scene_to_file(Router.HUB)
 	await get_tree().scene_changed
 	var hub := get_tree().current_scene as HubStage
+	if _env("FELLOW", ""):
+		Profile.fellows = {String(Profile.class_id): _env("FELLOW", "")}
+		hub.gather_fellows()
 	hub.camera_rig.zoom = float(_env("ZOOM", "1.25"))
 	for at: String in String(_env("AT", "guild")).split(" "):
 		var pos := WorldPlan.center(StringName(at)) + Vector3(1.5, 0, 3.0) if WorldPlan.PLACES.has(StringName(at)) else Vector3(float(at.get_slice(",", 0)), 0, float(at.get_slice(",", 1)))
@@ -46,6 +49,19 @@ func _run() -> void:
 		for i in 14:
 			await get_tree().process_frame
 		match String(_env("WHAT", "")):
+			"nook":
+				# AT 대신 WITH에 적은 이의 자리로 간다.
+				var home: Vector2 = hub.nooks[StringName(at)]
+				hub.player.global_position = WorldPlan.flat(home) + Vector3(2.4, 0, 0.6)
+				hub.camera_rig.snap()
+				for i in 40:
+					await get_tree().process_frame
+			"fellow":
+				var who: FellowSpot = hub.spots.filter(func(f: FellowSpot) -> bool: return f.fellow.id == StringName(_env("WITH", "mage")))[0]
+				who.meet()
+				for i in int(_env("LINES", "0")):
+					hub.ui.modal.next()
+					hub.ui.modal.next()
 			"map":
 				hub._open_map()
 			"talk":

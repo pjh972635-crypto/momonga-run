@@ -12,6 +12,9 @@ const REVIVE_TIME := 12.0
 const SIZE := 0.82
 const COLOR := Color(0.55, 0.78, 1.0)
 const POWER := 0.45
+## 휘두르는 빠르기와 한 번 휘두른 뒤의 숨.
+const RATE := 0.8
+const REST := 0.55
 
 enum State { FOLLOW, SWING, HURT, DOWN, RISE }
 
@@ -52,15 +55,46 @@ func _ready() -> void:
 	add_child(shape)
 	visual = CharacterVisual.new()
 	add_child(visual)
+	_dress()
+	_sync()
+	health = max_health
+
+
+func _dress() -> void:
 	var data := _player.class_data
 	# 옷을 입히지 않은 기본 몸이라 스승과 한눈에 구별된다.
 	visual.setup(data.model, data.hidden_nodes, null, null, COLOR, SIZE)
 	for part in ["1H_Sword", "Badge_Shield", "Knight_Helmet"]:
 		visual.set_part_visible(part, true)
 	visual.loop(data.idle_anim)
-	_sync()
-	health = max_health
 	Vfx.explosion(global_position, 1.4, COLOR)
+
+
+func tone() -> Color:
+	return COLOR
+
+
+func _idle() -> StringName:
+	return _player.class_data.idle_anim
+
+
+## 할 일이 없을 때 서는 자리.
+func _beside() -> Vector3:
+	return _player.global_position - _player.forward() * 0.9 + _player.forward().cross(Vector3.UP) * 1.3
+
+
+## 싸우는 자리에서 살짝 비켜서는 걸음.
+func _shuffle() -> Vector3:
+	return Vector3.ZERO
+
+
+## 노리는 적에게서 얼마나 떨어져 서는가.
+func _stand_off() -> float:
+	return 1.5
+
+
+func _revives(_dt: float) -> bool:
+	return _time >= REVIVE_TIME
 
 
 ## 기사가 강해지면 함께 강해진다.
@@ -82,7 +116,7 @@ func _physics_process(delta: float) -> void:
 	_tick_status(dt)
 	match state:
 		State.DOWN:
-			if _time >= REVIVE_TIME and not _player.is_dead:
+			if _revives(dt) and not _player.is_dead:
 				_rise()
 		State.RISE:
 			if _time >= 0.9:
@@ -118,30 +152,30 @@ func _pick() -> Combatant:
 func _process_follow(dt: float) -> void:
 	_sync()
 	_target = _pick()
-	var goal := _player.global_position - _player.forward() * 0.9 + _player.forward().cross(Vector3.UP) * 1.3
+	var goal := _beside()
 	var stop := 0.6
 	if _target:
 		goal = _target.global_position
-		stop = 1.5 + _target.body_radius
+		stop = _stand_off() + _target.body_radius
 	if _player.global_position.distance_to(global_position) > 16.0:
 		global_position = _player.global_position
 		reset_physics_interpolation()
 	var offset := (goal - global_position) * Vector3(1, 0, 1)
-	if _target and offset.length() <= stop + 0.1:
+	if _target and offset.length() <= stop + 0.1 and MeleeQuery.has_line_of_sight(get_world_3d(), global_position, goal):
 		face_direction(offset, 10.0 * dt)
-		move_with(Vector3.ZERO, dt)
+		move_with(_shuffle(), dt)
 		if _rest <= 0.0:
 			_swing()
 		else:
-			visual.loop(_player.class_data.idle_anim)
-	elif offset.length() > stop:
+			visual.loop(_idle())
+	elif offset.length() > stop or _target:
 		var dir := _route(goal, dt)
 		face_direction(dir, 10.0 * dt)
 		move_with(dir * minf(SPEED, offset.length() * 4.0), dt)
 		visual.loop(&"Running_A", 1.0)
 	else:
 		move_with(Vector3.ZERO, dt)
-		visual.loop(_player.class_data.idle_anim)
+		visual.loop(_idle())
 
 
 func _route(goal: Vector3, dt: float) -> Vector3:
@@ -167,25 +201,29 @@ func _swing() -> void:
 	_attack.shake = 0.0
 	_enter(State.SWING)
 	_hit_done = false
-	visual.attack(_attack, 0.8)
+	visual.attack(_attack, RATE)
 	Sfx.play(&"swing", -14.0, 0.15)
 
 
 func _process_swing(dt: float) -> void:
 	move_with(Vector3.ZERO, dt)
-	var time := _time * 0.8
+	var time := _time * RATE
 	if not _hit_done and time >= _attack.windup:
 		_hit_done = true
-		Vfx.slash(visual, _attack, _attack.reach, Color(COLOR, 0.7))
-		for target in MeleeQuery.targets_in_arc(self, _attack.reach, _attack.arc_deg, MeleeQuery.ENEMY):
-			# 피해는 기사의 힘으로 계산하고 기사의 공적이 된다.
-			var info := DamageInfo.from_attack(_attack, _player, target.global_position)
-			info.is_proc = true
-			info.direction = ((target.global_position - global_position) * Vector3(1, 0, 1)).normalized()
-			target.receive_hit(info)
+		_land()
 	if time >= _attack.windup + _attack.active + _attack.recovery:
-		_rest = 0.55
+		_rest = REST
 		_enter(State.FOLLOW)
+
+
+func _land() -> void:
+	Vfx.slash(visual, _attack, _attack.reach, Color(tone(), 0.7))
+	for target in MeleeQuery.targets_in_arc(self, _attack.reach, _attack.arc_deg, MeleeQuery.ENEMY):
+		# 피해는 모험가의 힘으로 계산하고 모험가의 공적이 된다.
+		var info := DamageInfo.from_attack(_attack, _player, target.global_position)
+		info.is_proc = true
+		info.direction = ((target.global_position - global_position) * Vector3(1, 0, 1)).normalized()
+		target.receive_hit(info)
 
 
 ## 기사가 이 자리를 방패로 지키고 있는가.
@@ -225,7 +263,7 @@ func _rise() -> void:
 	reset_physics_interpolation()
 	_enter(State.RISE)
 	visual.once(&"Lie_StandUp", 0.9)
-	Vfx.explosion(global_position, 1.4, COLOR)
+	Vfx.explosion(global_position, 1.4, tone())
 
 
 ## 기사가 얻은 보호막의 힘을 나눠 받는다.

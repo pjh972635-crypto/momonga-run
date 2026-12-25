@@ -20,6 +20,12 @@ func _ready() -> void:
 	if OS.has_environment("REGION"):
 		Run.region_id = StringName(OS.get_environment("REGION"))
 	Profile.region_clears = {"crypt": 3, "frost": 1}
+	if OS.has_environment("FELLOW"):
+		Profile.story[String(Profile.class_id)] = {"world": 1, "prologue": 1}
+		for id in Database.table("regions"):
+			Profile.see("%s.won" % id)
+			Profile.see("%s.again" % id)
+		Profile.fellows = {String(Profile.class_id): OS.get_environment("FELLOW")}
 	Profile.save()
 	_go.call_deferred()
 

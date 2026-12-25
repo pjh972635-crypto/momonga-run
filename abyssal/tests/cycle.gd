@@ -178,6 +178,8 @@ func _tour() -> void:
 	DirAccess.copy_absolute(OS.get_environment("START"), Profile.path)
 	Profile.load_from_disk()
 	Profile.difficulty = int(_env("DIFFICULTY", 1))
+	if OS.has_environment("FELLOW"):
+		Profile.fellows = {_class(): OS.get_environment("FELLOW")}
 	Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
 	for region in RegionData.ordered():
 		if OS.has_environment("ONLY") and not OS.get_environment("ONLY").contains(String(region.id)):

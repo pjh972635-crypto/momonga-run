@@ -5,6 +5,9 @@ extends Stage
 ## 테스트용 고정 시드. 0이면 무작위.
 static var forced_seed := 0
 
+## 함께 내려온 다른 주인공
+var fellow: Fellow
+
 const TRACE_HEAL := 0.35
 const TRACE_TIME := 240.0
 const TRACE_POWER := 0.12
@@ -97,6 +100,8 @@ func _populate() -> void:
 	if not Profile.coached:
 		ui.hud.coach = Coach.start(self)
 	_swear()
+	if Run.fellow:
+		fellow = Fellow.join(player, Run.fellow, ui.hud.subtitles)
 	_narrate()
 
 
@@ -123,6 +128,17 @@ func _narrate() -> void:
 
 ## 처음 온 곳이면 첫마디를, 다시 온 곳이면 다시 온 이의 말을 한다. 맹약을 처음 건 날은 그 이야기부터.
 func _greet() -> void:
+	_first_words()
+	if fellow:
+		# 하던 말이 끝나면 동행이 한마디 보탠다.
+		while is_instance_valid(ui.hud.subtitles) and ui.hud.subtitles.is_talking():
+			await get_tree().create_timer(0.6, false).timeout
+			if not is_inside_tree():
+				return
+		fellow.say(String(region.id))
+
+
+func _first_words() -> void:
 	if Run.vows and _once("vow.take"):
 		return
 	if not Profile.has_seen("%s.won" % region.id):
@@ -505,6 +521,8 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	ui.hud.show_banner(region.clear_title, "귀환의 문이 열렸다")
 	if Run.vows:
 		_once("vow.kept")
+	if fellow and not fellow.is_dead:
+		fellow.say("win")
 	var portal := ExitPortal.new()
 	portal.position = room.center()
 	portal.on_enter = _complete

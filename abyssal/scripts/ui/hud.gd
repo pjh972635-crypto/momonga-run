@@ -279,6 +279,7 @@ func _draw() -> void:
 	if _player == null:
 		return
 	_draw_enemy_bars()
+	_draw_fellows()
 	_draw_numbers()
 	_draw_vitals()
 	if Run.active:
@@ -416,6 +417,28 @@ func _draw_enemy_bars() -> void:
 		_draw_status(enemy, pos + Vector2(0, bar.y + 9))
 		if elite:
 			_text(UiStyle.HEAD_FONT, pos + Vector2(bar.x * 0.5, -9), enemy.title(), 19, enemy.affix_data().get("color", Color(1.0, 0.75, 0.45)), true)
+
+
+## 동행의 머리 위: 다치면 체력, 쓰러지면 일으키는 만큼 차는 고리.
+func _draw_fellows() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for friend: Fellow in get_tree().get_nodes_in_group(&"fellows"):
+		var head := Ground.feet(friend) + Vector3.UP * (0.6 if friend.is_dead else 2.75)
+		if camera.is_position_behind(head):
+			continue
+		var pos := camera.unproject_position(head) - position
+		if friend.is_dead:
+			draw_circle(pos, 19, Color(0, 0, 0, 0.7), true, -1.0, true)
+			draw_arc(pos, 19, 0, TAU, 40, Color(1, 1, 1, 0.25), 3.0, true)
+			draw_arc(pos, 19, -PI * 0.5, -PI * 0.5 + TAU * friend.lifting, 40, friend.tone(), 4.5, true)
+			_text(UiStyle.HEAD_FONT, pos + Vector2(0, -28), "곁에 서서 %s 일으킨다" % UiStyle.particle(friend.title(), "을", "를"), 19, friend.tone().lightened(0.3), true)
+		elif friend.health < friend.max_health * 0.98:
+			var bar := Vector2(74, 6)
+			pos.x -= bar.x * 0.5
+			draw_rect(Rect2(pos - Vector2(2, 2), bar + Vector2(4, 4)), Color(0, 0, 0, 0.75))
+			draw_rect(Rect2(pos, Vector2(bar.x * friend.health / friend.max_health, bar.y)), Color(0.45, 0.8, 0.5))
 
 
 ## 체력바 아래의 상태이상 점: 화상(주황), 냉기(파랑), 출혈(중첩 수만큼 빨강), 속박(흰색).
