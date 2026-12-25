@@ -33,6 +33,14 @@ func _ready() -> void:
 		Profile.region_clears[String(region.id)] = 1
 	if OS.get_environment("REGION") == String(Run.DESCENT) and _env("NEW", 0) == 0:
 		Profile.descent = {String(id): {"runs": 1, "best": 3}}
+	if OS.has_environment("NIGHT"):
+		# 밤은 방을 연 쪽만 열어 둔다. 손님은 따라 내려간다.
+		Profile.night = int(_env("NIGHT", 0)) if _host else 0
+		Profile.descent = {String(id): {"runs": 1, "best": 3, "deep2": Night.MAX if _host else 0}}
+	Events.boss_rose.connect(func(boss: Boss) -> void:
+		var part := boss.health / boss.max_health
+		await get_tree().physics_frame
+		print("TOAST 두 번째 숨 %.2f 낫지 않는다=%s" % [part, (get_tree().current_scene as Stage).player.parched]))
 	DescentStage.first_step = int(_env("FROM", 1))
 	Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
 	Coop.set_meta(&"local", true)
@@ -164,7 +172,7 @@ func _play(round: int) -> void:
 			_outcome = "TIMEOUT goal=%s at=%s state=%s combat=%s modal=%s cleared=%s rooms=%s" % [bot._next_goal(player), player.global_position, player.state, stage.in_combat, stage.ui.is_open(), stage.cleared.keys(), stage.combat_rooms.values().map(func(r: CombatRoom) -> String: return "%d:%d:%d/%d:%d" % [r.room.id, r.state, r._wave, r._waves.size(), r._members.size()])]
 		await get_tree().process_frame
 	var stats := Run.stats
-	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d echoes=%d pair=%s did=%s" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got, Run.fortune.tally.echoes, Run.boons.keys().filter(func(id: StringName) -> bool: return Database.boon(id).asks == &"pair"), stage.player.pair.tally])
+	print("RESULT %s %s %s %s night=%d deep2=%s parched=%s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d echoes=%d pair=%s did=%s" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, Run.night, Profile.descent_record().get("deep2", 0), stage.player.parched, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got, Run.fortune.tally.echoes, Run.boons.keys().filter(func(id: StringName) -> bool: return Database.boon(id).asks == &"pair"), stage.player.pair.tally])
 	if not await _until(func() -> bool: return stage.ui.is_open() and stage.ui.modal is ResultMenu, 10.0):
 		_fail("정산 화면이 뜨지 않았다")
 		return

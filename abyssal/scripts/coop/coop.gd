@@ -914,6 +914,7 @@ func _hear_phase(id: int, phase: int, dice: int) -> void:
 func _hear_rose(id: int) -> void:
 	var boss := foe(id) as Boss
 	if boss and not boss.is_dead and boss.echo:
+		boss.health = boss.max_health * Night.RISE
 		boss.rise_again()
 
 
