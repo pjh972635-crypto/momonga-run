@@ -12,6 +12,7 @@ place = &"wreck"
 offset = Vector2(0.8,3.9)
 facing = 160.0
 body = &"rogue"
+face = &"abyssal"
 idle = &"Idle"
 height = 0.97
 talk = "아, 움직이지 마세요! …됐어요. 이제 움직여도 돼요. 방금 당신이 그림 왼쪽 귀퉁이에 들어갔어요.

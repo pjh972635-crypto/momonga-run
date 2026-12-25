@@ -12,6 +12,7 @@ place = &"ash_inn"
 offset = Vector2(-0.4,9.6)
 facing = 170.0
 body = &"knight"
+face = &"chainer"
 idle = &"Idle"
 height = 1.03
 talk = "돌지? 돌고 있지? 스무 해 만에 도는 거요. 재가 그치니 바람이 바람답게 불어.

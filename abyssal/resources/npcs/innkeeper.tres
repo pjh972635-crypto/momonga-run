@@ -12,6 +12,7 @@ place = &"ash_inn"
 offset = Vector2(2.6,-4.2)
 facing = 10.0
 body = &"warlock"
+face = &"rogue"
 idle = &"m/warlock_idle"
 height = 1.02
 talk = "어서 와. 물 한 잔에 금화 하나, 얘기는 공짜. 반대로 하는 집은 믿지 마.

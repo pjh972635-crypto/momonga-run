@@ -12,6 +12,7 @@ place = &"frost_village"
 offset = Vector2(2.6,-3.4)
 facing = 20.0
 body = &"cleric"
+face = &"shade"
 idle = &"m/cleric_idle"
 height = 1.0
 talk = "서리목까지 올라왔구나. 여기서는 말을 길게 하지 마라. 혀가 언다.

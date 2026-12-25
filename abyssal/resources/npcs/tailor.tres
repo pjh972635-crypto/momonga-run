@@ -12,6 +12,7 @@ place = &"guild"
 offset = Vector2(8.4,-4.6)
 facing = -30.0
 body = &"cleric"
+face = &"mage"
 idle = &"m/cleric_idle"
 height = 0.96
 talk = "어머, 그 옷 심연 냄새가 배었네. 거울 앞에 서 봐. 겉모습은 언제든 바꿀 수 있어. 속은 내 전문이 아니지만.

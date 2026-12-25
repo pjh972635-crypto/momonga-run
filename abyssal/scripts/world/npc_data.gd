@@ -2,6 +2,9 @@ class_name NpcData
 extends Resource
 ## 세계에 사는 사람. 만날 때마다 다음 이야기를 하고, 직업에 따라 다른 말을 건다.
 
+## 저마다의 머리색, 살빛, 옷색
+const FIGURE := "res://assets/characters/figures/npc_%s.png"
+
 @export var id: StringName
 @export var display_name := ""
 @export var role := ""
@@ -14,6 +17,10 @@ extends Resource
 ## 빌려 입는 직업의 몸과 옷
 @export var body: StringName = &"knight"
 @export var outfit: Texture2D
+## 얼굴을 빌려 올 직업. 비우면 몸의 직업을 따른다.
+@export var face: StringName
+## 모자나 두건을 쓰는가
+@export var covered := false
 @export var show_weapon := false
 @export var height := 1.0
 @export var idle: StringName = &"Idle"
@@ -32,6 +39,8 @@ func dress(visual: CharacterVisual) -> void:
 	visual.dress(wear, Database.item(wear.start_items[0]) if show_weapon else null)
 	if outfit:
 		visual.apply_texture(outfit)
+	visual.set_part_visible("Class_Hat", covered)
+	visual.wear_face(Database.player_class(face).body if face else null, FIGURE % id)
 	visual.scale = Vector3.ONE * height
 	visual.loop(idle)
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## 플레이어 겉모습: 직업 고유 장식 + 입은 장비 + 고른 외형을 한 모델에 입힌다.
 ## 게임, 직업 선택, 캐릭터 창, 분신이 모두 이것을 쓴다.
 
-const HATS: Array[String] = ["Mage_Hat", "Knight_Helmet", "Barbarian_Hat"]
+const HATS: Array[String] = ["Class_Hat", "Mage_Hat", "Knight_Helmet", "Barbarian_Hat"]
 ## 부위 장비가 몸의 어디를 바꾸는가. 모양은 SetProps가 세트별로 만든다.
 const SLOT_PARTS := {"armor": ["chest", "hips", "shoulder"], "gloves": ["arm"], "boots": ["leg"], "helmet": ["head"]}
 ## 지역마다 전용으로 만든 투구: [조각, 크기]. 없는 세트는 SetProps의 관을 쓴다.
@@ -12,7 +12,12 @@ const CROWNS := {
 	"ash": ["gen_ember_crown", 0.72], "grove": ["gen_antlers", 0.62], "origin": ["gen_star_crown", 0.46], "ink": ["gen_ink_hat", 0.8],
 }
 ## 옷자락이 넓은 직업은 허리 갑옷도 그만큼 벌어진다.
-const HIP_SPREAD := {&"mage": 1.16, &"cleric": 1.16, &"warlock": 1.16, &"abyssal": 1.12, &"rogue": 1.08, &"ranger": 1.08, &"chainer": 1.08}
+const HIP_SPREAD := {&"mage": 1.04, &"cleric": 1.04, &"warlock": 1.1, &"abyssal": 1.02, &"ranger": 1.0, &"chainer": 0.98}
+## 세트 조각은 옛 몸의 폭으로 그려져 있다. 새 몸의 굵기에 맞춰 줄인다: [가슴, 어깨, 팔, 다리]
+const FIT := {
+	&"knight": [0.8, 0.74, 0.84, 0.86], &"rogue": [0.74, 0.66, 0.76, 0.82], &"berserker": [0.84, 0.78, 0.9, 0.94], &"shade": [0.78, 0.72, 0.8, 0.86], &"warlock": [0.75, 0.68, 0.76, 0.82],
+	&"mage": [0.68, 0.6, 0.7, 0.78], &"ranger": [0.68, 0.6, 0.68, 0.8], &"cleric": [0.68, 0.6, 0.7, 0.78], &"abyssal": [0.68, 0.58, 0.68, 0.78], &"chainer": [0.68, 0.6, 0.7, 0.8],
+}
 ## 투구가 얹히는 높이. 모델마다 머리 모양이 다르다.
 const HEAD_TOP := {&"knight": 0.66, &"mage": 0.66, &"rogue": 0.74, &"ranger": 0.66, &"cleric": 0.66, &"berserker": 0.7, &"abyssal": 0.72, &"shade": 0.72, &"warlock": 0.7, &"chainer": 0.68}
 
@@ -59,6 +64,9 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 		if slot == "weapon":
 			weapon = item
 		for part in item.show_nodes:
+			if part.ends_with("_Cape"):
+				# 등은 직업마다 제 옷이 있다. 옛 망토는 외형으로 골랐을 때만 두른다.
+				continue
 			visual.set_part_visible(part, true)
 			shown_parts.append(part)
 		tiers[slot] = int(equipped[slot].get("rarity", 0))
@@ -67,7 +75,7 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 			if part == "head" and CROWNS.has(String(item.look)):
 				pieces[part][0] = CROWNS[String(item.look)][0]
 				pieces[part][1] *= CROWNS[String(item.look)][1]
-	_accent(pieces.has("shoulder"))
+	_accent()
 	_gear(pieces, picks.has("head"))
 	if picks.has("head"):
 		_head(picks.head)
@@ -98,22 +106,12 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 	visual.refresh_overlay()
 
 
-## 뒷모습만 봐도 직업을 알 수 있게 하는 등 장식. 등 외형을 고르면 자리를 내준다.
+## 몸과 따로 도는 장식. 직업의 생김새는 거의 모두 몸(tools/figure.gd)에 들어 있다. 등 외형을 고르면 자리를 내준다.
 func _signature() -> void:
 	match data.id:
-		&"knight":
-			# 긴 망토를 두른 갑옷이면 짧은 망토는 접는다. 겹치면 옆으로 비어져 나온다.
-			if "Knight_Cape" not in shown_parts:
-				_wear("chest", "mantle", Vector3.ZERO, Color(0.16, 0.3, 0.62), WearProps.GOLD, 0.2)
-		&"mage": _wear("chest", "tome", Vector3.ZERO, Color(0.24, 0.16, 0.5), Color(0.6, 0.55, 1.0), 1.4)
-		&"rogue": _wear("chest", "sheaths", Vector3.ZERO, Color(0.2, 0.16, 0.26), Color(0.86, 0.34, 1.0), 0.9)
+		&"rogue": _wear("chest", "sheaths", Vector3.ZERO, Color(0.2, 0.16, 0.26), Color(0.8, 0.3, 0.36), 0.5)
 		&"ranger": _wear("chest", "quiver", Vector3.ZERO, WearProps.LEATHER, Color(0.5, 0.85, 0.4), 0.1)
-		&"cleric": _wear("chest", "sunburst", Vector3.ZERO, WearProps.GOLD, Color(1.0, 0.86, 0.45), 1.1)
-		&"berserker": _wear("chest", "fangs", Vector3.ZERO, WearProps.BONE, Color(0.7, 0.16, 0.12), 0.2, 1.1)
-		&"abyssal": _wear("chest", "tentacles", Vector3.ZERO, Color(0.08, 0.3, 0.36), Color(0.25, 0.95, 0.85), 1.2)
-		&"shade": _wear("chest", "eclipse_ring", Vector3.ZERO, Color(0.12, 0.08, 0.2), Color(0.66, 0.34, 1.0), 1.7)
-		&"warlock": _wear("chest", "soul_jars", Vector3.ZERO, Color(0.3, 0.22, 0.2), Color(0.62, 1.0, 0.3), 1.8)
-		&"chainer": _wear("chest", "anchor", Vector3.ZERO, Color(0.36, 0.36, 0.42), Color(0.95, 0.55, 0.22), 0.4)
+		&"shade": _wear("chest", "eclipse_ring", Vector3.ZERO, Color(0.12, 0.08, 0.2), Color(0.66, 0.34, 1.0), 1.3, 0.86)
 
 
 ## 목걸이와 유물도 몸에 보인다.
@@ -212,35 +210,10 @@ func _wear(bone: String, piece: String, offset := Vector3.ZERO, base := Color.WH
 	return node
 
 
-## 옷이나 장비와 상관없이 직업을 알아보게 하는 장식.
-func _accent(armored: bool) -> void:
-	match data.id:
-		&"knight":
-			if not armored:
-				_pair("shoulder", "pauldron", Color(0.7, 0.74, 0.8), WearProps.GOLD, 0.15, 1.08)
-		&"mage":
-			_wear("chest", "elements", Vector3(0, 0.1, 0))
-		&"rogue":
-			_wear("chest", "scarf", Vector3(0, 0.02, 0), Color(0.72, 0.12, 0.16), Color(0.72, 0.12, 0.16))
-		&"ranger":
-			if not armored:
-				_pair("shoulder", "leaves", Color(0.2, 0.42, 0.16), Color(0.42, 0.6, 0.2), 0.0, 1.0)
-		&"cleric":
-			_wear("chest", "stole", Vector3(0, -0.05, 0), Color(0.92, 0.88, 0.78), WearProps.GOLD, 0.5)
-		&"berserker":
-			_shoulder(1.0, "fur", Color(0.36, 0.24, 0.17), Color.WHITE, 0.0, 1.05)
-			if not armored:
-				_shoulder(-1.0, "fur", Color(0.36, 0.24, 0.17), Color.WHITE, 0.0, 1.0)
-			_shoulder(1.0, "skull", WearProps.BONE, Color(0.9, 0.2, 0.12), 0.8, 0.85, 0.06)
-
-		&"abyssal":
-			_wear("chest", "lantern", Vector3.ZERO, Color(0.1, 0.3, 0.36), Color(0.45, 1.0, 0.88), 1.8)
-		&"shade":
-			_wear("head", "shade_eyes", Vector3.ZERO, Color(1.0, 0.3, 0.6), Color(1.0, 0.3, 0.6), 2.6)
-		&"warlock":
-			_wear("head", "skull_fire", Vector3.ZERO, Color(0.62, 1.0, 0.3), Color(0.62, 1.0, 0.3), 2.4)
-		&"chainer":
-			_wear("chest", "hip_chain", Vector3.ZERO, Color(0.6, 0.62, 0.7), Color(0.95, 0.55, 0.22), 0.1)
+## 옷이나 장비와 상관없이 곁에 떠 있는 것.
+func _accent() -> void:
+	if data.id == &"mage":
+		_wear("chest", "elements", Vector3(0, 0.1, 0))
 
 
 func _pair(bone: String, piece: String, base: Color, trim: Color, glow: float, scale: float) -> void:
@@ -255,7 +228,7 @@ func _pair(bone: String, piece: String, base: Color, trim: Color, glow: float, s
 ## 팔뼈는 아래를 향하므로 어깨 장식은 가슴에 붙여 바깥 위쪽으로 기울인다. side 1이 왼쪽.
 func _shoulder(side: float, piece: String, base: Color, trim: Color, glow: float, scale: float, lift := 0.0) -> void:
 	var tilt := Basis(Vector3.BACK, -side * 0.75)
-	var node := _wear("chest", piece, Vector3(side * 0.33, 0.29, -0.02) + tilt * Vector3(0, lift, 0), base, trim, glow, scale)
+	var node := _wear("chest", piece, Vector3(side * (0.235 + 0.1 * FIT[data.id][1]), 0.27, -0.02) + tilt * Vector3(0, lift, 0), base, trim, glow, scale)
 	node.basis = tilt * node.basis
 
 
@@ -263,11 +236,12 @@ func _gear(pieces: Dictionary, crowned: bool) -> void:
 	const BONES := {"shoulder": "shoulder", "arm": "lowerarm", "leg": "lowerleg"}
 	for part: String in BONES:
 		if pieces.has(part):
-			_pair(BONES[part], pieces[part][0], Color.WHITE, Color.WHITE, 0.0, pieces[part][1])
+			_pair(BONES[part], pieces[part][0], Color.WHITE, Color.WHITE, 0.0, pieces[part][1] * FIT[data.id][{"shoulder": 1, "arm": 2, "leg": 3}[part]])
 	if pieces.has("chest"):
-		_wear("chest", pieces.chest[0])
+		var girth: float = FIT[data.id][0]
+		_wear("chest", pieces.chest[0]).scale = Vector3(girth, 0.92, girth * 1.06)
 		var skirt := _wear("hips", pieces.hips[0])
-		var spread: float = HIP_SPREAD.get(data.id, 1.0)
+		var spread: float = HIP_SPREAD.get(data.id, 1.0) * FIT[data.id][0] * 1.08
 		skirt.scale = Vector3(spread, 1.0, spread)
 	if pieces.has("head") and not crowned:
 		# 얼굴을 가리지 않게 저마다의 머리 모양 위에 얹는다. 기사는 투구 위, 마법사는 챙 위.

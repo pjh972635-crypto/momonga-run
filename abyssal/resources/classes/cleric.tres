@@ -18,7 +18,6 @@
 [ext_resource type="Resource" path="res://resources/builds/sanctuary.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/life.tres" id="b2"]
 [ext_resource type="Texture2D" path="res://assets/characters/Cleric_texture.png" id="tx"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/halo.tscn" id="h"]
 [ext_resource type="Texture2D" path="res://assets/icons/fire-ring.svg" id="sec_icon"]
 [ext_resource type="ArrayMesh" path="res://assets/characters/bodies/cleric.res" id="body"]
 
@@ -35,7 +34,6 @@ secondary = ExtResource("sec")
 skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
 builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
 texture = ExtResource("tx")
-attachments = Dictionary[String, PackedScene]({"head": ExtResource("h")})
 display_name = "성직자"
 order = 4
 description = "철퇴와 기도로 싸우는 심판자. 회복하며 버티고 언데드를 태운다."

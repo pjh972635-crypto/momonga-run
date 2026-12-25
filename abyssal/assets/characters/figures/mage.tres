@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/figures/mage.png" id="1_v8gff"]
+[ext_resource type="Texture2D" path="res://assets/characters/figures/glow_mask.png" id="2_avjsy"]
+
+[resource]
+resource_name = "figure_mage"
+albedo_texture = ExtResource("1_v8gff")
+metallic_specular = 0.25
+roughness = 0.82
+emission_enabled = true
+emission = Color(0.5, 0.3, 0.95, 1)
+emission_energy_multiplier = 0.9
+emission_operator = 1
+emission_texture = ExtResource("2_avjsy")

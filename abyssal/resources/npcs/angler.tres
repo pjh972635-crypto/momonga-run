@@ -12,6 +12,7 @@ place = &"harbour"
 offset = Vector2(7.4,2.6)
 facing = 250.0
 body = &"ranger"
+face = &"abyssal"
 idle = &"Idle"
 height = 0.98
 talk = "십이 년 만에 그물에 물고기가 걸렸어. 접시나 왕관 말고, 진짜 물고기!

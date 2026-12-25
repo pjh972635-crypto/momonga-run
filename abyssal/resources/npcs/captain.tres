@@ -12,6 +12,7 @@ place = &"guild"
 offset = Vector2(1.2,-5.6)
 facing = 10.0
 body = &"knight"
+face = &"warlock"
 idle = &"Idle"
 height = 1.02
 talk = "등불마을에 온 것을 환영하네. 나는 길드장 하론. 이 등불들이 꺼지지 않게 하는 것이 일이지.

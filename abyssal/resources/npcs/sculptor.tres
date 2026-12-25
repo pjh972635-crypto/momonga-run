@@ -12,6 +12,7 @@ place = &"frost_village"
 offset = Vector2(-5.6,7.4)
 facing = 60.0
 body = &"berserker"
+face = &"berserker"
 idle = &"Idle"
 height = 1.06
 talk = "하하! 눈사람 어때, 내 솜씨야. 망각이 걷히니까 얼음이 얌전해졌어. 이제 깎으면 깎는 대로 있거든.

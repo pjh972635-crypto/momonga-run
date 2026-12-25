@@ -12,6 +12,7 @@ place = &"harbour"
 offset = Vector2(-2.4,5.2)
 facing = 200.0
 body = &"chainer"
+face = &"shade"
 idle = &"Idle"
 height = 1.05
 talk = "배? 안 띄워. 물 아래에 지붕이 보이는 바다에 누가 배를 띄우나.

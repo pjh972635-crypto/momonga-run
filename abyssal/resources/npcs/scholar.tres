@@ -12,6 +12,7 @@ place = &"guild"
 offset = Vector2(8.4,-9.6)
 facing = -30.0
 body = &"mage"
+face = &"warlock"
 idle = &"m/mage_idle"
 height = 0.98
 talk = "쉿. 아, 도서관이 아니었지. 버릇이라서. 만난 괴물과 주운 기록은 여기 전부 정리해 둘게.

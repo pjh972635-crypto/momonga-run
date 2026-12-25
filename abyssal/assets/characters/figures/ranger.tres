@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/figures/ranger.png" id="1_yu54h"]
+[ext_resource type="Texture2D" path="res://assets/characters/figures/glow_mask.png" id="2_0yf2k"]
+
+[resource]
+resource_name = "figure_ranger"
+albedo_texture = ExtResource("1_yu54h")
+metallic_specular = 0.25
+roughness = 0.82
+emission_enabled = true
+emission = Color(0.35, 0.75, 0.4, 1)
+emission_energy_multiplier = 0.9
+emission_operator = 1
+emission_texture = ExtResource("2_0yf2k")

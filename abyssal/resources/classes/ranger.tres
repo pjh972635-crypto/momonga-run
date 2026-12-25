@@ -15,7 +15,6 @@
 [ext_resource type="Resource" path="res://resources/builds/pierce.tres" id="b0"]
 [ext_resource type="Resource" path="res://resources/builds/blast.tres" id="b1"]
 [ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b2"]
-[ext_resource type="PackedScene" path="res://scenes/weapons/quiver_back.tscn" id="q"]
 [ext_resource type="Texture2D" path="res://assets/icons/heavy-arrow.svg" id="sec_icon"]
 [ext_resource type="ArrayMesh" path="res://assets/characters/bodies/ranger.res" id="body"]
 
@@ -31,7 +30,6 @@ combo = Array[ExtResource("ad")]([ExtResource("c0")])
 secondary = ExtResource("sec")
 skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
 builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
-attachments = Dictionary[String, PackedScene]({"chest": ExtResource("q")})
 display_name = "사냥꾼"
 order = 3
 description = "거리를 지배하는 명사수. 덫을 놓고 늑대를 부리며 다가오기 전에 끝낸다."

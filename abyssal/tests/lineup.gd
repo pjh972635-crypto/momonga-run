@@ -26,6 +26,17 @@ func _ready() -> void:
 	if OS.has_environment("CLASSES"):
 		cast.assign(Array(OS.get_environment("CLASSES").split(" ")).map(func(id: String) -> ClassData: return Database.player_class(StringName(id))))
 	cam.fov *= maxf(0.5, cast.size() / 6.0) * (float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 1.0)
+	# FOLK="captain smith"은 마을 사람을 세운다.
+	if OS.has_environment("FOLK"):
+		var folk := OS.get_environment("FOLK").split(" ")
+		cam.fov *= folk.size() / float(cast.size())
+		for i in folk.size():
+			var stood := CharacterVisual.new()
+			add_child(stood)
+			stood.position = Vector3((i - (folk.size() - 1) * 0.5) * 1.6, 0, 0)
+			stood.rotation.y = 0.2
+			(Database.table("npcs")[StringName(folk[i])] as NpcData).dress(stood)
+		modes = PackedStringArray()
 	for z in modes.size():
 		for i in cast.size():
 			var data: ClassData = cast[i]

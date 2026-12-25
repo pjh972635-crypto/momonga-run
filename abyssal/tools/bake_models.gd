@@ -29,12 +29,13 @@ const ONCE := [
 	"Hit_A", "Hit_B", "Lie_StandUp", "Spellcast_Raise", "Spellcast_Shoot", "Unarmed_Melee_Attack_Punch_A",
 ]
 
-## 직업마다의 표정. [눈썹 기울기(+ 순함, - 매서움), 눈썹 높이, 입꼬리, 눈 크기]
-const FACES := {
-	"": [0.12, 0.01, 0.008, 1.05],
-	"knight": [0.1, 0.0, 0.0, 1.0], "mage": [0.18, 0.018, 0.02, 1.12], "rogue": [-0.05, 0.012, 0.028, 1.0], "ranger": [0.12, 0.0, 0.004, 1.06],
-	"cleric": [0.28, 0.014, 0.016, 0.95], "berserker": [-0.12, -0.012, -0.018, 0.92], "abyssal": [0.22, 0.034, 0.024, 1.25],
-	"shade": [0.0, 0.0, 0.0, 1.0], "warlock": [0.12, 0.01, 0.022, 1.0], "chainer": [0.24, -0.012, -0.012, 0.86],
+## 원본 모델의 표정. [눈썹 기울기(+ 순함, - 매서움), 눈썹 높이, 입꼬리, 눈 크기]
+const FACE := [0.12, 0.01, 0.008, 1.05]
+## 보석과 문양이 스스로 내는 빛.
+const GLOWS := {
+	"knight": Color(0.35, 0.55, 0.8), "mage": Color(0.5, 0.3, 0.95), "rogue": Color(0.8, 0.2, 0.2), "ranger": Color(0.35, 0.75, 0.4),
+	"cleric": Color(0.85, 0.7, 0.35), "berserker": Color(0.9, 0.25, 0.15), "abyssal": Color(0.15, 0.85, 0.7), "shade": Color(0.5, 0.25, 0.95),
+	"warlock": Color(0.5, 0.85, 0.12), "chainer": Color(0.85, 0.22, 0.2),
 }
 ## 두 눈의 가운데. 이 자리에 단 뼈를 눌러 눈을 깜박인다.
 const EYES := Vector3(0.0, 1.608, 0.39)
@@ -50,7 +51,7 @@ func _init() -> void:
 		# 이미 구운 모델과 동작은 두고 새 직업의 몸만 굽는다. ONLY="abyssal shade"
 		for kind in only.split(" "):
 			var root := _open(CLASSES[kind])
-			_save(_merge(root, kind), OUT + "bodies/%s.res" % kind)
+			_save(_sculpt(root, kind), OUT + "bodies/%s.res" % kind)
 			root.free()
 		quit()
 		return
@@ -64,7 +65,7 @@ func _init() -> void:
 		_bake_model(model, bones)
 	for kind: String in CLASSES:
 		var root := _open(CLASSES[kind])
-		_save(_merge(root, kind), OUT + "bodies/%s.res" % kind)
+		_save(_sculpt(root, kind), OUT + "bodies/%s.res" % kind)
 		root.free()
 	quit()
 
@@ -168,7 +169,7 @@ func _material(source: Material) -> Material:
 func _bake_model(model: String, library: AnimationLibrary) -> void:
 	var root := _open(model)
 	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
-	var body := _merge(root, "")
+	var body := _merge(root)
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if mesh.skin or mesh.name in UNUSED:
 			mesh.free()
@@ -204,8 +205,8 @@ func _free_scene(root: Node) -> void:
 	root.scene_file_path = ""
 
 
-## 몸 조각을 재질마다 한 면으로 합친다. kind가 있으면 직업 전용 옷도 붙인다.
-func _merge(root: Node, kind: String) -> ArrayMesh:
+## 몸 조각을 재질마다 한 면으로 합친다.
+func _merge(root: Node) -> ArrayMesh:
 	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
 	var skin := Skin.new()
 	var bones := {}
@@ -227,10 +228,7 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 		if not tools.has(material):
 			tools[material] = SurfaceTool.new()
 			tools[material].begin(Mesh.PRIMITIVE_TRIANGLES)
-		# 베일을 쓰는 성직자는 묶은 머리를 뺀다.
-		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), -0.5 if kind in ["cleric", "abyssal"] and mesh.name == &"Mage_Head" else -INF, FACES[kind] if bones.has("eyes") and String(mesh.name).contains("_Head") else [], bones.get("eyes", -1), _feet(bones) if kind else {})
-	if kind:
-		_append(tools.values()[0], Garments.new(bones).finish(kind), {}, carry)
+		_append(tools[material], mesh.mesh.surface_get_arrays(0), map, carry, String(mesh.name).ends_with("_Head"), FACE if bones.has("eyes") and String(mesh.name).contains("_Head") else [], bones.get("eyes", -1))
 	var out := ArrayMesh.new()
 	for material: Material in tools:
 		var tool: SurfaceTool = tools[material]
@@ -243,19 +241,60 @@ func _merge(root: Node, kind: String) -> ArrayMesh:
 	return out
 
 
-func _feet(bones: Dictionary) -> Dictionary:
-	var out := {}
-	for name_: String in ["foot.l", "foot.r", "toes.l", "toes.r", "lowerleg.l", "lowerleg.r"]:
-		out[bones[name_]] = true
+## 직업의 몸은 원본 모델을 쓰지 않고 처음부터 빚는다. 얼굴 그림과 모자는 따로 다룰 수 있게 meta에 둔다.
+func _sculpt(root: Node, kind: String) -> ArrayMesh:
+	var skeleton: Skeleton3D = root.find_child("Skeleton3D", true, false)
+	var skin := Skin.new()
+	var bones := {}
+	for i in skeleton.get_bone_count():
+		bones[skeleton.get_bone_name(i)] = i
+		skin.add_named_bind(skeleton.get_bone_name(i), skeleton.get_bone_global_rest(i).affine_inverse())
+	var made := Figure.new(bones).build(kind, CLASSES.keys().find(kind))
+	var out := _dense([made.body], [_paint(kind)])
+	out.set_meta(&"face", _dense([made.face], [_paint("faces")]))
+	out.set_meta(&"skin", skin)
+	if made.hat:
+		out.set_meta(&"hat", _dense([made.hat], [_paint(kind)]))
+	print("BODY %s %d tris" % [kind, out.get_faces().size() / 3 + (out.get_meta(&"hat").get_faces().size() / 3 if made.hat else 0)])
 	return out
 
 
-## 살빛이 도는 칸으로 칠한 신발은 짙은 가죽 칸으로 옮긴다. 명암의 자리는 지킨다.
-func _shoe(uv: Vector2) -> Vector2:
-	var cell := Vector2i(int(uv.x * 8.0), int(uv.y * 4.0))
-	if cell != Vector2i(3, 2):
-		return uv
-	return Vector2((6.42) / 8.0, (0.62 + 0.34 * fposmod(uv.y * 4.0, 1.0)) / 4.0)
+func _dense(surfaces: Array, materials: Array) -> ArrayMesh:
+	# 작게 보일 때는 삼각형을 덜 그리도록 단순한 모양을 함께 굽는다.
+	var made := ImporterMesh.new()
+	for i in surfaces.size():
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(surfaces[i])
+		tool.index()
+		tool.optimize_indices_for_cache()
+		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, tool.commit_to_arrays(), [], {}, materials[i])
+	made.generate_lods(60.0, 25.0, [])
+	return made.get_mesh()
+
+
+func _paint(id: String) -> Material:
+	var path := OUT + "figures/%s.tres" % id
+	if _materials.has(path):
+		return _materials[path]
+	var made := StandardMaterial3D.new()
+	made.resource_name = "faces" if id == "faces" else "figure_" + id
+	made.albedo_texture = load(OUT + "figures/%s.png" % id)
+	made.roughness = 0.82
+	made.metallic_specular = 0.25
+	if id == "faces":
+		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		made.roughness = 1.0
+		made.metallic_specular = 0.0
+	else:
+		made.emission_enabled = true
+		made.emission = GLOWS[id]
+		made.emission_energy_multiplier = 0.9
+		made.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		made.emission_texture = load(OUT + "figures/glow_mask.png")
+	_save(made, path)
+	_materials[path] = made
+	return made
 
 
 ## 눈과 눈썹은 색판의 칸으로 가른다.
@@ -285,7 +324,7 @@ func _slim_face(p: Vector3) -> Vector3:
 	return Vector3(p.x * lerpf(1.0, 0.8, low), p.y, p.z * lerpf(1.0, 0.92, low))
 
 
-func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], slim := false, back := -INF, face := [], eyes := -1, feet := {}) -> void:
+func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Transform3D], slim := false, face := [], eyes := -1) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -295,9 +334,6 @@ func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Tra
 	var stride := list.size() / points.size()
 	for n in order.size():
 		var i := order[n]
-		var first := n - n % 3
-		if minf(points[order[first]].z, minf(points[order[first + 1]].z, points[order[first + 2]].z)) < back:
-			continue
 		var ids := PackedInt32Array([0, 0, 0, 0])
 		var amount := PackedFloat32Array([0, 0, 0, 0])
 		for k in 4:
@@ -320,7 +356,7 @@ func _append(tool: SurfaceTool, arrays: Array, map: Dictionary, carry: Array[Tra
 				moved += carry[ids[k]] * point * (amount[k] / total)
 				normal += carry[ids[k]].basis.inverse().transposed() * normals[i] * (amount[k] / total)
 		tool.set_normal(normal.normalized())
-		tool.set_uv(_shoe(uvs[i]) if feet.has(ids[0]) and amount[0] > 0.5 else uvs[i])
+		tool.set_uv(uvs[i])
 		tool.set_bones(ids)
 		tool.set_weights(amount)
 		tool.add_vertex(moved)

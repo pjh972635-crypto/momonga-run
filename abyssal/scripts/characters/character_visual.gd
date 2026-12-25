@@ -9,6 +9,8 @@ const FALLBACK := {
 }
 ## 직접 만든 전투 동작. 이름 앞에 m/을 붙여 부른다. 자세는 tools/motions.gd에 있다.
 const MOTIONS := preload("res://assets/characters/motions/motions.res")
+const FACE := "Class_Face"
+const FIGURES := "res://assets/characters/figures/%s.png"
 const OVERLAY := preload("res://shaders/character_overlay.gdshader")
 
 var root: Node3D
@@ -55,6 +57,19 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 		var whole := root.find_child("Body", true, false) as MeshInstance3D
 		whole.mesh = body
 		whole.skin = body.get_meta(&"skin")
+		# 모자와 두건은 벗을 수 있고, 얼굴 그림은 온몸의 재질을 바꿀 때 따로 다룬다.
+		for part: String in {"hat": "Class_Hat", "face": FACE}:
+			if body.has_meta(part):
+				var extra := MeshInstance3D.new()
+				extra.name = {"hat": "Class_Hat", "face": FACE}[part]
+				extra.mesh = body.get_meta(part)
+				extra.skin = whole.skin
+				whole.get_parent().add_child(extra)
+				extra.owner = root
+				extra.skeleton = ^".."
+				if part == "face":
+					extra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_rearm()
 	root.scale = Vector3.ONE * model_scale
 	_base_scale = model_scale
 	add_child(root)
@@ -77,6 +92,15 @@ func setup(model: PackedScene, hidden_nodes: Array[String], right_hand: PackedSc
 	_apply_overlay(root)
 
 
+## 모델에 딸린 무기와 방패를 새 그림체의 것으로 갈아 끼운다. 이름과 자리는 그대로라 장비 데이터는 바뀌지 않는다.
+func _rearm() -> void:
+	for part: String in HeroProps.SWAPS:
+		var held := root.find_child(part, true, false) as MeshInstance3D
+		if held:
+			held.mesh = RegionProps.mesh(RegionProps.PREFIX + String(HeroProps.SWAPS[part]))
+			held.material_override = RegionProps.material(0.35)
+
+
 ## 윤곽의 굵기(작을수록 굵다)와 밝기.
 func outline(power: float, strength: float) -> void:
 	_overlay.set_shader_parameter(&"rim_power", power)
@@ -85,7 +109,21 @@ func outline(power: float, strength: float) -> void:
 
 func _apply_overlay(node: Node) -> void:
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_overlay = _overlay
+		# 얼굴 그림은 투명한 판이라 테두리 빛을 얹으면 네모가 드러난다.
+		if mesh.name != FACE:
+			mesh.material_overlay = _overlay
+
+
+## 온몸의 재질을 바꾼 모습에서 얼굴 그림을 그 빛깔로 맞춘다.
+func _tone_face(color: Color) -> void:
+	var face := root.find_child(FACE, true, false) as MeshInstance3D
+	if face == null:
+		return
+	var key := [&"face", color]
+	if not _dyed.has(key):
+		_dyed[key] = face.mesh.surface_get_material(0).duplicate()
+		_dyed[key].albedo_color = color
+	face.material_override = _dyed[key]
 
 
 func set_part_visible(part: String, shown: bool) -> void:
@@ -344,8 +382,12 @@ func set_time_scale(value: float) -> void:
 
 ## 같은 모델에 다른 색 옷을 입힌다. null이면 원래 색으로 돌린다. 나중에 붙인 물건은 건드리지 않는다.
 func apply_texture(texture: Texture2D) -> void:
+	# 직접 빚은 몸은 색판의 짜임이 달라 같은 이름의 다른 색판을 쓴다.
+	var figure: Texture2D = null
+	if texture and ResourceLoader.exists(FIGURES % texture.resource_path.get_file().get_basename()):
+		figure = load(FIGURES % texture.resource_path.get_file().get_basename())
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mesh.owner != root:
+		if mesh.owner != root or mesh.material_override:
 			continue
 		if texture == null:
 			for i in mesh.mesh.get_surface_count():
@@ -353,11 +395,38 @@ func apply_texture(texture: Texture2D) -> void:
 			continue
 		for i in mesh.mesh.get_surface_count():
 			var source: BaseMaterial3D = mesh.mesh.surface_get_material(i)
-			var key := [source, texture]
+			var paint := texture
+			if mesh.name == FACE:
+				continue
+			if source.resource_name.begins_with("figure"):
+				if figure == null:
+					mesh.set_surface_override_material(i, null)
+					continue
+				paint = figure
+			var key := [source, paint]
 			if not _dyed.has(key):
 				_dyed[key] = source.duplicate()
-				_dyed[key].albedo_texture = texture
+				_dyed[key].albedo_texture = paint
 			mesh.set_surface_override_material(i, _dyed[key])
+
+
+## 마을 사람: 다른 이의 얼굴을 빌리고 제 색판을 입는다.
+func wear_face(from: ArrayMesh, skin: String) -> void:
+	var face := root.find_child(FACE, true, false) as MeshInstance3D
+	if face and from:
+		face.mesh = from.get_meta(&"face")
+	if not ResourceLoader.exists(skin):
+		return
+	for part: String in ["Body", "Class_Hat"]:
+		var mesh := root.find_child(part, true, false) as MeshInstance3D
+		if mesh == null:
+			continue
+		var source := mesh.mesh.surface_get_material(0)
+		var key := [source, skin]
+		if not _dyed.has(key):
+			_dyed[key] = source.duplicate()
+			_dyed[key].albedo_texture = load(skin)
+		mesh.set_surface_override_material(0, _dyed[key])
 
 
 ## 텍스처 색에 곱하고 은은하게 빛나게 한다. 같은 색끼리는 재질을 함께 쓴다.
@@ -398,7 +467,10 @@ func make_ghost(color: Color, alpha := 0.4, glow := 0.7) -> void:
 	material.emission_enabled = true
 	material.emission = color
 	material.emission_energy_multiplier = glow
+	_tone_face(Color(color, alpha))
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name == FACE:
+			continue
 		mesh.material_override = material
 
 
@@ -406,7 +478,10 @@ func make_ghost(color: Color, alpha := 0.4, glow := 0.7) -> void:
 func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0, accent := Color(0, 0, 0, 0)) -> void:
 	if accent.a == 0.0:
 		accent = color.lerp(Color.WHITE, 0.45)
+	_tone_face(Color(color.lerp(Color.WHITE, 0.3), 0.8))
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name == FACE:
+			continue
 		var source := mesh.get_active_material(0) as BaseMaterial3D
 		var held := false
 		var above := mesh.get_parent()
@@ -440,7 +515,10 @@ func pose_at(anim: StringName, time: float) -> void:
 
 ## 돌로 새긴 듯한 몸. 옷과 얼굴의 명암만 남긴다.
 func make_statue(tone := Color(0.4, 0.41, 0.42)) -> void:
+	_tone_face(Color(tone * 1.5, 0.75))
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name == FACE:
+			continue
 		var source := mesh.get_active_material(0) as BaseMaterial3D
 		var texture: Texture2D = source.albedo_texture if source else null
 		var key := [&"statue", texture, tone]
@@ -457,6 +535,8 @@ func make_statue(tone := Color(0.4, 0.41, 0.42)) -> void:
 ## 그리다 만 몸. hands가 거짓이면 손에 든 것은 그대로 둔다.
 func make_sketch(seal: Color, hands := true, bare := 0.5) -> void:
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name == FACE:
+			continue
 		var held := false
 		var above := mesh.get_parent()
 		while above != root and above != null:
