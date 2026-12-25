@@ -319,6 +319,11 @@ func mirror_tap(rest: float) -> void:
 	mark_last()
 
 
+## 마지막 한 대만 남았는데 꽝이 떠 있다.
+func shy() -> bool:
+	return _last and face() == &"blank"
+
+
 func mark_last() -> void:
 	if health <= 1.0 and not _last:
 		_last = true

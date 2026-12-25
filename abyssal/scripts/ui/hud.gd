@@ -282,14 +282,14 @@ func _draw() -> void:
 	_draw_numbers()
 	_draw_vitals()
 	if Run.active:
-		_draw_statuses(Vector2(24, 152) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
+		_draw_statuses(Vector2(24, 176) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
 		if not Controls.touch:
 			_draw_skills()
 		_draw_progress()
 	elif camp:
 		_draw_camp()
 		if _player.skills_enabled:
-			_draw_statuses(Vector2(24, 152) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
+			_draw_statuses(Vector2(24, 176) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
 			if not Controls.touch:
 				_draw_skills()
 	_draw_gold()
@@ -774,7 +774,8 @@ func _draw_vows(at: Vector2) -> void:
 
 func _draw_gold() -> void:
 	var amount := Run.gold if Run.active else Profile.gold
-	var pos := Vector2(24, 116) if Controls.touch else Vector2(48, 36)
+	# 휴대폰에서는 둥근 뽑기 표시 아래의 혼 글씨를 덮지 않게 한 줄 내린다.
+	var pos := Vector2(24, 140 if Run.active else 116) if Controls.touch else Vector2(48, 36)
 	_plate(pos - Vector2(14, 6), Vector2(170, 40), UiStyle.GOLD, 0.8)
 	draw_texture_rect(COIN, Rect2(pos, Vector2(28, 28)), false, UiStyle.GOLD)
 	_text(UiStyle.HEAD_FONT, pos + Vector2(38, 23), str(amount), 24, UiStyle.TEXT)
@@ -880,7 +881,7 @@ func _draw_toasts() -> void:
 	for i in _toasts.size():
 		var toast := _toasts[_toasts.size() - 1 - i]
 		var alpha := clampf((TOAST_TIME - toast.age) * 2.0, 0.0, 1.0)
-		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 246 + i * 42 if Controls.touch else size.y - 290 - i * 46)
+		var pos := Vector2(56 - 40.0 * pow(1.0 - minf(toast.age * 5.0, 1.0), 2.0), 270 + i * 42 if Controls.touch else size.y - 290 - i * 46)
 		var color: Color = toast.color
 		var width := UiStyle.HEAD_FONT.get_string_size(toast.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		_plate(pos - Vector2(12, 27), Vector2(width * 1.25 + 90, 39), color, alpha)

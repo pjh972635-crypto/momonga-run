@@ -270,6 +270,13 @@ func _chest() -> void:
 		await ticks(16)
 		_tap(chest)
 	check("마지막 한 대가 남으면 알린다", chest.health == 1.0 and chest._last)
+	var hand := PlayerInput.new()
+	_player.add_child(hand)
+	chest._reel = RunawayChest.FACES.find(&"blank") * RunawayChest.FLIP + 0.1
+	var shy := hand._seek_ward(_player, 99.0) == null
+	chest._reel = RunawayChest.FACES.find(&"luck") * RunawayChest.FLIP + 0.1
+	check("터치의 자동 조준은 꽝에 마지막 한 대를 쓰지 않는다", shy and hand._seek_ward(_player, 99.0) == chest)
+	hand.queue_free()
 	print("[그림]")
 	var seen: Array[StringName] = []
 	for i in 400:

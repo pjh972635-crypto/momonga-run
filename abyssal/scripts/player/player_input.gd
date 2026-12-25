@@ -107,6 +107,9 @@ func _seek(player: Player) -> Combatant:
 func _seek_ward(player: Player, than: float) -> Combatant:
 	var best: Combatant = null
 	for ward: Combatant in player.get_tree().get_nodes_in_group(&"wards"):
+		# 저절로 잡는 조준이 도망치는 상자의 마지막 한 대를 꽝에 쓰지 않는다.
+		if ward is RunawayChest and ward.shy():
+			continue
 		var gap := ward.global_position.distance_to(player.global_position) - ward.body_radius
 		if not ward.is_dead and gap < than:
 			than = gap
