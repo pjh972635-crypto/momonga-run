@@ -86,6 +86,7 @@ func test_doors() -> void:
 	var bad := 0
 	var no_spring := 0
 	var guarded := 0
+	var dared := 0
 	var steps := 0
 	for run_seed in range(1, 301):
 		for step in range(2, DescentPlan.LAST + 1):
@@ -98,6 +99,7 @@ func test_doors() -> void:
 			bad += int(doors.size() != 3 or ids[0] == ids[1] or ids[1] == ids[2] or ids[0] == ids[2])
 			bad += int(doors.any(func(d: Dictionary) -> bool: return d.elite and not Doors.GUARDED.has(d.id)) or doors.filter(func(d: Dictionary) -> bool: return d.elite).size() > 1)
 			guarded += int(doors.any(func(d: Dictionary) -> bool: return d.elite))
+			dared += int(doors.any(func(d: Dictionary) -> bool: return d.has("dare")))
 			if DescentPlan.place_of(step) == DescentPlan.FIGHTS:
 				no_spring += int(not ids.has(&"heal"))
 			for id: StringName in ids:
@@ -105,7 +107,9 @@ func test_doors() -> void:
 	check("서로 다른 문 셋, 주인 앞에는 하나", bad == 0, bad)
 	check("아홉 문이 모두 나온다", seen.size() == 9, seen)
 	check("주인 바로 전에는 언제나 샘", no_spring == 0, no_spring)
-	check("정예의 문이 적당히 나온다 (%d%%)" % roundi(guarded * 100.0 / steps), guarded * 1.0 / steps > 0.4 and guarded * 1.0 / steps < 0.8)
+	check("정예의 문이 적당히 나온다 (%d%%)" % roundi(guarded * 100.0 / steps), guarded * 1.0 / steps > 0.28 and guarded * 1.0 / steps < 0.45)
+	# 6.0.0에서 정예의 자리 일부를 내기에 내주었다. 둘을 합치면 예전의 정예만큼은 두 배를 노릴 수 있다.
+	check("정예나 내기로 두 배를 노릴 갈림길 (%d%%)" % roundi((guarded + dared) * 100.0 / steps), (guarded + dared) * 1.0 / steps > 0.6 and (guarded + dared) * 1.0 / steps < 0.9)
 	Run.region_id = Run.DESCENT
 	Run.begin(3)
 	for id: StringName in Doors.TABLE:
