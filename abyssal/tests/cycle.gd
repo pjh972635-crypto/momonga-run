@@ -4,6 +4,7 @@ extends Node
 ## "-- --touch"를 붙이면 봇이 화면 터치로만 조작한다.
 ## CAMPAIGN=1이면 매번 열려 있는 가장 깊은 지역으로 가고, 여덟 지역을 모두 돌파하면 끝난다.
 ## 환경변수: REGION SKILL SEED SHOTS EVERY LIMIT RUNS DIFFICULTY=0..2 GOD=1(피해 무시, 화면 점검용)
+## START=저장파일: 새 게임 대신 그 저장본으로 여덟 지역을 차례로 돈다. VOWS="iron edge" 맹약을 건다. KEEP=파일: 모두 돌파한 저장본을 남긴다.
 
 var _clock := 0.0
 var _shots := OS.get_environment("SHOTS")
@@ -75,6 +76,14 @@ func _shares() -> String:
 ## 진행이 막혔을 때 원인을 볼 수 있도록 남은 적과 목표를 적는다.
 func _stuck_report(stage: DungeonStage, bot: BotInput) -> String:
 	var lines: PackedStringArray = ["combat=%s modal=%s goal=%s move=%s" % [stage.in_combat, stage.ui.is_open(), bot._next_goal(stage.player), bot.move]]
+	lines.append("player state %s hp %.0f stamina %.0f vel %s time_scale %.2f" % [Player.State.keys()[stage.player.state], stage.player.health, stage.player.stamina, stage.player.velocity, Engine.time_scale])
+	for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if foe is Boss:
+			lines.append("BOSS %s hp %.0f/%.0f pos %s trial %s transition %.1f exposed %.1f visible %s" % [Enemy.State.keys()[foe.state], foe.health, foe.max_health, foe.global_position, foe.trial.get_script().resource_path if foe.trial else "-", foe._transition, foe.exposed, foe.visible])
+	for id: int in stage.combat_rooms:
+		var room := stage.combat_rooms[id]
+		if room.state == CombatRoom.State.FIGHTING:
+			lines.append("ROOM %d wave %d/%d members %d spawning %s" % [id, room._wave, room._waves.size(), room._members.size(), room._spawning])
 	var query := PhysicsShapeQueryParameters3D.new()
 	var ball := SphereShape3D.new()
 	ball.radius = 1.2
@@ -139,6 +148,9 @@ func _wait_scene(type: Script) -> Node:
 
 func _drive() -> void:
 	await get_tree().create_timer(1.2).timeout
+	if OS.has_environment("START"):
+		await _tour()
+		return
 	await snap("_menu")
 	await _press("새 게임")
 	await get_tree().create_timer(0.6).timeout
@@ -148,7 +160,32 @@ func _drive() -> void:
 		var place := OS.get_environment("REGION")
 		get_tree().root.child_entered_tree.connect(func(_n: Node) -> void: Run.region_id = StringName(place))
 	await _press("이 직업으로 시작")
+	# 직업마다의 첫 무대는 prologue_tests가 따로 본다. 봇은 곧장 던전으로 간다.
+	await _wait_scene(PrologueStage)
+	Run.active = false
+	Profile.see("prologue")
+	Profile.see("world")
+	Run.region_id = StringName(OS.get_environment("REGION")) if OS.has_environment("REGION") else &"crypt"
+	Router.go(Router.DUNGEON)
+	await get_tree().scene_changed
 	for i in int(_env("RUNS", 1)):
+		await _play_run()
+	get_tree().quit(0)
+
+
+## 이미 다 돌파한 저장본으로 여덟 지역을 한 번씩.
+func _tour() -> void:
+	DirAccess.copy_absolute(OS.get_environment("START"), Profile.path)
+	Profile.load_from_disk()
+	Profile.difficulty = int(_env("DIFFICULTY", 1))
+	Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
+	for region in RegionData.ordered():
+		if OS.has_environment("ONLY") and not OS.get_environment("ONLY").contains(String(region.id)):
+			continue
+		Run.region_id = region.id
+		DungeonStage.forced_seed += 100
+		Router.go(Router.DUNGEON)
+		await get_tree().scene_changed
 		await _play_run()
 	get_tree().quit(0)
 
@@ -187,6 +224,8 @@ func _play_run() -> void:
 			var pick: Dictionary = options.pick_random()
 			_log.append("event:%s/%s" % [stage.event.id, pick.label])
 			stage.ui.modal._pick(pick)
+		if stage.ui.is_open() and stage.ui.modal is TalkMenu:
+			_converse(stage.ui.modal)
 		if _clock > limit:
 			outcome.value = "TIMEOUT@%s chunk %d state %d {%s}" % [stage.player.global_position, stage.chunk, stage.player.state, _stuck_report(stage, bot)]
 		await get_tree().process_frame
@@ -237,17 +276,34 @@ func _play_run() -> void:
 		menu.close()
 	if _runs < int(_env("RUNS", 1)):
 		DungeonStage.forced_seed += 100
-		hub.stations[0].action.call()
-		await get_tree().process_frame
 		var place := Run.region_id
 		if _env("CAMPAIGN", 0) > 0:
 			for region in RegionData.ordered():
 				if region.is_open():
 					place = region.id
 			if Profile.region_clears.has("ink"):
+				if OS.has_environment("KEEP"):
+					Profile.save()
+					DirAccess.copy_absolute(Profile.path, OS.get_environment("KEEP"))
 				get_tree().quit()
 				return
-		hub.ui.modal.go(place)
+		if hub.ui.is_open():
+			hub.ui.modal.close()
+		Run.region_id = place
+		Router.go(Router.DUNGEON)
+		await get_tree().scene_changed
+
+
+## 흔적 앞의 대화를 넘기고 첫 대답을 고른다.
+func _converse(menu: TalkMenu) -> void:
+	if not menu.is_waiting():
+		menu.next()
+		return
+	var entry: Dictionary = menu.line() if menu._index < menu.lines.size() else {}
+	if entry.get("options", []):
+		menu.choose(entry.options[0])
+	elif menu._options.get_child_count():
+		(menu._options.get_child(0) as Button).pressed.emit()
 
 
 ## 사람처럼 등급이 높은 것을 고른다.

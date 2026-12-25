@@ -32,7 +32,7 @@ func _draw_choices() -> void:
 	var owned := {}
 	owned.assign(Run.boons)
 	var level := Run.choice_level()
-	choices = BoonData.offer(owned, _player.effects, _class_data.id, Run.rng, 3, level if level else Run.level, BoonData.promised(level), Run.dry)
+	choices = BoonData.offer(owned, _player.effects, _class_data.id, Run.rng, 2 if Vow.on(&"narrow") else 3, level if level else Run.level, BoonData.promised(level), Run.dry)
 
 
 func _show() -> void:

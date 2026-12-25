@@ -8,6 +8,9 @@ const SPAWN_CLEARANCE := 6.5
 const SPAWN_SPACING := 2.4
 const WAVE_DELAY := 1.2
 const MEMBER_MAX := 12
+## 기둥 뒤에 끼어 서로 닿지 못한 채 이만큼 지나면 트인 자리로 옮긴다.
+const SEEP := 5.0
+const CHECK := 20
 ## 문턱에서 이만큼 안으로 들어와야 문이 닫힌다.
 const ENTRY_MARGIN := 1.7
 
@@ -28,6 +31,9 @@ var _director := CombatDirector.new()
 var _members: Array[Enemy] = []
 var _spawning := false
 var _affixed := false
+## 적 -> 마지막으로 움직인 자리, 그 뒤로 지난 시간
+var _seen := {}
+var _stuck := {}
 ## 문이 없어도 밖으로 나간 이를 들인다.
 var sealed := false
 
@@ -36,6 +42,8 @@ func setup(layout: DungeonLayout, target: DungeonLayout.Room, gates: Array, data
 	room = target
 	encounter = data
 	_waves = data.waves()
+	if Vow.on(&"more") and data.kind == "combat":
+		_waves.append(_waves[0].duplicate())
 	_gates = gates
 	_player = player
 	add_child(_director)
@@ -71,8 +79,10 @@ func enemies_left() -> int:
 func _physics_process(_delta: float) -> void:
 	if state == State.WAITING and _bounds.has_point(Vector2(_player.global_position.x, _player.global_position.z)):
 		_begin()
-	elif state == State.FIGHTING and (_gates or sealed) and Engine.get_physics_frames() % 20 == 0:
-		_keep_inside()
+	elif state == State.FIGHTING and Engine.get_physics_frames() % CHECK == 0:
+		if _gates or sealed:
+			_keep_inside()
+		_seep(CHECK / float(Engine.physics_ticks_per_second))
 
 
 ## 문이 닫히는 순간 문턱에 있던 적이 밖에 갇히면 방이 끝나지 않는다. 밖으로 나간 이는 안으로 들인다.
@@ -89,6 +99,31 @@ func _keep_inside() -> void:
 		who.global_position = _indoors(flat.clamp(_bounds.position, _bounds.end))
 		who.reset_physics_interpolation()
 		Vfx.dust(who.global_position, 8)
+
+
+## 밀려나 기둥 뒤나 구석에 끼면 때릴 수도 맞을 수도 없어 싸움이 끝나지 않는다. 스며들었다가 보이는 자리에서 솟는다.
+func _seep(passed: float) -> void:
+	for enemy: Enemy in members():
+		var at := enemy.global_position
+		if enemy.is_dead or enemy.state == Enemy.State.SPAWN or enemy.data.move_speed <= 0.5 or at.distance_to(_seen.get(enemy, Vector3.INF)) > 0.35 or MeleeQuery.has_line_of_sight(get_world_3d(), at, _player.global_position):
+			_seen[enemy] = at
+			_stuck[enemy] = 0.0
+			continue
+		_stuck[enemy] += passed
+		if _stuck[enemy] < SEEP:
+			continue
+		_stuck[enemy] = 0.0
+		var best := Vector3.INF
+		for point in _spawn_points:
+			var gap := point.distance_to(_player.global_position)
+			if gap > 3.0 and (not best.is_finite() or gap < best.distance_to(_player.global_position)) and MeleeQuery.has_line_of_sight(get_world_3d(), point, _player.global_position):
+				best = point
+		if best.is_finite():
+			Vfx.dust(at, 10)
+			enemy.global_position = best
+			enemy.reset_physics_interpolation()
+			enemy.face_direction(_player.global_position - best)
+			Vfx.dust(best, 10)
 
 
 ## 방의 윤곽 안쪽에서 가장 가까운 자리.
@@ -142,7 +177,7 @@ func _spawn(group: Array, patrolling: bool) -> void:
 	var special := -1
 	if encounter.kind == "rare":
 		special = 0
-	elif not _affixed and encounter.kind == "combat" and room.depth >= 2 and randf() < EliteAffix.CHANCE:
+	elif not _affixed and encounter.kind == "combat" and room.depth >= 2 and randf() < EliteAffix.CHANCE or Vow.on(&"named") and not _affixed and encounter.kind == "combat":
 		_affixed = true
 		special = randi() % group.size()
 	for index in group.size():
@@ -156,11 +191,12 @@ func _spawn(group: Array, patrolling: bool) -> void:
 ## 태어나기 직전의 적을 더 다듬는다.
 func _empower(enemy: Enemy) -> void:
 	enemy.empower(Run.rules().health, Run.rules().attack)
+	Vow.burden(enemy)
 
 
 func _place(data: EnemyData, pos: Vector3, affix := &"", patrolling := false) -> Enemy:
 	var enemy: Enemy = (BOSS_SCENE if data.rank >= EnemyData.Rank.BOSS else ENEMY_SCENE).instantiate()
-	enemy.setup(data, _director)
+	enemy.setup(Vow.enrage(data) if data.rank >= EnemyData.Rank.BOSS and not Run.is_endless() else data, _director)
 	enemy.scale_to(room.depth, Run.region())
 	_empower(enemy)
 	enemy.affix = affix

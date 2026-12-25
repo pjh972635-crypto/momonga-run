@@ -96,7 +96,18 @@ func _populate() -> void:
 	_enter_chunk(layout.chunk_at(player.global_position))
 	if not Profile.coached:
 		ui.hud.coach = Coach.start(self)
+	_swear()
 	_narrate()
+
+
+## 걸어 둔 맹약이 이 탐험에 내려앉는다.
+func _swear() -> void:
+	if Vow.on(&"drought"):
+		player.mending = 0.5
+	if Vow.on(&"cracked"):
+		Run.add_pact(Vow.TABLE[&"cracked"].name, {&"max_health": -roundf(player.max_health * 0.3)})
+		player.health = player.max_health
+		player.health_changed.emit(player.health, player.max_health)
 
 
 ## 직업마다의 이야기. 이곳을 이야기로 돌파하기 전까지, 싸움을 멈추지 않고 자막으로 흐른다.
@@ -107,7 +118,27 @@ func _narrate() -> void:
 		if room.type == RoomType.REST:
 			tell("rest"))
 	Events.run_completed.connect(func() -> void: Profile.see("%s.won" % region.id))
-	get_tree().create_timer(ARRIVE_DELAY, false).timeout.connect(tell.bind("arrive"))
+	get_tree().create_timer(ARRIVE_DELAY, false).timeout.connect(_greet)
+
+
+## 처음 온 곳이면 첫마디를, 다시 온 곳이면 다시 온 이의 말을 한다. 맹약을 처음 건 날은 그 이야기부터.
+func _greet() -> void:
+	if Run.vows and _once("vow.take"):
+		return
+	if not Profile.has_seen("%s.won" % region.id):
+		tell("arrive")
+	else:
+		_once("%s.again" % region.id)
+
+
+## 평생 한 번뿐인 장면. 흘렸으면 참.
+func _once(scene: String) -> bool:
+	var story := StoryData.of(Profile.class_id)
+	if story == null or Profile.has_seen(scene) or not story.has_scene(scene):
+		return false
+	Profile.see(scene)
+	ui.hud.subtitles.say(story.lines(scene))
+	return true
 
 
 ## 이곳의 장면 하나를 흘린다. 한 탐험에 한 번뿐이다.
@@ -339,7 +370,7 @@ func apply_event(choice: Dictionary) -> void:
 	if outcome.has("heal"):
 		player.heal(player.max_health * outcome.heal)
 	if outcome.has("item"):
-		_scatter(outcome.get("items", 1), here, region.luck + 0.3, outcome.item)
+		_scatter(outcome.get("items", 1), here, _luck() + 0.3, outcome.item)
 	if outcome.has("boon"):
 		Run.pending_choices += int(outcome.boon)
 	if outcome.has("xp"):
@@ -373,19 +404,19 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	if enemy == null:
 		return
 	Profile.record_kill(enemy.data.id)
-	Run.add_xp(enemy.data.xp)
+	Run.add_xp(roundi(enemy.data.xp * (Vow.MORE_XP if Vow.on(&"more") else 1.0)))
 	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)), "처치")
 	if enemy.affix:
 		Run.stats.specials += 1
 		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
 		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)), "정예")
-		_scatter(1, enemy.global_position, 0.6 + region.luck, 1)
+		_scatter(1, enemy.global_position, 0.6 + _luck(), 1)
 	elif enemy.data.rank < EnemyData.Rank.ELITE and _loot_rng.randf() < MATERIAL_CHANCE:
 		_drop_material(1, enemy.global_position)
 	if enemy.data.rank in [EnemyData.Rank.ELITE, EnemyData.Rank.MINIBOSS] or enemy.affix:
 		_drop_material(2, enemy.global_position)
 	if not enemy.affix and _loot_rng.randf() < enemy.data.item_chance:
-		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + region.luck, enemy.data.min_item_rarity)
+		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + _luck(), enemy.data.min_item_rarity)
 	if enemy.data.rank >= EnemyData.Rank.BOSS:
 		if is_equal_approx(Run.stats.damage_taken, _hurt_before_boss):
 			Run.stats.flawless += 1
@@ -400,7 +431,7 @@ func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
 	cleared[room.id] = true
 	_drop_material(2 if room.type == RoomType.TREASURE else 4, pos)
 	var hidden := room.type == RoomType.SECRET
-	_scatter(3 if hidden else 2, pos, 0.25 + room.depth * 0.08 + region.luck, 2 if hidden else 1)
+	_scatter(3 if hidden else 2, pos, 0.25 + room.depth * 0.08 + _luck(), 2 if hidden else 1)
 	if hidden and _loot_rng.randf() < 0.45:
 		_drop_relic(pos)
 
@@ -413,6 +444,11 @@ func _drop_material(amount: int, pos: Vector3) -> void:
 	Run.add_material(kind.id, amount)
 	Events.toast.emit("%s  +%d" % [kind.display_name, amount], kind.icon, kind.color)
 	Vfx.hit(pos + Vector3.UP * 0.6, Vector3.UP, false, kind.color)
+
+
+## 장비 운의 바탕.
+func _luck() -> float:
+	return Vow.reward_region().luck
 
 
 ## 전리품을 고를 지역.
@@ -438,7 +474,7 @@ func _open_floor(pos: Vector3, angle: float, distance: float) -> Vector3:
 func _scatter(count: int, pos: Vector3, luck: float, minimum: int) -> void:
 	var start := _loot_rng.randf() * TAU
 	for i in count:
-		var item := ItemFactory.roll(_loot_rng, luck + Run.rules().luck, minimum, _loot_region())
+		var item := ItemFactory.roll(_loot_rng, luck + Run.rules().luck + Vow.LUCK * Vow.weight(), minimum, _loot_region())
 		ItemDrop.drop(self, item, pos * Vector3(1, 0, 1), _open_floor(pos, start + TAU * i / count, 2.0))
 
 
@@ -467,6 +503,8 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 		ui.hud.show_banner("정적이 돌아왔다", "막혔던 길이 열렸다")
 		return
 	ui.hud.show_banner(region.clear_title, "귀환의 문이 열렸다")
+	if Run.vows:
+		_once("vow.kept")
 	var portal := ExitPortal.new()
 	portal.position = room.center()
 	portal.on_enter = _complete

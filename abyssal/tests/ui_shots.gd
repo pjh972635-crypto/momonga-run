@@ -80,6 +80,14 @@ func _run(stage: Stage) -> void:
 				ui.show_modal(codex)
 			"abyss":
 				ui.show_modal(RegionMenu.new())
+			"vows":
+				Profile.region_clears["crypt"] = 3
+				Profile.vow_best["crypt"] = 7
+				Profile.vows.assign([&"iron", &"edge", &"wrath"])
+				var gate := RegionMenu.new()
+				gate.only = &"crypt"
+				ui.show_modal(gate)
+				gate._vow_button.pressed.emit()
 			"classes":
 				ui.show_modal(ClassMenu.new())
 			"bulk":

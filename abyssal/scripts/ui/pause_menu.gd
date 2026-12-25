@@ -54,6 +54,7 @@ func _run_card(row: Control, stage: DungeonStage) -> void:
 	for fusion in FusionData.of(player.class_data.id):
 		var have := fusion.progress(Run.boons)
 		_synergy(box, fusion.icon, fusion.display_name, "발동 중" if fusion.is_awake(Run.boons) else "%d / %d" % [have, FusionData.NEED * 2], fusion.color, have > 0, fusion.is_awake(Run.boons))
+	_vows(box)
 	var endless := stage as EndlessStage
 	if endless and endless.laws:
 		box.add_child(UiStyle.rule())
@@ -62,6 +63,17 @@ func _run_card(row: Control, stage: DungeonStage) -> void:
 			var line := UiStyle.row(box, 10)
 			line.add_child(UiStyle.icon(law.icon, 28, law.color))
 			line.add_child(UiStyle.text("%s%s   %s" % [law.name, " %d" % endless.laws[id] if endless.laws[id] > 1 else "", law.text], UiStyle.TEXT, 16))
+
+
+func _vows(box: Control) -> void:
+	if Run.vows.is_empty():
+		return
+	box.add_child(UiStyle.rule())
+	for id in Run.vows:
+		var vow: Dictionary = Vow.TABLE[id]
+		var line := UiStyle.row(box, 10)
+		line.add_child(UiStyle.icon(vow.icon, 26, vow.color))
+		line.add_child(UiStyle.text("%s   %s" % [vow.name, vow.text], UiStyle.TEXT, 16))
 
 
 func _synergy(box: Control, icon: Texture2D, title: String, note: String, color: Color, begun: bool, on: bool) -> void:

@@ -63,6 +63,10 @@ var requests: Dictionary = {}
 var story: Dictionary = {}
 ## 다음 탐험에 가져갈 채비 (FareData의 id)
 var fare := ""
+## 다음 탐험에 걸 맹약. Vow.TABLE의 이름.
+var vows: Array[StringName] = []
+## 지역 id -> 맹약을 걸고 돌파한 가장 큰 무게
+var vow_best: Dictionary = {}
 
 
 func _ready() -> void:
@@ -100,6 +104,8 @@ func reset(first_class: StringName = &"knight") -> void:
 	gathered = {}
 	requests = {}
 	fare = ""
+	vows.clear()
+	vow_best = {}
 	story = {}
 	save()
 	changed.emit()
@@ -127,7 +133,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "vows": vows, "vow_best": vow_best}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -229,6 +235,11 @@ func _apply(data: Dictionary) -> bool:
 	fare = str(data.get("fare", ""))
 	if not Database.table("fares").has(StringName(fare)):
 		fare = ""
+	vows.clear()
+	for vow: Variant in _list(data.get("vows")):
+		if Vow.TABLE.has(StringName(str(vow))) and not vows.has(StringName(str(vow))):
+			vows.append(StringName(str(vow)))
+	vow_best = _ints(_map(data.get("vow_best")))
 	story = {}
 	var told := _map(data.get("story"))
 	for owner_class: String in told:
@@ -568,6 +579,15 @@ func record_clear(region: StringName) -> void:
 	region_clears[String(region)] = region_clears.get(String(region), 0) + 1
 	if Run.difficulty == Run.NIGHTMARE:
 		nightmares[String(region)] = nightmares.get(String(region), 0) + 1
+
+
+## 맹약의 무게를 새긴다. 새 기록이면 참.
+func record_vow(region: StringName, weight: int) -> bool:
+	tally("vows")
+	if weight <= vow_best.get(String(region), 0):
+		return false
+	vow_best[String(region)] = weight
+	return true
 
 
 func record_kill(enemy_id: StringName) -> void:

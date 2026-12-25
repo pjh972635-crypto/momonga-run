@@ -18,6 +18,8 @@ var _detail: VBoxContainer
 var _go: Button
 var _levels: HBoxContainer
 var _level_note: Label
+var _vow_button: Button
+var _swearing := false
 
 
 func _init() -> void:
@@ -43,6 +45,11 @@ func _fill() -> void:
 	_detail = UiStyle.column(side, 660, 10)
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_add_levels(side)
+	_vow_button = UiStyle.button("", func() -> void:
+		_swearing = not _swearing
+		_show(picked))
+	_vow_button.custom_minimum_size.y = 50
+	side.add_child(_vow_button)
 	var buttons := UiStyle.row(side, 14)
 	_go = UiStyle.primary(UiStyle.button("내려가기", func() -> void: go(picked.id)))
 	_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -161,6 +168,7 @@ func _note(place: RegionData) -> String:
 
 func pick(place: RegionData) -> void:
 	picked = place
+	_swearing = false
 	for id in _nodes:
 		var box: OrnateBox = _nodes[id].get_theme_stylebox(&"normal")
 		box.halo = 1.0 if id == place.id else 0.0
@@ -186,8 +194,53 @@ func go(id: StringName) -> void:
 	chosen.emit(id)
 
 
+## 맹약을 고르는 화면. 단추를 누를 때마다 걸고 푼다.
+func _show_vows() -> void:
+	_detail.add_child(UiStyle.text("심연의 맹약", UiStyle.GOLD_BRIGHT, 30, UiStyle.HEAD_FONT))
+	_detail.add_child(UiStyle.text("이미 돌파한 던전에 스스로 짐을 진다. 무거울수록 얻는 것이 많다.", UiStyle.TEXT_DIM, 17))
+	for id: StringName in Vow.TABLE:
+		if not Vow.fits(id, picked.id):
+			continue
+		var vow: Dictionary = Vow.TABLE[id]
+		var button := UiStyle.button("%s  %s    %s" % ["◆".repeat(vow.weight), vow.name, vow.text], func() -> void: _toggle(id))
+		button.icon = vow.icon
+		button.expand_icon = true
+		button.add_theme_constant_override(&"icon_max_width", 28)
+		button.add_theme_font_size_override(&"font_size", 17)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(650, 42)
+		button.set_meta(&"vow", id)
+		for look: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+			button.get_theme_stylebox(look).content_margin_left = 16
+		button.add_theme_color_override(&"icon_normal_color", vow.color if Profile.vows.has(id) else Color(vow.color, 0.55))
+		UiStyle.select(button, Profile.vows.has(id))
+		_detail.add_child(button)
+	var total := Vow.weight_of(Vow.fitting(picked.id))
+	_detail.add_child(UiStyle.text(Vow.reward_text(total), Color(0.65, 0.82, 1.0), 18))
+
+
+func _toggle(id: StringName) -> void:
+	if Profile.vows.has(id):
+		Profile.vows.erase(id)
+	else:
+		Profile.vows.append(id)
+	Profile.save()
+	_show(picked)
+	for button in _detail.get_children():
+		if button.get_meta(&"vow", &"") == id:
+			button.grab_focus.call_deferred()
+
+
 func _show(place: RegionData) -> void:
 	UiStyle.clear(_detail)
+	var free := Vow.can_swear(place.id)
+	_vow_button.visible = free
+	var burden := Vow.weight_of(Vow.fitting(picked.id))
+	var best: int = Profile.vow_best.get(String(place.id), 0)
+	_vow_button.text = "맹약을 정했다    무게 %d" % burden if _swearing else "심연의 맹약    무게 %d%s" % [burden, "    최고 %d" % best if best else ""]
+	if _swearing and free:
+		_show_vows()
+		return
 	var open := place.is_open()
 	var tone := place.accent if open else UiStyle.TEXT_DIM
 	var head := UiStyle.row(_detail, 18)

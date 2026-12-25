@@ -4,7 +4,7 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGIONS = ["crypt", "frost", "sunken", "void", "ash", "grove", "origin", "ink"]
-NEED = ["foil.meet", "foil.half", "foil.won", "road.save", "road.lost", "road.trade", "prologue.open", "prologue.guide", "prologue.look", "prologue.fight", "prologue.end", "world", "ending.light", "ending.dark"] + [f"{r}.{s}" for r in REGIONS for s in ("arrive", "rest", "boss", "half", "after", "trace")] + [f"{k}.{i}" for k in ("camp", "trail") for i in (1, 2, 3)] + [f"walk.{w}" for w in ["night", "dawn", "snow", "coast", "dust", "grove", "void", "lord", "won", "fallen", "siege", "saved"]]
+NEED = ["vow.take", "vow.kept", "foil.meet", "foil.half", "foil.won", "road.save", "road.lost", "road.trade", "prologue.open", "prologue.guide", "prologue.look", "prologue.fight", "prologue.end", "world", "ending.light", "ending.dark"] + [f"{r}.{s}" for r in REGIONS for s in ("arrive", "rest", "boss", "half", "after", "trace", "again")] + [f"{k}.{i}" for k in ("camp", "trail") for i in (1, 2, 3)] + [f"walk.{w}" for w in ["night", "dawn", "snow", "coast", "dust", "grove", "void", "lord", "won", "fallen", "siege", "saved"]]
 
 
 def quote(text):

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"vow_best_12"
+display_name = "심연도 고개 숙인 밤"
+group = "region"
+order = 63
+goal = &"vow_best"
+goal_amount = 12
+gold = 6000
+shards = 100

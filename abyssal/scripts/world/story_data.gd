@@ -92,7 +92,7 @@ func is_known(scene: String) -> bool:
 	return Profile.has_seen(scene, id) or (scene.get_slice(".", 1) in ["arrive", "rest", "boss", "half", "trace"] and Profile.has_seen(region + ".won", id))
 
 
-const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "trace": "남은 흔적", "after": "돌아와서"}
+const MOMENTS := {"arrive": "들어서며", "rest": "쉬어 가며", "boss": "주인 앞에서", "half": "싸움의 한가운데", "trace": "남은 흔적", "after": "돌아와서", "again": "다시 찾은 날"}
 ## 걷다가 문득 나누는 말. 저마다 한 번씩만 나온다.
 const WALKS := {"night": "밤이 온다", "dawn": "날이 밝는다", "snow": "눈길에서", "coast": "바닷가에서", "dust": "마른 땅에서", "grove": "깊은 숲에서", "void": "갈라진 하늘 아래", "lord": "보랏빛 기둥 앞에서", "won": "밤을 이기고", "fallen": "쓰러졌다가", "siege": "마을이 불타기 전에", "saved": "지켜 낸 밤"}
 const BOOK := preload("res://assets/icons/book-cover.svg")
@@ -114,6 +114,7 @@ func chapters() -> Array[Dictionary]:
 	var steps := trail.split(";", false)
 	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})
 	out.append({"id": "foil", "name": "지난날의 그늘", "icon": preload("res://assets/icons/two-shadows.svg"), "scenes": [["foil.meet", foil.get_slice("|", 1)], ["foil.half", "흔들리며"], ["foil.won", "보내며"]]})
+	out.append({"id": "vow", "name": "심연의 맹약", "icon": preload("res://assets/icons/scales.svg"), "scenes": [["vow.take", "짐을 지며"], ["vow.kept", "짐을 내리며"]]})
 	out.append({"id": "walk", "name": "나란히 걸으며", "icon": partner_icon, "scenes": WALKS.keys().map(func(w: String) -> Array: return ["walk." + w, WALKS[w]])})
 	out.append({"id": "ending", "name": "맺음", "icon": BOOK, "scenes": [["ending.light", "빛 쪽으로"], ["ending.dark", "어둠 쪽으로"]]})
 	return out

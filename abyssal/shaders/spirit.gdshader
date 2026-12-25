@@ -10,6 +10,8 @@ uniform float fade = 0.8;
 uniform bool painted = false;
 // 1에 가까울수록 속은 어둡고 가장자리만 빛난다.
 uniform float gloom = 0.0;
+// 밝은 천과 얼굴의 빛. 몸 빛과 다른 색을 쓰면 같은 색 바닥에서도 떠오른다.
+uniform vec3 accent : source_color = vec3(0.7, 0.9, 1.0);
 varying vec3 at;
 varying float base_y;
 
@@ -42,8 +44,11 @@ void fragment() {
 	float light = dot(painted ? COLOR.rgb : texture(skin, UV).rgb, vec3(0.3, 0.59, 0.11));
 	float shade = smoothstep(0.05, 0.75, light);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	ALBEDO = mix(tint * 0.16, mix(tint, vec3(1.0), 0.45), shade) * (1.0 - gloom * 0.85);
+	// 밝은 천일수록, 그리고 위를 보는 면일수록 accent가 돈다. 어깨와 머리가 바닥에서 떠오른다.
+	float crown = smoothstep(0.35, 0.95, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	float warm = clamp(smoothstep(0.12, 0.5, light) * 0.75 + crown * 0.8, 0.0, 1.0) * (1.0 - gloom);
+	ALBEDO = mix(tint * 0.13, mix(tint, accent, warm), max(shade, crown * 0.75)) * (1.0 - gloom * 0.85);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
-	EMISSION = tint * glow * (0.12 + 0.5 * shade * shade * (1.0 - gloom * 0.7) + edge * (0.9 + gloom * 0.9) + (1.0 - up) * 0.5);
+	EMISSION = mix(tint, accent, warm * 0.8) * glow * (0.12 + 0.5 * shade * shade * (1.0 - gloom * 0.7) + edge * (0.9 + gloom * 0.9) + (1.0 - up) * 0.5);
 }

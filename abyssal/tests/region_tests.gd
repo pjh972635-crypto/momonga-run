@@ -963,6 +963,11 @@ func _fight_boss(data: EnemyData) -> void:
 			await get_tree().physics_frame
 		check("시련이 끝남", boss.trial == null)
 	check("소환 요청", summons[0] > 0 or data.phase_summon.is_empty(), summons)
+	# 땅에 파고든 왕은 맞지 않는다. 솟을 때까지 기다린다.
+	for wait in 300:
+		if boss.is_targetable():
+			break
+		await get_tree().physics_frame
 	boss.health = 1.0
 	var last := _enemy_hit(DamageInfo.Kind.MELEE, 500.0)
 	last.source = _player

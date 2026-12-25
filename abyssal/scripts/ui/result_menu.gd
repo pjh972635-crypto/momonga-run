@@ -46,6 +46,9 @@ func _fill() -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
 	board.add_child(grid)
+	if result.get("vow", 0) > 0:
+		var kept: bool = result.vow_shards > 0
+		board.add_child(UiStyle.label("맹약의 무게 %d   %s" % [result.vow, "지켜 냈다    조각 +%d" % result.vow_shards if kept else "다음에는 지켜 낼 것이다"], UiStyle.HEAD_FONT, 22, UiStyle.GOLD_BRIGHT if kept else UiStyle.TEXT_DIM))
 	if result.get("materials"):
 		var stock := UiStyle.row(board, 24)
 		stock.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -66,6 +69,7 @@ func _fill() -> void:
 		board.add_child(items)
 	_news()
 	_guide()
+	_swear_hint()
 	_ease()
 	var buttons := UiStyle.row(column, 18)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -85,6 +89,12 @@ func _guide() -> void:
 			line.alignment = BoxContainer.ALIGNMENT_CENTER
 			line.add_child(UiStyle.icon(place.icon, 46, place.accent))
 			line.add_child(UiStyle.label("새 길이 열렸다:  %s" % place.display_name, UiStyle.HEAD_FONT, 26, place.accent.lightened(0.25)))
+
+
+## 돌파한 곳이 생겼는데 아직 맹약을 걸어 본 적이 없으면 한 줄로 알려 준다.
+func _swear_hint() -> void:
+	if result.victory and result.region != Run.ENDLESS and Profile.vow_best.is_empty() and Profile.wins <= 3:
+		column.add_child(UiStyle.label("돌파한 던전에는 '심연의 맹약'을 걸 수 있다. 무거울수록 얻는 것이 많다. 심연의 지도에서 고른다.", UiStyle.BODY_FONT, 20, Color(0.85, 0.75, 1.0)))
 
 
 ## 거듭 쓰러지면 더 쉬운 길이 있다는 것을 알려 준다.

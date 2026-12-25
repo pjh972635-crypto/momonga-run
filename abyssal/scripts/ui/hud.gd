@@ -586,6 +586,7 @@ func _draw_progress() -> void:
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + minimap.objective(), 18, UiStyle.GOLD)
 	_draw_quest(pos + Vector2(0, 84))
+	_draw_vows(pos + Vector2(-34, 104 if _quest and not in_fight() else 72))
 
 
 ## 세계에서 지금 있는 곳과 다음에 할 일.
@@ -642,6 +643,17 @@ func _draw_endless(pos: Vector2) -> void:
 		if stage.laws[id] > 1:
 			_text(UiStyle.HEAD_FONT, at + Vector2(24, 34), str(stage.laws[id]), 17, UiStyle.TEXT)
 		at.x -= 40
+
+
+## 이번 탐험에 건 맹약.
+func _draw_vows(at: Vector2) -> void:
+	for id in Run.vows:
+		var vow: Dictionary = Vow.TABLE[id]
+		var cell := Rect2(at, Vector2(30, 30))
+		draw_rect(cell, Color(0.04, 0.04, 0.06, 0.85))
+		draw_texture_rect(vow.icon, cell.grow(-4), false, vow.color)
+		draw_rect(cell, Color(vow.color, 0.7), false, 1.5)
+		at.x -= 35
 
 
 func _draw_gold() -> void:

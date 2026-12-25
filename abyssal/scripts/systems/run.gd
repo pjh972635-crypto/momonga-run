@@ -62,6 +62,8 @@ var _done_before: Array[StringName] = []
 
 ## 직업 이야기의 첫 무대인가. 탐험으로 세지 않는다.
 var tale := false
+## 이번 탐험에 건 맹약 (Vow.TABLE의 이름)
+var vows: Array[StringName] = []
 
 
 func begin(new_seed := 0) -> void:
@@ -75,7 +77,10 @@ func begin(new_seed := 0) -> void:
 	gold = 0
 	pending_choices = 0
 	choice_levels.clear()
-	rerolls = REROLLS
+	vows.clear()
+	if Vow.can_swear(region_id):
+		vows = Vow.fitting(region_id)
+	rerolls = 0 if vows.has(&"narrow") else REROLLS
 	dry = 0
 	boons.clear()
 	loot.clear()
@@ -144,7 +149,7 @@ func xp_needed() -> int:
 func add_xp(amount: int) -> void:
 	if not active:
 		return
-	xp += roundi(amount * region().xp_mult * XP_BOOST)
+	xp += roundi(amount * region().xp_mult * XP_BOOST * (Vow.CALL_XP if Vow.on(&"call") else 1.0))
 	while xp >= xp_needed():
 		xp -= xp_needed()
 		level += 1
@@ -168,7 +173,7 @@ func finish_choice() -> void:
 
 
 func add_gold(amount: int, source := "사건") -> void:
-	var gained := roundi(amount * region().gold_mult * rules().gold) if amount > 0 else amount
+	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (1.0 + Vow.GOLD * Vow.weight())) if amount > 0 else amount
 	gold += gained
 	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
@@ -224,12 +229,17 @@ func finish(victory: bool) -> Dictionary:
 	Profile.runs += 1
 	Profile.hour = fposmod(Profile.hour + DayTime.RUN, 24.0)
 	var wave := int(stats.rooms)
+	var reward := 0
 	var record := is_endless() and wave > best_before
 	if is_endless():
 		Profile.record_endless(wave, int(stats.kills), int(stats.time))
 	if victory and not is_endless():
 		Profile.wins += 1
 		Profile.record_clear(region_id)
+		if vows:
+			reward = Vow.weight() * Vow.SHARDS
+			Profile.shards += reward
+			Profile.record_vow(region_id, Vow.weight())
 	for key: String in ["secrets", "events", "parries", "specials", "flawless", "trials", "counters"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
@@ -237,4 +247,4 @@ func finish(victory: bool) -> Dictionary:
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record}
+	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record, "vow": Vow.weight(), "vow_shards": reward}

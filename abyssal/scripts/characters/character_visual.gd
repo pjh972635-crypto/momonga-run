@@ -396,7 +396,9 @@ func make_ghost(color: Color, alpha := 0.4, glow := 0.7) -> void:
 
 
 ## 혼령으로 만든다. 얼굴과 옷의 명암은 남기고, torn이면 발치가 흩어진다. gloom만큼 속이 어둡다.
-func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0) -> void:
+func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0, accent := Color(0, 0, 0, 0)) -> void:
+	if accent.a == 0.0:
+		accent = color.lerp(Color.WHITE, 0.45)
 	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var source := mesh.get_active_material(0) as BaseMaterial3D
 		var held := false
@@ -405,7 +407,7 @@ func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0) -> void:
 			held = held or above is BoneAttachment3D
 			above = above.get_parent()
 		var texture: Texture2D = source.albedo_texture if source else null
-		var key := [&"spirit", texture, color, glow, held or not torn, gloom]
+		var key := [&"spirit", texture, color, glow, held or not torn, gloom, accent]
 		if not _dyed.has(key):
 			var material := ShaderMaterial.new()
 			material.shader = preload("res://shaders/spirit.gdshader")
@@ -414,6 +416,7 @@ func make_spirit(color: Color, glow := 0.5, torn := true, gloom := 0.0) -> void:
 			material.set_shader_parameter(&"glow", glow)
 			material.set_shader_parameter(&"fade", 0.0 if held or not torn else 0.8)
 			material.set_shader_parameter(&"gloom", gloom)
+			material.set_shader_parameter(&"accent", accent)
 			material.set_shader_parameter(&"painted", texture == null)
 			_dyed[key] = material
 		mesh.material_override = _dyed[key]

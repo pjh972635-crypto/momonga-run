@@ -1,6 +1,6 @@
 # ABYSSAL : THE LOST DEPTHS
 
-Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 지금 버전은 4.2.0이다.
+Godot 4.6로 만드는 2.5D 액션 로그라이트 RPG. 지금 버전은 4.3.0이다.
 
 ## 실행
 Godot 4.6.3에서 `project.godot`를 열고 F5. 빌드는 `godot --headless --export-release Windows build/windows/Abyssal.exe`.

@@ -11,6 +11,8 @@ const HANDS := {
 ## 색을 뺀 옷. 이 위에 skin을 곱한다.
 const CLOTHES := {
 	&"ink_blade": preload("res://assets/characters/outfits/ink_rogue.png"), &"ink_archer": preload("res://assets/characters/outfits/ink_rogue.png"),
+	&"sunken_guard": preload("res://assets/characters/outfits/knight_white.png"),
+	&"warped_knight": preload("res://assets/characters/outfits/shade_silver.png"), &"rift_mage": preload("res://assets/characters/outfits/mage_star.png"),
 	&"ink_mask": preload("res://assets/characters/outfits/ink_rogue.png"), &"ink_painter": preload("res://assets/characters/outfits/ink_rogue.png"),
 	&"ink_scribe": preload("res://assets/characters/outfits/ink_mage.png"),
 	&"ink_guard": preload("res://assets/characters/outfits/ink_knight.png"), &"ink_general": preload("res://assets/characters/outfits/ink_knight.png"),
@@ -38,7 +40,7 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 		&"crypt_king":
 			_wear(visual, "head", "gen_bone_crown", Vector3(0, 0.78, 0))
 		&"frost_wraith":
-			_haunt(visual, Color(0.45, 0.8, 1.0))
+			_haunt(visual, Color(0.4, 0.74, 1.0), 0.5, Color(1.0, 0.95, 0.88))
 			_wear(visual, "head", "gen_ice_crown", Vector3(0, 0.72, -0.05), 0.8)
 		&"frost_knight":
 			_shoulders(visual, "gen_ice_shoulder", 1.15)
@@ -69,7 +71,7 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 			_wear(visual, "head", "gen_parasite_mask", Vector3(0, 0.34, -0.08), 0.95)
 			_wear(visual, "upperarm.r", "gen_flesh_bulb", Vector3(0, 0.05, 0), 0.32)
 		&"primal_shade":
-			_haunt(visual, Color(0.42, 0.55, 1.0))
+			_haunt(visual, Color(0.42, 0.55, 0.95), 0.5, Color(1.0, 0.86, 0.5))
 			_wear(visual, "chest", "gen_star_halo", Vector3(0, 0.25, -0.25), 0.42)
 			_hold(visual, &"star_blade", 0.62)
 		&"chaos_knight":
@@ -129,7 +131,7 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 			_wear(visual, "head", "gen_coral_crown", Vector3(0, 0.62, -0.05), 0.75)
 			_hold(visual, &"trident", 0.95)
 		&"drowned_wraith":
-			_haunt(visual, Color(0.35, 0.85, 0.75))
+			_haunt(visual, Color(0.25, 0.72, 0.68), 0.5, Color(1.0, 0.86, 0.62))
 		&"sunken_guard":
 			_shoulders(visual, "gen_stone_shoulder", 1.3)
 			_hold(visual, &"trident", 1.1)
@@ -140,7 +142,7 @@ static func _dress(visual: CharacterVisual, look: StringName) -> void:
 			_shoulders(visual, "gen_coral_shoulder", 1.7)
 			_hold(visual, &"trident", 1.35)
 		&"void_stalker":
-			_haunt(visual, Color(0.66, 0.42, 0.98), 0.4)
+			_haunt(visual, Color(0.7, 0.5, 0.95), 0.42, Color(1.0, 0.88, 0.86))
 			_wear(visual, "chest", "gen_void_shoulder", Vector3(0, 0.2, -0.25), 1.0)
 		&"rift_warden":
 			_shoulders(visual, "gen_void_shoulder", 1.3)
@@ -186,9 +188,9 @@ static func _float(visual: CharacterVisual) -> void:
 	visual.hover = 0.32
 
 
-static func _haunt(visual: CharacterVisual, color: Color, glow := 0.5) -> void:
+static func _haunt(visual: CharacterVisual, color: Color, glow := 0.5, accent := Color(0, 0, 0, 0)) -> void:
 	_float(visual)
-	visual.make_spirit(color, glow)
+	visual.make_spirit(color, glow, true, 0.0, accent)
 
 
 static func _golem(visual: CharacterVisual, tone: String) -> void:
