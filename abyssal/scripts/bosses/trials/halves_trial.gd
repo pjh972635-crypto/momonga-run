@@ -39,7 +39,7 @@ func _place_signs(weight: float) -> void:
 	var side := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.25)
 	for i in range(_beat, BEATS):
 		var order := i - _beat
-		var goal := boss.global_position + Vector3.UP * (3.4 + (0.0 if order == 0 else 0.9)) + side * ((order - 1) * 0.95 + (0.0 if order else 0.95))
+		var goal := Ground.lifted(boss.global_position) + Vector3.UP * (3.4 + (0.0 if order == 0 else 0.9)) + side * ((order - 1) * 0.95 + (0.0 if order else 0.95))
 		_signs[i].global_position = _signs[i].global_position.lerp(goal, weight)
 		_signs[i].scale = Vector3.ONE * (1.25 if order == 0 else 0.6)
 

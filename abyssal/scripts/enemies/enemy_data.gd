@@ -26,6 +26,8 @@ enum Rank { NORMAL, ENHANCED, ELITE, MINIBOSS, BOSS, FINAL_BOSS }
 ## EnemyLook이 붙이는 장식과 색.
 @export var look: StringName
 @export var skin := Color.WHITE
+## 그리다 만 몸. 색을 버리고 종이와 먹으로만 선다.
+@export var sketch := false
 @export var skin_glow := 0.0
 @export var debris_color := Color(0.6, 0.86, 1.0)
 @export var spawn_color := Color(0.45, 0.2, 1.0)

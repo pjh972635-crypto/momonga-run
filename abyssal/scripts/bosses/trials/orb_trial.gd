@@ -38,6 +38,7 @@ func _run(delta: float) -> void:
 	for orb: Node3D in _orbs.duplicate():
 		var way := (center - orb.global_position) * Vector3(1, 0, 1)
 		orb.global_position += way.normalized() * SPEED * delta
+		orb.global_position.y = Ground.height(orb.global_position) + 0.9
 		orb.rotate_y(delta * 3.0)
 		if (orb.global_position - player.global_position).slide(Vector3.UP).length() < TOUCH:
 			Vfx.explosion(player.global_position, 1.3, color)

@@ -68,11 +68,16 @@ func _run(stage: Stage) -> void:
 	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,level,level5,level20,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
+				if shot == "looks" and OS.has_environment("OUTFIT"):
+					Profile.codex.merge({"draft_crypt": 1, "draft_frost": 1, "draft_sunken": 1, "draft_ash": 1, "draft_grove": 1, "draft_void": 1, "draft_origin": 1, "draft_ink": 1})
+					Profile.set_look(Profile.class_id, "outfit", Database.table("cosmetics")[&"outfit_sketch"])
+					Profile.set_look(Profile.class_id, "weapon", Database.table("cosmetics")[&"weapon_paper"])
+					stage.player.look.refresh(Profile.equipped, Profile.looks_of(Profile.class_id))
 				ui.open_inventory(["gear", "stats", "skills", "builds", "looks"].find(shot))
 				if shot == "gear":
 					(ui.modal as InventoryMenu).show_detail(Profile.bag[4], false)
 			"quests", "story", "regions", "enemies", "sets", "relics", "materials", "pages", "history":
-				for scene: String in ["prologue", "world", "crypt.won", "crypt.after", "frost.arrive", "camp.1", "trail.1"]:
+				for scene: String in ["prologue", "world", "crypt.won", "crypt.after", "frost.arrive", "camp.1", "trail.1", "draft.first", "draft.crypt", "draft.frost"]:
 					Profile.see(scene)
 				CodexMenu.chapter = _env("CHAPTER", "crypt")
 				var codex := CodexMenu.new()
@@ -83,7 +88,8 @@ func _run(stage: Stage) -> void:
 			"vows":
 				Profile.region_clears["crypt"] = 3
 				Profile.vow_best["crypt"] = 7
-				Profile.vows.assign([&"iron", &"edge", &"wrath"])
+				Profile.vows.assign([&"iron", &"edge", &"draft"])
+				Profile.see("crypt.won")
 				var gate := RegionMenu.new()
 				gate.only = &"crypt"
 				ui.show_modal(gate)
@@ -120,7 +126,7 @@ func _run(stage: Stage) -> void:
 				(ui.modal as PauseMenu)._confirm(Router.HUB)
 			"result":
 				ui.open_result(Run.finish(true))
-		await get_tree().create_timer(2.0 if shot.begins_with("level") else 0.45, true, false, true).timeout
+		await get_tree().create_timer(2.0 if shot.begins_with("level") else float(_env("WAIT", "0.45")), true, false, true).timeout
 		if ui.is_open():
 			_inspect(ui.modal, shot)
 		if DisplayServer.get_name() != "headless":

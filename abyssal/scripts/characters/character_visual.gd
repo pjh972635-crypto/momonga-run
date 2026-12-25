@@ -447,6 +447,46 @@ func make_statue(tone := Color(0.4, 0.41, 0.42)) -> void:
 		mesh.material_override = _dyed[key]
 
 
+## 그리다 만 몸. hands가 거짓이면 손에 든 것은 그대로 둔다.
+func make_sketch(seal: Color, hands := true, bare := 0.5) -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var held := false
+		var above := mesh.get_parent()
+		while above != root and above != null:
+			held = held or above is BoneAttachment3D
+			above = above.get_parent()
+		if held and not hands and _in_hand(mesh):
+			continue
+		var source := mesh.get_active_material(0) as BaseMaterial3D
+		var texture: Texture2D = source.albedo_texture if source else null
+		var tone := source.albedo_color if source else Color.WHITE
+		var key := [&"sketch", texture, tone, seal, held, bare]
+		if not _dyed.has(key):
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://shaders/sketch.gdshader")
+			material.set_shader_parameter(&"skin", texture)
+			material.set_shader_parameter(&"base", tone)
+			material.set_shader_parameter(&"seal", seal)
+			material.set_shader_parameter(&"painted", texture == null)
+			material.set_shader_parameter(&"bare", 0.0 if held else bare)
+			_dyed[key] = material
+		mesh.material_override = _dyed[key]
+
+
+func clear_sketch() -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.owner == root and mesh.material_override is ShaderMaterial and mesh.material_override.shader == preload("res://shaders/sketch.gdshader"):
+			mesh.material_override = null
+
+
+func _in_hand(node: Node) -> bool:
+	while node != root and node != null:
+		if node is BoneAttachment3D:
+			return String(node.bone_name).begins_with("handslot")
+		node = node.get_parent()
+	return false
+
+
 func flash(color := Color.WHITE, strength := 0.6) -> void:
 	if _flash_tween:
 		_flash_tween.kill()

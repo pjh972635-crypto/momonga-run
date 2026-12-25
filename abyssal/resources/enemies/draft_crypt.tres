@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Mage.scn" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword_2handed_color.gltf" id="right_hand"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="ed"]
+[ext_resource type="Resource" path="res://resources/enemies/skeleton_minion.tres" id="p1"]
+[ext_resource type="Resource" path="res://resources/enemies/skeleton_archer.tres" id="p2"]
+[ext_resource type="Resource" path="res://resources/attacks/king_slash.tres" id="d0"]
+[ext_resource type="Resource" path="res://resources/attacks/king_leap.tres" id="d1"]
+[ext_resource type="Resource" path="res://resources/attacks/king_spin.tres" id="d2"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_return.tres" id="d3"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board.tres" id="d4"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_serpents.tres" id="d5"]
+
+[resource]
+script = ExtResource("s")
+id = &"draft_crypt"
+display_name = "초고 모르그란"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+phase_summon = Array[ExtResource("ed")]([ExtResource("p1"), ExtResource("p1"), ExtResource("p2")])
+attacks = Array[ExtResource("ad")]([ExtResource("d0"), ExtResource("d1"), ExtResource("d2"), ExtResource("d3"), ExtResource("d4"), ExtResource("d5")])
+rank = 4
+model_scale = 1.75
+max_health = 2100.0
+attack_power = 24.0
+defense = 15.0
+poise = 260.0
+move_speed = 3.8
+body_radius = 0.85
+hold_distance = 4.6
+attack_pause = 0.75
+health_orb_chance = 0.0
+rim_color = Color(0.65, 0.3, 1, 1)
+hidden_nodes = Array[String](["Skeleton_Mage_Hat"])
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+xp = 220
+gold = 160
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+trials = Array[StringName]([&"cards", &"trail"])
+phase_thresholds = Array[float]([0.65, 0.3])
+lore = "왕관을 내려놓은 왕. 묵영은 이쪽이 덜 슬프다며 지웠다. 되돌아오는 붓날은 부채의 바깥으로 비켜라."
+look = &"crypt_king"
+sketch = true
+phase_titles = Array[String](["왕관이 없어도", "마지막 붓질"])
+undead = false

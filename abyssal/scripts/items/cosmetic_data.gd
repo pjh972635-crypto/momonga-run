@@ -21,6 +21,8 @@ const SLOTS := {"outfit": "의상", "head": "머리", "back": "등", "weapon": "
 @export var base := Color.WHITE
 @export var trim := Color.WHITE
 @export var glow := 0.0
+## 먹과 종이로만 그린 몸이 된다.
+@export var sketch := false
 
 @export_group("Unlock")
 @export var goal: StringName = &"free"

@@ -20,7 +20,7 @@ func _dungeon(region: StringName, room_type: int) -> DungeonStage:
 func _run() -> void:
 	Profile.coached = true
 	Profile.runs = 3
-	check("무게의 합은 열아홉", Vow.heaviest() == 19, Vow.heaviest())
+	check("무게의 합은 스물둘", Vow.heaviest() == 22, Vow.heaviest())
 	Profile.vows.assign(Vow.TABLE.keys())
 	var stage := await _dungeon(&"crypt", -1)
 	check("돌파하지 않은 곳에는 맹약이 내리지 않는다", Run.vows.is_empty() and is_equal_approx(stage.player.mending, 1.0) and Run.rerolls == Run.REROLLS)
@@ -35,7 +35,7 @@ func _run() -> void:
 	Profile.load_from_disk()
 	check("고른 맹약은 저장된다", Profile.vows.size() == Vow.TABLE.size())
 	stage = await _dungeon(&"crypt", -1)
-	check("돌파한 곳에는 맹약이 내린다", Run.vows.size() == Vow.TABLE.size() - 1 and Vow.weight() == 16)
+	check("돌파한 곳에는 맹약이 내린다", Run.vows.size() == Vow.TABLE.size() - 1 and Vow.weight() == 19)
 	check("가장 깊은 곳에서는 깊은 부름이 걸리지 않는다", not Run.vows.has(&"call"))
 	check("금 간 등불: 최대 체력이 줄고 가득 찬 채 시작한다", absf(stage.player.max_health - full * 0.7) < 1.5 and is_equal_approx(stage.player.health, stage.player.max_health), stage.player.max_health / full)
 	check("좁은 길: 다시 뽑을 수 없다", Run.rerolls == 0)
@@ -65,7 +65,7 @@ func _run() -> void:
 	await _wait(0.3)
 	var gold := Run.gold
 	Run.add_gold(100)
-	check("금화가 무게만큼 는다", Run.gold - gold == roundi(100 * Run.region().gold_mult * (1.0 + 16 * Vow.GOLD)), Run.gold - gold)
+	check("금화가 무게만큼 는다", Run.gold - gold == roundi(100 * Run.region().gold_mult * (1.0 + 19 * Vow.GOLD)), Run.gold - gold)
 	Run.active = false
 
 	stage = await _dungeon(&"crypt", DungeonLayout.RoomType.BOSS)
@@ -80,7 +80,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	check("왕의 격노: 다른 왕의 기술 셋을 빌린다", boss != null and boss.data.attacks.filter(func(a: AttackData) -> bool: return String(a.id).ends_with("_borrowed")).size() == 3)
 	await _pinned(stage, boss)
-	# 가만히 선 기사가 무게 16의 왕 앞에서 먼저 쓰러지면 돌파를 잴 수 없다.
+	# 가만히 선 기사가 무게 19의 왕 앞에서 먼저 쓰러지면 돌파를 잴 수 없다.
 	stage.player._iframes = 60.0
 	await _wait(3.0)
 	check("다시 찾은 날의 이야기", Profile.has_seen("crypt.again"))
@@ -100,11 +100,11 @@ func _run() -> void:
 	check("맹약을 지킨 이야기가 남는다", Profile.has_seen("vow.kept"))
 	var before := Profile.shards
 	var result := Run.finish(true)
-	check("돌파하면 조각을 얻고 무게가 새겨진다", Profile.shards - before == 64 and Profile.vow_best.get("crypt", 0) == 16 and result.vow_shards == 64, Profile.shards - shards)
+	check("돌파하면 조각을 얻고 무게가 새겨진다", Profile.shards - before == 76 and Profile.vow_best.get("crypt", 0) == 19 and result.vow_shards == 76, Profile.shards - shards)
 	check("업적과 기운이 열린다", Database.table("achievements")[&"vow_best_12"].is_done() and Database.table("cosmetics")[&"aura_vow"].is_unlocked())
 	stage.ui.open_result(result)
 	await _wait(0.3)
-	check("정산 화면에 무게가 적힌다", stage.ui.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("맹약의 무게 16")))
+	check("정산 화면에 무게가 적힌다", stage.ui.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("맹약의 무게 19")))
 
 	var hub := await _hub()
 	var menu := RegionMenu.new()
@@ -114,7 +114,7 @@ func _run() -> void:
 	menu._vow_button.pressed.emit()
 	await _wait(0.1)
 	menu._toggle(&"wrath")
-	check("지도에서 맹약을 풀 수 있다", not Profile.vows.has(&"wrath") and menu._vow_button.text.contains("13"), menu._vow_button.text)
+	check("지도에서 맹약을 풀 수 있다", not Profile.vows.has(&"wrath") and menu._vow_button.text.contains("16"), menu._vow_button.text)
 	Profile.region_clears["ink"] = 1
 	menu.pick(Database.region(&"frost"))
 	check("돌파하지 않은 곳에는 단추가 없다", not menu._vow_button.visible)

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/tyrant_body.gd" id="r9"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_phase.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/cinder_beetle.tres" id="r11"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_crush.tres" id="d0"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_sweep.tres" id="d1"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_beam.tres" id="d2"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board.tres" id="d3"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board_long.tres" id="d4"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_serpents.tres" id="d5"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_noose_three.tres" id="d6"]
+
+[resource]
+script = ExtResource("r0")
+id = &"draft_ash"
+display_name = "초고 솔라크"
+region = &"ash"
+lore = "한 번도 떠 보지 못한 해. 바둑판은 붉은 칸이 먼저 탄다. 한 칸씩 옮겨 디뎌라."
+attacks = Array[ExtResource("r1")]([ExtResource("d0"), ExtResource("d1"), ExtResource("d2"), ExtResource("d3"), ExtResource("d4"), ExtResource("d5"), ExtResource("d6")])
+body_script = ExtResource("r9")
+rank = 4
+model_scale = 1.3
+max_health = 2300.0
+attack_power = 21.0
+defense = 24.0
+poise = 290.0
+move_speed = 3.6
+body_radius = 1.1
+hold_distance = 5.5
+attack_pause = 0.75
+health_orb_chance = 0.0
+boss_color = Color(1.0, 0.45, 0.12, 1)
+phase_titles = Array[String](["첫 새벽", "그리다 만 정오"])
+phase_blast = ExtResource("r10")
+trials = Array[StringName]([&"cards", &"trail"])
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r11"), ExtResource("r11"), ExtResource("r11")])
+xp = 460
+gold = 300
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+immune = Array[int]([1, 6])
+death_sound = &"explosion"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)
+sketch = true

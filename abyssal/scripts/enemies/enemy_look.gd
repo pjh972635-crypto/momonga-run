@@ -26,6 +26,8 @@ static func apply(visual: CharacterVisual, data: EnemyData, affix: Dictionary) -
 		if data.skin != Color.WHITE or data.skin_glow > 0.0:
 			visual.tint_skin(data.skin, data.skin_glow)
 		_dress(visual, data.look)
+		if data.sketch:
+			visual.make_sketch(data.boss_color)
 	if affix:
 		var light := OmniLight3D.new()
 		light.light_color = affix.color

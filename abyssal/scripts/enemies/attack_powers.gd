@@ -18,6 +18,7 @@ static func begin(user: Enemy, attack: AttackData, target: Combatant) -> void:
 		&"line": _line(user, attack, target)
 		&"lanes": _lanes(user, attack, target)
 		&"in_out": _in_out(user, attack)
+		&"checker": InkBoard.checker(user, attack, target, attack.special_count)
 		&"collapse": user.get_parent().add_child(PullField.create(user, 9.0, 3.6, attack.windup, Color(0.7, 0.3, 1.0)))
 
 
@@ -64,6 +65,11 @@ static func release(user: Enemy, attack: AttackData, target: Combatant) -> void:
 		&"iai": _iai_go(user, attack)
 		&"cross": _cross(host, user, target, attack)
 		&"shades": _shades(host, user, target, attack)
+		&"serpents":
+			for i in attack.special_count:
+				InkSerpent.release(user, attack, target, user.forward().rotated(Vector3.UP, (i - (attack.special_count - 1) * 0.5) * 1.1))
+		&"noose": _noose(user, attack, target)
+		&"return": _return(host, user, attack)
 		&"after": InkShade.strike(host, user, user.global_position, user.global_position + user.forward() * 7.0, 0.15, attack, 0.8)
 		&"elements": _elements(host, user, target, attack)
 		&"rift_lines":
@@ -179,6 +185,25 @@ static func _shades(host: Node3D, user: Enemy, target: Combatant, attack: Attack
 		if not MeleeQuery.has_line_of_sight(host.get_world_3d(), here, from):
 			from = here + out * 3.5
 		InkShade.strike(host, user, from, here - out * 6.0, i * 0.5, attack)
+
+
+## 틈이 하나뿐인 고리가 차례로 조여든다. 다음 고리의 틈은 옆으로 돌아가 있다.
+static func _noose(user: Enemy, attack: AttackData, target: Combatant) -> void:
+	var here := target.global_position * Vector3(1, 0, 1)
+	var away := here - user.global_position
+	var turn := atan2(away.x, away.z) + randf_range(-0.8, 0.8)
+	var side: float = [-1.0, 1.0].pick_random()
+	for i in attack.special_count:
+		InkBoard.noose(user, attack, here, turn + side * i * 1.25, i * 1.15)
+
+
+## 부채처럼 나간 붓날이 멈칫했다가 주인에게 돌아온다.
+static func _return(host: Node3D, user: Enemy, attack: AttackData) -> void:
+	for i in attack.special_count:
+		var way := user.forward().rotated(Vector3.UP, deg_to_rad(attack.spread_deg) * (float(i) / maxi(attack.special_count - 1, 1) - 0.5))
+		var blade := Projectile.launch(host, user, attack, null, way, MeleeQuery.PLAYER)
+		blade.make_piece("draft_blade", 1.5, 0.45)
+		blade.come_back(1.05, 0.5)
 
 
 # --- 땅속으로 ---

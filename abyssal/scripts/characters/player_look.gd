@@ -41,6 +41,7 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 		node.queue_free()
 	_worn.clear()
 	shown_parts.clear()
+	visual.clear_sketch()
 	visual.tint_part("Knight_Helmet", Color(0.68, 0.7, 0.75))
 	for part in data.hidden_nodes:
 		visual.set_part_visible(part, false)
@@ -92,6 +93,8 @@ func refresh(equipped: Dictionary, looks: Dictionary) -> void:
 		visual.enchant(weapon, weapon.tint.lerp(ItemFactory.RARITY_COLORS[tier], 0.1 + 0.04 * (tier - 2)), weapon.glow + [0.06, 0.12, 0.2, 0.3][tier - 2])
 	if weapon:
 		_weapon_life(weapon, tiers.weapon, int(equipped.weapon.get("upgrade", 0)))
+	if picks.has("outfit") and picks.outfit.sketch:
+		visual.make_sketch(picks.outfit.base, false, 0.0)
 	visual.refresh_overlay()
 
 
@@ -196,7 +199,7 @@ func _motes(color: Color, count: int) -> void:
 
 
 func _dye(pick: CosmeticData) -> void:
-	var wanted := pick.texture if pick else data.texture
+	var wanted := pick.texture if pick and pick.texture else data.texture
 	if wanted != _outfit:
 		_outfit = wanted
 		visual.apply_texture(wanted)

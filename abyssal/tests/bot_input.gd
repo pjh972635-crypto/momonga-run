@@ -242,6 +242,9 @@ func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:
 			move = side * (1.0 if (here - node.from).dot(side) >= 0.0 else -1.0)
 			dodge_pressed = node.time_left() < 0.2
 			return true
+		elif node is InkBoard and node == InkBoard.nearest(player.get_parent(), here, 1.0):
+			move = ((node.refuge(here) - here) * Vector3(1, 0, 1)).normalized()
+			return true
 		elif node is Projectile and node._mask == MeleeQuery.PLAYER and not node.is_queued_for_deletion():
 			var to: Vector3 = (here - node.global_position) * Vector3(1, 0, 1)
 			var eta: float = to.length() / node._attack.projectile_speed

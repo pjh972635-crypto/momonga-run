@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "events", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "events", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial", "draft"]
 
 
 func _ready() -> void:
@@ -26,6 +26,12 @@ func _ready() -> void:
 			Profile.see("%s.won" % id)
 			Profile.see("%s.again" % id)
 		Profile.fellows = {String(Profile.class_id): OS.get_environment("FELLOW")}
+	if OS.has_environment("VOWS"):
+		Profile.region_clears[String(Run.region_id)] = 1
+		Profile.see("%s.won" % Run.region_id)
+		Profile.see("%s.again" % Run.region_id)
+		Profile.see("vow.take")
+		Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
 	Profile.save()
 	_go.call_deferred()
 
@@ -87,6 +93,35 @@ func _go() -> void:
 func _setup(shot: String, stage: Stage) -> void:
 	var dungeon := stage as DungeonStage
 	match shot:
+		"draft":
+			# 초고가 ATTACK을 쓰는 순간이나 TRIAL을 여는 순간. AT초 뒤에 찍는다.
+			var seat := dungeon.layout.room_of_type(DungeonLayout.RoomType.BOSS)
+			stage.player.global_position = seat.center() + Vector3(2.6, 0, 2.6)
+			stage.player.reset_physics_interpolation()
+			var keep := func(time: float) -> void:
+				while time > 0.0:
+					stage.player.health = stage.player.max_health
+					stage.player._iframes = 1.0
+					time -= get_process_delta_time()
+					await get_tree().process_frame
+			await keep.call(3.4)
+			var lord: Boss
+			for foe in get_tree().get_nodes_in_group(&"enemies"):
+				if foe is Boss:
+					lord = foe
+			lord._cancel_attack()
+			if OS.has_environment("TRIAL"):
+				lord.trial = BossTrial.open(StringName(OS.get_environment("TRIAL")), lord)
+			elif OS.has_environment("ATTACK"):
+				lord._start_attack(load("res://resources/attacks/%s.tres" % OS.get_environment("ATTACK")))
+			if OS.has_environment("CIRCLE"):
+				# 한 바퀴 도는 중의 모습.
+				var start := seat.center()
+				var clock := [0.0]
+				get_tree().physics_frame.connect(func() -> void:
+					clock[0] += 1.0 / 60.0
+					stage.player.global_position = start + Vector3(sin(0.8 + clock[0] * 0.85), 0, cos(0.8 + clock[0] * 0.85)) * 4.4)
+			await keep.call(float(OS.get_environment("AT")) if OS.has_environment("AT") else 1.0)
 		"level":
 			Run.add_xp(Run.xp_needed())
 			await _wait(1.0)

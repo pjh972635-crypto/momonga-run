@@ -23,6 +23,8 @@ var pierce_gain := 1.0
 var _power := 1.0
 var _struck: Array[Combatant] = []
 var _lift := 0.0
+## 이만큼 날아간 뒤 쏜 이에게 돌아온다. 0이면 돌아오지 않는다.
+var _turn_at := 0.0
 
 
 static func launch(host: Node, shooter: Combatant, attack: AttackData, model: PackedScene, direction: Vector3, mask: int) -> Projectile:
@@ -66,6 +68,14 @@ func make_wave(color: Color) -> void:
 	mesh.material_override = material
 	mesh.position.z = -0.9
 	add_child(mesh)
+
+
+## seconds 뒤에 돌아선다. 갈 때 맞은 이도 올 때 다시 맞는다.
+func come_back(seconds: float, radius: float) -> void:
+	_turn_at = seconds
+	_radius = radius
+	_life = seconds * 2.0 + 0.5
+	_pierce_left = 9
 
 
 ## 시전자가 아닌 곳에서 나간다.
@@ -208,6 +218,11 @@ func _on_child(child: Node) -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	_follow_ground(delta)
+	if _turn_at > 0.0 and _age > _turn_at:
+		_turn_at = 0.0
+		_struck.clear()
+		if is_instance_valid(_shooter):
+			_aim(((_shooter.global_position - global_position) * Vector3(1, 0, 1)).normalized())
 	if _age > _life:
 		if _attack.explode_radius > 0.0:
 			_explode()

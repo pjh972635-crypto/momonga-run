@@ -12,6 +12,9 @@ var _floor: ShaderMaterial
 var _tick := 0.6
 var _missed := 0
 var _slash := 3.2
+## 획이 떨어질 때까지 남은 시간과, 그때 서 있을 곳.
+var _falling := 0.0
+var _refuge := Vector3.ZERO
 
 
 func _begin() -> void:
@@ -36,7 +39,8 @@ func taken() -> float:
 func _pick() -> void:
 	for attempt in 14:
 		var next := walk_to(_spot, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), randf_range(3.5, 6.0))
-		if next.distance_to(_spot) > 2.5 and next.distance_to(center) < 9.0 and not InkStroke.across(_spot, next, boss.global_position, 2.2):
+		# 가만히 선 이에게 돌아가지 않는다. 반드시 걸어야 한다.
+		if next.distance_to(player.global_position * Vector3(1, 0, 1)) > RADIUS + 0.7 and next.distance_to(_spot) > 2.5 and next.distance_to(center) < 9.0 and not InkStroke.across(_spot, next, boss.global_position, 2.2):
 			_goal = next
 			return
 	_goal = walk_to(_spot, (center - _spot).normalized(), 4.0)
@@ -46,7 +50,9 @@ func _run(delta: float) -> void:
 	gauge = 1.0 - age / TIME
 	_floor.set_shader_parameter(&"progress", clampf(age / 1.3, 0.0, 1.0))
 	if age > 1.3:
-		if _spot.distance_to(_goal) < 0.2:
+		_falling -= delta
+		# 획이 예고된 동안에는 방향을 바꾸지 않는다. 피할 곳이 도중에 사라지지 않는다.
+		if _spot.distance_to(_goal) < 0.2 and _falling <= 0.0:
 			_pick()
 		# 화면 밖으로 달아나지 않게, 멀어지면 서서 기다린다.
 		var gap := (player.global_position * Vector3(1, 0, 1)).distance_to(_spot)
@@ -64,7 +70,11 @@ func _run(delta: float) -> void:
 	if _slash <= 0.0 and age < TIME - 1.4:
 		_slash = 2.4
 		var way := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-		var ahead: Vector3 = _spot + (_goal - _spot).limit_length(SPEED) + way.cross(Vector3.UP) * [-1.7, 1.7].pick_random()
+		var side: Vector3 = way.cross(Vector3.UP) * [-1.0, 1.0].pick_random()
+		var ahead: Vector3 = _spot + (_goal - _spot).limit_length(SPEED)
+		_falling = 1.1
+		_refuge = ahead - side * 0.9
+		ahead += side * 1.7
 		InkStroke.draw(get_parent(), boss, ahead - way * 8.0, ahead + way * 8.0, 1.5, 1.0, preload("res://resources/attacks/mk_stroke.tres"), 0.7)
 	if age >= TIME:
 		if _missed <= 1:
@@ -75,11 +85,6 @@ func _run(delta: float) -> void:
 
 
 func task() -> Dictionary:
-	var spot := _spot + (_goal - _spot).limit_length(0.8)
-	for child in get_parent().get_children():
-		if child is InkStroke and not child._done and child.covers(spot, 0.6):
-			var side: Vector3 = (child.to - child.from).normalized().cross(Vector3.UP)
-			var off: float = (spot - child.from).dot(side)
-			# 획의 폭 밖까지 비키되 여백은 벗어나지 않는다.
-			spot += side * (signf(off) if absf(off) > 0.05 else 1.0) * clampf(2.3 - absf(off), 0.0, 2.3)
-	return {"go": spot}
+	if _falling > 0.0:
+		return {"go": _spot + (_refuge - _spot).limit_length(RADIUS - 0.3)}
+	return {"go": _spot + (_goal - _spot).limit_length(0.8)}

@@ -32,7 +32,7 @@ func _begin() -> void:
 		var spot := here - way.rotated(Vector3.UP, (i - 1) * 0.75) * 2.2
 		var anchor := piece("a_trial_anchor", 1.0)
 		add_child(anchor)
-		anchor.global_position = spot
+		anchor.global_position = Ground.lifted(spot)
 		anchor.reset_physics_interpolation()
 		Vfx.explosion(spot, 1.2, color)
 		_anchors.append(anchor)
@@ -44,8 +44,8 @@ func _run(_delta: float) -> void:
 	for i in range(_anchors.size() - 1, -1, -1):
 		var away := (player.global_position - _anchors[i].global_position) * Vector3(1, 0, 1)
 		# 방이 좁으면 달릴 수 있는 만큼만 요구한다.
-		if away.length() >= minf(SNAP, _run_to.distance_to(_anchors[i].global_position) - 0.8):
-			Vfx.shatter(_anchors[i].global_position + Vector3.UP, color, 10)
+		if away.length() >= minf(SNAP, _run_to.distance_to(_anchors[i].global_position * Vector3(1, 0, 1)) - 0.8):
+			Vfx.shatter(_anchors[i].global_position * Vector3(1, 0, 1) + Vector3.UP, color, 10)
 			Sfx.play(&"ice_break", -4.0)
 			if is_instance_valid(_lines[i]):
 				_lines[i].queue_free()

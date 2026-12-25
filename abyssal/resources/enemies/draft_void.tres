@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Mage.scn" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_phase.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/enemies/void_stalker.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/rift_mage.tres" id="r11"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_slash.tres" id="d0"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_spin.tres" id="d1"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_blink.tres" id="d2"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_noose_three.tres" id="d3"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_noose.tres" id="d4"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board.tres" id="d5"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_return_wide.tres" id="d6"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_return.tres" id="d7"]
+
+[resource]
+script = ExtResource("r0")
+id = &"draft_void"
+display_name = "초고 네메론"
+region = &"void"
+lore = "문을 열어 둔 문지기. 아무도 돌아오지 않은 문턱에서 아직 기다린다."
+attacks = Array[ExtResource("r1")]([ExtResource("d0"), ExtResource("d1"), ExtResource("d2"), ExtResource("d3"), ExtResource("d4"), ExtResource("d5"), ExtResource("d6"), ExtResource("d7")])
+model = ExtResource("r8")
+look = &"void_boss"
+skin = Color(0.86, 0.76, 1.0, 1)
+skin_glow = 0.04
+hidden_nodes = Array[String](["Skeleton_Mage_Hat"])
+rank = 5
+model_scale = 1.85
+max_health = 2250.0
+attack_power = 21.0
+defense = 20.0
+poise = 270.0
+move_speed = 4.1
+body_radius = 0.85
+hold_distance = 5.0
+attack_pause = 0.7
+health_orb_chance = 0.0
+rim_color = Color(0.72, 0.35, 1.0, 1)
+boss_color = Color(0.72, 0.35, 1.0, 1)
+phase_titles = Array[String](["문은 열려 있다", "돌아온 이가 없다"])
+phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"mirror", &"trail"])
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r10"), ExtResource("r10"), ExtResource("r11")])
+xp = 300
+gold = 220
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 4
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"2H_Melee_Idle"
+run_anim = &"2H_Melee_Idle"
+debris_color = Color(0.72, 0.35, 1.0, 1)
+spawn_color = Color(0.72, 0.35, 1.0, 1)
+undead = false
+death_sound = &"warp"
+sketch = true

@@ -18,6 +18,10 @@ var _noise := FastNoiseLite.new()
 var _clock := 0.0
 var _event: Node3D
 var _event_time := 0.0
+## 시련처럼 자리 전체를 보아야 할 때 붙드는 곳. 풀면 다시 플레이어를 따른다.
+var _held := Vector3.INF
+var _wide := 1.0
+var _breadth := 1.0
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -28,6 +32,7 @@ func _ready() -> void:
 	rotation = Vector3(deg_to_rad(-pitch_deg), deg_to_rad(yaw_deg), 0)
 	Events.camera_shake.connect(add_shake)
 	Ink.add_to(_camera)
+	add_to_group(&"camera_rig")
 
 
 func snap() -> void:
@@ -39,6 +44,17 @@ func snap() -> void:
 func look_at_event(node: Node3D, time: float) -> void:
 	_event = node
 	_event_time = time
+
+
+## 자리 하나를 붙들고 조금 물러선다. 플레이어가 화면을 벗어나지 않게 그쪽으로도 기운다.
+func hold(spot: Vector3, breadth := 1.2) -> void:
+	_held = Ground.lifted(spot)
+	_breadth = breadth
+
+
+func let_go() -> void:
+	_held = Vector3.INF
+	_breadth = 1.0
 
 
 func add_shake(amount: float) -> void:
@@ -59,11 +75,15 @@ func _process(delta: float) -> void:
 		_event_time -= delta
 		goal = body.lerp(Ground.lifted(_event.global_position), 0.6)
 		speed = 3.0
+	elif _held != Vector3.INF:
+		goal = body.lerp(_held, 0.72)
+		speed = 4.0
+	_wide = lerpf(_wide, _breadth, 1.0 - exp(-3.5 * delta))
 	_focus = _focus.lerp(goal, 1.0 - exp(-speed * delta))
 	_trauma = maxf(0.0, _trauma - delta * 1.9)
 	var shake := _trauma * _trauma * 0.55
 	var offset := Vector3(_noise.get_noise_2d(_clock * 28.0, 0.0), _noise.get_noise_2d(0.0, _clock * 28.0), 0) * shake * 2.0
 	position = _focus + Vector3.UP * 0.8
-	_camera.position = Vector3(offset.x, offset.y, distance * zoom)
+	_camera.position = Vector3(offset.x, offset.y, distance * zoom * _wide)
 	RenderingServer.global_shader_parameter_set(&"cutout_player", body)
 	RenderingServer.global_shader_parameter_set(&"cutout_camera", _camera.global_position)

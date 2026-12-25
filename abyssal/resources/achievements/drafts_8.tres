@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"drafts_8"
+display_name = "책상 위의 빈자리"
+group = "region"
+order = 76
+goal = &"drafts"
+goal_amount = 8
+gold = 15000
+shards = 150

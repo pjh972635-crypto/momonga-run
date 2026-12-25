@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeons/encounter_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="t"]
+[ext_resource type="Resource" path="res://resources/enemies/draft_frost.tres" id="e"]
+
+[resource]
+script = ExtResource("s")
+id = &"draft_frost"
+region = &"frost"
+kind = "draft"
+wave_1 = Array[ExtResource("t")]([ExtResource("e")])

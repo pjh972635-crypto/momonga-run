@@ -177,7 +177,7 @@ static func mix(boss: EnemyData, bosses: Array[EnemyData], rng: RandomNumberGene
 
 
 ## 몸을 가리지 않는 특수 효과만 빌린다.
-const BORROWED: Array[StringName] = [&"", &"icicles", &"vents", &"lava_lines", &"thorn_lines", &"rift_lines", &"fire_rings", &"spiral", &"echo", &"clouds", &"elements", &"solar_flare", &"deep_freeze", &"collapse", &"whirlpool", &"lanes", &"cross", &"in_out", &"shades"]
+const BORROWED: Array[StringName] = [&"", &"icicles", &"vents", &"lava_lines", &"thorn_lines", &"rift_lines", &"fire_rings", &"spiral", &"echo", &"clouds", &"elements", &"solar_flare", &"deep_freeze", &"collapse", &"whirlpool", &"lanes", &"cross", &"in_out", &"shades", &"checker", &"noose", &"serpents", &"return"]
 
 
 func _add_gimmicks(rng: RandomNumberGenerator) -> void:

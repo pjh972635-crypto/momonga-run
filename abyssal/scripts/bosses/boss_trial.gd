@@ -14,6 +14,9 @@ const KINDS := {
 	&"duel": preload("res://scripts/bosses/trials/duel_trial.gd"),
 	&"blank": preload("res://scripts/bosses/trials/blank_trial.gd"),
 	&"halves": preload("res://scripts/bosses/trials/halves_trial.gd"),
+	&"trail": preload("res://scripts/bosses/trials/trail_trial.gd"),
+	&"cards": preload("res://scripts/bosses/trials/card_trial.gd"),
+	&"mirror": preload("res://scripts/bosses/trials/mirror_trial.gd"),
 }
 const REACH := 13.0
 
@@ -41,6 +44,8 @@ static func open(kind: StringName, user: Boss) -> BossTrial:
 	trial.color = user.data.boss_color
 	trial.center = (user.room.room.center() if user.room and user.room.room else user.global_position) * Vector3(1, 0, 1)
 	trial.name = "BossTrial"
+	# 시련의 조각은 저마다 제자리의 높이에 놓는다(Ground.lifted).
+	trial.set_meta(&"grounded", true)
 	user.get_parent().add_child(trial)
 	trial._begin()
 	Sfx.play(&"gravity", -2.0)
@@ -118,6 +123,7 @@ func _close() -> void:
 	if over:
 		return
 	over = true
+	get_tree().call_group(&"camera_rig", &"let_go")
 	_clear()
 	if is_instance_valid(boss):
 		boss.end_trial(self)
@@ -137,6 +143,11 @@ func burst() -> void:
 	Vfx.gust(center, Vector2(26, 26), color)
 	Vfx.explosion(boss.global_position, 6.0, color)
 	Events.camera_shake.emit(0.8)
+
+
+## 자리 전체가 보이도록 카메라를 한가운데에 붙든다.
+func behold(breadth := 1.2) -> void:
+	get_tree().call_group(&"camera_rig", &"hold", center, breadth)
 
 
 func floor_mark(mode: int, tint: Color, second := Color(0.45, 0.9, 1.0), reach := REACH) -> ShaderMaterial:

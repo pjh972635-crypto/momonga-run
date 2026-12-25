@@ -32,12 +32,20 @@ func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 74.0) -> VBo
 	var side := UiStyle.card(row, Vector2(SIDE, 0))
 	side.get_parent().size_flags_horizontal = Control.SIZE_FILL
 	side.add_theme_constant_override(&"separation", 8)
+	# 다 들어가지 않으면 목록만 따로 굴린다. 고른 줄이 언제나 보인다.
+	var view: ScrollContainer
+	if entries.size() * (tall + 8.0) > BODY.y - 40.0:
+		side = UiStyle.scroll(side, Vector2(SIDE - 26, BODY.y - 40.0))
+		side.add_theme_constant_override(&"separation", 8)
+		view = side.get_parent()
 	for one: Dictionary in entries:
 		var button := UiStyle.chip("", func() -> void:
 			one.pick.call()
 			refresh.call_deferred(), SIDE - 40)
 		button.custom_minimum_size.y = tall
 		UiStyle.select(button, one.on)
+		if view and one.on:
+			_show_line.call_deferred(view, button)
 		side.add_child(button)
 		var line := UiStyle.row(button, 12)
 		# 줄이 많으면 낮은 칸에 한 줄로 적는다.
@@ -56,6 +64,13 @@ func _side_list(entries: Array, accent := UiStyle.GOLD_DIM, tall := 74.0) -> VBo
 			note.size_flags_horizontal = Control.SIZE_SHRINK_END
 		(line if slim else names).add_child(note)
 	return UiStyle.card(row, Vector2(BODY.x - SIDE - 18, 0), accent)
+
+
+## 크기가 잡힌 다음에 고른 줄까지 굴린다.
+func _show_line(view: ScrollContainer, line: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(view) and is_instance_valid(line):
+		view.ensure_control_visible(line)
 
 
 func _region_list(note: Callable) -> VBoxContainer:

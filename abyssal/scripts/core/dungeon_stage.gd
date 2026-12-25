@@ -63,6 +63,8 @@ func _populate() -> void:
 		var holder := dungeon.chunks[room.id]
 		if room.locks():
 			var kind := "boss" if room.type == RoomType.BOSS else "elite" if room.type == RoomType.ELITE else "combat"
+			if kind == "boss" and Vow.on(&"draft"):
+				kind = "draft"
 			var encounter := EncounterData.pick(kind, room.depth, rng, used, region.id)
 			used.append(encounter.id)
 			var combat := CombatRoom.new()
@@ -117,7 +119,11 @@ func _swear() -> void:
 
 ## 직업마다의 이야기. 이곳을 이야기로 돌파하기 전까지, 싸움을 멈추지 않고 자막으로 흐른다.
 func _narrate() -> void:
-	Events.boss_engaged.connect(func(_boss: Boss) -> void: tell("boss"))
+	Events.boss_engaged.connect(func(boss: Boss) -> void:
+		if boss.data.sketch:
+			_meet_draft()
+		else:
+			tell("boss"))
 	Events.boss_phase.connect(func(_boss: Boss, _phase: int) -> void: tell("half"))
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void:
 		if room.type == RoomType.REST:
@@ -145,6 +151,24 @@ func _first_words() -> void:
 		tell("arrive")
 	else:
 		_once("%s.again" % region.id)
+
+
+## 초고를 처음 만난 놀라움과, 이 초고에게 건네는 말.
+func _meet_draft() -> void:
+	var story := StoryData.of(Profile.class_id)
+	var lines: Array[Dictionary] = []
+	for scene: String in ["draft.first", "draft.%s" % region.id]:
+		if not Profile.has_seen(scene) and story.has_scene(scene):
+			Profile.see(scene)
+			lines.append_array(story.lines(scene))
+	if lines:
+		ui.hud.subtitles.say(lines)
+
+
+## 마지막 초고까지 쓰러뜨렸다면. 방이 비는 것이 도감에 적히는 것보다 먼저라 한 박자 늦게 센다.
+func _close_book() -> void:
+	if Goals.progress(&"drafts") >= RegionData.ordered().size():
+		_once("draft.full")
 
 
 ## 평생 한 번뿐인 장면. 흘렸으면 참.
@@ -522,8 +546,8 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 		ui.hud.show_banner("정적이 돌아왔다", "막혔던 길이 열렸다")
 		return
 	ui.hud.show_banner(region.clear_title, "귀환의 문이 열렸다")
-	if Run.vows:
-		_once("vow.kept")
+	if Run.vows and not _once("vow.kept"):
+		_close_book.call_deferred()
 	if fellow and not fellow.is_dead:
 		fellow.say("win")
 	var portal := ExitPortal.new()

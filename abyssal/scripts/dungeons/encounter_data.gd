@@ -4,7 +4,7 @@ extends Resource
 
 @export var id: StringName
 @export var region: StringName = &"crypt"
-@export_enum("combat", "elite", "boss", "rare") var kind := "combat"
+@export_enum("combat", "elite", "boss", "rare", "draft") var kind := "combat"
 ## 이 깊이 이상에서만 등장한다.
 @export var min_depth := 0
 @export var max_depth := 99

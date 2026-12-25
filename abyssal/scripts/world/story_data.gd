@@ -117,6 +117,7 @@ func chapters() -> Array[Dictionary]:
 	out.append({"id": "trail", "name": "발자취", "icon": partner_icon, "scenes": range(steps.size()).map(func(i: int) -> Array: return ["trail.%d" % (i + 1), steps[i].get_slice("|", 1)])})
 	out.append({"id": "foil", "name": "지난날의 그늘", "icon": preload("res://assets/icons/two-shadows.svg"), "scenes": [["foil.meet", foil.get_slice("|", 1)], ["foil.half", "흔들리며"], ["foil.won", "보내며"]]})
 	out.append({"id": "vow", "name": "심연의 맹약", "icon": preload("res://assets/icons/scales.svg"), "scenes": [["vow.take", "짐을 지며"], ["vow.kept", "짐을 내리며"]]})
+	out.append({"id": "draft", "name": "지워진 초고", "icon": Vow.TABLE[&"draft"].icon, "scenes": [["draft.first", "그리다 만 주인"]] + RegionData.ordered().map(func(r: RegionData) -> Array: return ["draft." + r.id, Database.enemy("draft_" + r.id).display_name]) + [["draft.full", "마지막 장까지"]]})
 	var others: Array = []
 	for who in FellowData.all():
 		if who.id != id:

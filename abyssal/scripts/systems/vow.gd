@@ -11,6 +11,7 @@ const TABLE := {
 	&"more": {"name": "그치지 않는 물결", "text": "전투방마다 한 무리가 더 온다", "weight": 2, "icon": preload("res://assets/icons/wave-strike.svg"), "color": Color(0.45, 0.8, 1.0)},
 	&"cracked": {"name": "금 간 등불", "text": "내 최대 체력 -30%", "weight": 2, "icon": preload("res://assets/icons/heart-drop.svg"), "color": Color(1.0, 0.45, 0.45)},
 	&"wrath": {"name": "왕의 격노", "text": "이곳의 주인이 다른 왕의 기술 셋을 함께 쓴다. 체력 +20%", "weight": 3, "icon": preload("res://assets/icons/crown.svg"), "color": Color(1.0, 0.8, 0.35)},
+	&"draft": {"name": "지워진 초고", "text": "이곳의 주인 대신, 묵영이 그리다 지운 초고가 나선다", "weight": 3, "icon": preload("res://assets/icons/book-cover.svg"), "color": Color(0.95, 0.88, 0.76)},
 	&"call": {"name": "깊은 부름", "text": "적과 보상이 내가 돌파한 가장 깊은 곳을 따른다", "weight": 3, "icon": preload("res://assets/icons/vortex.svg"), "color": Color(0.75, 0.5, 1.0)},
 }
 ## 무게 하나마다 늘어나는 것.
@@ -34,8 +35,10 @@ static func deepest() -> RegionData:
 	return best
 
 
-## 이 던전에서 뜻이 있는 맹약인가. 가장 깊은 곳에서는 더 깊은 부름이 없다.
+## 이 던전에서 뜻이 있는 맹약인가. 가장 깊은 곳에서는 더 깊은 부름이 없고, 초고는 진짜 주인을 이겨 본 이에게만 보인다.
 static func fits(id: StringName, region: StringName) -> bool:
+	if id == &"draft":
+		return Profile.has_seen("%s.won" % region)
 	return id != &"call" or deepest() != null and deepest().order > Database.region(region).order
 
 
