@@ -82,7 +82,7 @@ func _ready() -> void:
 	Events.enemy_spawned.connect(func(enemy: Combatant) -> void: _enemies[enemy.get_instance_id()] = {"ghost": 1.0, "shown": 0.0})
 	Events.toast.connect(_on_toast)
 	Events.boss_engaged.connect(_on_boss)
-	Events.boss_rose.connect(func(boss: Boss) -> void: show_banner(boss.data.display_name, "두 번째 숨"))
+	Events.boss_rose.connect(func(boss: Boss) -> void: show_banner(boss.data.display_name, "두 번째 숨   ·   이제 무엇으로도 낫지 않는다"))
 	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, boss.data.phase_titles[mini(phase, boss.data.phase_titles.size()) - 1]))
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = _room_title(room))
 	Events.region_warning.connect(func(title: String, advice: String, seconds: float, color: Color) -> void: _warning = {"title": title, "advice": advice, "left": seconds, "total": seconds, "color": color})
@@ -341,10 +341,11 @@ func _draw_vitals() -> void:
 	var stamina_size := Vector2(196, STAMINA_SIZE.y) if Controls.touch else STAMINA_SIZE
 	_draw_medal(Vector2(62, 62) if Controls.touch else Vector2(94, size.y - 90), 38.0 if Controls.touch else 45.0)
 	_text(UiStyle.HEAD_FONT, origin + Vector2(2, -11), _player.class_data.display_name, 20 if Controls.touch else 23, UiStyle.GOLD)
-	_gauge(origin, health_size, _health, _health_ghost, UiStyle.BLOOD.lerp(Color(1, 0.4, 0.35), _hurt), UiStyle.GOLD_DIM.lerp(Color(1, 0.35, 0.3), _hurt))
+	var blood := Color(0.5, 0.42, 0.47) if _player.parched else UiStyle.BLOOD
+	_gauge(origin, health_size, _health, _health_ghost, blood.lerp(Color(1, 0.4, 0.35), _hurt), UiStyle.GOLD_DIM.lerp(Color(1, 0.35, 0.3), _hurt))
 	if _player.shield > 0.0:
 		_slant(origin, Vector2(health_size.x, 8), _player.shield / _player.max_health, Color(0.55, 0.85, 1.0, 0.9))
-	_text(UiStyle.BODY_FONT, origin + Vector2(12, 19), "%d / %d" % [ceili(_player.health), ceili(_player.max_health)], 17, UiStyle.TEXT)
+	_text(UiStyle.BODY_FONT, origin + Vector2(12, 19), "%d / %d%s" % [ceili(_player.health), ceili(_player.max_health), "   낫지 않는다" if _player.parched else ""], 17, UiStyle.TEXT)
 	var low := origin + Vector2(0, health_size.y + 9)
 	_gauge(low, stamina_size, _stamina, 0.0, UiStyle.STAMINA, UiStyle.GOLD_DIM.lerp(Color(1.0, 0.2, 0.2), _deny))
 	_draw_power(low + Vector2(0, stamina_size.y + 7))

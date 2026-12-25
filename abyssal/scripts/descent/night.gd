@@ -14,7 +14,7 @@ const REST_LORD := 0.5
 const LORD := Vector2(1.15, 1.12)
 const POCKET := 2
 const POCKET_TOP := 17
-const RISE := 0.5
+const RISE := 0.4
 ## 깊은 곳의 힘은 이 걸음부터 든다. 셋째 막의 첫 걸음이다. 카드가 다 모인 손도 다시 버거워지는 곳이다.
 const DEEP_FROM := 2 * DescentPlan.PACE + 1
 const DEEP := Vector2(1.35, 1.3)
@@ -38,7 +38,7 @@ const TABLE: Array[Dictionary] = [
 	{"id": &"pocket", "name": "작은 주머니", "text": "칸이 둘 적고, 17칸까지만 늘어난다", "rule": true},
 	{"id": &"fierce", "name": "사나운 무리", "text": "한꺼번에 덤비는 적이 하나 더 많다"},
 	{"id": &"deep", "name": "깊은 곳의 힘", "text": "셋째 막부터 적의 체력 +35%, 공격 +30%"},
-	{"id": &"rise", "name": "두 번째 숨", "text": "끝의 목소리가 쓰러졌다가 체력 절반으로 다시 일어선다", "rule": true},
+	{"id": &"rise", "name": "두 번째 숨", "text": "끝의 목소리가 다시 일어선다. 그 뒤로는 낫지 않는다", "rule": true},
 ]
 
 

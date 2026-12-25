@@ -179,6 +179,7 @@ func _measure() -> Vector2:
 func _narrate() -> void:
 	Events.boss_engaged.connect(func(_boss: Boss) -> void: tell("boss"))
 	Events.boss_phase.connect(func(_boss: Boss, _phase: int) -> void: tell("half"))
+	Events.boss_rose.connect(func(_boss: Boss) -> void: player.parched = true)
 
 
 func tell(moment: String) -> bool:
@@ -317,6 +318,7 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	# 걸음마다 최대 체력의 몇 %를 잃었는가.
 	Run.stats.trail.append(roundi((Run.stats.damage_taken - _hurt_from) * 100.0 / player.max_health))
 	Run.fortune.waiting = false
+	player.parched = false
 	Run.add_gold(10 + wave * 3, "걸음")
 	if player.is_dead:
 		return

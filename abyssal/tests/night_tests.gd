@@ -152,6 +152,9 @@ func _deepest() -> void:
 	Events.boss_rose.connect(func(_b: Boss) -> void: rose[0] += 1)
 	boss.accept_drain(boss.health + 10.0, _player)
 	check("쓰러지는 대신 일어선다", not boss.is_dead and rose[0] == 1 and is_equal_approx(boss.health, boss.max_health * Night.RISE), [boss.is_dead, boss.health / boss.max_health])
+	_player.health = _player.max_health * 0.5
+	_player.heal(50.0)
+	check("그 뒤로는 낫지 않는다", _player.parched and is_equal_approx(_player.health, _player.max_health * 0.5), _player.health / _player.max_health)
 	var blow := DamageInfo.from_attack(_player.class_data.combo[0], _player, boss.global_position)
 	check("일어서는 동안은 다치지 않는다", boss.receive_hit(blow) == DamageInfo.Result.EVADED)
 	await ticks(int(Boss.PHASE_TIME * 60.0) + 5)
@@ -160,6 +163,7 @@ func _deepest() -> void:
 	await _clear()
 	await ticks(4)
 	check("이긴 판이 된다", _stage.won)
+	check("이기고 나면 다시 낫는다", not _player.parched)
 	var done := Run.finish(true)
 	check("열다섯째 밤이 적힌다", done.night == 15 and done.opened == 0 and opened_before == 15 and Profile.descent_record().deep == 16, [done.night, done.opened, Profile.descent_record()])
 	Profile.night = 0

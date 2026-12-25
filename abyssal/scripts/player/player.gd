@@ -322,8 +322,12 @@ func endure(seconds: float) -> void:
 	Events.toast.emit("불굴", null, Color(1.0, 0.4, 0.3))
 
 
+## 무엇으로도 낫지 않는 동안 (열다섯째 밤의 끝).
+var parched := false
+
+
 func heal(amount: float) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead or parched or amount <= 0.0:
 		return
 	var before := health
 	super(amount)
