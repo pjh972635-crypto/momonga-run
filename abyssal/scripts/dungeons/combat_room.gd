@@ -78,6 +78,11 @@ func awaken() -> void:
 	_advance(1)
 
 
+## 싸움의 소리를 정하는 지역.
+func theme() -> RegionData:
+	return Run.region()
+
+
 func members() -> Array[Enemy]:
 	return _members.filter(func(e: Enemy) -> bool: return is_instance_valid(e))
 
@@ -187,7 +192,7 @@ func _begin() -> void:
 		if not echo:
 			_queue_wave(1.0)
 		return
-	Sfx.music(Run.region().music_combat, 0.6)
+	Sfx.music(theme().music_combat, 0.6)
 	if echo:
 		return
 	_director.alert()
@@ -198,7 +203,7 @@ func _begin() -> void:
 func ambush() -> void:
 	state = State.FIGHTING
 	Events.room_locked.emit(room)
-	Sfx.music(Run.region().music_combat, 0.6)
+	Sfx.music(theme().music_combat, 0.6)
 	if echo:
 		return
 	Coop.relay("seal", [room.id, true])
@@ -251,7 +256,7 @@ func _place(data: EnemyData, pos: Vector3, affix := &"", patrolling := false) ->
 	if patrolling:
 		enemy.start_patrolling(_spawn_points)
 	if enemy is Boss:
-		Sfx.music(Run.region().music_boss, 0.5)
+		Sfx.music(theme().music_boss, 0.5)
 		enemy.summon_requested.connect(_spawn.bind(false))
 	_members.append(enemy)
 	add_child(enemy)
@@ -278,7 +283,7 @@ func mirror_enemy(id: int, data: EnemyData, pos: Vector3, affix: StringName, pat
 	if patrolling:
 		enemy.start_patrolling(_spawn_points)
 	if enemy is Boss:
-		Sfx.music(Run.region().music_boss, 0.5)
+		Sfx.music(theme().music_boss, 0.5)
 	_members.append(enemy)
 	add_child(enemy)
 	enemy.face_direction(Vector3(sin(facing), 0, cos(facing)))
@@ -385,6 +390,6 @@ func _clear() -> void:
 		Coop.relay("open", [room.id])
 	for gate: Gate in _gates:
 		gate.set_closed(false)
-	Sfx.music(Run.region().music_ambient, 2.0)
+	Sfx.music(theme().music_ambient, 2.0)
 	Sfx.play(&"clear", -2.0)
 	Events.room_cleared.emit(room)

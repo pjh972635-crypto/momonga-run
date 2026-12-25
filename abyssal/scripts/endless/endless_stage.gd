@@ -72,13 +72,17 @@ func _populate() -> void:
 
 
 func _open_arena() -> void:
-	arena = EndlessRoom.new()
+	arena = _make_room()
 	add_child(arena)
 	var idle := EncounterData.new()
 	idle.wave_1 = []
 	arena.setup(layout, layout.rooms[0], [], idle, player)
 	arena.laws = laws
 	combat_rooms[0] = arena
+
+
+func _make_room() -> EndlessRoom:
+	return EndlessRoom.new()
 
 
 func _loot_region() -> StringName:
@@ -174,6 +178,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if _falling or Router.busy or ui.is_open() or wants_draw() or not Run.active:
 		return
+	_wait(delta)
+
+
+## 싸움과 싸움 사이.
+func _wait(delta: float) -> void:
 	rest_left -= delta
 	if rest_left <= 0.0:
 		if _place != _place_of(wave + 1):
@@ -187,10 +196,13 @@ func _begin_wave() -> void:
 	_clear_gimmicks()
 	for id in plan.gimmicks:
 		_live.append(RoomGimmick.create(id, self, arena, layout, player, _law_rng.randi()))
-	var boss := WavePlan.is_boss_wave(wave)
-	ui.hud.show_banner("물결 %d" % wave, "왕이 내려온다" if boss else plan.title())
+	_herald()
 	Sfx.play(&"secret", -6.0)
 	arena.start(plan)
+
+
+func _herald() -> void:
+	ui.hud.show_banner("물결 %d" % wave, "왕이 내려온다" if plan.boss else plan.title())
 
 
 func _rain_stars(delta: float) -> void:

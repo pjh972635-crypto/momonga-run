@@ -38,6 +38,8 @@ var way_out: ExitPortal
 
 var _hurt_before_boss := 0.0
 var _told: Dictionary[String, bool] = {}
+## 쓰러진 적이 장비를 떨어뜨릴 확률에 곱한다.
+var _spoils := 1.0
 
 var _loot_rng := RandomNumberGenerator.new()
 
@@ -498,12 +500,13 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 		Run.stats.specials += 1
 		Run.add_souls(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
 		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)), "정예")
-		_scatter(1, enemy.global_position, 0.6 + _luck(), 1)
+		if _loot_rng.randf() < _spoils:
+			_scatter(1, enemy.global_position, 0.6 + _luck(), 1)
 	elif enemy.data.rank < EnemyData.Rank.ELITE and _loot_rng.randf() < MATERIAL_CHANCE:
 		_drop_material(1, enemy.global_position)
 	if enemy.data.rank in [EnemyData.Rank.ELITE, EnemyData.Rank.MINIBOSS] or enemy.affix:
 		_drop_material(2, enemy.global_position)
-	if not enemy.affix and _loot_rng.randf() < enemy.data.item_chance:
+	if not enemy.affix and _loot_rng.randf() < enemy.data.item_chance * (_spoils if enemy.data.rank < EnemyData.Rank.BOSS else 1.0):
 		_scatter(enemy.data.item_count, enemy.global_position, 0.8 + _luck(), enemy.data.min_item_rarity)
 	if enemy.data.rank >= EnemyData.Rank.BOSS:
 		if is_equal_approx(Run.stats.damage_taken, _hurt_before_boss):
@@ -526,7 +529,7 @@ func _on_chest_opened(pos: Vector3, room: DungeonLayout.Room) -> void:
 
 ## 이 지역의 재료. 땅에서 빛이 솟아 몸으로 들어온다.
 func _drop_material(amount: int, pos: Vector3) -> void:
-	var kind := MaterialData.of_region(_loot_region())
+	var kind := MaterialData.of_region(_home())
 	if kind == null:
 		return
 	Run.add_material(kind.id, amount)
@@ -544,9 +547,14 @@ func _loot_region() -> StringName:
 	return region.id
 
 
+## 재료와 유물의 고향.
+func _home() -> StringName:
+	return _loot_region()
+
+
 ## 지역 유물. 아직 없는 것을 먼저 준다.
 func _drop_relic(pos: Vector3) -> void:
-	var relic := ItemFactory.roll_relic(_loot_rng, _loot_region())
+	var relic := ItemFactory.roll_relic(_loot_rng, _home())
 	if relic:
 		ItemDrop.drop(self, relic, pos * Vector3(1, 0, 1), _open_floor(pos, _loot_rng.randf() * TAU, 1.4))
 

@@ -1,0 +1,17 @@
+class_name DescentRoom
+extends EndlessRoom
+## 이어지는 한 판의 싸움터. 소리는 그 막의 지역을 따르고, 적의 세기는 걸음과 가지고 온 장비를 따른다.
+
+## 장비로 앞선 만큼을 덜어 내는 배율: x 체력, y 공격
+var edge := Vector2.ONE
+
+
+func theme() -> RegionData:
+	return plan.theme if plan else Run.region()
+
+
+func _empower(enemy: Enemy) -> void:
+	super(enemy)
+	enemy.empower(edge.x * Run.rules().health, edge.y * Run.rules().attack)
+	if Coop.is_on():
+		enemy.empower(Coop.TOUGH, 1.0)

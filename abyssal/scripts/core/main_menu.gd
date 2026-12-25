@@ -106,6 +106,10 @@ func _progress(column: VBoxContainer) -> void:
 	if Profile.best_wave():
 		note += "    최고 물결 %d" % Profile.best_wave()
 	names.add_child(_left(UiStyle.label(note, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM.lightened(0.2))))
+	var mine := Profile.descent_record()
+	if mine:
+		var line := "이어지는 한 판   %d승 / %d판    최고 %d걸음" % [mine.get("wins", 0), mine.get("runs", 0), mine.get("best", 0)]
+		names.add_child(_left(UiStyle.label(line, UiStyle.BODY_FONT, 17, Color(0.6, 0.92, 0.65))))
 
 
 func show_main() -> void:
@@ -118,7 +122,11 @@ func show_main() -> void:
 	column.add_child(UiStyle.gap(18))
 	if Profile.exists:
 		_progress(column)
-		_add_button(column, "초대받은 방으로" if CoopMenu.has_invite() else "이어하기", Router.go.bind(Router.HUB), true)
+		if CoopMenu.has_invite():
+			_add_button(column, "초대받은 방으로", Router.go.bind(Router.HUB), true)
+		else:
+			_add_button(column, "심연으로 내려가기", _descend, true)
+			_add_button(column, "거점으로", Router.go.bind(Router.HUB))
 	elif CoopMenu.has_invite():
 		column.add_child(_left(UiStyle.label("친구의 초대를 받았다. 직업을 고르면 바로 친구의 방으로 간다", UiStyle.BODY_FONT, 21, UiStyle.GOLD_BRIGHT)))
 	_add_button(column, "새 게임", _confirm_new if Profile.exists else show_classes, not Profile.exists)
@@ -131,6 +139,12 @@ func show_main() -> void:
 		_add_button(column, "종료", get_tree().quit)
 	column.add_child(UiStyle.gap(8))
 	column.add_child(_left(UiStyle.label("v%s" % ProjectSettings.get_setting("application/config/version"), UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM)))
+
+
+## 거점을 거치지 않고 바로 한 판을 시작한다.
+func _descend() -> void:
+	Run.region_id = Run.DESCENT
+	Router.go(Router.DESCENT)
 
 
 func _confirm_new() -> void:

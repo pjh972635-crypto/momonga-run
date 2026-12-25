@@ -39,6 +39,8 @@ var claimed: Array[String] = []
 var history: Array[Dictionary] = []
 ## 끝없는 심연 기록. 직업 id -> {wave, kills, time}
 var endless: Dictionary = {}
+## 이어지는 한 판의 기록: 직업 -> {runs, wins, best, time}, 그리고 이겨 본 운명 "fate:이름" -> 횟수
+var descent: Dictionary = {}
 ## 첫걸음 안내를 마쳤는가.
 var coached := false
 ## 고른 난이도. Run.DIFFICULTIES의 순서.
@@ -97,6 +99,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	claimed.clear()
 	history.clear()
 	endless = {}
+	descent = {}
 	shards = 0
 	materials = {}
 	coached = false
@@ -139,7 +142,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "fellows": fellows, "vows": vows, "vow_best": vow_best, "home": home}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "fellows": fellows, "vows": vows, "vow_best": vow_best, "home": home}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -277,6 +280,10 @@ func _apply(data: Dictionary) -> bool:
 	var records: Dictionary = _map(data.get("endless"))
 	for owner_class: String in records:
 		endless[owner_class] = _ints(_map(records[owner_class]))
+	descent = {}
+	var journeys := _map(data.get("descent"))
+	for owner_class: String in journeys:
+		descent[owner_class] = _ints(_map(journeys[owner_class]))
 	looks = {}
 	var saved_looks: Dictionary = _map(data.get("looks"))
 	for owner_class: String in saved_looks:
@@ -632,6 +639,33 @@ func best_wave(id: StringName = &"") -> int:
 	for record: Dictionary in endless.values():
 		best = maxi(best, record.get("wave", 0))
 	return best
+
+
+func descent_record(id: StringName = class_id) -> Dictionary:
+	return descent.get(String(id), {})
+
+
+func descent_runs() -> int:
+	return descent.values().reduce(func(sum: int, one: Dictionary) -> int: return sum + int(one.get("runs", 0)), 0)
+
+
+func descent_wins() -> int:
+	return descent.values().reduce(func(sum: int, one: Dictionary) -> int: return sum + int(one.get("wins", 0)), 0)
+
+
+## 한 판을 적는다. 더 깊이 갔거나 더 빨리 끝냈으면 참.
+func record_descent(steps: int, time: int, victory: bool, destiny: StringName) -> bool:
+	var mine: Dictionary = descent.get_or_add(String(class_id), {})
+	var better: bool = steps > mine.get("best", 0) or victory and time < mine.get("time", 1 << 30)
+	mine.runs = mine.get("runs", 0) + 1
+	mine.best = maxi(mine.get("best", 0), steps)
+	if victory:
+		mine.wins = mine.get("wins", 0) + 1
+		mine.time = mini(mine.get("time", 1 << 30), time)
+		if destiny:
+			var key := "fate:" + String(destiny)
+			mine[key] = mine.get(key, 0) + 1
+	return better
 
 
 ## 새 기록이면 true. 같은 물결이면 처치 수로 겨룬다.

@@ -67,7 +67,7 @@ func _run(habit: int, who: StringName, total: float, fights: int, run_seed: int)
 				if odd < 0:
 					break
 				var tier := cards[(odd + 1) % 3].tier
-				var price := 0 if dice > 0 else Fate.redraw_cost(done - 1, times)
+				var price := 0 if dice > 0 else Fate.redraw_cost(Fate.draw_cost(done - 1), times)
 				if habit == 4 and price > 0 and (Fate.jackpot_chance(tier, luck) * (POWER[tier] * 2.0) < price / 14.0):
 					break
 				if price > souls or times >= 4:

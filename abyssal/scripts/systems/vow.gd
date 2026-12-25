@@ -59,7 +59,7 @@ static func heaviest() -> int:
 
 ## 이 던전에서 맹약을 걸 수 있는가.
 static func can_swear(region: StringName) -> bool:
-	return region != Run.ENDLESS and Profile.region_clears.get(String(region), 0) > 0
+	return region != Run.ENDLESS and region != Run.DESCENT and Profile.region_clears.get(String(region), 0) > 0
 
 
 static func on(id: StringName) -> bool:
@@ -76,6 +76,8 @@ static func reward_text(total: int) -> String:
 
 ## 얻는 것의 기준이 되는 지역.
 static func reward_region() -> RegionData:
+	if Run.is_descent():
+		return deepest() if deepest() else Database.region(&"crypt")
 	return deepest() if on(&"call") else Run.region()
 
 

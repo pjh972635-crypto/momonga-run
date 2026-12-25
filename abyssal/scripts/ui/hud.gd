@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 		return
 	_health = _player.health / _player.max_health
 	_health_ghost = maxf(_health, _health_ghost - delta * 0.35) if _hurt < 0.6 else _health_ghost
-	_soul = lerpf(_soul, clampf(float(Run.fortune.souls) / maxi(Fate.draw_cost(Run.fortune.paid), 1), 0.0, 1.0), 1.0 - exp(-8.0 * delta))
+	_soul = lerpf(_soul, clampf(float(Run.fortune.souls) / maxi(Run.fortune.cost_at(Run.fortune.paid), 1), 0.0, 1.0), 1.0 - exp(-8.0 * delta))
 	for entry in _bosses:
 		if is_instance_valid(entry.boss):
 			entry.ghost = maxf(entry.boss.health / entry.boss.max_health, entry.ghost - delta * 0.2)
@@ -661,6 +661,9 @@ func _draw_progress() -> void:
 	if Run.is_endless():
 		_draw_endless(pos)
 		return
+	if Run.is_descent():
+		_draw_descent(pos)
+		return
 	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 84), true)
 	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [minimap.place_name(), _place], 20, UiStyle.TEXT)
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "돌파한 방  %d / %d" % [Run.stats.rooms, Run.stats.rooms_total], 18, UiStyle.TEXT_DIM)
@@ -715,14 +718,48 @@ func _draw_endless(pos: Vector2) -> void:
 	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 60), stage.objective(), 18, UiStyle.GOLD)
 	var at := pos + Vector2(-34, 74)
 	for id in stage.laws:
-		var law: Dictionary = AbyssLaw.TABLE[id]
-		var cell := Rect2(at, Vector2(34, 34))
-		draw_rect(cell, Color(0.04, 0.04, 0.06, 0.85))
-		draw_texture_rect(law.icon, cell.grow(-5), false, law.color)
-		draw_rect(cell, Color(law.color, 0.7), false, 1.5)
-		if stage.laws[id] > 1:
-			_text(UiStyle.HEAD_FONT, at + Vector2(24, 34), str(stage.laws[id]), 17, UiStyle.TEXT)
+		_seal(at, AbyssLaw.TABLE[id].icon, AbyssLaw.TABLE[id].color, stage.laws[id])
 		at.x -= 40
+
+
+## 이어지는 한 판: 어느 막의 어디쯤인가. 지나온 걸음과 남은 걸음을 점으로 보여 준다.
+func _draw_descent(pos: Vector2) -> void:
+	var stage := get_tree().current_scene as DescentStage
+	if stage == null or stage.plan == null:
+		return
+	var plan := stage.plan as DescentPlan
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 84), true)
+	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [DescentPlan.act_name(plan.act), stage.region.display_name], 20, UiStyle.TEXT)
+	var at := pos + Vector2(-4, 20)
+	if plan.act > 3:
+		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "%d걸음" % maxi(stage.wave, 1), 18, UiStyle.TEXT_DIM)
+	else:
+		for step in range(DescentPlan.LAST, 0, -1):
+			var lord := DescentPlan.is_lord(step)
+			var tone := UiStyle.GOLD_BRIGHT if step == stage.wave and stage.in_combat or step == stage.wave + 1 and not stage.in_combat else UiStyle.GOLD_DIM if step <= stage.wave else Color(0.4, 0.4, 0.46)
+			OrnateBox._diamond(get_canvas_item(), at, 7.5 if lord else 4.5, tone)
+			if step == DescentPlan.LAST:
+				OrnateBox._diamond(get_canvas_item(), at, 3.0, Color(0.04, 0.04, 0.06))
+			at.x -= 26.0 if DescentPlan.is_lord(step - 1) else 16.0
+	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 52), "◆ " + stage.objective(), 18, UiStyle.GOLD)
+	var spot := pos + Vector2(-34, 72)
+	if Run.destiny:
+		var fate: Dictionary = Destiny.TABLE[Run.destiny]
+		_seal(spot, fate.icon, fate.color)
+		_draw_right(UiStyle.BODY_FONT, spot + Vector2(-8, 24), fate.name, 17, Color(fate.color).lightened(0.2))
+		spot.y += 42
+	for id in stage.laws:
+		_seal(spot, AbyssLaw.TABLE[id].icon, AbyssLaw.TABLE[id].color, stage.laws[id])
+		spot.x -= 40
+
+
+func _seal(at: Vector2, icon: Texture2D, tone: Color, count := 1) -> void:
+	var cell := Rect2(at, Vector2(34, 34))
+	draw_rect(cell, Color(0.04, 0.04, 0.06, 0.85))
+	draw_texture_rect(icon, cell.grow(-5), false, tone)
+	draw_rect(cell, Color(tone, 0.7), false, 1.5)
+	if count > 1:
+		_text(UiStyle.HEAD_FONT, at + Vector2(24, 34), str(count), 17, UiStyle.TEXT)
 
 
 ## 이번 탐험에 건 맹약.

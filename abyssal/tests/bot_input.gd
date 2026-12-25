@@ -188,6 +188,8 @@ func _room_center(player: Player) -> Vector3:
 
 ## 다음 목적지: 가까운 미탐험 방 -> 체력이 부족하면 휴식 -> 보스 -> 귀환문
 func _next_goal(player: Player) -> Vector3:
+	if stage is DescentStage:
+		return _pick_door(player)
 	for drop in stage.get_children():
 		if drop is ItemDrop and drop.visible and drop._age > 0.6 and Profile.bag.size() < Profile.BAG_SIZE:
 			return drop.global_position
@@ -226,6 +228,25 @@ func _next_goal(player: Player) -> Vector3:
 			if child is RestShrine and not child.used:
 				return rest.center()
 	return best.center() if best else player.global_position
+
+
+## 이어지는 한 판의 문. 다쳤으면 샘, 아니면 뽑기에 가까운 것. 익숙하면 정예도 마다하지 않는다.
+const DOOR_WISH := {&"heal": 0.0, &"draw": 5.0, &"souls": 4.6, &"luck": 4.2, &"fog": 4.0, &"gear": 3.0, &"curse": 3.4, &"bag": 3.2, &"dice": 2.6, &"home": 9.0}
+
+func _pick_door(player: Player) -> Vector3:
+	var best: FateDoor = null
+	var high := -INF
+	for door: FateDoor in stage.doors:
+		var worth: float = DOOR_WISH.get(door.id, 1.0) * (1.6 if door.elite and player.health > player.max_health * 0.6 else 0.7 if door.elite else 1.0)
+		if door.id == &"heal":
+			worth = 12.0 * (1.0 - player.health / player.max_health)
+		if worth > high:
+			high = worth
+			best = door
+	if best == null:
+		return player.global_position
+	# 문이 솟은 자리에 서 있으면 먼저 물러선다.
+	return best.global_position if best._armed or not best.near(player) else best.global_position + Vector3(1, 0, 1) * 1.8
 
 
 func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:

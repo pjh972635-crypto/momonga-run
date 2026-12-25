@@ -1,0 +1,153 @@
+class_name DescentPlan
+extends WavePlan
+## 이어지는 한 판의 한 걸음. 시드와 걸음, 고른 문만으로 정해지므로 시험할 수 있다.
+## 막 셋을 내려간다. 한 막은 싸움 넷과 그곳의 주인 하나이고, 맨 아래에 끝의 목소리가 있다.
+## 그 아래로도 갈 수 있다. 거기부터는 끝나는 곳이 없다.
+
+const ACTS: Array[Array] = [[&"crypt", &"frost"], [&"sunken", &"void", &"ash"], [&"grove", &"ink"]]
+const FIGHTS := 4
+const PACE := FIGHTS + 1
+## 끝의 목소리가 있는 걸음.
+const LAST := 3 * PACE + 1
+const LAST_PLACE := &"origin"
+
+## 한 걸음마다 적이 단단해지고 아파지는 정도. 뽑은 능력이 늘어나는 속도에 맞춘다.
+const TOUGH_FIRST := 1.3
+const TOUGHEN := 1.17
+const SHARP_FIRST := 1.15
+const SHARPEN := 0.13
+## 끝을 지나면 더 가파르다.
+const BEYOND := 1.1
+const CURSE := Vector2(1.35, 1.25)
+const FINAL := Vector2(1.3, 1.08)
+const GUARD := Vector2(1.25, 1.1)
+
+var act := 0
+## 이 막에서 몇 번째인가. 1부터.
+var place := 1
+var elite := false
+var cursed := false
+
+
+## 이번 판에 지날 세 지역.
+static func route(run_seed: int) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "route"])
+	var picked: Array[StringName] = []
+	for places in ACTS:
+		picked.append(places[rng.randi() % places.size()])
+	return picked
+
+
+static func act_of(step: int) -> int:
+	return (step - 1) / PACE if step < LAST else 3 if step == LAST else 4 + (step - LAST - 1) / PACE
+
+
+static func place_of(step: int) -> int:
+	return (step - 1) % PACE + 1 if step < LAST else PACE if step == LAST else (step - LAST - 1) % PACE + 1
+
+
+## 그 지역의 주인이 기다리는 걸음인가.
+static func is_lord(step: int) -> bool:
+	return place_of(step) == PACE
+
+
+static func region_of(step: int, run_seed: int) -> RegionData:
+	var act_index := act_of(step)
+	if act_index < 3:
+		return Database.region(route(run_seed)[act_index])
+	if act_index == 3:
+		return Database.region(LAST_PLACE)
+	return theme_of((act_index - 4) * BOSS_EVERY + 1, run_seed)
+
+
+static func toughness(step: int) -> float:
+	return TOUGH_FIRST * pow(TOUGHEN, step - 1) * pow(BEYOND, maxi(0, step - LAST))
+
+
+static func sharpness(step: int) -> float:
+	return SHARP_FIRST * (1.0 + SHARPEN * (step - 1)) * pow(1.05, maxi(0, step - LAST))
+
+
+static func plan_step(step: int, run_seed: int, hard := false, curse := false) -> DescentPlan:
+	var plan := DescentPlan.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "step", step])
+	plan.number = step
+	plan.act = act_of(step)
+	plan.place = place_of(step)
+	plan.theme = region_of(step, run_seed)
+	plan.health = toughness(step)
+	plan.attack = sharpness(step)
+	plan.boss = is_lord(step)
+	plan.elite = hard and not plan.boss
+	plan.cursed = curse and not plan.boss
+	if plan.cursed:
+		plan.health *= CURSE.x
+		plan.attack *= CURSE.y
+	if plan.elite:
+		plan.health *= GUARD.x
+		plan.attack *= GUARD.y
+	if plan.boss:
+		plan.health *= plan.theme.boss_health * (FINAL.x if step == LAST else 1.0)
+		plan.attack *= FINAL.y if step == LAST else 1.0
+		plan._add_encounter("boss", rng)
+		return plan
+	plan.affix_chance = 0.5 if plan.cursed else 0.35 if plan.elite else 0.0 if step <= 2 else 0.12
+	if plan.elite:
+		plan._add_encounter("elite", rng)
+		plan._reinforce(rng)
+	elif plan.place >= 3 and rng.randf() < 0.5:
+		# 가끔은 그 지역의 것과 다른 지역의 것이 섞여, 성격이 뚜렷한 싸움이 온다.
+		plan.kind = rng.randi_range(1, Kind.size() - 1) as Kind
+		plan.number = plan.act * 4 + plan.place
+		plan._add_hordes(rng, 0)
+		plan.number = step
+	else:
+		plan._add_encounter("combat", rng)
+		for i in mini(1 + plan.act, 2):
+			plan._reinforce(rng)
+	plan._add_places_gimmicks(rng)
+	return plan
+
+
+func _add_encounter(sort: String, rng: RandomNumberGenerator) -> void:
+	for wave: Array in EncounterData.pick(sort, place if act < 4 else PACE, rng, [], theme.id).waves():
+		groups.append(wave.duplicate())
+
+
+## 뒤이어 오는 무리.
+func _reinforce(rng: RandomNumberGenerator) -> void:
+	var local := monsters(theme.id, EnemyData.Rank.NORMAL, EnemyData.Rank.ENHANCED)
+	var late: Array = []
+	for i in 3 + mini(act / 2, 2):
+		late.append(local[rng.randi() % local.size()])
+	groups.append(late)
+
+
+func _add_places_gimmicks(rng: RandomNumberGenerator) -> void:
+	var options: Array[StringName] = []
+	for index in maxi(theme.stages, 1):
+		for id: StringName in theme.gimmicks_of(index):
+			if not options.has(id):
+				options.append(id)
+	var count := (0 if number <= 2 else 1) + int(kind == Kind.STORM) + int(act >= 4)
+	while gimmicks.size() < count and options:
+		gimmicks.append(options.pop_at(rng.randi() % options.size()))
+	var others := RoomGimmick.KINDS.keys()
+	while gimmicks.size() < count:
+		var id: StringName = others[rng.randi() % others.size()]
+		if not gimmicks.has(id):
+			gimmicks.append(id)
+
+
+## 막의 이름.
+static func act_name(index: int) -> String:
+	return "%d막" % (index + 1) if index < 3 else "끝" if index == 3 else "끝 아래 %d층" % (index - 3)
+
+
+func title() -> String:
+	if boss:
+		return theme.boss_title
+	var line: String = TITLES[kind] if kind != Kind.HORDE else "정예가 길을 막는다" if elite else theme.room_name(DungeonLayout.RoomType.COMBAT)
+	return "저주  ·  " + line if cursed else line

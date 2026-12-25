@@ -388,7 +388,7 @@ func depart(region: StringName) -> String:
 		return "동료가 없다"
 	if not hosting:
 		return "길은 방을 연 쪽이 고른다"
-	if region == Run.ENDLESS:
+	if region in [Run.ENDLESS, Run.DESCENT]:
 		return "끝없는 심연은 아직 혼자서만 갈 수 있다"
 	if friend_place == "dungeon":
 		return "동료가 아직 탐험을 마치지 않았다"

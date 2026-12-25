@@ -40,11 +40,60 @@ var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "be
 ## 나중에 뽑겠다고 창을 닫았다. 다음 싸움이 끝나면 다시 묻는다.
 var waiting := false
 
+# --- 운명이 바꾸는 규칙 (Destiny). 보통 판에서는 아래 값 그대로다 ---
+
+## 뽑을 때마다 오르는 값과, 값 전체의 배율.
+var step := Fate.DRAW_STEP
+var rate := 1.0
+var pity := Fate.PITY
+## 몇 개를 합치는가. 0이면 합성이 없다.
+var merge := Fate.MERGE
+## 걸기 확률에 더하는 몫.
+var edge := 0.0
+## 이 등급부터 나온다.
+var bar := 0
+## 나온 장이 이만큼 높은 등급으로 바뀐다.
+var lift := 0
+var bets := true
+var sells_luck := true
+var jackpots := true
+## 고급 이상은 두 장만 같아도 둘 다 가진다.
+var twins := false
+## 뒤집지 않고 고른다.
+var blind := false
+## 판마다 공짜로 다시 굴리는 횟수.
+var rolls := 0
+## 칸이 늘지 않는다.
+var tight := false
+## 앞으로 이만큼의 뽑기는 희귀 이상만 나온다.
+var blessed := 0
+## 갚을 혼. 남아 있으면 들어오는 혼의 절반이 여기로 간다.
+var debt := 0
+
 var _told := false
+var _rolled := 0
+var _floor := 0
 
 
 func price() -> int:
-	return 0 if free > 0 else Fate.draw_cost(paid)
+	return 0 if free > 0 else cost_at(paid)
+
+
+## done번 뽑은 뒤의 값.
+func cost_at(done: int) -> int:
+	return Fate.draw_cost(done, step, rate)
+
+
+## 지금 한 장이 나올 확률(%). 화면에 적는 값이다.
+func odds(more_luck := 0) -> PackedFloat32Array:
+	return Fate.shown_odds(luck + more_luck, floor_tier(), lift)
+
+
+## 지금 판(없으면 다음 판)에 나올 수 있는 가장 낮은 등급.
+func floor_tier() -> int:
+	if board:
+		return _floor
+	return maxi(bar, BoonData.Tier.RARE) if blessed > 0 else bar
 
 
 func used() -> int:
@@ -64,8 +113,8 @@ func can_draw() -> bool:
 func ready_draws() -> int:
 	var left := souls
 	var count := 0
-	while left >= Fate.draw_cost(paid + count):
-		left -= Fate.draw_cost(paid + count)
+	while left >= cost_at(paid + count):
+		left -= cost_at(paid + count)
 		count += 1
 	return count + free
 
@@ -76,8 +125,12 @@ func calls() -> bool:
 
 
 func gain(amount: int) -> void:
+	if debt > 0 and amount > 1:
+		var share := mini(amount / 2, debt)
+		debt -= share
+		amount -= share
 	souls = maxi(0, souls + amount)
-	var able := souls >= Fate.draw_cost(paid)
+	var able := souls >= cost_at(paid)
 	if able and not _told:
 		_told = true
 		ready_to_draw.emit()
@@ -98,11 +151,14 @@ func deal(effects: Dictionary, who: StringName) -> bool:
 	if free > 0:
 		free -= 1
 	else:
-		souls -= Fate.draw_cost(paid)
+		souls -= cost_at(paid)
 		paid += 1
 	tries = 0
+	_rolled = 0
 	extra = 0
-	board = Fate.deal(Run.boons, effects, who, Run.rng, luck, dry >= Fate.PITY, seats)
+	_floor = floor_tier()
+	board = Fate.deal(Run.boons, effects, who, Run.rng, luck, dry >= pity, seats, _floor, lift)
+	blessed = maxi(blessed - 1, 0)
 	dry = 0 if board.any(func(b: BoonData) -> bool: return b.tier >= BoonData.Tier.LEGENDARY) else dry + 1
 	while kept:
 		var old := Database.boon(kept.pop_front())
@@ -124,11 +180,11 @@ func fresh() -> Array[BoonData]:
 
 
 func is_jackpot() -> bool:
-	return Fate.is_jackpot(fresh())
+	return jackpots and Fate.is_jackpot(fresh())
 
 
 func redraw_price() -> int:
-	return 0 if dice > 0 else Fate.redraw_cost(paid, tries)
+	return 0 if _rolled < rolls or dice > 0 else Fate.redraw_cost(cost_at(paid), tries)
 
 
 func can_redraw(index: int) -> bool:
@@ -139,10 +195,14 @@ func can_redraw(index: int) -> bool:
 func redraw(index: int, effects: Dictionary, who: StringName) -> bool:
 	if not can_redraw(index):
 		return false
-	var next := Fate.roll(Fate.pool(Run.boons, effects, who, board), Run.boons, Fate.odds(luck), Run.rng)
+	var next := Fate.roll(Fate.pool(Run.boons, effects, who, board), Run.boons, Fate.odds(luck), Run.rng, _floor)
 	if next == null:
 		return false
-	if dice > 0:
+	if lift:
+		next = Fate.raised(next, Run.boons, effects, who, Run.rng, lift, board)
+	if _rolled < rolls:
+		_rolled += 1
+	elif dice > 0:
 		dice -= 1
 	else:
 		souls -= redraw_price()
@@ -157,7 +217,11 @@ func redraw(index: int, effects: Dictionary, who: StringName) -> bool:
 
 
 func bet_chance(index: int) -> float:
-	return Fate.raise_chance(board[index].tier, luck) if index >= 0 and index < board.size() else 0.0
+	return minf(Fate.raise_chance(board[index].tier, luck) + edge, 1.0) if index >= 0 and index < board.size() else 0.0
+
+
+func can_bet(index: int) -> bool:
+	return bets and not blind and index >= 0 and index < board.size() and board[index].tier < BoonData.Tier.MYTHIC
 
 
 ## 마지막 걸기에서 굴린 수. 바퀴의 바늘이 여기에 멈춘다.
@@ -169,7 +233,7 @@ func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 	var card := board[index]
 	tally.bets += 1
 	cast = Run.rng.randf()
-	var next := Fate.gamble(card, Run.boons, effects, who, Run.rng, luck, board, cast)
+	var next := Fate.gamble(card, Run.boons, effects, who, Run.rng, luck, board, cast, edge)
 	if next == null:
 		board.clear()
 		gain(Fate.shard(card.tier))
@@ -188,10 +252,30 @@ func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 ## 한 장을 가진다.
 func take(index: int) -> BoonData:
 	var card := board[index]
+	var also := partners(index)
 	board.clear()
 	Run.add_boon(card.id)
+	for twin in also:
+		if Run.boons.get(twin.id, 0) < twin.max_stacks:
+			Run.add_boon(twin.id)
+	tally.jackpots += int(not also.is_empty())
 	_settle()
 	return card
+
+
+## 쌍둥이의 운명: 이 장과 함께 따라오는 같은 색의 장들.
+func partners(index: int) -> Array[BoonData]:
+	var also: Array[BoonData] = []
+	if twins and index < board.size() - extra and board[index].tier > BoonData.Tier.COMMON:
+		for i in board.size() - extra:
+			if i != index and board[i].tier == board[index].tier:
+				also.append(board[i])
+	return also
+
+
+## 다시 굴릴 수 있는 공짜 횟수.
+func free_rolls() -> int:
+	return maxi(rolls - _rolled, 0) + dice
 
 
 ## 색이 모두 같으면 뽑은 장을 모두 가진다.
@@ -208,7 +292,7 @@ func take_all() -> Array[BoonData]:
 
 ## 이 장을 맡길 수 있는가. 걸어서 이긴 장과 이미 맡겼던 장은 안 된다.
 func can_keep(index: int) -> bool:
-	return keeps > 0 and board.size() > 1 and index >= 0 and index < board.size() - extra and not is_jackpot()
+	return keeps > 0 and not blind and board.size() > 1 and index >= 0 and index < board.size() - extra and not is_jackpot()
 
 
 ## 한 장을 남겨 둔다. 판에서 빠지고, 남은 것에서 고른다.
@@ -231,7 +315,7 @@ func luck_price() -> int:
 
 
 func can_raise() -> bool:
-	return luck < Fate.LUCK_MAX and souls >= luck_price()
+	return sells_luck and luck < Fate.LUCK_MAX and souls >= luck_price()
 
 
 func raise_luck() -> void:
@@ -242,7 +326,7 @@ func raise_luck() -> void:
 
 ## 합칠 수 있는 셋인가: 같은 등급이고 신화가 아니다.
 func can_forge(ids: Array[StringName]) -> bool:
-	if ids.size() != Fate.MERGE:
+	if merge == 0 or ids.size() != merge:
 		return false
 	var tier := Database.boon(ids[0]).tier
 	return tier < BoonData.Tier.MYTHIC and ids.all(func(id: StringName) -> bool: return Database.boon(id).tier == tier and Run.boons.get(id, 0) >= ids.count(id))
@@ -276,10 +360,11 @@ func melt(id: StringName) -> int:
 
 
 func widen(by: int) -> void:
-	room = mini(room + by, ROOM_MAX)
+	if not tight:
+		room = maxi(room, mini(room + by, ROOM_MAX))
 	changed.emit()
 
 
 func _settle() -> void:
-	_told = souls >= Fate.draw_cost(paid)
+	_told = souls >= cost_at(paid)
 	changed.emit()

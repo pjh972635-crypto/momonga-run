@@ -609,7 +609,7 @@ func _quick_bar() -> void:
 	bar = HBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 10)
 	ui.hud.add_child(bar)
-	for entry: Array in [["지도", _open_map], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes], ["함께", open_coop]]:
+	for entry: Array in [["심연으로", _descend], ["지도", _open_map], ["대장간", stations[1].action], ["도감", stations[2].action], ["모험가", ui.open_inventory], ["직업", _open_classes], ["함께", open_coop]]:
 		var chip := UiStyle.chip(entry[0], func() -> void:
 			if not ui.is_open() and not Router.busy:
 				entry[1].call(), 96)
@@ -645,12 +645,24 @@ func _answer_invite() -> void:
 ## 받을 의뢰 보상이 있으면 도감 단추에 수를 적는다.
 func _badge() -> void:
 	var count := AchievementData.waiting()
-	var chip: Button = bar.get_child(2)
+	var chip: Button = bar.get_child(3)
 	chip.text = "도감  %d" % count if count else "도감"
 	chip.add_theme_color_override(&"font_color", UiStyle.GOOD if count else UiStyle.TEXT)
 
 
 # --- 열기 ---
+
+## 이어지는 한 판을 시작한다.
+func _descend() -> void:
+	_remember()
+	if Coop.is_linked():
+		var why := Coop.depart(Run.DESCENT)
+		if why:
+			Events.toast.emit(why, null, Color(1.0, 0.7, 0.45))
+		return
+	Run.region_id = Run.DESCENT
+	Router.go(Router.DESCENT)
+
 
 func _open_regions(at: StringName = &"") -> void:
 	var menu := RegionMenu.new()

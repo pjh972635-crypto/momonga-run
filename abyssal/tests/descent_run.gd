@@ -1,0 +1,71 @@
+extends Node
+## 봇이 이어지는 한 판을 처음부터 끝까지 내려간다. 걸음마다 걸린 시간, 남은 체력, 세기를 적는다.
+## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 DIFFICULTY LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
+
+var _log: PackedStringArray = []
+var _from := 0.0
+var _hurt := 0.0
+
+
+func _env(key: String, fallback: String) -> String:
+	return OS.get_environment(key) if OS.has_environment(key) else fallback
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	seed(int(_env("SEED", "1")))
+	Profile.path = "user://test_descent_%s_%s.json" % [_env("CLASS", "knight"), _env("SEED", "1")]
+	if OS.has_environment("START"):
+		DirAccess.copy_absolute(OS.get_environment("START"), Profile.path)
+		Profile.load_from_disk()
+	else:
+		Profile.reset(StringName(_env("CLASS", "knight")))
+	Profile.difficulty = int(_env("DIFFICULTY", "1"))
+	Profile.coached = true
+	DungeonStage.forced_seed = int(_env("SEED", "1"))
+	DescentStage.forced_destiny = StringName(_env("DESTINY", "none"))
+	DescentStage.first_step = int(_env("FROM", "1"))
+	_go.call_deferred()
+
+
+func _go() -> void:
+	get_tree().current_scene = null
+	reparent(get_tree().root)
+	Run.region_id = Run.DESCENT
+	Router.go(Router.DESCENT)
+	await get_tree().scene_changed
+	var stage: DescentStage = get_tree().current_scene
+	while Router.busy:
+		await get_tree().process_frame
+	var bot := BotInput.new()
+	bot.skill = int(_env("SKILL", "1"))
+	bot.stage = stage
+	stage.player.add_child(bot)
+	stage.player.input = bot
+	Events.room_locked.connect(func(_r: DungeonLayout.Room) -> void:
+		_from = Run.stats.time
+		_hurt = Run.stats.damage_taken)
+	Events.room_cleared.connect(func(_r: DungeonLayout.Room) -> void:
+		var plan := stage.plan as DescentPlan
+		_log.append("%d%s%s:%.0fs hp%d%% -%d%% d%d" % [stage.wave - (0 if stage.wave == Run.stats.rooms else 1), "L" if DescentPlan.is_lord(int(Run.stats.rooms)) else "E" if stage.door.elite else "C" if stage.door.id == &"curse" else "", ["", "떼", "냥", "폭", "저"][plan.kind if plan.number == Run.stats.rooms else 0], Run.stats.time - _from, roundi(stage.player.health * 100.0 / stage.player.max_health), roundi((Run.stats.damage_taken - _hurt) * 100.0 / stage.player.max_health), Run.fortune.tally.draws]))
+	var outcome := {"value": ""}
+	Events.run_completed.connect(func() -> void: outcome.value = "WIN")
+	Events.player_died.connect(func() -> void: outcome.value = "WON-DEEP" if stage.won else "DEAD")
+	print("START %s edge=%s route=%s" % [_env("CLASS", "knight"), stage.edge, DescentPlan.route(Run.run_seed)])
+	var limit := float(_env("LIMIT", "1800"))
+	while outcome.value == "":
+		await get_tree().process_frame
+		if _env("GOD", "0") == "1":
+			stage.player.health = stage.player.max_health
+		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
+			FateBot.step(stage.ui.modal)
+		elif stage.ui.is_open() and stage.ui.modal is DestinyMenu:
+			stage.ui.modal.pick(stage.ui.modal.offer[0])
+		if Run.stats.time > limit:
+			outcome.value = "TIMEOUT"
+			for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+				print("LEFT %s %s %s" % [foe.data.id, foe.global_position, Enemy.State.keys()[foe.state]])
+			print("AT %s goal %s doors %d fight %s" % [stage.player.global_position, bot._next_goal(stage.player), stage.doors.size(), stage.in_combat])
+	var tally := Run.fortune.tally
+	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), ", ".join(_log)])
+	get_tree().quit(0)

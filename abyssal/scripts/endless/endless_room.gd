@@ -17,7 +17,7 @@ func start(next: WavePlan) -> void:
 	_director.melee_slots = 2 + laws.get(&"frenzy", 0)
 	_director.ranged_slots = 2 + laws.get(&"frenzy", 0)
 	Events.room_locked.emit(room)
-	Sfx.music(&"" if WavePlan.is_boss_wave(plan.number) else Run.region().music_combat, 0.6)
+	Sfx.music(&"" if plan.boss else theme().music_combat, 0.6)
 	_queue_wave(0.7)
 
 
@@ -43,7 +43,7 @@ func _check_progress() -> void:
 	if state != State.FIGHTING or _spawning:
 		return
 	if _wave < _waves.size():
-		if _members.size() <= OVERLAP:
+		if _members.size() <= (0 if plan.boss else OVERLAP):
 			_queue_wave(WAVE_DELAY)
 	elif _members.is_empty():
 		_clear()
@@ -52,6 +52,6 @@ func _check_progress() -> void:
 func _clear() -> void:
 	state = State.CLEARED
 	Sfx.play(&"clear", -2.0)
-	if WavePlan.is_boss_wave(plan.number):
-		Sfx.music(Run.region().music_ambient, 2.0)
+	if plan.boss:
+		Sfx.music(theme().music_ambient, 2.0)
 	Events.room_cleared.emit(room)

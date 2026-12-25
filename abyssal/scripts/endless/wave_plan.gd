@@ -15,6 +15,8 @@ enum Kind { HORDE, SWARM, HUNT, STORM, SNIPERS }
 const TITLES := {Kind.HORDE: "", Kind.SWARM: "떼  ·  약하지만 끝이 없다", Kind.HUNT: "사냥꾼들  ·  정예만 온다", Kind.STORM: "뒤틀린 땅  ·  환경이 겹쳐진다", Kind.SNIPERS: "저격수들  ·  사방에서 쏜다"}
 
 var number := 1
+## 왕이 내려오는 싸움인가.
+var boss := false
 var kind := Kind.HORDE
 ## 이 물결의 분위기를 정하는 지역.
 var theme: RegionData
@@ -44,6 +46,7 @@ static func build(wave: int, run_seed: int, elites := 0) -> WavePlan:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, wave])
 	plan.number = wave
+	plan.boss = is_boss_wave(wave)
 	plan.theme = theme_of(wave, run_seed)
 	plan.health = health_at(wave)
 	plan.attack = attack_at(wave)

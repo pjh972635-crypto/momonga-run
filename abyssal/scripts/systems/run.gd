@@ -8,8 +8,11 @@ signal gold_changed()
 
 const DEATH_GOLD_LOSS := 0.5
 const ENDLESS := &"endless"
+const DESCENT := &"descent"
 ## 한 판에서 빌드를 완성할 수 있게 혼을 넉넉히 준다.
 const SOUL_BOOST := 1.35
+## 이어지는 한 판은 싸움이 많아 금화가 쏟아진다. 던전 하나를 다녀온 것보다 조금 많게 맞춘다.
+const DESCENT_GOLD := 0.4
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
 
 const NIGHTMARE := 2
@@ -21,6 +24,8 @@ const DIFFICULTIES: Array[Dictionary] = [
 ]
 
 var active := false
+## 이번 판의 운명 (Destiny.TABLE의 이름). 없으면 빈 이름
+var destiny: StringName = &""
 ## 이번 탐험의 난이도. 들어갈 때 정해져 도중에 바뀌지 않는다.
 var difficulty := 1
 ## 다음 탐험에서 갈 지역. 거점의 지도에서 고른다.
@@ -67,12 +72,13 @@ func begin(new_seed := 0, plan := {}) -> void:
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
 	gold = 0
-	fellow = &"" if is_endless() or plan else FellowData.chosen()
+	fellow = &"" if is_endless() or is_descent() or plan else FellowData.chosen()
 	vows.clear()
 	if plan:
 		vows.assign(plan.vows)
 	elif Vow.can_swear(region_id):
 		vows = Vow.fitting(region_id)
+	destiny = &""
 	fortune = Fortune.new()
 	fortune.drew.connect(_grow)
 	if vows.has(&"narrow"):
@@ -138,6 +144,11 @@ func is_endless() -> bool:
 	return region_id == ENDLESS
 
 
+## 세 막을 이어서 내려가는 판인가.
+func is_descent() -> bool:
+	return region_id == DESCENT
+
+
 ## 쓰러진 적의 혼을 거둔다.
 func add_souls(amount: int) -> void:
 	if active:
@@ -150,7 +161,7 @@ func _grow() -> void:
 
 
 func add_gold(amount: int, source := "사건") -> void:
-	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (1.0 + Vow.GOLD * Vow.weight()) * (FellowData.SHARE if fellow else 1.0)) if amount > 0 else amount
+	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (DESCENT_GOLD if is_descent() else 1.0) * (1.0 + Vow.GOLD * Vow.weight()) * (FellowData.SHARE if fellow else 1.0)) if amount > 0 else amount
 	gold += gained
 	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
@@ -215,11 +226,16 @@ func finish(victory: bool) -> Dictionary:
 	var wave := int(stats.rooms)
 	var reward := 0
 	var record := is_endless() and wave > best_before
+	var first := false
 	if is_endless():
 		Profile.record_endless(wave, int(stats.kills), int(stats.time))
+	if is_descent():
+		first = victory and Profile.descent_record().get("wins", 0) == 0
+		record = Profile.record_descent(wave, int(stats.time), victory, destiny)
 	if victory and not is_endless():
 		Profile.wins += 1
-		Profile.record_clear(region_id)
+		if not is_descent():
+			Profile.record_clear(region_id)
 		if fellow:
 			FellowData.of(fellow).add_win()
 			Profile.tally("fellow_wins")
@@ -230,8 +246,8 @@ func finish(victory: bool) -> Dictionary:
 	for key: String in ["secrets", "events", "parries", "specials", "flawless", "trials", "counters"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
-	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() else 0, "difficulty": difficulty})
+	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() or is_descent() else 0, "difficulty": difficulty})
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record, "vow": Vow.weight(), "vow_shards": reward}
+	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}

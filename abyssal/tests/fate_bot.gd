@@ -28,13 +28,16 @@ static func _choose(menu: DrawMenu, fate: Fortune) -> void:
 		menu.take_all()
 		return
 	if menu.picked >= 0:
-		if fate.board[menu.picked].tier == BoonData.Tier.COMMON and fate.extra < fate.board.size():
+		if fate.can_bet(menu.picked) and fate.board[menu.picked].tier == BoonData.Tier.COMMON and fate.extra < fate.board.size():
 			menu.bet()
 		else:
 			menu.take()
 		return
-	var odd := _odd(fate)
-	if odd >= 0 and (fate.dice > 0 or fate.tries < 1) and fate.can_redraw(odd):
+	if fate.blind:
+		menu.pick(0)
+		return
+	var odd := _odd(fate) if fate.jackpots else -1
+	if odd >= 0 and (fate.free_rolls() > 0 or fate.tries < 1) and fate.can_redraw(odd):
 		menu.pick(odd)
 		menu.redraw()
 		return
@@ -57,7 +60,9 @@ static func _forge(menu: DrawMenu, fate: Fortune) -> void:
 	elif fate.can_forge(menu.chosen):
 		menu.forge()
 	else:
-		menu.suggest()
+		if fate.merge:
+			menu.suggest()
+		menu.chosen = menu.chosen if fate.merge else ([] as Array[StringName])
 		if menu.chosen.is_empty():
 			var low: StringName = Run.boons.keys().reduce(func(a: StringName, b: StringName) -> StringName: return a if Database.boon(a).tier <= Database.boon(b).tier else b)
 			menu.toggle(low)

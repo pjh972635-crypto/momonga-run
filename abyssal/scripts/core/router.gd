@@ -4,6 +4,7 @@ extends CanvasLayer
 const MENU := "res://scenes/main_menu.tscn"
 const DUNGEON := "res://scenes/dungeon.tscn"
 const ENDLESS := "res://scenes/endless.tscn"
+const DESCENT := "res://scenes/descent.tscn"
 const HUB := "res://scenes/hub.tscn"
 const PROLOGUE := "res://scenes/prologue.tscn"
 
@@ -11,7 +12,7 @@ const TIPS: Array[String] = [
 	"뽑은 세 장의 색이 모두 같으면 셋을 모두 가진다. 한 장만 다시 굴려 색을 맞출 수도 있다.",
 	"두 계열의 능력을 두 개씩 모으면 융합 시너지가 깨어난다.",
 	"한 계열을 여섯 개 모으면 극의에 올라 보너스가 두 배가 된다.",
-	"마음에 드는 능력이 없으면 다시 뽑을 수 있다. 탐험마다 두 번뿐이다.",
+	"주사위가 있으면 한 장을 공짜로 다시 굴린다. 탐험마다 둘이다.",
 	"붉은 바닥이 다 차오르는 순간 공격이 닿는다. 그 직전에 구르면 충분하다.",
 	"환경의 위험은 적에게도 통한다. 분출구나 용암으로 적을 꾀어 보자.",
 	"쓰러져도 장비와 재료는 남는다. 금화만 절반을 잃는다.",
@@ -83,7 +84,7 @@ func go(scene: String, fade := 0.35) -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, fade)
-	var place := scene in [DUNGEON, ENDLESS, PROLOGUE]
+	var place := scene in [DUNGEON, ENDLESS, DESCENT, PROLOGUE]
 	if place:
 		var tale := scene == PROLOGUE
 		_title.text = PrologueStage.SETS[Profile.class_id].name if tale else Run.region().display_name

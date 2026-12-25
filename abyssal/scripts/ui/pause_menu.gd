@@ -28,7 +28,7 @@ func _fill() -> void:
 	if Run.tale and Run.active:
 		add.call("건너뛰고 마을로", (get_tree().current_scene as PrologueStage).leave)
 	elif Run.active:
-		add.call("여기서 마치기" if Run.is_endless() else "탐험 포기", _confirm.bind(Router.HUB))
+		add.call("여기서 마치기" if _keeps_all() else "탐험 포기", _confirm.bind(Router.HUB))
 	add.call("메인 메뉴", _confirm.bind(Router.MENU) if Run.active and not Run.tale else _leave.bind(Router.MENU))
 	var stage := get_tree().current_scene as DungeonStage
 	if Run.active and stage:
@@ -87,9 +87,9 @@ func _synergy(box: Control, icon: Texture2D, title: String, note: String, color:
 func _confirm(scene: String) -> void:
 	clear_column()
 	var stage := get_tree().current_scene as EndlessStage
-	if stage:
+	if stage and _keeps_all():
 		column.add_child(UiStyle.label("여기서 마칠까", UiStyle.HEAD_FONT, 50))
-		column.add_child(UiStyle.label("물결 %d까지 돌파했다. 금화 %d과 장비 %d개를 모두 가지고 돌아간다." % [Run.stats.rooms, Run.gold, Run.loot.size()], UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+		column.add_child(UiStyle.label(("%d걸음까지 내려왔다. 금화" if Run.is_descent() else "물결 %d까지 돌파했다. 금화") + " %d과 장비 %d개를 모두 가지고 돌아간다." % [Run.stats.rooms, Run.gold, Run.loot.size()], UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 		column.add_child(UiStyle.gap(16))
 		add_button("더 버티기", _fill, true)
 		add_button("마치고 정산하기", func() -> void:
@@ -101,6 +101,12 @@ func _confirm(scene: String) -> void:
 	column.add_child(UiStyle.gap(16))
 	add_button("돌아가기", _fill, true)
 	add_button("포기하고 나가기", _leave.bind(scene))
+
+
+## 지금 마쳐도 모두 가져가는가.
+func _keeps_all() -> bool:
+	var stage := get_tree().current_scene as DescentStage
+	return Run.is_endless() or stage != null and stage.won
 
 
 func _leave(scene: String) -> void:

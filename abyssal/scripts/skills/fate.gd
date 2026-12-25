@@ -36,8 +36,8 @@ static func odds(luck: int) -> PackedFloat32Array:
 
 
 ## 이번 판에서 done번 뽑은 뒤 다음 뽑기의 값.
-static func draw_cost(done: int) -> int:
-	return DRAW_FIRST + done * DRAW_STEP
+static func draw_cost(done: int, step := DRAW_STEP, rate := 1.0) -> int:
+	return ceili((DRAW_FIRST + done * step) * rate)
 
 
 static func luck_cost(luck: int) -> int:
@@ -45,8 +45,8 @@ static func luck_cost(luck: int) -> int:
 
 
 ## 한 장만 다시 굴리는 값. 같은 판에서 거듭할수록 비싸진다.
-static func redraw_cost(done: int, times: int) -> int:
-	return ceili(draw_cost(done) * 0.9 * pow(1.7, times))
+static func redraw_cost(price: int, times: int) -> int:
+	return ceili(price * 0.9 * pow(1.7, times))
 
 
 static func raise_chance(tier: int, luck: int) -> float:
@@ -131,14 +131,38 @@ static func fit(from: Array[BoonData], tier: int, owned: Dictionary, rng: Random
 
 
 ## 세 장을 편다. sure가 참이면 한 장은 전설 이상이다.
-static func deal(owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int, sure := false, count := CARDS) -> Array[BoonData]:
+static func deal(owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int, sure := false, count := CARDS, bar := 0, lift := 0) -> Array[BoonData]:
 	var cards: Array[BoonData] = []
 	var seat := rng.randi() % count if sure else -1
 	for i in count:
-		var card := roll(pool(owned, effects, player_class, cards), owned, odds(luck), rng, BoonData.Tier.LEGENDARY if i == seat else 0)
+		var card := roll(pool(owned, effects, player_class, cards), owned, odds(luck), rng, BoonData.Tier.LEGENDARY if i == seat else bar)
+		if card and lift:
+			card = raised(card, owned, effects, player_class, rng, lift, cards)
 		if card:
 			cards.append(card)
 	return cards
+
+
+## 나온 장을 몇 등급 위의 것으로 바꾼다. 위에 남은 것이 없으면 그대로.
+static func raised(card: BoonData, owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, lift: int, except: Array[BoonData] = []) -> BoonData:
+	var from := pool(owned, effects, player_class, except)
+	for tier in range(mini(card.tier + lift, BoonData.Tier.MYTHIC), card.tier, -1):
+		var next := fit(from, tier, owned, rng)
+		if next:
+			return next
+	return card
+
+
+## bar 아래는 나오지 않고 lift만큼 오를 때, 한 장이 그 등급일 확률(%).
+static func shown_odds(luck: int, bar := 0, lift := 0) -> PackedFloat32Array:
+	var base := odds(luck)
+	var total := 0.0
+	for tier in range(bar, base.size()):
+		total += base[tier]
+	var out: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0]
+	for tier in range(bar, base.size()):
+		out[mini(tier + lift, BoonData.Tier.MYTHIC)] += base[tier] / total * 100.0
+	return out
 
 
 ## 같은 등급 셋을 한 등급 위로. 재료의 계열 가운데 하나를 따라간다.
@@ -164,8 +188,8 @@ static func forge(materials: Array[StringName], owned: Dictionary, effects: Dict
 
 
 ## 건 결과. 성공하면 한 등급 위의 것(같은 계열 먼저), 실패하면 null.
-static func gamble(card: BoonData, owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int, except: Array[BoonData] = [], cast := rng.randf()) -> BoonData:
-	if cast >= raise_chance(card.tier, luck):
+static func gamble(card: BoonData, owned: Dictionary, effects: Dictionary, player_class: StringName, rng: RandomNumberGenerator, luck: int, except: Array[BoonData] = [], cast := rng.randf(), edge := 0.0) -> BoonData:
+	if cast >= raise_chance(card.tier, luck) + edge:
 		return null
 	var from := pool(owned, effects, player_class, except)
 	for tier in range(card.tier + 1, 5):
@@ -180,7 +204,7 @@ static func gamble(card: BoonData, owned: Dictionary, effects: Dictionary, playe
 
 
 ## 손해가 가장 적은 재료 셋: 낮은 등급부터, 깨어난 시너지를 깨지 않는 것부터. 없으면 빈 목록.
-static func suggest(owned: Dictionary, builds: Array[BuildData], fusions: Array[FusionData], top := BoonData.Tier.LEGENDARY) -> Array[StringName]:
+static func suggest(owned: Dictionary, builds: Array[BuildData], fusions: Array[FusionData], top := BoonData.Tier.LEGENDARY, need := MERGE) -> Array[StringName]:
 	var asked := {}
 	for id: StringName in owned:
 		if Database.boon(id).requires:
@@ -188,7 +212,7 @@ static func suggest(owned: Dictionary, builds: Array[BuildData], fusions: Array[
 	for tier in range(0, top + 1):
 		var left := owned.duplicate()
 		var picked: Array[StringName] = []
-		while picked.size() < MERGE:
+		while picked.size() < need:
 			var best := &""
 			var low := INF
 			for id: StringName in left:
@@ -215,6 +239,6 @@ static func suggest(owned: Dictionary, builds: Array[BuildData], fusions: Array[
 			left[best] -= 1
 			if left[best] == 0:
 				left.erase(best)
-		if picked.size() == MERGE:
+		if picked.size() == need:
 			return picked
 	return []
