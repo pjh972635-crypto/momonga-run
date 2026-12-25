@@ -22,7 +22,7 @@ static func write(stage: DescentStage, at_doors: bool) -> void:
 		if drop is ItemDrop:
 			drops.append(drop.item)
 	var page := {
-		"format": FORMAT, "class": Profile.class_id, "difficulty": Run.difficulty, "seed": Run.run_seed,
+		"format": FORMAT, "class": Profile.class_id, "difficulty": Run.difficulty, "night": Run.night, "seed": Run.run_seed,
 		"wave": stage.wave, "door": stage.door, "at_doors": at_doors, "won": stage.won, "laws": stage.laws,
 		"destiny": Run.destiny, "level": Run.level, "gold": Run.gold, "boons": Run.boons, "met": Run.met, "loot": Run.loot, "pacts": Run.pacts,
 		"materials": Run.materials, "stats": Run.stats, "income": Run.income, "fate": fate, "drops": drops,
@@ -56,7 +56,8 @@ static func exists() -> bool:
 static func line(page: Dictionary) -> String:
 	var step: int = page.wave + (0 if page.at_doors else 1)
 	var fate: String = "" if page.destiny == &"" else "   ·   " + Destiny.TABLE[page.destiny].name
-	return "%s   ·   %s   %d걸음%s" % [Database.player_class(page["class"]).display_name, DescentPlan.act_name(DescentPlan.act_of(step)), step, fate]
+	var night: int = page.get("night", 0)
+	return "%s   ·   %s   %d걸음%s%s" % [Database.player_class(page["class"]).display_name, DescentPlan.act_name(DescentPlan.act_of(step)), step, "" if night == 0 else "   ·   " + Night.title(night), fate]
 
 
 static func clear() -> void:
@@ -70,7 +71,7 @@ static func forfeit() -> void:
 	if page.is_empty():
 		return
 	Profile.gold += int(page.gold * (1.0 if page.won else FORFEIT))
-	Profile.record_descent(page.wave, int(page.stats.time), page.won, page.destiny, page["class"])
+	Profile.record_descent(page.wave, int(page.stats.time), page.won, page.destiny, page["class"], Night.STORY if page.difficulty == 0 else page.get("night", 0))
 	var met: Array[String] = []
 	met.assign(page.get("met", []))
 	CardBook.write(met, {}, page.wave, false)
@@ -81,6 +82,7 @@ static func forfeit() -> void:
 static func open(stage: DescentStage, page: Dictionary) -> void:
 	Run.begin(page.seed)
 	Run.difficulty = page.difficulty
+	Run.night = page.get("night", 0)
 	Run.destiny = page.destiny
 	Run.level = page.level
 	Run.gold = page.gold

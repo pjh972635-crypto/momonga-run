@@ -155,7 +155,7 @@ func test_fates() -> void:
 		_player.refresh_stats()
 		match id:
 			&"clover":
-				check("네잎의 아이", fate.luck == 3 and fate.cost_at(1) - fate.cost_at(0) == 10)
+				check("네잎의 아이", fate.luck == 3 and fate.cost_at(1) - fate.cost_at(0) == Destiny.TABLE.clover.set.step and Destiny.TABLE.clover.set.step > Fate.DRAW_STEP, [fate.luck, fate.step])
 			&"single":
 				fate.gain(500)
 				var price := fate.price()
@@ -373,6 +373,10 @@ func test_bookmark() -> void:
 
 # --- 처음부터 끝까지 ---
 
+## 참이면 정리하는 동안 체력을 채워 주지 않는다.
+var _frail := false
+
+
 func _clear() -> void:
 	for i in 900:
 		if not _stage.in_combat:
@@ -392,7 +396,8 @@ func _clear() -> void:
 				enemy.statuses.immunities.clear()
 				enemy.armor = 0.0
 				enemy.receive_hit(info)
-		_player.health = _player.max_health
+		if not _frail:
+			_player.health = _player.max_health
 		await ticks(4)
 
 

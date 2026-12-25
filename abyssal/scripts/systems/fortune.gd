@@ -67,6 +67,8 @@ var blind := false
 var rolls := 0
 ## 칸이 늘지 않는다.
 var tight := false
+## 칸은 여기까지만 늘어난다.
+var top := ROOM_MAX
 ## 앞으로 이만큼의 뽑기는 희귀 이상만 나온다.
 var blessed := 0
 ## 이번 판의 덱에 없는 증강 (Deck). 뽑기, 걸기, 합성 어디에서도 나오지 않는다.
@@ -536,7 +538,7 @@ func _instead(id: StringName, effects: Dictionary, who: StringName) -> BoonData:
 
 func widen(by: int) -> void:
 	if not tight:
-		room = maxi(room, mini(room + by, ROOM_MAX))
+		room = maxi(room, mini(room + by, top))
 	changed.emit()
 
 

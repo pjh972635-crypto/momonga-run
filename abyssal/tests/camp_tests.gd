@@ -240,6 +240,28 @@ func _leap() -> void:
 	camp.descend()
 	await _wait(0.2)
 	check("이을지 새로 갈지 묻는다", camp.ui.modal is ResumeMenu and not camp.leaping)
+	Bookmark.clear()
+	Profile.descent = {"knight": {"runs": 3, "wins": 1, "best": 16, "deep": 2}}
+	Profile.night = 1
+	camp = await _camp()
+	camp.descend()
+	await _wait(0.2)
+	var nights := camp.ui.modal as NightMenu
+	check("해 본 이에게는 어느 밤인지 묻는다", nights != null and not camp.leaping and nights.picked == 1)
+	nights.pick(9)
+	check("열린 밤까지만 고른다", nights.picked == 2)
+	nights.pick(-4)
+	check("맨 아래는 이야기", nights.picked == Night.STORY)
+	nights.pick(2)
+	nights.leave()
+	await _wait(0.2)
+	check("고르면 뛰어내린다", camp.leaping and Profile.night == 2)
+	check("고른 밤으로 시작한다", await _until(func() -> bool: return get_tree().current_scene is DescentStage and not Router.busy, 12.0) and Run.night == 2)
+	(get_tree().current_scene as DescentStage).player.input.move = Vector3.ZERO
+	Run.active = false
+	Bookmark.clear()
+	Profile.descent.clear()
+	Profile.night = 0
 
 
 func _write(data: Dictionary) -> void:

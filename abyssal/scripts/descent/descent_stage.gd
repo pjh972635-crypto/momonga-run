@@ -80,6 +80,7 @@ func _reopen() -> void:
 	_spoils = 0.25
 	if _page.at_doors:
 		plan = DescentPlan.plan_step(wave, Run.run_seed, door.elite, door.id == &"curse")
+		Night.bend(plan, Run.run_seed)
 	else:
 		_prepare()
 	_theme = plan.theme
@@ -97,6 +98,7 @@ func _prepare() -> void:
 	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse", shared)
 	if door.id == &"shade":
 		plan.haunt(door.get("who", Profile.class_id))
+	Night.bend(plan, Run.run_seed)
 
 
 func _make_room() -> EndlessRoom:
@@ -228,6 +230,7 @@ func _begin() -> void:
 	_begun = true
 	if forced_destiny == &"none" or Profile.descent_runs() == 0 and Run.more_fates == 0 and forced_destiny == &"":
 		# 처음 온 이에게는 본래의 규칙부터 보여 준다.
+		Night.settle(Run.fortune)
 		Run.fortune.gift(1)
 		Bookmark.write(self, false)
 		return
@@ -241,6 +244,7 @@ func _begin() -> void:
 
 func _take_destiny(id: StringName) -> void:
 	Destiny.apply(id, player)
+	Night.settle(Run.fortune)
 	Run.fortune.gift(1)
 	Vfx.explosion(player.global_position, 1.6, Destiny.TABLE[id].color)
 	if Coop.is_on():
@@ -289,7 +293,8 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	Run.add_gold(10 + wave * 3, "걸음")
 	if player.is_dead:
 		return
-	player.heal(player.max_health * (HEAL_LORD if plan.boss else HEAL_STEP))
+	var dry := Night.has(&"dry")
+	player.heal(player.max_health * (HEAL_LORD * (Night.REST_LORD if dry else 1.0) if plan.boss else 0.0 if dry else HEAL_STEP))
 	if plan.boss and wave <= DescentPlan.LAST:
 		Profile.fell_lord(region.id)
 	if wave == DescentPlan.LAST:
@@ -367,8 +372,9 @@ func _grant(id: StringName, times: int) -> void:
 func _open_doors(list: Array[Dictionary]) -> void:
 	var up := Vector3(-1, 0, -1).normalized()
 	var right := Vector3(1, 0, -1).normalized()
+	var hidden := Night.veiled(list, wave + 1, Run.run_seed)
 	for i in list.size():
-		var one := FateDoor.create(list[i].id, wave + 1, list[i].elite)
+		var one := FateDoor.create(list[i].id, wave + 1, list[i].elite, i == hidden)
 		var side := i - (list.size() - 1) * 0.5
 		one.position = up * (1.9 - absf(side) * 0.55) + right * side * 3.5
 		one.entered.connect(_choose.bind(one))

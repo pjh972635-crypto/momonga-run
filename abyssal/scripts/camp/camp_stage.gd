@@ -443,15 +443,29 @@ func descend() -> void:
 	if leaping:
 		return
 	if Coop.is_linked():
-		_depart(Run.DESCENT)
+		if Coop.hosting and Coop.friend_place in ["hub", "result"]:
+			_ask_night(_depart.bind(Run.DESCENT), true)
+		else:
+			_depart(Run.DESCENT)
 		return
 	if Bookmark.exists():
 		var menu := ResumeMenu.new()
 		menu.resumed.connect(_go_down.bind(true))
-		menu.renewed.connect(_go_down.bind(false))
+		menu.renewed.connect(_ask_night.bind(_go_down.bind(false), false))
 		ui.show_modal(menu)
 		return
-	_go_down(false)
+	_ask_night(_go_down.bind(false), false)
+
+
+## 어느 밤에 내려갈지 묻는다. 처음 온 이에게는 묻지 않는다.
+func _ask_night(then: Callable, pair: bool) -> void:
+	if Profile.descent_runs() == 0:
+		then.call()
+		return
+	var menu := NightMenu.new()
+	menu.pair = pair
+	menu.chosen.connect(then)
+	ui.show_modal(menu)
 
 
 func _go_down(resume: bool) -> void:

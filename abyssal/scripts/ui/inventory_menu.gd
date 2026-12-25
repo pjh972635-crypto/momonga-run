@@ -114,7 +114,7 @@ static func history_list(box: VBoxContainer) -> void:
 		var data := Database.player_class(run["class"])
 		if region == null or data == null:
 			continue
-		entry(box, region.icon, region.accent if run.victory else UiStyle.TEXT_DIM, "%s  %s" % [region.display_name, "물결 %d" % run.get("wave", 0) if run.region == String(Run.ENDLESS) else ("끝까지 내려갔다" if run.victory else "%d걸음" % run.get("wave", 0)) if run.region == String(Run.DESCENT) else ("돌파" if run.victory else "실패") + ("" if run.get("difficulty", 1) == 1 else "  · " + String(Run.DIFFICULTIES[run.difficulty].name))], data.display_name,
+		entry(box, region.icon, region.accent if run.victory else UiStyle.TEXT_DIM, "%s  %s" % [region.display_name, "물결 %d" % run.get("wave", 0) if run.region == String(Run.ENDLESS) else ("끝까지 내려갔다" if run.victory else "%d걸음" % run.get("wave", 0)) + (Night.title(run.get("night", 0)).insert(0, "  · ") if run.get("night", 0) else "") if run.region == String(Run.DESCENT) else ("돌파" if run.victory else "실패") + ("" if run.get("difficulty", 1) == 1 else "  · " + String(Run.DIFFICULTIES[run.difficulty].name))], data.display_name,
 			"Lv.%d   %d분 %02d초   처치 %d   금화 +%d" % [run.level, run.time / 60, run.time % 60, run.kills, run.gold], 44)
 
 

@@ -82,6 +82,7 @@ func _ready() -> void:
 	Events.enemy_spawned.connect(func(enemy: Combatant) -> void: _enemies[enemy.get_instance_id()] = {"ghost": 1.0, "shown": 0.0})
 	Events.toast.connect(_on_toast)
 	Events.boss_engaged.connect(_on_boss)
+	Events.boss_rose.connect(func(boss: Boss) -> void: show_banner(boss.data.display_name, "두 번째 숨"))
 	Events.boss_phase.connect(func(boss: Boss, phase: int) -> void: show_banner(boss.data.display_name, boss.data.phase_titles[mini(phase, boss.data.phase_titles.size()) - 1]))
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = _room_title(room))
 	Events.region_warning.connect(func(title: String, advice: String, seconds: float, color: Color) -> void: _warning = {"title": title, "advice": advice, "left": seconds, "total": seconds, "color": color})

@@ -32,6 +32,8 @@ var destiny: StringName = &""
 var more_fates := 0
 ## 이번 탐험의 난이도. 들어갈 때 정해져 도중에 바뀌지 않는다.
 var difficulty := 1
+## 이어지는 한 판의 밤 (Night). 다른 탐험에서는 0이다.
+var night := 0
 ## 다음 탐험에서 갈 지역. 야영지의 지도에서 고른다.
 var region_id: StringName = &"crypt"
 var run_seed := 0
@@ -77,6 +79,9 @@ func begin(new_seed := 0, plan := {}) -> void:
 	tale = false
 	shared = not plan.is_empty()
 	difficulty = 1 if is_endless() else clampi(plan.get("difficulty", Profile.difficulty), 0, DIFFICULTIES.size() - 1)
+	night = 0
+	if is_descent():
+		set_night(plan.get("night", Profile.night_now(shared)))
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
@@ -121,6 +126,12 @@ func share_damage(origin: StringName, card: StringName, amount: float) -> void:
 	stats.share[String(origin)] = stats.share.get(String(origin), 0.0) + amount
 	if card:
 		stats.cards[String(card)] = stats.cards.get(String(card), 0.0) + amount
+
+
+## 이어지는 한 판은 난이도 대신 밤을 쓴다. 그 아래 한 칸이 '이야기'다.
+func set_night(to: int) -> void:
+	night = clampi(to, 0, Night.MAX)
+	difficulty = 0 if to < 0 else 1
 
 
 func rules() -> Dictionary:
@@ -172,7 +183,7 @@ func _grow() -> void:
 
 
 func add_gold(amount: int, source := "사건") -> void:
-	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (DESCENT_GOLD if is_descent() else 1.0) * (1.0 + Vow.GOLD * Vow.weight()) * (FellowData.SHARE if fellow else 1.0)) if amount > 0 else amount
+	var gained := roundi(amount * Vow.reward_region().gold_mult * rules().gold * (DESCENT_GOLD * (1.0 + Night.GOLD * night) if is_descent() else 1.0) * (1.0 + Vow.GOLD * Vow.weight()) * (FellowData.SHARE if fellow else 1.0)) if amount > 0 else amount
 	gold += gained
 	income[source] = income.get(source, 0) + gained
 	gold_changed.emit()
@@ -242,11 +253,14 @@ func finish(victory: bool) -> Dictionary:
 	var reward := 0
 	var record := is_endless() and wave > best_before
 	var first := false
+	var opened := 0
 	if is_endless():
 		Profile.record_endless(wave, int(stats.kills), int(stats.time))
 	if is_descent():
 		first = victory and Profile.descent_record().get("wins", 0) == 0
-		record = Profile.record_descent(wave, int(stats.time), victory, destiny)
+		var before := Profile.open_night(shared)
+		record = Profile.record_descent(wave, int(stats.time), victory, destiny, Profile.class_id, Night.STORY if difficulty == 0 else night, shared)
+		opened = Profile.open_night(shared) if Profile.open_night(shared) > before else 0
 		if not shared:
 			Bookmark.clear()
 	if victory and not is_endless():
@@ -273,8 +287,8 @@ func finish(victory: bool) -> Dictionary:
 		if fusion.is_awake(boons):
 			held[CardBook.fusion_key(fusion)] = true
 	var fresh := CardBook.write(met, held, wave if is_descent() else 0, victory and is_descent())
-	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() or is_descent() else 0, "difficulty": difficulty})
+	Profile.record_run({"region": String(region_id), "class": String(Profile.class_id), "victory": victory, "time": int(stats.time), "kills": int(stats.kills), "gold": kept, "level": level, "wave": wave if is_endless() or is_descent() else 0, "difficulty": difficulty, "night": night})
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"cards": fresh, "looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}
+	return {"cards": fresh, "looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "night": night, "opened": opened, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}

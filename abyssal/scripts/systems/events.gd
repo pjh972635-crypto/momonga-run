@@ -8,6 +8,8 @@ signal room_entered(room: DungeonLayout.Room)
 signal room_locked(room: DungeonLayout.Room)
 signal room_cleared(room: DungeonLayout.Room)
 signal boss_engaged(boss: Boss)
+## 쓰러졌다가 다시 일어섰다.
+signal boss_rose(boss: Boss)
 signal boss_phase(boss: Boss, phase: int)
 signal status_damage(target: Combatant, amount: float)
 signal player_healed(amount: float)

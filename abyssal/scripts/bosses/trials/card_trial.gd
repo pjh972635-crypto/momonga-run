@@ -116,10 +116,11 @@ func _flip(face: Node3D, shown: bool) -> void:
 func task() -> Dictionary:
 	if _beat < 0:
 		return {"hit": boss}
-	# 보스를 뚫고 지나갈 수는 없다. 가운데를 스치면 옆으로 돌아간다.
+	# 보스를 뚫고 지나갈 수는 없다. 보스가 지금 선 자리를 스치면 옆으로 돌아간다.
 	var goal := _spots[_marks.find(_calls[_beat])]
 	var here := player.global_position * Vector3(1, 0, 1)
-	if InkStroke.across(here, goal, center, 1.7):
+	var body := boss.global_position * Vector3(1, 0, 1)
+	if InkStroke.across(here, goal, body, 1.7):
 		var side := (goal - here).normalized().cross(Vector3.UP)
-		goal = center + side * (2.6 if (center - here).dot(side) <= 0.0 else -2.6)
+		goal = body + side * (2.6 if (body - here).dot(side) <= 0.0 else -2.6)
 	return {"go": goal}

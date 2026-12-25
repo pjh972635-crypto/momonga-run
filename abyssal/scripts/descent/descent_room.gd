@@ -11,11 +11,24 @@ func theme() -> RegionData:
 	return plan.theme if plan else Run.region()
 
 
+func start(next: WavePlan) -> void:
+	super(next)
+	if Night.has(&"fierce"):
+		_director.melee_slots += 1
+		_director.ranged_slots += 1
+
+
 func _empower(enemy: Enemy) -> void:
 	super(enemy)
 	if plan.shade:
 		enemy.epithet = plan.title()
 	enemy.empower(edge.x * Run.rules().health, edge.y * Run.rules().attack)
+	var night := Night.might(enemy.data.rank >= EnemyData.Rank.BOSS)
+	enemy.empower(night.x, night.y)
+	if Night.has(&"swift"):
+		enemy.stride *= Night.SWIFT
+	if enemy is Boss and plan.number == DescentPlan.LAST and Night.has(&"rise"):
+		enemy.breaths = 1
 	if Coop.is_on():
 		enemy.empower(Coop.TOUGH, 1.0)
 

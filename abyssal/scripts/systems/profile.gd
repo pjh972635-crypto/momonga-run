@@ -48,7 +48,9 @@ var bookmark := ""
 var cards: Dictionary = {}
 ## 첫걸음 안내를 마쳤는가.
 var coached := false
-## 고른 난이도. Run.DIFFICULTIES의 순서.
+## 이어지는 한 판에서 고른 밤 (Night). 직업이 아직 열지 못한 밤이면 연 데까지만 쓴다.
+var night := 0
+## 옛길에서 고른 난이도. Run.DIFFICULTIES의 순서.
 var difficulty := 1
 ## 악몽으로 돌파한 지역 id -> 횟수
 var nightmares: Dictionary = {}
@@ -103,6 +105,7 @@ func reset(first_class: StringName = &"knight") -> void:
 	materials = {}
 	coached = false
 	difficulty = 1
+	night = 0
 	nightmares = {}
 	haul = ""
 	angled = -1
@@ -137,7 +140,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "cards": cards, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "cards": cards, "materials": materials, "coached": coached, "difficulty": difficulty, "night": night, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -259,7 +262,7 @@ func _apply(data: Dictionary) -> bool:
 	history.clear()
 	for raw_entry: Variant in _list(data.get("history")):
 		var entry := _map(raw_entry)
-		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0)), "difficulty": clampi(int(entry.get("difficulty", 1)), 0, Run.DIFFICULTIES.size() - 1)})
+		history.append({"region": String(entry.get("region", "crypt")), "class": String(entry.get("class", "knight")), "victory": bool(entry.get("victory", false)), "time": int(entry.get("time", 0)), "kills": int(entry.get("kills", 0)), "gold": int(entry.get("gold", 0)), "level": int(entry.get("level", 1)), "wave": int(entry.get("wave", 0)), "difficulty": clampi(int(entry.get("difficulty", 1)), 0, Run.DIFFICULTIES.size() - 1), "night": int(entry.get("night", 0))})
 	endless = {}
 	var records: Dictionary = _map(data.get("endless"))
 	for owner_class: String in records:
@@ -269,6 +272,14 @@ func _apply(data: Dictionary) -> bool:
 	var journeys := _map(data.get("descent"))
 	for owner_class: String in journeys:
 		descent[owner_class] = _ints(_map(journeys[owner_class]))
+	# 밤이 생기기 전에 이긴 직업은 첫째 밤이 열려 있다. '이야기'로 하던 이는 그대로 이야기에서 잇는다.
+	if data.has("night"):
+		night = clampi(int(data.night), Night.STORY, Night.MAX)
+	else:
+		night = Night.STORY if difficulty == 0 else 0
+		for mine: Dictionary in descent.values():
+			if mine.get("wins", 0) > 0:
+				mine.deep = 1
 	cards = {}
 	var pack := _map(data.get("cards"))
 	for key: String in pack:
@@ -668,8 +679,18 @@ func fates_won() -> int:
 	return seen.size()
 
 
+## 이 직업이 고를 수 있는 가장 깊은 밤. 혼자와 둘을 따로 센다.
+func open_night(pair := false, whose: StringName = class_id) -> int:
+	return mini(descent_record(whose).get("deep2" if pair else "deep", 0), Night.MAX)
+
+
+## 지금 직업으로 내려가면 맞을 밤.
+func night_now(pair := false) -> int:
+	return mini(night, open_night(pair))
+
+
 ## 한 판을 적는다. 더 깊이 갔거나 더 빨리 끝냈으면 참.
-func record_descent(steps: int, time: int, victory: bool, destiny: StringName, whose: StringName = class_id) -> bool:
+func record_descent(steps: int, time: int, victory: bool, destiny: StringName, whose: StringName = class_id, on := 0, pair := false) -> bool:
 	var mine: Dictionary = descent.get_or_add(String(whose), {})
 	var better: bool = steps > mine.get("best", 0) or victory and time < mine.get("time", 1 << 30)
 	mine.runs = mine.get("runs", 0) + 1
@@ -677,6 +698,8 @@ func record_descent(steps: int, time: int, victory: bool, destiny: StringName, w
 	if victory:
 		mine.wins = mine.get("wins", 0) + 1
 		mine.time = mini(mine.get("time", 1 << 30), time)
+		var key_deep := "deep2" if pair else "deep"
+		mine[key_deep] = maxi(mine.get(key_deep, 0), on + 1)
 		if destiny:
 			var key := "fate:" + String(destiny)
 			mine[key] = mine.get(key, 0) + 1

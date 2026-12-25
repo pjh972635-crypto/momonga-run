@@ -90,6 +90,10 @@ func _run(stage: Stage) -> void:
 				var codex := CodexMenu.new()
 				codex.page = ["quests", "book", "story", "regions", "enemies", "sets", "relics", "pages", "history"].find(shot)
 				ui.show_modal(codex)
+			"nights":
+				Profile.descent = {String(Profile.class_id): {"runs": 14, "wins": 9, "best": 16, "deep": 8}}
+				Profile.night = 7
+				ui.show_modal(NightMenu.new())
 			"deck":
 				ui.open_draw()
 				(ui.modal as DrawMenu).open_deck()

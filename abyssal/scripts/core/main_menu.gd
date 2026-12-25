@@ -147,10 +147,20 @@ func _descend() -> void:
 		var menu := ResumeMenu.new()
 		menu.pauses = false
 		menu.resumed.connect(_go_down.bind(true))
-		menu.renewed.connect(_go_down.bind(false))
+		menu.renewed.connect(_ask_night)
 		$UI.add_child(menu)
 		return
-	_go_down(false)
+	_ask_night()
+
+
+func _ask_night() -> void:
+	if Profile.descent_runs() == 0:
+		_go_down(false)
+		return
+	var menu := NightMenu.new()
+	menu.pauses = false
+	menu.chosen.connect(_go_down.bind(false))
+	$UI.add_child(menu)
 
 
 func _go_down(resume: bool) -> void:

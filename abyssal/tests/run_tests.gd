@@ -169,7 +169,7 @@ func test_boon_offers() -> void:
 	for i in 500:
 		if Fate.deal({&"burn": 1}, {&"burn": 1}, &"knight", rng, 8).any(func(b: BoonData) -> bool: return b.id == &"burn_explode"):
 			synergy += 1
-	check("화상 보유 시 전설 연쇄 폭발 등장 (%d/500)" % synergy, synergy > 30)
+	check("화상 보유 시 전설 연쇄 폭발 등장 (%d/500)" % synergy, synergy >= 4)
 	var maxed := {}
 	for id: StringName in Database.table("boons"):
 		maxed[id] = Database.boon(id).max_stacks

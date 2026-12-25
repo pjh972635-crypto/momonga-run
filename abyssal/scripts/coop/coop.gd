@@ -42,7 +42,7 @@ const NOTES := {
 	"hello": false, "refuse": false, "place": false, "depart": false, "bye": false, "here": false, "ping": false,
 	"sheet": false, "me": true, "foes": true, "act": true, "dodge": true, "fell": true, "rise": true, "lost": true,
 	"wake": true, "spawn": true, "wave": true, "seal": true, "open": true, "ambush": true, "secret": true, "broke": true,
-	"strike": true, "reel": true, "expose": true, "phase": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
+	"strike": true, "reel": true, "expose": true, "phase": true, "rose": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
 	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true, "gift": true,
 	"edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true, "share": true,
 }
@@ -406,7 +406,7 @@ func depart(region: StringName) -> String:
 		vows = Vow.fitting(region)
 	# 깊은 부름은 사람마다 깊이가 달라 함께 걸 수 없다.
 	vows.erase(&"call")
-	plan = {"region": String(region), "difficulty": Profile.difficulty, "seed": randi_range(1, 0x7fffffff), "vows": vows}
+	plan = {"region": String(region), "difficulty": Profile.difficulty, "night": Profile.night_now(true), "seed": randi_range(1, 0x7fffffff), "vows": vows}
 	tell("depart", [plan, _run + 1])
 	_set_out(_run + 1)
 	return ""
@@ -909,6 +909,12 @@ func _hear_phase(id: int, phase: int, dice: int) -> void:
 		boss.phase = phase
 		boss.trial_dice = dice
 		boss._begin_phase()
+
+
+func _hear_rose(id: int) -> void:
+	var boss := foe(id) as Boss
+	if boss and not boss.is_dead and boss.echo:
+		boss.rise_again()
 
 
 func _hear_untie(id: int) -> void:

@@ -1,6 +1,6 @@
 extends Node
 ## 봇이 이어지는 한 판을 처음부터 끝까지 내려간다. 걸음마다 걸린 시간, 남은 체력, 세기를 적는다.
-## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 DIFFICULTY LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
+## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 NIGHT=-1~15 LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
 
 var _curve: PackedStringArray = []
 var _log: PackedStringArray = []
@@ -23,7 +23,8 @@ func _ready() -> void:
 		Profile.load_from_disk()
 	else:
 		Profile.reset(StringName(_env("CLASS", "knight")))
-	Profile.difficulty = int(_env("DIFFICULTY", "1"))
+	Profile.night = int(_env("NIGHT", "0"))
+	Profile.descent.get_or_add(String(Profile.class_id), {}).merge({"deep": Night.MAX, "deep2": Night.MAX}, true)
 	Profile.coached = true
 	# 그늘의 문을 만나려면 지난 하루 셋을 되짚은 뒤라야 한다.
 	if _env("SHADE", "0") == "1":

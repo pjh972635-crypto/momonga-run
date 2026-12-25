@@ -6,12 +6,15 @@ const REACH := 1.35
 const HOLD := 0.7
 const BOX := Vector2(1.9, 2.8)
 const SHADER := preload("res://shaders/fate_door.gdshader")
+const VEIL := Color(0.55, 0.53, 0.62)
 const ELITE_COLOR := Color(1.0, 0.36, 0.3)
 
 signal entered()
 
 var id: StringName
 var elite := false
+## 무엇이 걸렸는지 보이지 않는 문 (Night)
+var veiled := false
 ## 다음 걸음. 얻을 양이 여기서 나온다.
 var step := 1
 ## 고르기까지 얼마나 머물렀는가. HOLD면 다 찼다.
@@ -31,24 +34,25 @@ var _age := 0.0
 var _light := OmniLight3D.new()
 
 
-static func create(which: StringName, next: int, guarded := false) -> FateDoor:
+static func create(which: StringName, next: int, guarded := false, hidden := false) -> FateDoor:
 	var node := FateDoor.new()
 	node.id = which
 	node.step = next
 	node.elite = guarded
+	node.veiled = hidden
 	return node
 
 
 func tone() -> Color:
-	return Doors.TABLE[id].color
+	return VEIL if veiled else Doors.TABLE[id].color
 
 
 func title() -> String:
-	return ("정예  ·  " if elite else "") + Doors.TABLE[id].name
+	return ("정예  ·  " if elite else "") + ("가려진 문" if veiled else String(Doors.TABLE[id].name))
 
 
 func note() -> String:
-	return Doors.note(id, step, 2 if elite else 1)
+	return "무엇이 걸렸는지 보이지 않는다" if veiled else Doors.note(id, step, 2 if elite else 1)
 
 
 func _ready() -> void:
@@ -79,7 +83,7 @@ func _ready() -> void:
 	face.position = Vector3(0, BOX.y * 0.5 + 0.12, 0)
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_card.add_child(face)
-	_icon.texture = Doors.TABLE[id].icon
+	_icon.texture = preload("res://assets/icons/padlock.svg") if veiled else Doors.TABLE[id].icon
 	_icon.pixel_size = 0.92 / _icon.texture.get_width()
 	_icon.modulate = tone().lightened(0.45)
 	_icon.shaded = false

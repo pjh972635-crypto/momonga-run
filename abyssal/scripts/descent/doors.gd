@@ -104,6 +104,6 @@ static func note(id: StringName, step: int, times := 1) -> String:
 ## 받아도 쓸 데가 없는 것은 혼으로 바뀐다. 문에도 바뀐 채로 적힌다.
 static func swap(id: StringName) -> StringName:
 	var fate := Run.fortune
-	if id == &"luck" and fate.luck >= Fate.LUCK_MAX or id == &"bag" and (fate.tight or fate.room >= Fortune.ROOM_MAX):
+	if id == &"luck" and fate.luck >= Fate.LUCK_MAX or id == &"bag" and (fate.tight or fate.room >= fate.top):
 		return &"souls"
 	return id

@@ -13,6 +13,8 @@ signal summon_requested(enemies: Array[EnemyData])
 
 var trial: BossTrial
 var exposed := 0.0
+## 쓰러졌다가 이만큼 다시 일어선다 (Night). 방을 연 쪽이 셈한다.
+var breaths := 0
 ## 협동에서 두 화면의 시련이 같은 모습으로 열리게 하는 씨앗.
 var trial_dice := 0
 
@@ -156,6 +158,38 @@ func accept_hit(info: DamageInfo, dealt: float) -> void:
 	super(info, dealt)
 	if trial and not is_dead:
 		trial.on_boss_hit(info, dealt)
+
+
+func _cheat_death() -> bool:
+	if breaths <= 0:
+		return super()
+	breaths -= 1
+	health = max_health * Night.RISE
+	if Coop.leads():
+		Coop.relay("rose", [net_id])
+	rise_again()
+	return true
+
+
+## 쓰러지는 대신 다시 일어선다. 일어서는 동안은 다치지 않는다.
+func rise_again() -> void:
+	if trial and trial.holds:
+		trial._close()
+	_due = &""
+	statuses.cleanse()
+	_cancel_attack()
+	exposed = 0.0
+	_transition = PHASE_TIME
+	_poise = data.poise
+	_enter(State.ENGAGE)
+	visual.once(&"Taunt", PHASE_TIME)
+	visual.flash(data.boss_color, 1.4)
+	Vfx.explosion(global_position, 4.0, data.boss_color)
+	Vfx.beam(global_position, data.boss_color, 2.4)
+	Sfx.play(&"roar")
+	Events.camera_shake.emit(1.0)
+	Events.boss_rose.emit(self)
+	health_changed.emit(health, max_health)
 
 
 ## 시련에 매달린 보스는 두 화면에서 저마다 움직인다.

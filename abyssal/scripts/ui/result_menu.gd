@@ -34,7 +34,7 @@ func _fill() -> void:
 	var back := UiStyle.button("야영지로 귀환", Router.go.bind(Router.HUB))
 	# 이어지는 한 판은 바로 다시 내려가는 것이 먼저다.
 	if result.region == Run.DESCENT and not Coop.is_linked():
-		var again := UiStyle.primary(UiStyle.button("다시 내려가기", Router.go.bind(Router.DESCENT)))
+		var again := UiStyle.primary(UiStyle.button("%s으로 내려가기" % Night.title(result.opened) if result.opened else "다시 내려가기", _again))
 		buttons.add_child(again)
 		buttons.add_child(back)
 		again.grab_focus.call_deferred()
@@ -70,12 +70,22 @@ func _descent_line() -> void:
 		text += "   최고 %d걸음" % mine.get("best", 0)
 	var line := UiStyle.row(column, 30)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	if result.night or result.difficulty == 0:
+		var on: int = Night.STORY if result.difficulty == 0 else result.night
+		var night := UiStyle.row(line, 8)
+		night.add_child(NightMoon.create(on, 44))
+		night.add_child(UiStyle.label(Night.title(on), UiStyle.HEAD_FONT, 26, NightMoon.tone(on).lightened(0.15)))
 	line.add_child(UiStyle.label(text, UiStyle.HEAD_FONT, 30, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
 	if result.destiny:
 		var fate: Dictionary = Destiny.TABLE[result.destiny]
 		line.add_child(UiStyle.label("운명  ·  " + fate.name, UiStyle.HEAD_FONT, 24, Color(fate.color).lightened(0.2)))
 	if not result.victory and result.stats.get("slayer", ""):
 		line.add_child(UiStyle.label(result.stats.slayer + " 쓰러졌다", UiStyle.HEAD_FONT, 24, Color(1.0, 0.55, 0.5)))
+	if result.opened:
+		var next := UiStyle.row(column, 10)
+		next.alignment = BoxContainer.ALIGNMENT_CENTER
+		next.add_child(NightMoon.create(result.opened, 40))
+		next.add_child(UiStyle.label("%s이 열렸다   %s" % [Night.title(result.opened), Night.TABLE[result.opened - 1].text], UiStyle.HEAD_FONT, 24, NightMoon.tone(result.opened).lightened(0.2)))
 
 
 ## 지역 하나나 끝없는 심연을 다녀온 표.
@@ -272,6 +282,14 @@ func _line(board: Control, picture: Texture2D, tone: Color, head: String, text: 
 		both.add_child(label)
 
 
+## 이긴 자리에서는 바로 다음 밤으로 내려간다.
+func _again() -> void:
+	if result.opened:
+		Profile.night = result.opened
+		Profile.save()
+	Router.go(Router.DESCENT)
+
+
 ## 돌파로 새 길이 열렸으면 어디로 가야 하는지 알려 준다.
 func _guide() -> void:
 	if not result.victory or result.region in [Run.ENDLESS, Run.DESCENT] or Profile.region_clears.get(String(result.region), 0) != 1:
@@ -295,6 +313,14 @@ func _ease() -> void:
 	if result.victory or result.region == Run.ENDLESS or result.get("difficulty", 1) == 0:
 		return
 	var falls := 0
+	if result.region == Run.DESCENT:
+		for entry in Profile.history:
+			if entry.region != String(Run.DESCENT) or entry.victory:
+				break
+			falls += 1
+		if falls >= 3:
+			column.add_child(UiStyle.label("떠나기 전에 %s'이야기'를 고를 수 있다. 얻은 것은 그대로 이어진다." % ("더 얕은 밤이나 " if result.night else ""), UiStyle.BODY_FONT, 20, Color(0.7, 0.85, 1.0)))
+		return
 	for entry in Profile.history:
 		if entry.victory or entry.wave > 0:
 			break

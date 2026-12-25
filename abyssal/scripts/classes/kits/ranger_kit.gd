@@ -105,7 +105,7 @@ func on_projectile(shot: Projectile, _attack: AttackData) -> void:
 			for i in 3:
 				var at := pos + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + randf()) * 1.8
 				get_tree().create_timer(0.18 + 0.09 * i, false, true).timeout.connect(
-					blast.bind(at * Vector3(1, 0, 1), 1.7, 0.55, Color(1.0, 0.55, 0.2))))
+					blast.bind(&"ra_cluster", at * Vector3(1, 0, 1), 1.7, 0.55, Color(1.0, 0.55, 0.2))))
 
 
 func modify_hit(info: DamageInfo, target: Combatant) -> void:
