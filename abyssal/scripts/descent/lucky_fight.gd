@@ -84,6 +84,8 @@ func close() -> int:
 	if wager == null:
 		return 1
 	var kept := wager.settle()
+	Run.stats.wagers = Run.stats.get("wagers", 0) + 1
+	Run.stats.wagers_won = Run.stats.get("wagers_won", 0) + int(kept)
 	return 2 if kept else 0
 
 
@@ -91,9 +93,10 @@ func close() -> int:
 func clear() -> void:
 	wager = null
 	_chest_in = -1.0
-	for one: Node in [chest, wheel]:
-		if is_instance_valid(one):
-			one.queue_free()
+	if is_instance_valid(chest):
+		chest.queue_free()
+	if is_instance_valid(wheel):
+		wheel.queue_free()
 	chest = null
 	wheel = null
 

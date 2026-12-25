@@ -66,6 +66,31 @@ func _go() -> void:
 		var plan := stage.plan as DescentPlan
 		_log.append("%d%s%s:%.0fs hp%d%% -%d%% d%d" % [stage.wave - (0 if stage.wave == Run.stats.rooms else 1), "L" if DescentPlan.is_lord(int(Run.stats.rooms)) else "E" if stage.door.elite else "C" if stage.door.id == &"curse" else "S" if stage.door.id == &"shade" else "", ["", "떼", "냥", "폭", "저"][plan.kind if plan.number == Run.stats.rooms else 0], Run.stats.time - _from, roundi(stage.player.health * 100.0 / stage.player.max_health), roundi((Run.stats.damage_taken - _hurt) * 100.0 / stage.player.max_health), Run.fortune.tally.draws]))
 	var outcome := {"value": ""}
+	var luck := []
+	# 내기의 조건을 잡으려고 모든 싸움을 잰다: 걸음/막/적의 수/걸린 시간/맞은 횟수/2초 안에 가장 많이 쓰러뜨린 수
+	var gauge := []
+	var fight := {"at": 0.0, "hits": 0, "falls": []}
+	Events.room_locked.connect(func(_r: DungeonLayout.Room) -> void: fight.merge({"at": Run.stats.time, "hits": 0, "falls": []}, true))
+	Events.hit_landed.connect(func(info: DamageInfo, target: Combatant, result: int, dealt: float) -> void:
+		if target == stage.player and result == DamageInfo.Result.HIT and dealt > 0.0 and not info.is_proc:
+			fight.hits += 1)
+	Events.combatant_died.connect(func(who: Combatant, _i: DamageInfo) -> void:
+		if who is Enemy:
+			fight.falls.append(Run.stats.time))
+	Events.room_cleared.connect(func(_r: DungeonLayout.Room) -> void:
+		var best := 0
+		for at: float in fight.falls:
+			best = maxi(best, fight.falls.filter(func(t: float) -> bool: return t >= at and t <= at + 2.0).size())
+		gauge.append("%d/%d/%d/%.0f/%d/%d" % [stage.wave, DescentPlan.act_of(stage.wave), fight.falls.size(), Run.stats.time - fight.at, fight.hits, best]))
+	Events.room_cleared.connect(func(_r: DungeonLayout.Room) -> void:
+		if stage.lucky.wager:
+			luck.append("%d%s%s" % [stage.wave, stage.lucky.wager.id, "+" if stage.lucky.wager.state == Wager.State.KEPT else "-"]))
+	stage.child_entered_tree.connect(func(node: Node) -> void:
+		if node is RunawayChest:
+			node.opened.connect(func(face: StringName) -> void: luck.append("%dchest=%s" % [stage.wave, face]))
+			node.escaped.connect(func() -> void: luck.append("%dchest=X%d" % [stage.wave, int(node.health)]))
+		elif node is FloorWheel:
+			node.landed.connect(func(slot: StringName) -> void: luck.append("%dwheel=%s" % [stage.wave, slot])))
 	Events.run_completed.connect(func() -> void: outcome.value = "WIN")
 	Events.player_died.connect(func() -> void: outcome.value = "WON-DEEP" if stage.won else "DEAD")
 	print("START %s edge=%s route=%s" % [_env("CLASS", "knight"), stage.edge, DescentPlan.route(Run.run_seed)])
@@ -106,6 +131,8 @@ func _go() -> void:
 	var tops: Array = Run.stats.cards.keys()
 	tops.sort_custom(func(x: String, y: String) -> bool: return Run.stats.cards[x] > Run.stats.cards[y])
 	print("SHARE %s %s | %s" % [_env("CLASS", "knight"), " ".join(Run.stats.share.keys().map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.share[k] * 100.0 / maxf(total, 1.0))])), " ".join(tops.map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.cards[k] * 100.0 / maxf(total, 1.0))]))])
+	print("GAUGE %s %s" % [_env("CLASS", "knight"), " ".join(gauge)])
+	print("LUCK %s seed=%d %s" % [_env("CLASS", "knight"), Run.run_seed, " ".join(luck)])
 	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d free=%d gained=%d curve=%s own=%s | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), tally.free, tally.gained, ",".join(_curve), ",".join(Run.boons.keys().map(func(id: StringName) -> String: return "%s%s" % [id, "" if Run.boons[id] == 1 else "x%d" % Run.boons[id]])), ", ".join(_log)])
 	if Run.daily:
 		var wait := Time.get_ticks_msec() + 20000

@@ -53,6 +53,8 @@ func poll(player: Player) -> void:
 		return
 	if _follow_trial(player, foes, delta):
 		return
+	if stage is DescentStage and _chase_luck(player, target, delta):
+		return
 	var distance := target.global_position.distance_to(player.global_position) - target.body_radius
 	var clear := MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, target.global_position)
 	if target.is_targetable() and not player.is_busy():
@@ -66,6 +68,34 @@ func poll(player: Player) -> void:
 		_unstick(player, delta)
 	elif target.is_targetable():
 		attack_held = true
+
+
+## 도망치는 상자와 운명의 바퀴. 적이 코앞이 아니면 상자를 쫓고, 다쳤거나 적이 많을 때 바퀴에 선다.
+## 마지막 한 대는 꽝이 지나갈 때까지만 참는다.
+func _chase_luck(player: Player, target: Enemy, delta: float) -> bool:
+	var lucky: LuckyFight = (stage as DescentStage).lucky
+	var gap := target.global_position.distance_to(player.global_position)
+	if is_instance_valid(lucky.wheel) and not lucky.wheel.spent and not lucky.wheel.spinning and gap > 2.6 and (stage as DescentStage).arena.enemies_left() >= 3 and lucky.wheel.global_position.distance_to(player.global_position) < 9.0:
+		if not lucky.wheel.near(player):
+			_walk(player, lucky.wheel.global_position)
+			_unstick(player, delta)
+		return true
+	var chest := lucky.chest
+	if not is_instance_valid(chest) or chest.is_dead or gap < 3.0:
+		return false
+	var way := chest.global_position.distance_to(player.global_position)
+	var reach := 1.9
+	if player.class_data.combo[0].kind == AttackData.Kind.PROJECTILE:
+		reach = 8.0
+	if way > 11.0:
+		return false
+	aim_point = chest.global_position
+	if way > reach or not MeleeQuery.has_line_of_sight(player.get_world_3d(), player.global_position, chest.global_position):
+		_walk(player, chest.global_position)
+		_unstick(player, delta)
+	elif chest.health > 1.0 or chest.face() != &"blank":
+		attack_held = true
+	return true
 
 
 ## 보스의 시련: 화면에 뜬 규칙을 사람처럼 조금 늦게 따른다.
@@ -237,7 +267,7 @@ func _pick_door(player: Player) -> Vector3:
 	var best: FateDoor = null
 	var high := -INF
 	for door: FateDoor in stage.doors:
-		var worth: float = DOOR_WISH.get(door.id, 1.0) * (1.6 if door.elite and player.health > player.max_health * 0.6 else 0.7 if door.elite else 1.0)
+		var worth: float = DOOR_WISH.get(door.id, 1.0) * (1.6 if door.elite and player.health > player.max_health * 0.6 else 0.7 if door.elite else 1.0) * (1.35 if door.dare else 1.0)
 		if door.id == &"heal":
 			worth = 12.0 * (1.0 - player.health / player.max_health)
 		if worth > high:

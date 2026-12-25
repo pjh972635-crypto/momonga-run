@@ -12,13 +12,14 @@ const TABLE := {
 }
 const ORDER: Array[StringName] = [&"clean", &"swift", &"sweep"]
 ## 이만큼까지는 맞아도 된다. 둘이면 둘이 맞은 것을 합쳐 센다.
-const HITS := 3
-const HITS_PAIR := 5
+const HITS := 1
+const HITS_PAIR := 3
 ## 서둘러: 싸움 하나의 밑 시간과 적 하나마다 더해 주는 시간. 막이 깊을수록 적이 오래 버틴다.
-const BASE := 9.0
-const EACH: Array[float] = [2.6, 2.7, 3.0]
-## 한꺼번에: 이 시간 안에 이만큼을 쓰러뜨린다.
-const MANY := 3
+## 봇이 넷 가운데 셋을 지키는 만큼이다. 언제나 지키면 내기가 아니라 공짜 두 배다.
+const BASE := 6.0
+const EACH: Array[float] = [2.0, 1.9, 1.9]
+## 한꺼번에: 이 시간 안에 막마다 이만큼을 쓰러뜨린다.
+const MANY: Array[int] = [3, 3, 4]
 const WINDOW := 2.0
 
 enum State { OPEN, KEPT, BROKEN }
@@ -29,7 +30,8 @@ var state := State.OPEN
 var left := 0.0
 ## 지금까지 맞은 횟수, 또는 한꺼번에 쓰러뜨린 가장 많은 수
 var count := 0
-var allowed := HITS
+## 맞아도 되는 횟수, 또는 한꺼번에 쓰러뜨려야 하는 수
+var goal := HITS
 var _falls: PackedFloat32Array = []
 var _clock := 0.0
 
@@ -42,7 +44,9 @@ static func open(which: StringName, plan: DescentPlan, pair := false) -> Wager:
 	var made := Wager.new()
 	made.id = which
 	made.left = seconds(plan)
-	made.allowed = HITS_PAIR if pair else HITS
+	made.goal = HITS_PAIR if pair else HITS
+	if which == &"sweep":
+		made.goal = _many(plan)
 	return made
 
 
@@ -58,10 +62,14 @@ static func seconds(plan: DescentPlan) -> float:
 static func rule(which: StringName, plan: DescentPlan, pair := false) -> String:
 	match which:
 		&"clean":
-			return "%d번 넘게 맞지 않는다" % (HITS_PAIR if pair else HITS)
+			return "%d번 넘게 맞지 않는다" % HITS_PAIR if pair else "두 번 맞지 않는다"
 		&"swift":
 			return "%d초 안에 끝낸다" % roundi(seconds(plan))
-	return "%d초 안에 %d마리를 쓰러뜨린다" % [roundi(WINDOW), MANY]
+	return "%d초 안에 %d마리를 쓰러뜨린다" % [roundi(WINDOW), _many(plan)]
+
+
+static func _many(plan: DescentPlan) -> int:
+	return MANY[mini(plan.act, MANY.size() - 1)]
 
 
 func tick(delta: float) -> void:
@@ -78,7 +86,7 @@ func hurt() -> void:
 	if id != &"clean" or state != State.OPEN:
 		return
 	count += 1
-	if count > allowed:
+	if count > goal:
 		state = State.BROKEN
 
 
@@ -91,7 +99,7 @@ func fell() -> void:
 	for at in _falls:
 		near += int(_clock - at <= WINDOW)
 	count = maxi(count, near)
-	if count >= MANY:
+	if count >= goal:
 		state = State.KEPT
 
 
@@ -109,11 +117,9 @@ func progress() -> String:
 	if state == State.KEPT:
 		return "지켰다"
 	match id:
-		&"clean":
-			return "%d / %d" % [count, allowed]
 		&"swift":
 			return "%d초" % ceili(left)
-	return "%d / %d" % [count, MANY]
+	return "%d / %d" % [count, goal]
 
 
 ## 협동에서 방을 연 쪽이 알려 온 그대로 맞춘다.

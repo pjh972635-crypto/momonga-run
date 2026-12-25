@@ -33,20 +33,21 @@ func _rules() -> void:
 	var clean := Wager.open(&"clean", plan)
 	for i in Wager.HITS:
 		clean.hurt()
-	check("무사히: 셋까지는 괜찮다", clean.state == Wager.State.OPEN and clean.progress() == "3 / 3")
+	check("무사히: 한 번은 괜찮다", clean.state == Wager.State.OPEN and clean.progress() == "1 / 1")
 	clean.hurt()
-	check("넷째에 깨진다", clean.state == Wager.State.BROKEN and not clean.settle())
+	check("둘째에 깨진다", clean.state == Wager.State.BROKEN and not clean.settle())
 	check("안 맞고 끝내면 지킨 것", Wager.open(&"clean", plan).settle())
 	var pair := Wager.open(&"clean", plan, true)
 	for i in Wager.HITS_PAIR:
 		pair.hurt()
-	check("둘이면 다섯까지", pair.settle())
+	check("둘이면 합쳐 셋까지", pair.settle())
 	var swift := Wager.open(&"swift", plan)
 	swift.tick(Wager.seconds(plan) - 0.5)
 	check("서둘러: 시간이 남으면 지킨 것", swift.progress() == "1초" and swift.settle())
 	swift = Wager.open(&"swift", plan)
 	swift.tick(Wager.seconds(plan) + 0.1)
 	check("시간이 다하면 깨진다", not swift.settle())
+	check("셋째 막의 한꺼번에는 넷", Wager.open(&"sweep", DescentPlan.plan_step(12, 5)).goal == 4 and Wager.open(&"sweep", plan).goal == 3)
 	var sweep := Wager.open(&"sweep", plan)
 	sweep.fell()
 	sweep.tick(1.5)
@@ -146,7 +147,7 @@ func _foe() -> Enemy:
 func _bets() -> void:
 	print("[무사히]")
 	await _face(2, &"clean")
-	check("화면에 내기가 뜬다", _stage.lucky.line().slice(1, 3) == ["무사히", "0 / 3"], _stage.lucky.line())
+	check("화면에 내기가 뜬다", _stage.lucky.line().slice(1, 3) == ["무사히", "0 / 1"], _stage.lucky.line())
 	_player.max_health = 9999.0
 	_player.health = 9999.0
 	_hurt_me(_foe())
@@ -167,7 +168,7 @@ func _bets() -> void:
 	for i in Wager.HITS + 1:
 		_hurt_me(_foe())
 		await ticks(2)
-	check("넷째에 깨진다", _stage.lucky.wager.state == Wager.State.BROKEN and _stage.lucky.line()[2] == "깨졌다", _stage.lucky.line())
+	check("둘째에 깨진다", _stage.lucky.wager.state == Wager.State.BROKEN and _stage.lucky.line()[2] == "깨졌다", _stage.lucky.line())
 	var dice: int = Run.fortune.dice
 	await _clear()
 	check("깨지면 문의 보상이 없다", Run.fortune.dice == dice, [dice, Run.fortune.dice])

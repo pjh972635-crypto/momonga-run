@@ -125,6 +125,19 @@ func _play(round: int) -> void:
 		Events.toast.connect(func(text: String, _icon: Texture2D, _color: Color) -> void:
 			if text.begins_with("동전") or text.contains("힘을 맞췄다") or text.contains("의 운명:"):
 				print("TOAST@%.0f %s" % [_clock, text]))
+		# 싸움 속의 운: 두 화면이 같은 것을 같은 순서로 보았는지 맞춰 본다.
+		var lucky: LuckyFight = (stage as DescentStage).lucky
+		Events.room_cleared.connect(func(_room: DungeonLayout.Room) -> void:
+			if lucky.wager:
+				print("LUCK %d %s=%s" % [stage.wave, lucky.wager.id, "kept" if lucky.wager.state == Wager.State.KEPT else "lost"]))
+		stage.child_entered_tree.connect(func(node: Node) -> void:
+			if node is RunawayChest:
+				print("LUCK %d chest" % stage.wave)
+				node.opened.connect(func(face: StringName) -> void: print("LUCK %d open=%s" % [stage.wave, face]))
+				node.escaped.connect(func() -> void: print("LUCK %d escaped" % stage.wave))
+			elif node is FloorWheel:
+				print("LUCK %d wheel" % stage.wave)
+				node.landed.connect(func(slot: StringName) -> void: print("LUCK %d landed=%s" % [stage.wave, slot])))
 		Events.room_locked.connect(func(_room: DungeonLayout.Room) -> void:
 			await get_tree().create_timer(2.0).timeout
 			for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
