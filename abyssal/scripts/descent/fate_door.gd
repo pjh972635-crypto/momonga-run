@@ -57,14 +57,14 @@ func title() -> String:
 
 
 func note() -> String:
-	return "무엇이 걸렸는지 보이지 않는다" if veiled else Doors.note(id, step, 2 if elite or dare else 1) + ("  (두 배)" if dare else "")
+	return "무엇이 걸렸는지 보이지 않는다" if veiled else Doors.note(id, step, 2 if elite or dare else 1) + (",  어기면 없다" if dare else "")
 
 
 ## 내기의 조건 한 줄.
 func rule() -> String:
 	var plan := DescentPlan.plan_step(step, Run.run_seed, false, false, pair)
 	Night.bend(plan, Run.run_seed)
-	return Wager.rule(dare, plan, pair) + ".  어기면 없다"
+	return "%s:  %s" % [Wager.TABLE[dare].name, Wager.rule(dare, plan, pair)]
 
 
 func _ready() -> void:
@@ -106,7 +106,7 @@ func _ready() -> void:
 	_write(title(), 46, BOX.y + 0.82 + up, ELITE_COLOR.lightened(0.25) if elite else Wager.COLOR if dare else tone().lightened(0.35))
 	_write(note(), 34, BOX.y + 0.42 + up, UiStyle.TEXT)
 	if dare:
-		_write(rule(), 33, BOX.y + 0.42, Wager.COLOR)
+		_write(rule(), 32, BOX.y + 0.42, Wager.COLOR)
 		# 카드 아래쪽에 무슨 내기인지 그림으로도 붙인다.
 		var badge := Sprite3D.new()
 		badge.texture = Wager.TABLE[dare].icon
@@ -152,7 +152,7 @@ func _write(text: String, points: int, height: float, color: Color) -> void:
 	label.position.y = height
 	# 긴 글은 옆 문을 덮지 않게 두 줄로 나눈다.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.width = 430.0
+	label.width = 500.0 if dare else 430.0
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if points > 40 else VERTICAL_ALIGNMENT_CENTER
 	label.render_priority = 3
 	label.outline_render_priority = 2

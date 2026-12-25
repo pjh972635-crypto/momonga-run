@@ -193,7 +193,7 @@ func _bets() -> void:
 	_stage.add_child(one)
 	await ticks(3)
 	var lines := one.get_children().filter(func(n: Node) -> bool: return n is Label3D).map(func(l: Label3D) -> String: return l.text)
-	check("이름, 두 배의 보상, 조건이 적힌다", lines.size() == 3 and lines[0].begins_with("내기") and lines[1] == "주사위 +4  (두 배)" and lines[2].contains("초 안에"), lines)
+	check("이름, 두 배의 보상, 조건이 적힌다", lines.size() == 3 and lines[0].begins_with("내기") and lines[1] == "주사위 +4,  어기면 없다" and lines[2].begins_with("서둘러:") and lines[2].contains("초 안에"), lines)
 	one.queue_free()
 	print("[책갈피]")
 	_stage.doors[1].dare = &"clean"

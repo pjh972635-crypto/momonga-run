@@ -62,10 +62,10 @@ static func seconds(plan: DescentPlan) -> float:
 static func rule(which: StringName, plan: DescentPlan, pair := false) -> String:
 	match which:
 		&"clean":
-			return "%d번 넘게 맞지 않는다" % HITS_PAIR if pair else "두 번 맞지 않는다"
+			return "%d번 맞지 않기" % (HITS_PAIR + 1) if pair else "두 번 맞지 않기"
 		&"swift":
-			return "%d초 안에 끝낸다" % roundi(seconds(plan))
-	return "%d초 안에 %d마리를 쓰러뜨린다" % [roundi(WINDOW), _many(plan)]
+			return "%d초 안에 끝내기" % roundi(seconds(plan))
+	return "%d초 안에 %d마리" % [roundi(WINDOW), _many(plan)]
 
 
 static func _many(plan: DescentPlan) -> int:
