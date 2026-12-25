@@ -197,6 +197,26 @@ func _axe() -> void:
 	_hit(_foes[0], 10.0)
 	await _ticks(4)
 	check("5% 아래면 쓰러진다", _foes[0].is_dead)
+	# 동료 화면의 적은 비친 모습이라 그 자리에서 죽지 않는다. 같은 순간에 끝없이 다시 베면 게임이 멈춘다.
+	await _stand([Vector3(2.5, 0, 0)])
+	var foe := _foes[0]
+	foe.echo = true
+	foe.health = foe.max_health * 0.1
+	var cuts := [0]
+	var count := func(info: DamageInfo, _t: Combatant, _r: int, _d: float) -> void:
+		cuts[0] += int(info.by == &"l_axe")
+		if cuts[0] >= 40:
+			foe.is_dead = true
+	Events.hit_landed.connect(count)
+	_hit(foe, 10.0)
+	await _ticks(4)
+	check("비친 적은 한 번만 벤다", cuts[0] == 1, cuts[0])
+	await _ticks(40)
+	_hit(foe, 10.0)
+	await _ticks(4)
+	check("그래도 서 있으면 조금 뒤에 다시 벤다", cuts[0] == 2, cuts[0])
+	Events.hit_landed.disconnect(count)
+	foe.echo = false
 
 
 func _debt() -> void:

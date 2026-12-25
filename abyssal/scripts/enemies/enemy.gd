@@ -701,6 +701,7 @@ func _on_pit(at: Vector3) -> void:
 	_wary = Pit.WARY
 	_plunge(max_health * Pit.HURT, killer)
 	if is_dead:
+		sink.kill()
 		return
 	_stagger(1.2)
 	var rest := visual.position

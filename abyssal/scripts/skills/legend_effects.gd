@@ -5,6 +5,8 @@ extends Node
 ## 이 몫 아래로 내려간 적은 맞는 순간 쓰러진다.
 const AXE_LINE := 0.15
 const AXE_LINE_BIG := 0.05
+## 베었는데도 서 있는 적은 이만큼 뒤에 다시 벤다 (프레임).
+const AXE_AGAIN := 30
 const DEBT := 0.4
 const DEBT_TIME := 3.0
 const DEBT_REACH := 3.0
@@ -26,7 +28,8 @@ var _lights: LostLights
 var _plates: MeshInstance3D
 ## 적의 번호 -> [적, 밀린 몫, 남은 시간]
 var _debts: Dictionary[int, Array] = {}
-var _doomed: Dictionary[int, bool] = {}
+## 베기로 한 적과 그때의 프레임
+var _doomed: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -124,7 +127,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, dealt: float) -> 
 	if info.source != player or result != DamageInfo.Result.HIT or target is not Enemy or player.echo:
 		return
 	if fx(&"l_axe") and _is_doomed(target):
-		_doomed[target.get_instance_id()] = true
+		_doomed[target.get_instance_id()] = Engine.get_physics_frames()
 		_behead.call_deferred(target)
 	if info.is_proc:
 		return
@@ -143,7 +146,10 @@ func _mark_size(id: int) -> float:
 
 
 func _is_doomed(target: Combatant) -> bool:
-	if target.is_dead or target.is_structure or _doomed.has(target.get_instance_id()):
+	if target.is_dead or target.is_structure:
+		return false
+	# 비친 적은 저쪽이 알려 줄 때까지 죽지 않는다. 표를 바로 지우면 같은 순간에 끝없이 다시 벤다.
+	if Engine.get_physics_frames() - int(_doomed.get(target.get_instance_id(), -AXE_AGAIN)) < AXE_AGAIN:
 		return false
 	return target.health / target.max_health < (AXE_LINE_BIG if target.data.rank >= EnemyData.Rank.ELITE else AXE_LINE)
 
@@ -151,7 +157,6 @@ func _is_doomed(target: Combatant) -> bool:
 func _behead(target: Combatant) -> void:
 	if not is_instance_valid(target) or target.is_dead:
 		return
-	_doomed.erase(target.get_instance_id())
 	var side := (target.global_position - player.global_position).slide(Vector3.UP).normalized().rotated(Vector3.UP, PI * 0.5)
 	Vfx.ink_cut(player.get_parent(), target.global_position - side * 1.9, target.global_position + side * 1.9)
 	Sfx.play(&"hit_heavy", -4.0)

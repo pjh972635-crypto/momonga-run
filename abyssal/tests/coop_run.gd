@@ -59,7 +59,17 @@ func _ready() -> void:
 	_drive.call_deferred()
 
 
+## 한 노드 아래에 자식이 끝없이 쌓이면 누가 만드는지 찍고 멈춘다.
+func _watch(node: Node) -> void:
+	var above := node.get_parent()
+	if above and above.get_child_count() == 2500:
+		print("FLOOD %s <- %s %s" % [above.get_path(), node.get_class(), node.get_script().resource_path if node.get_script() else ""])
+		print_stack()
+		_fail("자식이 넘친다")
+
+
 func _drive() -> void:
+	get_tree().node_added.connect(_watch)
 	get_tree().current_scene = null
 	_step = Lockstep.meet(_host, int(_env("PORT", 24117)) + 1000)
 	if not _step.alive:
