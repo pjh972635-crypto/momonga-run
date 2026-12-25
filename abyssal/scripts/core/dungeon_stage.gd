@@ -630,7 +630,8 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	in_combat = false
 	cleared[room.id] = true
 	Run.stats.rooms += 1
-	Run.fortune.waiting = false
+	# 지역의 주인을 이기면 판이 끝난다. 쓸 데 없는 뽑기를 권하지 않는다. 직접 열 수는 있다.
+	Run.fortune.waiting = room.type == RoomType.BOSS
 	Profile.save()
 	if room.type != RoomType.BOSS:
 		ui.hud.show_banner("정적이 돌아왔다", "막혔던 길이 열렸다")
