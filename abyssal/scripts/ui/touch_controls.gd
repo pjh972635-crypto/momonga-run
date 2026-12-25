@@ -256,6 +256,11 @@ func _draw() -> void:
 		if String(id).begins_with("skill_"):
 			_draw_skill(center, spot.z, int(String(id).trim_prefix("skill_")) - 1, is_held(id))
 			continue
+		if id == &"draw":
+			# 고리와 숫자는 화면이 그린다. 여기서는 눌린 것만 알린다.
+			if is_held(id):
+				draw_circle(center, spot.z, Color(UiStyle.GOLD_BRIGHT, 0.25), true, -1.0, true)
+			continue
 		var ready := true
 		var icon: Texture2D = null
 		match id:

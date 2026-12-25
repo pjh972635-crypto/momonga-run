@@ -3,6 +3,7 @@ extends Node
 ## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 DIFFICULTY LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
 
 var _log: PackedStringArray = []
+var _book := ""
 var _from := 0.0
 var _hurt := 0.0
 
@@ -61,11 +62,15 @@ func _go() -> void:
 			FateBot.step(stage.ui.modal)
 		elif stage.ui.is_open() and stage.ui.modal is DestinyMenu:
 			stage.ui.modal.pick(stage.ui.modal.offer[0])
+		if Profile.bookmark:
+			_book = Profile.bookmark
 		if Run.stats.time > limit:
 			outcome.value = "TIMEOUT"
 			for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
-				print("LEFT %s %s %s" % [foe.data.id, foe.global_position, Enemy.State.keys()[foe.state]])
+				print("LEFT %s %s %s hp=%.0f%% sees=%s" % [foe.data.id, foe.global_position, Enemy.State.keys()[foe.state], foe.health / foe.max_health * 100.0, MeleeQuery.has_line_of_sight(foe.get_world_3d(), foe.global_position, stage.player.global_position)])
 			print("AT %s goal %s doors %d fight %s" % [stage.player.global_position, bot._next_goal(stage.player), stage.doors.size(), stage.in_combat])
 	var tally := Run.fortune.tally
 	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), ", ".join(_log)])
+	if OS.has_environment("BOOK"):
+		FileAccess.open(OS.get_environment("BOOK"), FileAccess.WRITE).store_string(_book)
 	get_tree().quit(0)

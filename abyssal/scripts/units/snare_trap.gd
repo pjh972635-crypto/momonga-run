@@ -57,7 +57,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age > LIFETIME or not is_instance_valid(_player):
+	if _age > LIFETIME or not is_instance_valid(_player) or not _player.can_process():
 		queue_free()
 		return
 	if _age < ARM_TIME:

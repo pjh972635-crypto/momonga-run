@@ -165,7 +165,7 @@ func show_votes(mine: bool, friends: bool) -> void:
 			mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			mark.no_depth_test = true
 			mark.render_priority = 4
-			mark.position = Vector3(0, BOX.y + 1.25, 0) + Vector3(1, 0, -1).normalized() * (0.4 * (_marks.size() * 2 - 1))
+			mark.position = Vector3(0, BOX.y + (1.85 if Controls.touch else 1.6), 0) + Vector3(1, 0, -1).normalized() * (0.4 * (_marks.size() * 2 - 1))
 			add_child(mark)
 			_marks.append(mark)
 	_marks[0].visible = mine

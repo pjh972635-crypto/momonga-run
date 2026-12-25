@@ -22,7 +22,7 @@ const CURSE := Vector2(1.35, 1.25)
 const FINAL := Vector2(1.3, 1.08)
 const GUARD := Vector2(1.25, 1.1)
 ## 둘이 내려가면 무리마다 하나씩 더 오고, 이만큼 더 세다. 적의 체력에는 Coop.TOUGH도 곱해진다.
-const PAIR := Vector2(1.2, 1.4)
+const PAIR := Vector2(1.4, 1.5)
 
 var act := 0
 ## 이 막에서 몇 번째인가. 1부터.

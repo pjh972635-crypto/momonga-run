@@ -2,6 +2,7 @@ extends Node
 ## 봇 둘이 함께 던전을 돈다. 두 프로세스를 띄워 하나는 ROLE=host, 하나는 ROLE=guest로 돌린다.
 ## 환경변수: PORT CLASS REGION SEED SKILL DIFFICULTY LIMIT GOD LAG(초) LOSS(비율) VOWS
 ## CUT=초: 그때 방을 연 쪽의 연결이 끊긴다. FALL=초 FALLER=host|guest|both: 그때 그 모험가가 쓰러진다. RUNS=연달아 도는 횟수
+## RUSH=1: 방을 연 쪽이 적을 바로 쓰러뜨린다. SHOTS=폴더: 문 앞에 선 모습과 동전이 도는 모습을 찍는다.
 ## 1초마다 SNAP 줄을 남긴다. tools/coop_compare.py가 두 기록을 맞춰 본다.
 
 var _clock := 0.0
@@ -111,7 +112,7 @@ func _play(round: int) -> void:
 			if text.begins_with("동전") or text.contains("힘을 맞췄다") or text.contains("의 운명:"):
 				print("TOAST@%.0f %s" % [_clock, text]))
 		Events.room_cleared.connect(func(_room: DungeonLayout.Room) -> void:
-			print("CLEAR@%.0f step=%d door=%s hp=%d souls=%d luck=%d boons=%d" % [_clock, stage.wave, stage.door, roundi(stage.player.health), Run.fortune.souls, Run.fortune.luck, Run.boons.size()]))
+			print("CLEAR@%.0f step=%d door=%s hp=%d souls=%d luck=%d boons=%d income=%s" % [_clock, stage.wave, stage.door, roundi(stage.player.health), Run.fortune.souls, Run.fortune.luck, Run.boons.size(), Run.income]))
 	var next := _step.frame - _step.frame % 60 + 60
 	if is_instance_valid(stage.trace):
 		stage.trace.spend()
@@ -132,6 +133,12 @@ func _play(round: int) -> void:
 		if OS.has_environment("CUT") and _host and Coop.link and _clock - begun > _env("CUT", 0):
 			print("CUT@%.0f" % _clock)
 			Coop.link.shut("시험으로 끊었다")
+		if _env("RUSH", 0) > 0 and _host:
+			for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+				if not enemy.is_dead and enemy.state != Enemy.State.SPAWN:
+					enemy.accept_drain(99999.0, player)
+		if OS.has_environment("SHOTS") and stage is DescentStage and stage.doors:
+			_picture(stage)
 		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
 			if randf() < 0.05:
 				FateBot.step(stage.ui.modal)
@@ -155,6 +162,17 @@ func _play(round: int) -> void:
 	Router.go(Router.HUB)
 	await get_tree().scene_changed
 	await _until(func() -> bool: return not Router.busy, 10.0)
+
+
+var _taken := {}
+
+func _picture(stage: DescentStage) -> void:
+	var tag := "flip" if stage._flipping else "will" if stage._will and stage._willed > 1.0 and mini(stage._will[0], stage._will[1]) >= 0 else "lone" if stage._willed > 2.0 else ""
+	if tag == "" or _taken.has(tag) or DisplayServer.get_name() == "headless":
+		return
+	_taken[tag] = true
+	get_viewport().get_texture().get_image().save_jpg("%s/duo_%s.jpg" % [OS.get_environment("SHOTS"), tag], 0.92)
+	print("SHOT ", tag)
 
 
 func _snap(stage: DungeonStage) -> void:

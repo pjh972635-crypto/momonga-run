@@ -18,7 +18,7 @@ signal failed(reason: String)
 signal setting_out()
 
 const PROTOCOL := 1
-const VERSION := "5.5.0"
+const VERSION := "5.6.0"
 ## 둘이 싸우면 적이 이만큼 더 버틴다. 공격력은 그대로다.
 const TOUGH := 1.7
 const SNAP_RATE := 0.05
@@ -254,7 +254,7 @@ func _split(reason: String) -> void:
 	_apart = is_instance_valid(stage)
 	if is_instance_valid(mate):
 		Vfx.dust(mate.global_position, 16)
-		mate.queue_free()
+		mate.depart()
 	mate = null
 	together = false
 	foes.clear()

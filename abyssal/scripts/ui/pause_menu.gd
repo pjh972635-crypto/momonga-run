@@ -28,9 +28,10 @@ func _fill() -> void:
 	if Run.tale and Run.active:
 		add.call("건너뛰고 마을로", (get_tree().current_scene as PrologueStage).leave)
 	elif Run.active:
+		if _can_rest():
+			add.call("적어 두고 나가기", _rest)
 		add.call("여기서 마치기" if _keeps_all() else "탐험 포기", _confirm.bind(Router.HUB))
 	if _can_rest():
-		add.call("적어 두고 나가기", _rest)
 		var at := get_tree().current_scene as DungeonStage
 		_run_card(row, at)
 		return

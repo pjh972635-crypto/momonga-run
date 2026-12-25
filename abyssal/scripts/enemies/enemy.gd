@@ -892,6 +892,10 @@ func _is_anchored() -> bool:
 
 
 func move_with(desired: Vector3, dt: float) -> void:
+	if data.move_speed <= 0.0 and data.rank >= EnemyData.Rank.BOSS:
+		# 뿌리내린 주인은 밀리지 않는다. 구석까지 밀려나 끼면 서로 닿지 못해 싸움이 끝나지 않는다.
+		_knock = Vector3.ZERO
+		drift = Vector3.ZERO
 	if not echo:
 		super(desired, dt)
 		return

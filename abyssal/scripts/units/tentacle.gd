@@ -90,7 +90,7 @@ func wither() -> void:
 
 func _physics_process(delta: float) -> void:
 	_left -= delta
-	if _left <= 0.0 or not is_instance_valid(_player):
+	if _left <= 0.0 or not is_instance_valid(_player) or not _player.can_process():
 		queue_free()
 		return
 	_grow = move_toward(_grow, clampf(_left / 0.3, 0.0, 1.0), delta * 4.0)

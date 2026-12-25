@@ -80,7 +80,7 @@ static func note(id: StringName, step: int, times := 1) -> String:
 		&"bag":
 			return "칸 +%d" % (ROOM * times)
 		&"curse":
-			return "강한 적.  희귀 이상만 나오는 공짜 뽑기"
+			return "강한 적.  희귀 이상 뽑기"
 		&"fog":
 			return "알 수 없다.  대신 두 배"
 		&"lord":

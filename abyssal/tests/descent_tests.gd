@@ -1,5 +1,5 @@
 extends "res://tests/run_tests.gd"
-## 이어지는 한 판 검증. PART=plan(설계와 운명)|flow(처음부터 끝까지)|fates(운명마다 실제 창으로)|book(책갈피)
+## 이어지는 한 판 검증. PART=plan(설계와 운명)|flow(처음부터 끝까지)|fates(운명마다 실제 창으로)|book(책갈피)|part(동료가 떠난 뒤)
 
 func _ready() -> void:
 	seed(7)
@@ -16,6 +16,7 @@ func _detach() -> void:
 		"flow": await test_flow()
 		"fates": await test_fates()
 		"book": await test_bookmark()
+		"part": await test_parting()
 		_:
 			test_plan()
 			test_doors()
@@ -28,7 +29,7 @@ func _open(from := 1, fate := &"none") -> void:
 	get_tree().paused = false
 	DescentStage.first_step = from
 	DescentStage.forced_destiny = fate
-	DungeonStage.forced_seed = 11
+	DungeonStage.forced_seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 11
 	Run.region_id = Run.DESCENT
 	get_tree().change_scene_to_file(Router.DESCENT)
 	await get_tree().scene_changed
@@ -182,9 +183,9 @@ func test_fates() -> void:
 				check("대장장이", made != null and made.tier >= 2 and not fate.can_forge(_some(1, 3)) and not fate.jackpots)
 			&"debtor":
 				fate.gain(100)
-				check("빚쟁이", fate.souls == 350 and fate.debt == 400, [fate.souls, fate.debt])
+				check("빚쟁이", fate.souls == 350 and fate.debt == 350, [fate.souls, fate.debt])
 				fate.gain(900)
-				check("빚을 다 갚으면 모두 들어온다", fate.debt == 0 and fate.souls == 850, [fate.souls, fate.debt])
+				check("빚을 다 갚으면 모두 들어온다", fate.debt == 0 and fate.souls == 900, [fate.souls, fate.debt])
 			&"dice":
 				fate.free = 1
 				fate.deal({}, &"knight")
@@ -216,7 +217,7 @@ func test_fates() -> void:
 					dry = 0 if fate.board.any(func(b: BoonData) -> bool: return b.tier >= 3) else dry + 1
 					longest = maxi(longest, dry)
 					fate.board.clear()
-				check("천장지기", longest <= 5 and not fate.can_raise(), longest)
+				check("천장지기", longest <= 4 and not fate.can_raise(), longest)
 			&"collector":
 				check("수집가", fate.room == 24 and not fate.can_forge(_some(0, 3)))
 				fate.widen(2)
@@ -534,6 +535,12 @@ func test_flow() -> void:
 			check("걸음 %d" % next, false, [_stage.wave, _stage.in_combat])
 			break
 		if lord:
+			for boss: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+				if boss is Boss and boss.data.move_speed <= 0.0:
+					var stood := boss.global_position
+					boss.shove(Vector3(40, 0, 0))
+					await ticks(20)
+					check("뿌리내린 주인은 밀리지 않는다: " + boss.data.display_name, boss.global_position.distance_to(stood) < 0.05, boss.global_position)
 			check("걸음 %d: %s" % [next, _stage.region.boss_title], get_tree().get_nodes_in_group(&"enemies").any(func(e: Enemy) -> bool: return e is Boss) and _stage.region.id == _stage.plan.theme.id)
 			await ticks(150)
 		await _clear()
@@ -583,3 +590,55 @@ func test_flow() -> void:
 	Node.print_orphan_nodes()
 	check("고아 노드 없음", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) < 5)
 	Run.active = false
+
+
+# --- 동료가 떠난 뒤 ---
+
+## 직업마다 모든 기술을 쓰던 도중에 떠나도, 남은 것이 떠난 몸을 부르지 않는다.
+func test_parting() -> void:
+	print("[떠난 뒤]")
+	var before := Coop.friend
+	var only := OS.get_environment("CLASSES").split(",", false)
+	for id: StringName in Database.table("classes"):
+		if only and not only.has(String(id)):
+			continue
+		await _open(3)
+		await _fight(3)
+		var gifts := {}
+		for boon: BoonData in Database.table("boons").values():
+			if boon.effect and (boon.classes.is_empty() or boon.classes.has(id)):
+				gifts[boon.effect] = 1
+		var ranks := {}
+		for skill in Database.player_class(id).skills:
+			ranks[skill.id] = 2
+		Coop.friend = {"class": String(id), "name": "시험"}
+		var mate := Comrade.arrive(_player, {"class": String(id), "effects": gifts, "ranks": ranks})
+		Coop.mate = mate
+		var foes := get_tree().get_nodes_in_group(&"enemies")
+		var at: Vector3 = foes[0].global_position + Vector3(1.6, 0, 0) if foes else _player.global_position
+		mate.settle_at(at)
+		for i in 9:
+			_player.health = _player.max_health
+			var foe: Enemy = foes.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.is_dead).pop_front()
+			var aim := foe.global_position if foe else at + Vector3.RIGHT
+			mate.act([0, 0, 1, 2, 2, 2, 2, 0, 0][i], [0, 1, 0, 0, 1, 2, 3, 2, 0][i], {}, atan2(aim.x - at.x, aim.z - at.z), aim, at, 1.0, 1.0)
+			if foe and mate.kit.has_method(&"gaze"):
+				mate.kit.call(&"gaze", foe, 30.0)
+			await ticks(22)
+		var seen := _stage.find_children("*", "WatchMark", true, false).size()
+		Coop._split("")
+		var left := get_tree().get_nodes_in_group(&"comrades").size()
+		await ticks(150)
+		var marks := _stage.find_children("*", "WatchMark", true, false).size()
+		check("%s: 떠난 몸이 무대에 남아 있지 않다" % id, left == 0 and Coop.mate == null and not mate.visible and mate.is_dead)
+		check("%s: 표식도 함께 사라진다" % id, marks == 0 and (seen > 0 or id != &"abyssal"), [seen, marks])
+		await _stage_gone(mate)
+	Coop.friend = before
+
+
+func _stage_gone(mate: Comrade) -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Router.MENU)
+	await get_tree().scene_changed
+	await ticks(3)
+	check("무대와 함께 지워진다", not is_instance_valid(mate))

@@ -78,6 +78,45 @@ func _take(what: String) -> void:
 			_stage.player.global_position = _stage.doors[0].global_position + Vector3(0.7, 0, 0.7)
 			await get_tree().create_timer(0.12).timeout
 			await _snap("doors%d_near" % step)
+		"votes":
+			# 표식의 모습만 본다. 실제로 이어진 두 기기의 규칙은 coop_run이 확인한다.
+			await _open(step)
+			_quiet()
+			_stage._open_doors(Doors.offer(step + 1, Run.run_seed))
+			_stage.rest_left = 99.0
+			await get_tree().create_timer(1.6).timeout
+			_quiet()
+			Coop.friend = {"class": "mage"}
+			_stage.doors[0].show_votes(true, false)
+			_stage.doors[2].show_votes(false, true)
+			for i in [0, 2]:
+				_stage.doors[i].set_physics_process(false)
+				_stage.doors[i].held = 0.4
+			_stage.player.global_position = _stage.doors[0].global_position + Vector3(0.6, 0, 0.6)
+			await get_tree().create_timer(0.3).timeout
+			await _snap("votes")
+			Coop.friend = {}
+		"resume":
+			Router.busy = false
+			get_tree().change_scene_to_file(Router.MENU)
+			await get_tree().scene_changed
+			var page := FileAccess.get_file_as_string(_env("BOOK", ""))
+			Profile.bookmark = page
+			await get_tree().create_timer(1.0).timeout
+			get_tree().current_scene.show_main()
+			get_tree().current_scene._descend()
+			await get_tree().create_timer(0.8).timeout
+			await _snap("resume")
+		"pause":
+			await _open(step)
+			_quiet()
+			await get_tree().create_timer(0.6).timeout
+			_quiet()
+			Bookmark.write(_stage, false)
+			_stage.ui.open_pause()
+			await get_tree().create_timer(0.5).timeout
+			await _snap("pause")
+			_stage.ui.modal.close()
 		"fight":
 			await _open(step)
 			_quiet()
