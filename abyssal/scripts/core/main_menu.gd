@@ -115,6 +115,8 @@ func _progress(column: VBoxContainer) -> void:
 		if Profile.open_night(false):
 			line += "    %s까지 열렸다" % Night.title(Profile.open_night(false))
 		names.add_child(_left(UiStyle.label(line, UiStyle.BODY_FONT, 19 if Controls.touch else 17, Color(0.6, 0.92, 0.65))))
+	else:
+		names.add_child(_left(UiStyle.label("첫 판이 기다린다", UiStyle.BODY_FONT, 19 if Controls.touch else 17, UiStyle.TEXT_DIM.lightened(0.2))))
 	# 옛길을 다녀 본 이에게만 적는다.
 	if open or Profile.best_wave():
 		var note := "돌파한 지역 %d / %d" % [open, RegionData.ordered().size()]
