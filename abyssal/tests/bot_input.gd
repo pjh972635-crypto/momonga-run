@@ -246,7 +246,7 @@ func _pick_door(player: Player) -> Vector3:
 	if best == null:
 		return player.global_position
 	# 문이 솟은 자리에 서 있으면 먼저 물러선다.
-	return best.global_position if best._armed or not best.near(player) else best.global_position + Vector3(1, 0, 1) * 1.8
+	return best.global_position if best._stepped.has(player) or not best.near(player) else best.global_position + Vector3(1, 0, 1) * 1.8
 
 
 func _react(player: Player, foes: Array[Enemy], delta: float) -> bool:

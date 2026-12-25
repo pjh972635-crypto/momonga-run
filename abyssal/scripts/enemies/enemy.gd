@@ -856,10 +856,12 @@ func _burst() -> void:
 	var host := get_parent()
 	Vfx.telegraph(null, spot, Vfx.GroundShape.CIRCLE, Vector2.ONE * 5.0, 360, 0.9, Color(1.0, 0.45, 0.1))
 	var ratio: float = affix_data().burst
+	var tie := host.get_instance_id()
 	get_tree().create_timer(0.9, false, true).timeout.connect(func() -> void:
-		if is_instance_valid(host) and host.is_inside_tree():
+		var ground := instance_from_id(tie) as Node
+		if ground and ground.is_inside_tree():
 			Sfx.play(&"explosion", -4.0)
-			Hazard.blast(host, spot, 2.5, ratio, Color(1.0, 0.5, 0.15), 8.0))
+			Hazard.blast(ground, spot, 2.5, ratio, Color(1.0, 0.5, 0.15), 8.0))
 
 
 # --- 협동: 다른 기기의 적을 비춘다 ---

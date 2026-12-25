@@ -73,6 +73,8 @@ func test_plan() -> void:
 	var plain := DescentPlan.plan_step(7, 3)
 	var cursed := DescentPlan.plan_step(7, 3, false, true)
 	check("저주받은 걸음은 더 세다", cursed.health > plain.health and cursed.attack > plain.attack and cursed.affix_chance > plain.affix_chance)
+	var paired := DescentPlan.plan_step(7, 3, false, false, true)
+	check("둘이면 더 많고 더 세다", paired.health > plain.health and paired.attack > plain.attack and paired.groups.size() == plain.groups.size() and paired.groups[0].size() == plain.groups[0].size() + 1)
 	check("정예의 걸음에는 정예가 있다", range(1, 60).all(func(s: int) -> bool: return DescentPlan.plan_step(8, s, true).groups.any(func(g: Array) -> bool: return g.any(func(e: EnemyData) -> bool: return e.rank >= EnemyData.Rank.ELITE))))
 
 

@@ -29,7 +29,8 @@ func _fill() -> void:
 
 
 func _lay() -> void:
-	offer = Destiny.offer(Run.run_seed, tries)
+	# 둘이 내려가면 저마다 다른 셋을 본다.
+	offer = Destiny.offer(Run.run_seed, tries + (100 if Coop.follows() else 0))
 	UiStyle.clear(_row)
 	for i in offer.size():
 		var card := _card(offer[i], i)

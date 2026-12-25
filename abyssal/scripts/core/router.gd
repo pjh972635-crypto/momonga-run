@@ -90,7 +90,7 @@ func go(scene: String, fade := 0.35) -> void:
 		_title.text = PrologueStage.SETS[Profile.class_id].name if tale else Run.region().display_name
 		_tip.text = "%s   %s" % [StoryData.of(Profile.class_id).hero, StoryData.of(Profile.class_id).epithet] if tale else TIPS.pick_random()
 		tween.parallel().tween_property(_card, "modulate:a", 1.0, fade)
-	if scene != DUNGEON:
+	if scene != DUNGEON and not (scene == DESCENT and Coop.wants_run()):
 		Coop.went("hub" if scene == HUB else "away")
 	await tween.finished
 	# 장면을 읽는 동안에는 화면이 멈춘다. 글이 먼저 그려지게 한다.

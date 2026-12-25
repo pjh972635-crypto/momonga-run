@@ -13,14 +13,16 @@ const LAST_PLACE := &"origin"
 
 ## 한 걸음마다 적이 단단해지고 아파지는 정도. 뽑은 능력이 늘어나는 속도에 맞춘다.
 const TOUGH_FIRST := 1.3
-const TOUGHEN := 1.17
+const TOUGHEN := 1.19
 const SHARP_FIRST := 1.15
-const SHARPEN := 0.13
+const SHARPEN := 0.17
 ## 끝을 지나면 더 가파르다.
 const BEYOND := 1.1
 const CURSE := Vector2(1.35, 1.25)
 const FINAL := Vector2(1.3, 1.08)
 const GUARD := Vector2(1.25, 1.1)
+## 둘이 내려가면 무리마다 하나씩 더 오고, 이만큼 더 세다. 적의 체력에는 Coop.TOUGH도 곱해진다.
+const PAIR := Vector2(1.2, 1.4)
 
 var act := 0
 ## 이 막에서 몇 번째인가. 1부터.
@@ -69,7 +71,7 @@ static func sharpness(step: int) -> float:
 	return SHARP_FIRST * (1.0 + SHARPEN * (step - 1)) * pow(1.05, maxi(0, step - LAST))
 
 
-static func plan_step(step: int, run_seed: int, hard := false, curse := false) -> DescentPlan:
+static func plan_step(step: int, run_seed: int, hard := false, curse := false, pair := false) -> DescentPlan:
 	var plan := DescentPlan.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "step", step])
@@ -88,6 +90,9 @@ static func plan_step(step: int, run_seed: int, hard := false, curse := false) -
 	if plan.elite:
 		plan.health *= GUARD.x
 		plan.attack *= GUARD.y
+	if pair:
+		plan.health *= PAIR.x
+		plan.attack *= PAIR.y
 	if plan.boss:
 		plan.health *= plan.theme.boss_health * (FINAL.x if step == LAST else 1.0)
 		plan.attack *= FINAL.y if step == LAST else 1.0
@@ -107,6 +112,11 @@ static func plan_step(step: int, run_seed: int, hard := false, curse := false) -
 		plan._add_encounter("combat", rng)
 		for i in mini(1 + plan.act, 2):
 			plan._reinforce(rng)
+	if pair:
+		for group in plan.groups:
+			var common := group.filter(func(e: EnemyData) -> bool: return e.rank < EnemyData.Rank.ELITE)
+			if common:
+				group.append(common[rng.randi() % common.size()])
 	plan._add_places_gimmicks(rng)
 	return plan
 

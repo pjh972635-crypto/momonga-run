@@ -7,6 +7,8 @@ signal changed()
 signal ready_to_draw()
 ## 한 번 뽑았다. 뽑을 때마다 몸도 한 단계 자란다.
 signal drew()
+## 여러 장을 한꺼번에 가졌다.
+signal hit_jackpot(tier: int)
 
 const DICE := 2
 const KEEPS := 3
@@ -36,7 +38,7 @@ var extra := 0
 ## 이 판에서 값을 치르고 다시 굴린 횟수.
 var tries := 0
 ## 이 판에서 다시 굴린 적이 있는가. (기록용)
-var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1}
+var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1, "echoes": 0}
 ## 나중에 뽑겠다고 창을 닫았다. 다음 싸움이 끝나면 다시 묻는다.
 var waiting := false
 
@@ -258,7 +260,9 @@ func take(index: int) -> BoonData:
 	for twin in also:
 		if Run.boons.get(twin.id, 0) < twin.max_stacks:
 			Run.add_boon(twin.id)
-	tally.jackpots += int(not also.is_empty())
+	if also:
+		tally.jackpots += 1
+		hit_jackpot.emit(card.tier)
 	_settle()
 	return card
 
@@ -283,6 +287,7 @@ func take_all() -> Array[BoonData]:
 	var cards := fresh()
 	board.clear()
 	tally.jackpots += 1
+	hit_jackpot.emit(cards[0].tier)
 	for card in cards:
 		if Run.boons.get(card.id, 0) < card.max_stacks:
 			Run.add_boon(card.id)

@@ -30,6 +30,9 @@ func _ready() -> void:
 	Profile.difficulty = int(_env("DIFFICULTY", 1))
 	for region in RegionData.ordered():
 		Profile.region_clears[String(region.id)] = 1
+	if OS.get_environment("REGION") == String(Run.DESCENT) and _env("NEW", 0) == 0:
+		Profile.descent = {String(id): {"runs": 1, "best": 3}}
+	DescentStage.first_step = int(_env("FROM", 1))
 	Profile.vows.assign(Array(OS.get_environment("VOWS").split(" ", false)).map(func(v: String) -> StringName: return StringName(v)))
 	Coop.set_meta(&"local", true)
 	Coop.make_link = func() -> Link:
@@ -103,6 +106,12 @@ func _play(round: int) -> void:
 	stage.player.input = bot
 	var limit := _clock + _env("LIMIT", 600)
 	var begun := _clock
+	if stage is DescentStage:
+		Events.toast.connect(func(text: String, _icon: Texture2D, _color: Color) -> void:
+			if text.begins_with("동전") or text.contains("힘을 맞췄다") or text.contains("의 운명:"):
+				print("TOAST@%.0f %s" % [_clock, text]))
+		Events.room_cleared.connect(func(_room: DungeonLayout.Room) -> void:
+			print("CLEAR@%.0f step=%d door=%s hp=%d souls=%d luck=%d boons=%d" % [_clock, stage.wave, stage.door, roundi(stage.player.health), Run.fortune.souls, Run.fortune.luck, Run.boons.size()]))
 	var next := _step.frame - _step.frame % 60 + 60
 	if is_instance_valid(stage.trace):
 		stage.trace.spend()
@@ -126,6 +135,9 @@ func _play(round: int) -> void:
 		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
 			if randf() < 0.05:
 				FateBot.step(stage.ui.modal)
+		elif stage.ui.is_open() and stage.ui.modal is DestinyMenu:
+			if randf() < 0.02:
+				stage.ui.modal.pick(stage.ui.modal.offer.pick_random())
 		elif stage.ui.is_open() and stage.ui.modal is EventMenu:
 			stage.ui.modal._pick(stage.event.options().filter(func(c: Dictionary) -> bool: return EventData.affordable(c)).pick_random())
 		if _step.frame >= next:
@@ -135,7 +147,7 @@ func _play(round: int) -> void:
 			_outcome = "TIMEOUT goal=%s at=%s state=%s combat=%s modal=%s cleared=%s rooms=%s" % [bot._next_goal(player), player.global_position, player.state, stage.in_combat, stage.ui.is_open(), stage.cleared.keys(), stage.combat_rooms.values().map(func(r: CombatRoom) -> String: return "%d:%d:%d/%d:%d" % [r.room.id, r.state, r._wave, r._waves.size(), r._members.size()])]
 		await get_tree().process_frame
 	var stats := Run.stats
-	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got])
+	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d echoes=%d" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got, Run.fortune.tally.echoes])
 	if not await _until(func() -> bool: return stage.ui.is_open() and stage.ui.modal is ResultMenu, 10.0):
 		_fail("정산 화면이 뜨지 않았다")
 		return

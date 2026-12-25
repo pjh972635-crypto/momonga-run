@@ -18,7 +18,8 @@ func start(next: WavePlan) -> void:
 	_director.ranged_slots = 2 + laws.get(&"frenzy", 0)
 	Events.room_locked.emit(room)
 	Sfx.music(&"" if plan.boss else theme().music_combat, 0.6)
-	_queue_wave(0.7)
+	if not echo:
+		_queue_wave(0.7)
 
 
 func _spawn(group: Array, _patrolling: bool) -> void:
@@ -39,6 +40,13 @@ func _empower(enemy: Enemy) -> void:
 	enemy.armor = 1.0 - pow(0.82, laws.get(&"shell", 0))
 
 
+## 비친 적도 법칙의 껍질을 두른다. 체력과 힘은 알려 온 대로다.
+func mirror_enemy(id: int, data: EnemyData, pos: Vector3, affix: StringName, patrolling: bool, facing: float) -> Enemy:
+	var enemy := super(id, data, pos, affix, patrolling, facing)
+	enemy.armor = 1.0 - pow(0.82, laws.get(&"shell", 0))
+	return enemy
+
+
 func _check_progress() -> void:
 	if state != State.FIGHTING or _spawning:
 		return
@@ -51,6 +59,8 @@ func _check_progress() -> void:
 
 func _clear() -> void:
 	state = State.CLEARED
+	if not echo:
+		Coop.relay("open", [room.id])
 	Sfx.play(&"clear", -2.0)
 	if plan.boss:
 		Sfx.music(theme().music_ambient, 2.0)

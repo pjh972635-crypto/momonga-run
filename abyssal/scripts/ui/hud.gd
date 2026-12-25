@@ -437,6 +437,9 @@ func _draw_comrade() -> void:
 		draw_rect(Rect2(pos, Vector2(bar.x * friend.health / friend.max_health, bar.y)), Color(0.45, 0.8, 0.5))
 		if friend.shield > 0.0:
 			draw_rect(Rect2(pos, Vector2(bar.x * minf(1.0, friend.shield / friend.max_health), 3)), Color(0.65, 0.85, 1.0))
+		if Coop.friend.has("fate"):
+			var fate: Dictionary = Destiny.TABLE[StringName(Coop.friend.fate)]
+			draw_texture_rect(fate.icon, Rect2(pos + Vector2(bar.x + 6, -9), Vector2(20, 20)), false, fate.color.lightened(0.2))
 		if friend.is_choosing:
 			_text(UiStyle.BODY_FONT, pos + Vector2(bar.x * 0.5, -32), "능력을 고르는 중", 16, UiStyle.GOLD_BRIGHT, true)
 	if _player.is_dead and Run.active:

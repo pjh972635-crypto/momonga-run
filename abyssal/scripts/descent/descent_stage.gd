@@ -15,7 +15,11 @@ const HEAL_STEP := 0.05
 const HEAL_LORD := 0.4
 ## 장비로 앞선 만큼을 이만큼 덜어 낸다. 1이면 장비가 소용없고 0이면 장비가 판을 정한다.
 const LEVEL_BY := 0.88
-const SOULS := 1.0
+## 둘이 서로 다른 문 앞에 서 있으면 이만큼 뒤에 동전이 정한다.
+const COIN := 2.4
+## 한 사람만 문 앞에 서 있으면 이만큼 기다렸다가 간다.
+const LONE := 9.0
+const FLIPS := 9
 
 var doors: Array[FateDoor] = []
 ## 이번 걸음으로 올 때 고른 문.
@@ -23,15 +27,27 @@ var door := {"id": &"draw", "elite": false}
 var edge := Vector2.ONE
 var won := false
 var _begun := false
+## 둘이 내려갈 때: 동료가 준비를 마친 걸음, 내가 준비를 알린 걸음, 문 앞에 모인 뜻과 지난 시간
+var _friend_step := 0
+var _told_step := 0
+var _will := []
+var _willed := 0.0
+var _flipping := false
 
 
 func _build() -> void:
 	Run.region_id = Run.DESCENT
-	Run.begin(forced_seed)
+	if Coop.wants_run():
+		Run.begin(Coop.plan.seed, Coop.plan)
+		if not Coop.hosting:
+			# 같은 길이라도 능력과 전리품은 저마다 다르게 나온다.
+			Run.rng.seed ^= 0x3a7e
+	else:
+		Run.begin(forced_seed)
 	Run.unpack_fare()
 	wave = first_step - 1
 	_spoils = 0.25
-	_loot_rng.seed = Run.run_seed ^ 0x10075
+	_loot_rng.seed = Run.run_seed ^ (0x6b0f1 if Coop.wants_run() and not Coop.hosting else 0x10075)
 	_law_rng.seed = Run.run_seed ^ 0x1a3
 	_prepare()
 	_theme = plan.theme
@@ -46,7 +62,7 @@ func _lay_out() -> DungeonLayout:
 
 
 func _prepare() -> void:
-	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse")
+	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse", Coop.wants_run())
 
 
 func _make_room() -> EndlessRoom:
@@ -57,6 +73,8 @@ func _make_room() -> EndlessRoom:
 
 
 func _populate() -> void:
+	if Coop.wants_run():
+		Coop.enter(self)
 	edge = _measure()
 	_open_arena()
 	discovered[0] = true
@@ -69,6 +87,9 @@ func _populate() -> void:
 	Sfx.music(_theme.music_ambient)
 	rest_left = START_REST
 	ui.hud.show_banner("%s   %s" % [DescentPlan.act_name(plan.act), _theme.display_name], _theme.subtitle)
+	if Coop.is_on():
+		Coop.tell("edge", [edge])
+		Coop.settle()
 
 
 ## 가지고 온 장비가 이 직업의 맨몸보다 얼마나 앞서는가. 새 저장본도 오래된 저장본도 같은 판을 겨룬다.
@@ -111,11 +132,21 @@ func _wait(delta: float) -> void:
 	if not _begun:
 		_begin()
 		return
+	if doors and Coop.is_on():
+		_gather_will(delta)
 	if doors or _falling:
 		return
 	rest_left -= delta
-	if rest_left <= 0.0:
-		_begin_wave()
+	if Coop.follows():
+		# 싸움은 방을 연 쪽이 시작한다. 준비가 되었다고만 알린다.
+		if _told_step <= wave:
+			_told_step = wave + 1
+			Coop.tell("ready", [wave + 1])
+		return
+	if rest_left > 0.0 or Coop.is_on() and (_friend_step <= wave or Coop.anyone_choosing()):
+		return
+	Coop.tell("begin", [wave + 1])
+	_begin_wave()
 
 
 ## 판의 첫머리: 운명을 고르고, 첫 장을 공짜로 뽑는다.
@@ -137,6 +168,8 @@ func _take_destiny(id: StringName) -> void:
 	Destiny.apply(id, player)
 	Run.fortune.gift(1)
 	Vfx.explosion(player.global_position, 1.6, Destiny.TABLE[id].color)
+	if Coop.is_on():
+		Coop.tell("fate", [String(id)])
 
 
 func _herald() -> void:
@@ -152,7 +185,13 @@ func objective() -> String:
 			left += group.size()
 		return "남은 적 %d" % left
 	if doors:
-		return "문 하나를 고르기" if doors.size() > 1 else "문으로 들어가기"
+		if not Coop.is_on():
+			return "문 하나를 고르기" if doors.size() > 1 else "문으로 들어가기"
+		if _will and _will[0] >= 0 and _will[1] < 0 and Coop.mate_stands():
+			return "%s 기다린다 %d" % [UiStyle.particle(Coop.friend_name(), "을", "를"), ceili(LONE - _willed)]
+		return "함께 문 하나를 고르기" if doors.size() > 1 else "함께 문으로 들어가기"
+	if Coop.is_on() and (Coop.mate.is_choosing or not _begun):
+		return "%s 고르는 중" % UiStyle.particle(Coop.friend_name(), "이", "가")
 	return "곧 싸움이 시작된다"
 
 
@@ -281,6 +320,97 @@ func _rebuild() -> void:
 	doors.clear()
 	super()
 	arena.room.depth = 1
+	if Coop.is_on():
+		# 한 자리에 겹쳐 서지 않게 나란히 세운다.
+		var side := Vector3(-0.75, 0, 0.75) if Coop.hosting else Vector3(0.75, 0, -0.75)
+		player.global_position += side
+		player.reset_physics_interpolation()
+		Coop.mate.settle_at(player.global_position - side * 2.0)
+
+
+# --- 둘이 내려가기 ---
+
+## 장비가 앞서는 만큼은 방을 연 쪽에 맞춘다. 적의 체력과 힘이 그쪽을 따르기 때문이다.
+func match_edge(theirs: Vector2) -> void:
+	if not Coop.follows():
+		return
+	player.match_power = clampf(theirs.x / edge.x, 0.05, 20.0)
+	Coop.sting = clampf(edge.y / theirs.y, 0.05, 20.0)
+	player.refresh_stats()
+	if absf(log(player.match_power)) > 0.2:
+		Events.toast.emit("장비가 달라 힘을 맞췄다   공격 ×%.1f" % player.match_power, null, Coop.friend_color())
+
+
+func friend_ready(step: int) -> void:
+	_friend_step = maxi(_friend_step, step)
+
+
+## 방을 연 쪽이 싸움을 시작했다.
+func begin_told(step: int) -> void:
+	wave = step - 1
+	_begin_wave()
+
+
+## 두 사람이 어느 문 앞에 서 있는지 본다. 같은 문이면 곧 가고, 다른 문이면 동전이 정한다.
+func _gather_will(delta: float) -> void:
+	if _flipping or _falling:
+		return
+	var will := [-1, -1]
+	for i in doors.size():
+		if doors[i].stands(player):
+			will[0] = i
+		if Coop.mate_stands() and doors[i].stands(Coop.mate):
+			will[1] = i
+	if will != _will:
+		_will = will
+		_willed = 0.0
+	var some := maxi(will[0], will[1])
+	var agreed: bool = will[0] == will[1] or not Coop.mate_stands()
+	var limit := FateDoor.HOLD if agreed else LONE if mini(will[0], will[1]) < 0 else COIN
+	_willed = _willed + delta if some >= 0 and not Coop.anyone_choosing() else 0.0
+	for i in doors.size():
+		doors[i].show_votes(will[0] == i, will[1] == i)
+		doors[i].held = clampf(_willed / limit, 0.0, 1.0) * FateDoor.HOLD if i in will else 0.0
+	if _willed < limit or Coop.follows():
+		return
+	var coin := not agreed and mini(will[0], will[1]) >= 0
+	var pick: int = will.pick_random() if coin else some
+	var other: int = will[0] + will[1] - pick if coin else -1
+	Coop.tell("door", [pick, coin, other])
+	take_door(pick, coin, other)
+
+
+## 정해진 문으로 간다. 동전이 정했으면 두 문이 번갈아 빛나다가 하나에서 멈춘다.
+func take_door(pick: int, coin: bool, other: int) -> void:
+	if pick < 0 or pick >= doors.size() or _falling or _flipping:
+		return
+	var chosen := doors[pick]
+	if coin and other >= 0 and other < doors.size():
+		_flipping = true
+		ui.hud.show_banner("동전이 정한다", "%s  ·  %s" % [doors[mini(pick, other)].title(), doors[maxi(pick, other)].title()])
+		for i in FLIPS:
+			# 마지막에 고른 문에서 멈춘다.
+			var lit := (FLIPS - 1 - i) % 2 == 0
+			doors[pick].held = FateDoor.HOLD if lit else 0.0
+			doors[other].held = 0.0 if lit else FateDoor.HOLD
+			Sfx.play(&"card_flip", -7.0, 0.04)
+			await get_tree().create_timer(0.07 + 0.026 * i, false).timeout
+			if not is_inside_tree():
+				return
+		_flipping = false
+		Events.toast.emit("동전이 고른 문:  " + chosen.title(), Doors.TABLE[chosen.id].icon, chosen.tone())
+	_will = []
+	_willed = 0.0
+	_choose(chosen)
+
+
+## 혼자 남았다. 힘을 되돌리고 이어 간다.
+func adopt_all() -> void:
+	player.match_power = 1.0
+	player.refresh_stats()
+	for one in doors:
+		one.clear_votes()
+	super()
 
 
 # --- 끝 ---
@@ -297,6 +427,13 @@ func _finish_line() -> void:
 func settle() -> void:
 	if won:
 		super()
+
+
+## 갈증의 법칙이 계약의 대가를 지우지 않게 한다.
+func _add_law() -> void:
+	super()
+	if Run.destiny == &"pact":
+		player.mending *= Destiny.PACT_MEND
 
 
 func _on_player_died() -> void:

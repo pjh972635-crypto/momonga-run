@@ -151,6 +151,14 @@ static func _cross(host: Node3D, user: Enemy, target: Combatant, attack: AttackD
 		InkStroke.draw(host, user, mid - way * 8.0, mid + way * 8.0, 1.6, 0.85 + (i / 2) * 0.6, attack)
 
 
+## 쓰는 이가 아직 있을 때만 이어진다. 사라진 이를 붙든 채로는 부르지 않는다.
+static func _later(user: Enemy, seconds: float, action: Callable) -> void:
+	var tie := user.get_instance_id()
+	user.get_tree().create_timer(seconds, false, true).timeout.connect(func() -> void:
+		if is_instance_id_valid(tie):
+			action.call())
+
+
 ## 안이 먼저 터지고 곧바로 바깥이 터진다. 밖으로 나갔다가 안으로 든다.
 static func _in_out(user: Enemy, attack: AttackData) -> void:
 	const INNER := 4.0
@@ -161,7 +169,7 @@ static func _in_out(user: Enemy, attack: AttackData) -> void:
 	Vfx.telegraph(null, center, Vfx.GroundShape.CIRCLE, Vector2.ONE * INNER * 2.0, 360, attack.windup, color)
 	Vfx.telegraph(null, center, Vfx.GroundShape.RING, Vector2.ONE * OUTER * 2.0, INNER / OUTER, attack.windup + 1.0, color)
 	for ring in 2:
-		host.get_tree().create_timer(attack.windup + ring, false, true).timeout.connect(func() -> void:
+		_later(user, attack.windup + ring, func() -> void:
 			if not is_instance_valid(user) or user.is_dead or not host.is_inside_tree():
 				return
 			Sfx.play(&"explosion", -1.0)
@@ -241,7 +249,7 @@ static func _solar_flare(user: Enemy, attack: AttackData) -> void:
 	Events.region_warning.emit("태양의 분노", "기둥 그늘 뒤로", attack.windup, Color(1.0, 0.55, 0.2))
 	Sfx.play(&"gravity", 0.0)
 	Vfx.telegraph(null, user.global_position, Vfx.GroundShape.CIRCLE, Vector2.ONE * 24.0, 360, attack.windup, Color(1.0, 0.4, 0.1))
-	host.get_tree().create_timer(attack.windup, false, true).timeout.connect(func() -> void:
+	_later(user, attack.windup, func() -> void:
 		if not is_instance_valid(user) or user.is_dead or not is_instance_valid(player) or not host.is_inside_tree():
 			return
 		Sfx.play(&"explosion", 3.0)
@@ -365,7 +373,7 @@ static func _deep_freeze(user: Enemy, attack: AttackData) -> void:
 		Vfx.telegraph(null, spot, Vfx.GroundShape.CIRCLE, Vector2.ONE * SAFE_RADIUS * 2.0, 360, attack.windup, Color(1.0, 0.6, 0.25))
 	Events.region_warning.emit("광역 빙결", "주황색 원 안으로", attack.windup, Color(0.6, 0.86, 1.0))
 	Sfx.play(&"cold_wind", 0.0)
-	host.get_tree().create_timer(attack.windup, false, true).timeout.connect(func() -> void:
+	_later(user, attack.windup, func() -> void:
 		if not is_instance_valid(user) or user.is_dead or not is_instance_valid(player) or not host.is_inside_tree():
 			return
 		Sfx.play(&"ice_break", 2.0)

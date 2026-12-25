@@ -127,6 +127,15 @@ func haste() -> float:
 
 # --- 따라 움직이기 ---
 
+## 무대가 새로 지어졌다. 소식이 올 때까지 여기 서 있는다.
+func settle_at(at: Vector3) -> void:
+	global_position = at
+	_at = at
+	_going = Vector3.ZERO
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
 func follow(news: PackedFloat32Array) -> void:
 	var next := Vector3(news[0], 0, news[1])
 	_going = ((next - _at) / maxf(_age, 0.02)).limit_length(14.0)

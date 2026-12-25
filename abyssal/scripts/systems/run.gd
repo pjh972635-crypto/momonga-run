@@ -81,6 +81,7 @@ func begin(new_seed := 0, plan := {}) -> void:
 	destiny = &""
 	fortune = Fortune.new()
 	fortune.drew.connect(_grow)
+	fortune.hit_jackpot.connect(Coop.on_jackpot)
 	if vows.has(&"narrow"):
 		fortune.dice = 0
 		fortune.seats = 2

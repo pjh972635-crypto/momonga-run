@@ -44,6 +44,7 @@ const NOTES := {
 	"wake": true, "spawn": true, "wave": true, "seal": true, "open": true, "ambush": true, "secret": true, "broke": true,
 	"strike": true, "reel": true, "expose": true, "phase": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
 	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true, "gift": true,
+	"edge": true, "ready": true, "begin": true, "door": true, "fate": true, "jackpot": true,
 }
 
 ## 두 화면에서 똑같이 벌어지는 일. 듣고 따라 한 것을 다시 알리면 끝없이 메아리친다.
@@ -98,6 +99,10 @@ var _down_for := 0.0
 var _leaving := -1.0
 var _i_left := false
 var _friend_left := false
+## 이어지는 한 판: 비친 적이 나를 때리는 힘에 곱한다. 두 사람의 장비 차이를 메운다.
+var sting := 1.0
+## 겹잭팟: 이번 걸음에 나와 동료가 터뜨린 잭팟의 색들, 이미 상을 받은 걸음
+var _jack := {"mine": [], "theirs": [], "paid": -1}
 ## 시험에서 다른 통로로 바꿔 끼운다.
 var make_link := func() -> Link: return RtcLink.new()
 
@@ -388,7 +393,7 @@ func depart(region: StringName) -> String:
 		return "동료가 없다"
 	if not hosting:
 		return "길은 방을 연 쪽이 고른다"
-	if region in [Run.ENDLESS, Run.DESCENT]:
+	if region == Run.ENDLESS:
 		return "끝없는 심연은 아직 혼자서만 갈 수 있다"
 	if friend_place == "dungeon":
 		return "동료가 아직 탐험을 마치지 않았다"
@@ -417,6 +422,7 @@ func _hear_depart(next: Dictionary, run: int) -> void:
 func _set_out(run: int) -> void:
 	setting_out.emit()
 	_run = run
+	friend.erase("fate")
 	_early.clear()
 	_leave_stage()
 	shared_run = true
@@ -424,7 +430,7 @@ func _set_out(run: int) -> void:
 	while Router.busy:
 		await get_tree().process_frame
 	if is_linked():
-		Router.go(Router.DUNGEON)
+		Router.go(Router.DESCENT if StringName(plan.region) == Run.DESCENT else Router.DUNGEON)
 
 
 func _leave_stage() -> void:
@@ -445,6 +451,8 @@ func _leave_stage() -> void:
 	_friend_left = false
 	_lift = 0.0
 	_down_for = 0.0
+	sting = 1.0
+	_jack = {"mine": [], "theirs": [], "paid": -1}
 
 
 ## 둘이 가는 던전인가. 던전 무대가 짓기 전에 묻는다.
@@ -745,6 +753,35 @@ func _hear_gift(id: String) -> void:
 	Events.toast.emit("%s %s 넘겨주었다. 다음 뽑기에 나온다" % [UiStyle.particle(friend_name(), "이", "가"), UiStyle.particle(boon.display_name, "을", "를")], boon.icon, boon.color())
 
 
+# --- 겹잭팟 ---
+
+## 싸움과 싸움 사이에 둘이 같은 색의 잭팟을 터뜨리면 둘 다 한 번 더 뽑는다.
+func on_jackpot(tier: int) -> void:
+	if not is_on():
+		return
+	var step := int(Run.stats.rooms)
+	_jack.mine.append([step, tier])
+	tell("jackpot", [step, tier])
+	_match_jackpots(step)
+
+
+func _hear_jackpot(step: int, tier: int) -> void:
+	_jack.theirs.append([step, tier])
+	if not _match_jackpots(step) and _jack.paid != step:
+		Events.toast.emit("%s %s 잭팟을 터뜨렸다. 같은 색이면 겹잭팟" % [UiStyle.particle(friend_name(), "이", "가"), BoonData.TIER_NAMES[clampi(tier, 0, 4)]], null, BoonData.TIER_COLORS[clampi(tier, 0, 4)])
+
+
+func _match_jackpots(step: int) -> bool:
+	if _jack.paid == step or not Run.active or not _jack.mine.any(func(one: Array) -> bool: return one[0] == step and _jack.theirs.has(one)):
+		return false
+	_jack.paid = step
+	Run.fortune.tally.echoes += 1
+	Run.fortune.gift(1)
+	Sfx.play(&"jackpot", -2.0)
+	Events.region_warning.emit("겹잭팟", "둘 다 공짜로 한 번 더 뽑는다", 2.6, UiStyle.GOLD_BRIGHT)
+	return true
+
+
 func _hear_leave() -> void:
 	_friend_left = true
 	if _i_left:
@@ -1030,7 +1067,7 @@ func _hear_spawn(id: int, room: int, data: String, affix: String, at: Vector3, p
 		return
 	enemy.max_health = health
 	enemy.health = health
-	enemy.attack_power = attack
+	enemy.attack_power = attack * sting
 	enemy.stride = stride
 	foes[id] = enemy
 
@@ -1049,6 +1086,35 @@ func _hear_open(room: int) -> void:
 
 func _hear_ambush() -> void:
 	stage.call(&"open_ambush")
+
+
+# --- 이어지는 한 판 ---
+
+## 상대가 장비로 얼마나 앞서는가 (공격, 몸).
+func _hear_edge(theirs: Vector2) -> void:
+	stage.call(&"match_edge", theirs)
+
+
+## 상대가 이 걸음의 싸움을 맞을 준비를 마쳤다.
+func _hear_ready(step: int) -> void:
+	stage.call(&"friend_ready", step)
+
+
+func _hear_begin(step: int) -> void:
+	if not hosting:
+		stage.call(&"begin_told", step)
+
+
+## 갈 문이 정해졌다. coin이 참이면 서로 다른 문 앞에 서서 동전이 정한 것이다.
+func _hear_door(pick: int, coin: bool, other: int) -> void:
+	if not hosting:
+		stage.call(&"take_door", pick, coin, other)
+
+
+func _hear_fate(id: String) -> void:
+	if Destiny.TABLE.has(StringName(id)):
+		friend.fate = id
+		Events.toast.emit("%s의 운명:  %s" % [friend_name(), Destiny.TABLE[StringName(id)].name], Destiny.TABLE[StringName(id)].icon, Destiny.TABLE[StringName(id)].color)
 
 
 func _hear_secret() -> void:

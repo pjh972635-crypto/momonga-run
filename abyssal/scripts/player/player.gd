@@ -93,6 +93,8 @@ var _regen_tick := 0.0
 
 var _stamina_regen := 30.0
 var _haste := 1.0
+## 둘이 내려갈 때 장비가 다른 동료와 힘을 맞추는 배율.
+var match_power := 1.0
 var _move_speed := 6.0
 ## 싸울 일 없는 넓은 세계에서는 더 빨리 걷는다.
 var stride := 1.0
@@ -209,6 +211,7 @@ func refresh_stats() -> void:
 	max_stamina = class_data.max_stamina + mods.get(&"stamina", 0.0)
 	stamina = minf(stamina, max_stamina)
 	attack_power = (class_data.attack_power + mods.get(&"attack", 0.0)) * (1.0 + mods.get(&"attack_pct", 0.0))
+	attack_power *= match_power
 	defense = class_data.defense + mods.get(&"defense", 0.0)
 	crit_chance = class_data.crit_chance + mods.get(&"crit", 0.0)
 	crit_mult = class_data.crit_mult + mods.get(&"crit_dmg", 0.0)

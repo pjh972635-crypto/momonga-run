@@ -174,10 +174,12 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 			_strokes = 0
 			_brush.call_deferred(target.global_position)
 	if has(&"relic_echo") and randf() < ECHO_CHANCE:
+		var tie := target.get_instance_id()
 		get_tree().create_timer(0.28, false, true).timeout.connect(func() -> void:
-			if is_instance_valid(target) and not target.is_dead and not player.is_dead:
-				Vfx.explosion(target.global_position, 0.9, Color(0.7, 0.35, 1.0))
-				player.boon_effects.strike(target, 0.5))
+			var again := instance_from_id(tie) as Combatant
+			if again and not again.is_dead and not player.is_dead:
+				Vfx.explosion(again.global_position, 0.9, Color(0.7, 0.35, 1.0))
+				player.boon_effects.strike(again, 0.5))
 
 
 ## 표적을 꿰뚫는 획을 그어 줄 위의 적을 모두 벤다.
