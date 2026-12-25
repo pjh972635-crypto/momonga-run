@@ -45,6 +45,7 @@ func _ready() -> void:
 		_gold()
 		await _bones()
 		await _blood()
+		_tally()
 		print("TESTS passed=%d failed=%d" % [_passed, _failed])
 		get_tree().quit(1 if _failed else 0)).call_deferred()
 
@@ -289,3 +290,25 @@ func _blood() -> void:
 	_player.health = _player.max_health
 	_hit(_foes[0], 200.0)
 	check("가득 차 있으면 보호막이 된다", _player.shield > 1.0, _player.shield)
+
+
+## 결과 화면에 쓰는 셈: 피해가 어디서 왔는가.
+func _tally() -> void:
+	print("[피해의 몫]")
+	var share: Dictionary = Run.stats.share
+	var cards: Dictionary = Run.stats.cards
+	check("때린 카드가 저마다 세어진다", ["l_lights", "l_star", "l_axe", "l_debt", "l_bones"].all(func(id: String) -> bool: return cards.get(id, 0.0) > 0.0), cards)
+	var sum := 0.0
+	for id: String in cards:
+		sum += cards[id]
+	check("카드의 합이 카드 몫과 같다", absf(sum - share.card) < 1.0, [sum, share])
+	var swing := DamageInfo.new()
+	swing.attack = _player.class_data.combo[1]
+	var cast := DamageInfo.new()
+	cast.attack = _player.class_data.skills[0].scaled_attack(0)
+	check("기본 공격과 스킬을 가른다", _player._origin_of(swing) == &"combo" and _player._origin_of(cast) == &"skill", [_player._origin_of(swing), _player._origin_of(cast)])
+	check("책갈피에 그대로 적힌다", JSON.parse_string(JSON.stringify(cards)).size() == cards.size() and cards.keys().all(func(k: Variant) -> bool: return k is String))
+	var info := DamageInfo.new()
+	info.source = _foes[0]
+	info.kind = DamageInfo.Kind.PROJECTILE
+	check("누구의 무엇에 쓰러졌는지 말로 적는다", _player._slayer(info).ends_with("쏘아 보낸 것에") and _player._slayer(DamageInfo.new()) == "심연의 함정에", _player._slayer(info))

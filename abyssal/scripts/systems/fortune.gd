@@ -38,7 +38,7 @@ var board: Array[BoonData] = []
 ## 이 판에 덤으로 놓인 맡긴 장의 수. 언제나 뒤쪽에 있고 색을 맞출 때는 세지 않는다.
 var extra := 0
 ## 이 판에서 다시 굴린 적이 있는가. (기록용)
-var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1, "echoes": 0, "free": 0, "gained": 0}
+var tally := {"draws": 0, "jackpots": 0, "forges": 0, "leaps": 0, "bets": 0, "bets_won": 0, "melts": 0, "redraws": 0, "gave": 0, "got": 0, "best": -1, "echoes": 0, "free": 0, "gained": 0, "moment": "", "moment_tier": -1}
 ## 나중에 뽑겠다고 창을 닫았다. 다음 싸움이 끝나면 다시 묻는다.
 var waiting := false
 
@@ -284,6 +284,13 @@ func can_bet(index: int) -> bool:
 	return bets and not blind and index >= 0 and index < board.size() and board[index].tier < BoonData.Tier.MYTHIC
 
 
+## 이번 판의 한 장면. 등급이 더 높은 일이 있으면 바뀐다. 같은 등급이면 나중 것이 남는다.
+func _remember(tier: int, text: String) -> void:
+	if tier >= tally.moment_tier:
+		tally.moment_tier = tier
+		tally.moment = text
+
+
 ## 마지막 걸기에서 굴린 수. 바퀴의 바늘이 여기에 멈춘다.
 var cast := 0.0
 
@@ -292,6 +299,7 @@ var cast := 0.0
 func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 	var card := board[index]
 	tally.bets += 1
+	var bet_chance_was := raise_chance(card.tier)
 	cast = Run.rng.randf()
 	netted = false
 	var next := Fate.gamble(card, Run.boons, effects, who, Run.rng, luck, board, cast, raise_chance(card.tier) - Fate.raise_chance(card.tier, luck))
@@ -309,6 +317,7 @@ func bet(index: int, effects: Dictionary, who: StringName) -> bool:
 		return false
 	streak += 1
 	tally.bets_won += 1
+	_remember(next.tier, "%s 걸어 %s 얻었다  (%d%%)" % [UiStyle.particle(card.display_name, "을", "를"), UiStyle.particle(next.display_name, "을", "를"), roundi(bet_chance_was * 100.0)])
 	tally.best = maxi(tally.best, next.tier)
 	# 이긴 장만 남는다. 나머지는 거는 순간 사라졌다.
 	board = [next]
@@ -352,6 +361,7 @@ func _mimic(index: int, also: Array[BoonData]) -> void:
 ## 여러 장을 한꺼번에 가졌다.
 func _burst(tier: int) -> void:
 	tally.jackpots += 1
+	_remember(tier, "%s 잭팟" % BoonData.TIER_NAMES[tier])
 	if has(&"f_double"):
 		free += 1
 	hit_jackpot.emit(tier)
@@ -442,7 +452,9 @@ func forge(ids: Array[StringName], who: StringName) -> BoonData:
 		spared = ids[Run.rng.randi() % ids.size()]
 		Run.add_boon(spared)
 	if made:
-		tally.leaps += int(made.tier > Database.boon(ids[0]).tier + 1)
+		if made.tier > Database.boon(ids[0]).tier + 1:
+			tally.leaps += 1
+			_remember(made.tier, "합성이 두 등급을 뛰어 %s 되었다" % UiStyle.particle(made.display_name, "이", "가"))
 		tally.best = maxi(tally.best, made.tier)
 		Run.add_boon(made.id)
 	_settle()

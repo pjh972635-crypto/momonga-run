@@ -155,11 +155,11 @@ func _behead(target: Combatant) -> void:
 	var side := (target.global_position - player.global_position).slide(Vector3.UP).normalized().rotated(Vector3.UP, PI * 0.5)
 	Vfx.ink_cut(player.get_parent(), target.global_position - side * 1.9, target.global_position + side * 1.9)
 	Sfx.play(&"hit_heavy", -4.0)
-	_smite(target, (target.health + 5.0) * 1.6 * (100.0 + maxf(target.defense, 0.0)) / 100.0, "집행")
+	_smite(target, (target.health + 5.0) * 1.6 * (100.0 + maxf(target.defense, 0.0)) / 100.0, "집행", &"l_axe")
 
 
 ## 다른 증강을 부르지 않는 한 방. amount는 배율을 다 셈한 값이다.
-func _smite(target: Combatant, amount: float, label: String) -> void:
+func _smite(target: Combatant, amount: float, label: String, by: StringName) -> void:
 	var info := DamageInfo.new()
 	info.source = player
 	info.is_proc = true
@@ -170,13 +170,14 @@ func _smite(target: Combatant, amount: float, label: String) -> void:
 	info.knockback = 3.0
 	info.poise_damage = 25.0
 	info.label = label
+	info.by = by
 	target.receive_hit(info)
 
 
 func _collect(target: Combatant, owed: float) -> void:
 	Vfx.shatter(target.global_position, CardProps.DEBT, 8)
 	Sfx.play(&"hit_heavy", -7.0)
-	_smite(target, owed, "밀린 셈")
+	_smite(target, owed, "밀린 셈", &"l_debt")
 
 
 func _on_death(who: Combatant, info: DamageInfo) -> void:
@@ -199,7 +200,7 @@ func _spill(at: Vector3, owed: float) -> void:
 	Vfx.explosion(at, DEBT_REACH, CardProps.DEBT)
 	Sfx.play(&"explosion", -9.0)
 	for foe in _around(at, DEBT_REACH):
-		_smite(foe, owed, "밀린 셈")
+		_smite(foe, owed, "밀린 셈", &"l_debt")
 
 
 func _scatter(at: Vector3) -> void:

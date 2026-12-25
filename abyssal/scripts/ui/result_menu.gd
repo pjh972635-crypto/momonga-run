@@ -20,61 +20,11 @@ func _fill() -> void:
 		_descent_line()
 	elif result.wave > 0 or result.region == Run.ENDLESS:
 		column.add_child(UiStyle.label("물결 %d 돌파" % result.wave + ("   새로운 기록!" if result.record else "   최고 %d" % Profile.best_wave(Profile.class_id)), UiStyle.HEAD_FONT, 34, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
-	var lost: int = result.gold_found - result.gold_kept
-	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "버틴 만큼 모두 남았다." if lost == 0 else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
-	column.add_child(UiStyle.rule())
-	var board := UiStyle.card(column, Vector2(900, 0), UiStyle.GOLD_DIM if victory else Color(0.45, 0.14, 0.14))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override(&"h_separation", 60)
-	grid.add_theme_constant_override(&"v_separation", 6)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var stats: Dictionary = result.stats
-	var rows := {
-		"탐험 시간": "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60],
-		"뽑기 · 잭팟": "%d · %d" % [result.fortune.draws, result.fortune.jackpots],
-		"걸기 · 합성": "%d승 %d패 · %d" % [result.fortune.bets_won, result.fortune.bets - result.fortune.bets_won, result.fortune.forges],
-		("돌파한 물결" if result.region == Run.ENDLESS else "내려간 걸음" if result.region == Run.DESCENT else "돌파한 방"): "%d / %d" % [stats.rooms, stats.rooms_total],
-		"처치": str(stats.kills),
-		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),
-		"넘은 시련": str(stats.trials),
-		"숨겨진 방 · 사건": "%d · %d" % [stats.secrets, stats.events],
-		"최고 피해": str(roundi(stats.best_hit)),
-		"획득 금화": "+%d" % result.gold_kept,
-		"숙련도": "+%d" % result.mastery,
-	}
-	for key: String in rows:
-		var name_label := UiStyle.label(key, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		grid.add_child(name_label)
-		var value := UiStyle.label(rows[key], UiStyle.HEAD_FONT, 23)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(value)
-	board.add_child(grid)
-	if result.region == Run.DESCENT and result.boons:
-		_build_recap(board)
-	if result.get("vow", 0) > 0:
-		var kept: bool = result.vow_shards > 0
-		board.add_child(UiStyle.label("맹약의 무게 %d   %s" % [result.vow, "지켜 냈다    조각 +%d" % result.vow_shards if kept else "다음에는 지켜 낼 것이다"], UiStyle.HEAD_FONT, 22, UiStyle.GOLD_BRIGHT if kept else UiStyle.TEXT_DIM))
-	if result.get("materials"):
-		var stock := UiStyle.row(board, 24)
-		stock.alignment = BoxContainer.ALIGNMENT_CENTER
-		for id: String in result.materials:
-			var kind: MaterialData = Database.table("materials")[StringName(id)]
-			var cell := UiStyle.row(stock, 6)
-			cell.add_child(UiStyle.icon(kind.icon, 28, kind.color))
-			cell.add_child(UiStyle.label("%s +%d" % [kind.display_name, result.materials[id]], UiStyle.BODY_FONT, 19, kind.color.lightened(0.3)))
-	if result.loot:
-		board.add_child(UiStyle.rule())
-		var items := HFlowContainer.new()
-		items.custom_minimum_size.x = 640
-		items.alignment = FlowContainer.ALIGNMENT_CENTER
-		for item: Dictionary in result.loot:
-			var button := ItemButton.create(item)
-			button.tooltip_text = "%s (%s)\n%s" % [ItemFactory.title(item), ItemFactory.RARITY_NAMES[item.rarity], "\n".join(ItemFactory.describe(item))]
-			items.add_child(button)
-		board.add_child(items)
-	_news()
+	if result.region == Run.DESCENT:
+		_tell_run()
+	else:
+		_tell_trip()
+		_news(column, 820.0)
 	_guide()
 	_swear_hint()
 	_ease()
@@ -118,20 +68,143 @@ func _descent_line() -> void:
 		text += "   새로운 기록!"
 	else:
 		text += "   최고 %d걸음" % mine.get("best", 0)
-	column.add_child(UiStyle.label(text, UiStyle.HEAD_FONT, 34, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
+	var line := UiStyle.row(column, 30)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(UiStyle.label(text, UiStyle.HEAD_FONT, 30, UiStyle.GOLD_BRIGHT if result.record else UiStyle.TEXT))
 	if result.destiny:
 		var fate: Dictionary = Destiny.TABLE[result.destiny]
-		column.add_child(UiStyle.label("운명  ·  " + fate.name, UiStyle.HEAD_FONT, 24, Color(fate.color).lightened(0.2)))
+		line.add_child(UiStyle.label("운명  ·  " + fate.name, UiStyle.HEAD_FONT, 24, Color(fate.color).lightened(0.2)))
+	if not result.victory and result.stats.get("slayer", ""):
+		line.add_child(UiStyle.label(result.stats.slayer + " 쓰러졌다", UiStyle.HEAD_FONT, 24, Color(1.0, 0.55, 0.5)))
 
 
-## 이번 판의 빌드. 높은 등급부터 늘어놓는다.
-func _build_recap(board: Control) -> void:
-	board.add_child(UiStyle.rule())
+## 지역 하나나 끝없는 심연을 다녀온 표.
+func _tell_trip() -> void:
+	var victory: bool = result.victory
+	var lost: int = result.gold_found - result.gold_kept
+	column.add_child(UiStyle.label("모든 전리품을 가지고 돌아간다." if victory else "버틴 만큼 모두 남았다." if lost == 0 else "금화 %d을 잃었지만 장비는 남았다." % lost, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+	column.add_child(UiStyle.rule())
+	var board := UiStyle.card(column, Vector2(900, 0), UiStyle.GOLD_DIM if victory else Color(0.45, 0.14, 0.14))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 60)
+	grid.add_theme_constant_override(&"v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var stats: Dictionary = result.stats
+	var rows := {
+		"탐험 시간": "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60],
+		"뽑기 · 잭팟": "%d · %d" % [result.fortune.draws, result.fortune.jackpots],
+		"걸기 · 합성": "%d승 %d패 · %d" % [result.fortune.bets_won, result.fortune.bets - result.fortune.bets_won, result.fortune.forges],
+		("돌파한 물결" if result.region == Run.ENDLESS else "돌파한 방"): "%d / %d" % [stats.rooms, stats.rooms_total],
+		"처치": str(stats.kills),
+		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),
+		"넘은 시련": str(stats.trials),
+		"숨겨진 방 · 사건": "%d · %d" % [stats.secrets, stats.events],
+		"최고 피해": str(roundi(stats.best_hit)),
+		"획득 금화": "+%d" % result.gold_kept,
+		"숙련도": "+%d" % result.mastery,
+	}
+	for key: String in rows:
+		var name_label := UiStyle.label(key, UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		grid.add_child(name_label)
+		var value := UiStyle.label(rows[key], UiStyle.HEAD_FONT, 23)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(value)
+	board.add_child(grid)
+	if result.get("vow", 0) > 0:
+		var kept: bool = result.vow_shards > 0
+		board.add_child(UiStyle.label("맹약의 무게 %d   %s" % [result.vow, "지켜 냈다    조각 +%d" % result.vow_shards if kept else "다음에는 지켜 낼 것이다"], UiStyle.HEAD_FONT, 22, UiStyle.GOLD_BRIGHT if kept else UiStyle.TEXT_DIM))
+	_stock(board)
+	if result.loot:
+		board.add_child(UiStyle.rule())
+		_loot(board)
+
+
+func _stock(board: Control) -> void:
+	if result.get("materials"):
+		var stock := UiStyle.row(board, 24)
+		stock.alignment = BoxContainer.ALIGNMENT_CENTER
+		for id: String in result.materials:
+			var kind: MaterialData = Database.table("materials")[StringName(id)]
+			var cell := UiStyle.row(stock, 6)
+			cell.add_child(UiStyle.icon(kind.icon, 28, kind.color))
+			cell.add_child(UiStyle.label("%s +%d" % [kind.display_name, result.materials[id]], UiStyle.BODY_FONT, 19, kind.color.lightened(0.3)))
+
+
+func _loot(board: Control) -> void:
+	if result.loot:
+		var items := HFlowContainer.new()
+		items.custom_minimum_size.x = 400
+		items.alignment = FlowContainer.ALIGNMENT_CENTER
+		for item: Dictionary in result.loot:
+			var button := ItemButton.create(item)
+			button.tooltip_text = "%s (%s)\n%s" % [ItemFactory.title(item), ItemFactory.RARITY_NAMES[item.rarity], "\n".join(ItemFactory.describe(item))]
+			items.add_child(button)
+		board.add_child(items)
+
+
+const PANE := Vector2(560, 0)
+const ORIGINS := {
+	"combo": ["기본 공격", Color(0.86, 0.84, 0.78)],
+	"skill": ["스킬", Color(0.5, 0.76, 1.0)],
+	"card": ["카드", Color(1.0, 0.72, 0.3)],
+	"other": ["그 밖", Color(0.62, 0.5, 0.78)],
+}
+
+
+## 이어지는 한 판: 왼쪽에는 손에 쥐었던 것, 오른쪽에는 어떤 판이었는지.
+func _tell_run() -> void:
+	column.add_child(UiStyle.rule())
+	var both := UiStyle.row(column, 20)
+	both.alignment = BoxContainer.ALIGNMENT_CENTER
+	var border: Color = UiStyle.GOLD_DIM if result.victory else Color(0.45, 0.14, 0.14)
+	var left := UiStyle.card(both, PANE, border)
+	left.add_child(UiStyle.heading("이번 판의 손"))
+	if result.boons:
+		_hand(left)
+	else:
+		left.add_child(UiStyle.label("한 장도 뽑지 못했다", UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM))
+	left.add_child(UiStyle.rule())
+	_loot(left)
+	_stock(left)
+	var right := UiStyle.card(both, PANE, border)
+	right.add_child(UiStyle.heading("어떤 판이었나"))
+	_shares(right)
+	_moment(right)
+	right.add_child(UiStyle.rule())
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 26)
+	grid.add_theme_constant_override(&"v_separation", 5)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	right.add_child(grid)
+	var stats: Dictionary = result.stats
+	var luck: Dictionary = result.fortune
+	for pair: Array in [
+		["시간", "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60]], ["처치", str(stats.kills)],
+		["뽑기", "%d번" % luck.draws], ["잭팟", "%d번" % luck.jackpots],
+		["걸기", "%d승 %d패" % [luck.bets_won, luck.bets - luck.bets_won]], ["합성", "%d번" % luck.forges],
+		["최고 피해", str(roundi(stats.best_hit))], ["금화", "+%d" % result.gold_kept]]:
+		var name_label := UiStyle.label(pair[0], UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		grid.add_child(name_label)
+		var value := UiStyle.label(pair[1], UiStyle.HEAD_FONT, 22)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.custom_minimum_size.x = 110
+		grid.add_child(value)
+	if result.get("cards") or result.get("looks") or result.get("goals"):
+		right.add_child(UiStyle.rule())
+	_news(right, PANE.x - 50.0)
+
+
+## 손에 쥐었던 카드. 높은 등급부터.
+func _hand(board: Control) -> void:
 	var flow := HFlowContainer.new()
-	flow.custom_minimum_size.x = 820
+	flow.custom_minimum_size.x = PANE.x - 50.0
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	flow.add_theme_constant_override(&"h_separation", 8)
-	flow.add_theme_constant_override(&"v_separation", 8)
+	flow.add_theme_constant_override(&"h_separation", 7)
+	flow.add_theme_constant_override(&"v_separation", 7)
 	var ids: Array = result.boons.keys()
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return Database.boon(a).tier > Database.boon(b).tier)
 	for id: StringName in ids:
@@ -139,10 +212,60 @@ func _build_recap(board: Control) -> void:
 		var tone := BoonData.TIER_COLORS[boon.tier]
 		var cell := PanelContainer.new()
 		cell.add_theme_stylebox_override(&"panel", UiStyle.panel(Color(tone.r * 0.12, tone.g * 0.12, tone.b * 0.14, 0.95), tone.darkened(0.2)))
-		cell.tooltip_text = "%s%s\n%s" % [boon.display_name, " x%d" % result.boons[id] if result.boons[id] > 1 else "", boon.description]
-		cell.add_child(UiStyle.icon(boon.icon, 40, tone.lightened(0.25)))
+		cell.tooltip_text = "%s%s\n%s" % [boon.display_name, " x%d" % result.boons[id] if result.boons[id] > 1 else "", FateCard.words(boon)]
+		cell.add_child(UiStyle.icon(boon.icon, 38, tone.lightened(0.25)))
 		flow.add_child(cell)
 	board.add_child(flow)
+
+
+## 피해의 몫: 막대 하나를 온 곳마다 나누어 칠한다. 아래에는 가장 많이 한 카드.
+func _shares(board: Control) -> void:
+	var share: Dictionary = result.stats.get("share", {})
+	var total := 0.0
+	for key: String in share:
+		total += share[key]
+	if total <= 0.0:
+		return
+	var strip := Control.new()
+	strip.custom_minimum_size = Vector2(PANE.x - 60.0, 22)
+	strip.draw.connect(func() -> void:
+		var x := 0.0
+		for key: String in ORIGINS:
+			var wide: float = strip.size.x * share.get(key, 0.0) / total
+			strip.draw_rect(Rect2(x, 0, wide, 22), Color(ORIGINS[key][1]).darkened(0.18))
+			strip.draw_rect(Rect2(x, 0, wide, 7), Color(ORIGINS[key][1]))
+			x += wide
+		strip.draw_rect(Rect2(Vector2.ZERO, strip.size), UiStyle.GOLD_DIM, false, 2.0))
+	board.add_child(strip)
+	var names := UiStyle.row(board, 20)
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	for key: String in ORIGINS:
+		if share.get(key, 0.0) / total >= 0.005:
+			names.add_child(UiStyle.label("%s %d%%" % [ORIGINS[key][0], roundi(share[key] * 100.0 / total)], UiStyle.BODY_FONT, 19, ORIGINS[key][1]))
+	var cards: Dictionary = result.stats.get("cards", {})
+	var best := ""
+	for id: String in cards:
+		if not best or cards[id] > cards[best]:
+			best = id
+	var boon: BoonData = Database.table("boons").get(StringName(best))
+	if boon:
+		_line(board, boon.icon, boon.color(), "가장 많이 때린 카드", "%s  %d%%" % [boon.display_name, roundi(cards[best] * 100.0 / total)])
+
+
+func _moment(board: Control) -> void:
+	if result.fortune.get("moment", ""):
+		_line(board, preload("res://assets/icons/dice.svg"), BoonData.TIER_COLORS[int(result.fortune.moment_tier)], "이번 판의 한 장면", result.fortune.moment)
+
+
+func _line(board: Control, picture: Texture2D, tone: Color, head: String, text: String) -> void:
+	var row := UiStyle.row(board, 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(UiStyle.icon(picture, 34, tone.lightened(0.2)))
+	var both := UiStyle.column(row, 0, 0)
+	for pair: Array in [[head, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM], [text, UiStyle.HEAD_FONT, 22, tone.lightened(0.3)]]:
+		var label := UiStyle.label(pair[0], pair[1], pair[2], pair[3])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		both.add_child(label)
 
 
 ## 돌파로 새 길이 열렸으면 어디로 가야 하는지 알려 준다.
@@ -177,7 +300,7 @@ func _ease() -> void:
 
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.
-func _news() -> void:
+func _news(board: Control, wide: float) -> void:
 	result.merge({"looks": [], "goals": [], "cards": []})
 	var lines: PackedStringArray = []
 	if result.cards:
@@ -190,5 +313,5 @@ func _news() -> void:
 	for line in lines:
 		var node := UiStyle.label(line, UiStyle.BODY_FONT, 20, Color(0.6, 0.9, 1.0))
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		node.custom_minimum_size.x = 820
-		column.add_child(node)
+		node.custom_minimum_size.x = wide
+		board.add_child(node)

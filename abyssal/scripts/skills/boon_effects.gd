@@ -57,21 +57,21 @@ func _on_death(who: Combatant, info: DamageInfo) -> void:
 	if stacks(&"kill_heal"):
 		player.heal(KILL_HEAL * stacks(&"kill_heal"))
 	if stacks(&"burn_explode") and who.statuses.is_burning():
-		blast.call_deferred(who.global_position, 3.0, 1.3, Color(1.0, 0.45, 0.12), AttackData.Element.FIRE, 1.0)
+		blast.call_deferred(who.global_position, 3.0, 1.3, Color(1.0, 0.45, 0.12), AttackData.Element.FIRE, 1.0, 20.0, &"burn_explode")
 
 
 func _on_dodged(from: Vector3) -> void:
 	if not stacks(&"dodge_blast"):
 		return
 	Vfx.telegraph(null, from, Vfx.GroundShape.CIRCLE, Vector2.ONE * 5.0, 360, 0.3, Color(0.4, 0.7, 1.0))
-	get_tree().create_timer(0.3, false, true).timeout.connect(blast.bind(from, 2.5, 1.0 * stacks(&"dodge_blast"), Color(0.45, 0.75, 1.0)))
+	get_tree().create_timer(0.3, false, true).timeout.connect(blast.bind(from, 2.5, 1.0 * stacks(&"dodge_blast"), Color(0.45, 0.75, 1.0), AttackData.Element.NONE, 0.0, 20.0, &"dodge_blast"))
 
 
 func _on_parried(_info: DamageInfo) -> void:
 	if stacks(&"riposte"):
 		_riposte = RIPOSTE_WINDOW
 	if stacks(&"parry_nova"):
-		blast.call_deferred(player.global_position, 3.8, 1.5 * stacks(&"parry_nova"), Color(0.6, 0.85, 1.0), AttackData.Element.NONE, 0.0, 60.0)
+		blast.call_deferred(player.global_position, 3.8, 1.5 * stacks(&"parry_nova"), Color(0.6, 0.85, 1.0), AttackData.Element.NONE, 0.0, 60.0, &"parry_nova")
 
 
 func _on_swung(attack: AttackData, is_finisher: bool) -> void:
@@ -87,22 +87,22 @@ func _on_swung(attack: AttackData, is_finisher: bool) -> void:
 
 
 ## 원형 광역 피해.
-func blast(center: Vector3, radius: float, ratio: float, color: Color, element := AttackData.Element.NONE, power := 0.0, poise := 20.0) -> void:
+func blast(center: Vector3, radius: float, ratio: float, color: Color, element := AttackData.Element.NONE, power := 0.0, poise := 20.0, by := &"") -> void:
 	if not is_inside_tree() or player.is_dead:
 		return
 	Vfx.explosion(center, radius, color)
 	Sfx.play(&"explosion", -8.0)
 	for target in MeleeQuery.targets_in_circle(player.get_world_3d(), center, radius, MeleeQuery.ENEMY):
-		_proc(target, ratio, target.global_position - center, poise, element, power)
+		_proc(target, ratio, target.global_position - center, poise, element, power, by)
 
 
 ## 대상 하나에게 주는 부가 피해.
-func strike(target: Combatant, ratio: float, element := AttackData.Element.NONE, power := 0.0) -> void:
-	_proc(target, ratio, target.global_position - player.global_position, 8.0, element, power)
+func strike(target: Combatant, ratio: float, element := AttackData.Element.NONE, power := 0.0, by := &"") -> void:
+	_proc(target, ratio, target.global_position - player.global_position, 8.0, element, power, by)
 
 
 func _chain(origin: Combatant) -> void:
-	_hop(origin, [origin], 1 + stacks(&"chain"), 0.7)
+	_hop(origin, [origin], 1 + stacks(&"chain"), 0.7, &"chain")
 
 
 ## from에서 시작해 first를 맞히고 count명까지 옮겨 붙는 번개.
@@ -111,7 +111,7 @@ func arc_from(from: Vector3, first: Combatant, count: int, ratio: float) -> void
 	_hop(first, [first], count - 1, ratio)
 
 
-func _hop(from: Combatant, struck: Array[Combatant], count: int, ratio: float) -> void:
+func _hop(from: Combatant, struck: Array[Combatant], count: int, ratio: float, by := &"") -> void:
 	for i in count:
 		var next: Combatant = null
 		var best := CHAIN_RANGE
@@ -123,20 +123,21 @@ func _hop(from: Combatant, struck: Array[Combatant], count: int, ratio: float) -
 		if next == null:
 			return
 		struck.append(next)
-		_bolt(from.global_position, next, ratio)
+		_bolt(from.global_position, next, ratio, by)
 		from = next
 
 
-func _bolt(from: Vector3, target: Combatant, ratio: float) -> void:
+func _bolt(from: Vector3, target: Combatant, ratio: float, by := &"") -> void:
 	Vfx.lightning(from + Vector3.UP * 1.1, target.global_position + Vector3.UP * 1.1)
 	Sfx.play(&"zap", -8.0)
-	_proc(target, ratio, target.global_position - from, 12.0, AttackData.Element.LIGHTNING)
+	_proc(target, ratio, target.global_position - from, 12.0, AttackData.Element.LIGHTNING, 0.0, by)
 
 
-func _proc(target: Combatant, ratio: float, dir: Vector3, poise: float, element := AttackData.Element.NONE, power := 0.0) -> void:
+func _proc(target: Combatant, ratio: float, dir: Vector3, poise: float, element := AttackData.Element.NONE, power := 0.0, by := &"") -> void:
 	var info := DamageInfo.new()
 	info.source = player
 	info.is_proc = true
+	info.by = by
 	info.kind = DamageInfo.Kind.AREA
 	info.amount = player.attack_power * ratio * player.outgoing_multiplier()
 	info.direction = (dir * Vector3(1, 0, 1)).normalized()

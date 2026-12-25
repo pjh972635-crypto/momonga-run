@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	var way := (goal - global_position) * Vector3(1, 0, 1)
 	if way.length() < 0.5:
 		if hunting:
-			_player.boon_effects.strike(_target, _ratio)
+			_player.boon_effects.strike(_target, _ratio, AttackData.Element.NONE, 0.0, &"" if _is_wisp() else &"l_bones")
 			if _is_wisp():
 				Vfx.explosion(global_position, 1.0, _player.class_data.fx_color)
 			else:

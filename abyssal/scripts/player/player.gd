@@ -937,13 +937,29 @@ func warp_to(pos: Vector3) -> void:
 	reset_physics_interpolation()
 
 
-func _on_death(_info: DamageInfo) -> void:
+func _on_death(info: DamageInfo) -> void:
+	if Run.active and not echo:
+		Run.stats.slayer = _slayer(info)
 	_enter(State.DEAD)
 	visual.once(&"Death_A")
 	collision_layer = 0
 	Sfx.play(&"player_death")
 	if not Coop.fall():
 		Events.player_died.emit()
+
+
+## 누구의 무엇에 쓰러졌는가.
+func _slayer(info: DamageInfo) -> String:
+	if info.source is Enemy:
+		var data: EnemyData = info.source.data
+		var who := UiStyle.particle(data.display_name, "이", "가")
+		if info.is_proc and info.attack == null:
+			return who + " 남긴 상처에"
+		match info.kind:
+			DamageInfo.Kind.PROJECTILE: return who + " 쏘아 보낸 것에"
+			DamageInfo.Kind.AREA: return who + " 뒤흔든 땅에"
+		return data.display_name + "의 손에"
+	return "불길과 독에" if info.is_proc else "심연의 함정에"
 
 
 ## 쓰러진 뒤 마을에서 다시 일어난다.
@@ -1004,12 +1020,25 @@ func _on_any_hit(info: DamageInfo, target: Combatant, result: int, dealt: float)
 	if target == self:
 		Run.stats.damage_taken += dealt
 	elif info.source == self:
-		Run.stats.best_hit = maxf(Run.stats.best_hit, dealt)
+		if info.by != &"l_axe":
+			Run.stats.best_hit = maxf(Run.stats.best_hit, dealt)
+		Run.share_damage(_origin_of(info), info.by, minf(dealt, target.max_health))
+
+
+## 피해가 어디서 왔는가.
+func _origin_of(info: DamageInfo) -> StringName:
+	if info.by:
+		return &"card"
+	if info.is_proc or info.attack == null:
+		return &"other"
+	return &"combo" if class_data.combo.any(func(a: AttackData) -> bool: return a.id == info.attack.id) else &"skill"
 
 
 func _on_any_status(target: Combatant, amount: float) -> void:
 	if target == self and Run.active:
 		Run.stats.damage_taken += amount
+	elif target is Enemy and Run.active and not echo and not Coop.is_on():
+		Run.share_damage(&"other", &"", amount)
 
 
 func _on_any_death(who: Combatant, info: DamageInfo) -> void:

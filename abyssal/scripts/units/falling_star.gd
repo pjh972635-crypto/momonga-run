@@ -43,6 +43,6 @@ func _physics_process(delta: float) -> void:
 	if t < 1.0:
 		return
 	if is_instance_valid(_player) and not _player.is_dead:
-		_player.boon_effects.blast(_at, RADIUS, POWER, COLOR, AttackData.Element.NONE, 0.0, 45.0)
+		_player.boon_effects.blast(_at, RADIUS, POWER, COLOR, AttackData.Element.NONE, 0.0, 45.0, &"l_star")
 		Vfx.shatter(_at + Vector3.DOWN * 0.8, COLOR, 10)
 	queue_free()

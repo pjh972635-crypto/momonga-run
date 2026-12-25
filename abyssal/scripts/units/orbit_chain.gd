@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 	_beat = STEP
 	var struck := _player.kit.enemies_near(_player.global_position, REACH)
 	for target in struck:
-		_player.boon_effects.strike(target, POWER)
+		_player.boon_effects.strike(target, POWER, AttackData.Element.NONE, 0.0, &"ch_orbit")
 	if struck:
 		Sfx.play(&"block", -16.0, 0.15)
 

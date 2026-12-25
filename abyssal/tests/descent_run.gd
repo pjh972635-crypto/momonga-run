@@ -94,6 +94,12 @@ func _go() -> void:
 				print("LEFT %s %s %s hp=%.0f%% sees=%s" % [foe.data.id, foe.global_position, Enemy.State.keys()[foe.state], foe.health / foe.max_health * 100.0, MeleeQuery.has_line_of_sight(foe.get_world_3d(), foe.global_position, stage.player.global_position)])
 			print("AT %s goal %s doors %d fight %s" % [stage.player.global_position, bot._next_goal(stage.player), stage.doors.size(), stage.in_combat])
 	var tally := Run.fortune.tally
+	var total := 0.0
+	for key: String in Run.stats.share:
+		total += Run.stats.share[key]
+	var tops: Array = Run.stats.cards.keys()
+	tops.sort_custom(func(x: String, y: String) -> bool: return Run.stats.cards[x] > Run.stats.cards[y])
+	print("SHARE %s %s | %s" % [_env("CLASS", "knight"), " ".join(Run.stats.share.keys().map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.share[k] * 100.0 / maxf(total, 1.0))])), " ".join(tops.map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.cards[k] * 100.0 / maxf(total, 1.0))]))])
 	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d free=%d gained=%d curve=%s own=%s | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), tally.free, tally.gained, ",".join(_curve), ",".join(Run.boons.keys().map(func(id: StringName) -> String: return "%s%s" % [id, "" if Run.boons[id] == 1 else "x%d" % Run.boons[id]])), ", ".join(_log)])
 	if OS.has_environment("BOOK"):
 		FileAccess.open(OS.get_environment("BOOK"), FileAccess.WRITE).store_string(_book)

@@ -102,7 +102,7 @@ func begin(new_seed := 0, plan := {}) -> void:
 	pacts.clear()
 	income = {}
 	materials = {}
-	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0, "trials": 0, "counters": 0}
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0, "trials": 0, "counters": 0, "share": {}, "cards": {}}
 	best_before = Profile.best_wave(Profile.class_id)
 	_open_before = CosmeticData.unlocked_ids()
 	_done_before = _done_goals()
@@ -114,6 +114,13 @@ func _done_goals() -> Array[StringName]:
 		if goal.is_done():
 			ids.append(goal.id)
 	return ids
+
+
+## 내가 준 피해를 온 곳마다 모은다. 책갈피에 그대로 적히도록 열쇠는 모두 글이다.
+func share_damage(origin: StringName, card: StringName, amount: float) -> void:
+	stats.share[String(origin)] = stats.share.get(String(origin), 0.0) + amount
+	if card:
+		stats.cards[String(card)] = stats.cards.get(String(card), 0.0) + amount
 
 
 func rules() -> Dictionary:

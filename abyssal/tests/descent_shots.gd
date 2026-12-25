@@ -195,12 +195,16 @@ func _take(what: String) -> void:
 			for boon: BoonData in Database.table("boons").values():
 				if not boon.relic and (not boon.classes or boon.classes.has(Profile.class_id)) and Run.boons.size() < 19 and hash(boon.id) % 4 == 0:
 					Run.add_boon(boon.id)
-			Run.stats.merge({"rooms": 16, "rooms_total": 16, "kills": 162, "time": 874.0, "best_hit": 1432.0}, true)
+			Run.stats.merge({"rooms": 16, "rooms_total": 16, "kills": 162, "time": 874.0, "best_hit": 1432.0, "share": {"combo": 4100.0, "skill": 7300.0, "card": 6100.0, "other": 1500.0}, "cards": {"l_star": 2900.0, "l_ninth": 1800.0}}, true)
+			Run.fortune.tally.merge({"draws": 36, "jackpots": 6, "forges": 14, "bets": 5, "bets_won": 3, "moment": "밀린 셈을 걸어 멈춘 시간을 얻었다  (18%)", "moment_tier": 4}, true)
 			Run.gold = 2210
 			for i in 7:
 				Run.add_item(ItemFactory.roll(Run.rng, 1.0, 1, &"grove"))
-			_stage.won = true
-			_stage.ui.open_result(Run.finish(true))
+			var lost := _env("LOST", "0") == "1"
+			if lost:
+				Run.stats.slayer = "먹빛 수호자가 쏘아 보낸 것에"
+			_stage.won = not lost
+			_stage.ui.open_result(Run.finish(not lost))
 			await get_tree().create_timer(0.8).timeout
 			await _snap("result")
 		"menu":

@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		var goal := prey.global_position + Vector3.UP * (1.0 + prey.lift)
 		lamp.global_position = lamp.global_position.move_toward(goal, SPEED * delta)
 		if lamp.global_position.distance_to(goal) < 0.5:
-			_player.boon_effects.blast(prey.global_position, 1.7, POWER, COLOR, AttackData.Element.NONE, 0.0, 8.0)
+			_player.boon_effects.blast(prey.global_position, 1.7, POWER, COLOR, AttackData.Element.NONE, 0.0, 8.0, &"l_lights")
 			_hunted[i] = null
 			_dark[i] = BACK
 			lamp.visible = false

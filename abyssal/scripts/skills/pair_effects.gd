@@ -127,7 +127,7 @@ func on_mate_skill() -> void:
 		return
 	count("stars")
 	Vfx.beam(best.global_position, Coop.friend_color(), 1.8)
-	player.boon_effects.blast.call_deferred(best.global_position, 2.4, STAR, Coop.friend_color(), AttackData.Element.NONE, 0.0, 26.0)
+	player.boon_effects.blast.call_deferred(best.global_position, 2.4, STAR, Coop.friend_color(), AttackData.Element.NONE, 0.0, 26.0, &"d_star")
 	Sfx.play(&"zap", -8.0)
 
 

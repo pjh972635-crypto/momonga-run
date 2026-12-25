@@ -21,6 +21,8 @@ var blockable := true
 ## 시련에 실패한 벌은 구르는 순간에도 피하지 못한다.
 var unavoidable := false
 var is_proc := false
+## 이 피해를 낸 증강. 판이 끝난 뒤 누가 얼마나 했는지 센다.
+var by := &""
 ## 동료의 화면에서 맞받아친 타격.
 var answered := false
 var hitstop := 0.0

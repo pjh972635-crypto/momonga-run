@@ -105,7 +105,7 @@ func _storm() -> void:
 	foes.shuffle()
 	for foe in foes.slice(0, STORM_FOES):
 		Vfx.beam(foe.global_position, Color(0.7, 0.65, 1.0))
-		player.boon_effects.strike(foe, 0.9, AttackData.Element.LIGHTNING)
+		player.boon_effects.strike(foe, 0.9, AttackData.Element.LIGHTNING, 0.0, &"m_storm")
 	Sfx.play(&"zap", -7.0)
 
 
@@ -142,7 +142,7 @@ func slam(foe: Combatant, at: Vector3) -> void:
 		return
 	Vfx.dust(at, 10)
 	Sfx.play(&"hit_heavy", -6.0)
-	player.boon_effects.strike(foe, SLAM * fx(&"r_shove"))
+	player.boon_effects.strike(foe, SLAM * fx(&"r_shove"), AttackData.Element.NONE, 0.0, &"r_shove")
 
 
 func taken_multiplier() -> float:
@@ -157,7 +157,7 @@ func haste_bonus() -> float:
 
 func on_hurt() -> void:
 	if _spend(&"r_thorns", THORNS_WAIT):
-		player.boon_effects.blast.call_deferred(player.global_position, 3.0, 1.2 * fx(&"r_thorns"), Color(0.75, 0.9, 0.4))
+		player.boon_effects.blast.call_deferred(player.global_position, 3.0, 1.2 * fx(&"r_thorns"), Color(0.75, 0.9, 0.4), AttackData.Element.NONE, 0.0, 20.0, &"r_thorns")
 
 
 func on_skill(index: int) -> void:
@@ -183,7 +183,7 @@ func cheat_death() -> bool:
 	player.endure(2.0)
 	player.heal(player.max_health * 0.6)
 	Events.toast.emit("불사조", Database.boon(&"m_phoenix").icon, BoonData.TIER_COLORS[BoonData.Tier.MYTHIC])
-	player.boon_effects.blast.call_deferred(player.global_position, 6.0, 3.0, Color(1.0, 0.5, 0.15), AttackData.Element.FIRE, 1.0, 90.0)
+	player.boon_effects.blast.call_deferred(player.global_position, 6.0, 3.0, Color(1.0, 0.5, 0.15), AttackData.Element.FIRE, 1.0, 90.0, &"m_phoenix")
 	return true
 
 
@@ -203,7 +203,7 @@ func _on_hit(info: DamageInfo, target: Combatant, result: int, _dealt: float) ->
 		_hits += 1
 		if _hits >= NINTH:
 			_hits = 0
-			player.boon_effects.blast.call_deferred(target.global_position, 3.4, 2.2, Color(1.0, 0.75, 0.35))
+			player.boon_effects.blast.call_deferred(target.global_position, 3.4, 2.2, Color(1.0, 0.75, 0.35), AttackData.Element.NONE, 0.0, 20.0, &"l_ninth")
 	if fx(&"m_void") and info.is_crit:
 		_crits += 1
 		if _crits >= VOID_CRITS:
@@ -219,7 +219,7 @@ func _collapse(at: Vector3) -> void:
 		if foe is Enemy and foe.data.rank < EnemyData.Rank.BOSS and not player.echo:
 			var to := (at - foe.global_position) * Vector3(1, 0, 1)
 			foe.shove(to.limit_length(5.0) * 7.0)
-	get_tree().create_timer(0.4, false, true).timeout.connect(player.boon_effects.blast.bind(at, 3.6, 3.2, Color(0.65, 0.3, 1.0), AttackData.Element.NONE, 0.0, 60.0))
+	get_tree().create_timer(0.4, false, true).timeout.connect(player.boon_effects.blast.bind(at, 3.6, 3.2, Color(0.65, 0.3, 1.0), AttackData.Element.NONE, 0.0, 60.0, &"m_void"))
 
 
 func _on_death(who: Combatant, info: DamageInfo) -> void:
