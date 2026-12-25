@@ -79,6 +79,13 @@ func close_up(angle := 14.0) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## 낮은 칸에 온몸이 가득 차게 다가간다.
+func stand_near() -> void:
+	_camera.position = Vector3(0, 1.12, 6.2)
+	_camera.rotation_degrees.x = -1.0
+	_camera.fov = 22.0
+
+
 ## 키가 저마다 다르므로 눈높이를 재서 맞춘다.
 func _aim() -> void:
 	if _close:

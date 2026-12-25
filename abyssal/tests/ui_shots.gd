@@ -87,6 +87,8 @@ func _run(stage: Stage) -> void:
 						Profile.cards[String(boon.id)] = {"runs": 1 + absi(hash(boon.id)) % 9, "best": 3 + absi(hash(boon.id)) % 13, "wins": int(hash(boon.id) % 5 == 1)}
 				for fusion: FusionData in Database.table("fusions").values().slice(0, 20):
 					Profile.cards[CardBook.fusion_key(fusion)] = {"runs": 2, "best": 9}
+				Profile.totals.merge({"draws": 130, "forges": 26, "jackpots": 11, "bets": 7, "bets_won": 4, "bets_lost": 3, "redraws": 5}, true)
+				Profile.descent = {"knight": {"runs": 6, "wins": 1, "best": 16, "fate:clover": 1}}
 				var codex := CodexMenu.new()
 				codex.page = ["quests", "book", "story", "regions", "enemies", "sets", "relics", "pages", "history"].find(shot)
 				ui.show_modal(codex)
@@ -94,6 +96,13 @@ func _run(stage: Stage) -> void:
 				Profile.descent = {String(Profile.class_id): {"runs": 14, "wins": 9, "best": 16, "deep": 8}}
 				Profile.night = 7
 				ui.show_modal(NightMenu.new())
+			"daily":
+				Daily.forced = _env("DAY", "2026-12-25")
+				Profile.descent = {String(Profile.class_id): {"runs": 14, "wins": 9, "best": 16, "deep": 8}}
+				for i in range(int(_env("PLAYED", "0")), 7):
+					Daily.settle(Time.get_date_string_from_unix_time((Daily.count_of(Daily.today()) - i) * Daily.DAY), [16, 12, 16, 9, 6, 16, 11][i], i % 5 == 0, 874 + i * 20, {"draws": 36 - i, "jackpots": 6, "best": 4}, [4, 22, 11, 9, 51, 3, 18, 33, 12, 46, 8, 12, 60, 19, 88, 41].slice(0, [16, 12, 16, 9, 6, 16, 11][i]))
+				print(Daily.share(Daily.today()))
+				ui.show_modal(DailyMenu.new())
 			"deck":
 				ui.open_draw()
 				(ui.modal as DrawMenu).open_deck()

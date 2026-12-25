@@ -7,6 +7,7 @@ var _root: Control
 
 
 func _ready() -> void:
+	Profile.take_back()
 	var layout := DungeonLayout.single_room(DungeonLayout.RoomType.HUB, Vector2i(5, 4))
 	$Dungeon.build(layout, 3)
 	RenderingServer.global_shader_parameter_set(&"cutout_player", Vector3(0, -50, 0))
@@ -126,6 +127,9 @@ func show_main() -> void:
 			_add_button(column, "초대받은 방으로", Router.go.bind(Router.HUB), true)
 		else:
 			_add_button(column, "이어서 내려가기" if Bookmark.exists() else "심연으로 내려가기", _descend, true)
+			if Profile.descent_runs():
+				var mine := Daily.record(Daily.today())
+				_add_button(column, "오늘의 판" + ("  이어서" if Bookmark.exists(true) else "" if mine.is_empty() else "  ·  끝까지" if mine.won else "  ·  %d걸음" % mine.step), _open_daily)
 			_add_button(column, "야영지로", Router.go.bind(Router.HUB))
 	elif CoopMenu.has_invite():
 		column.add_child(_left(UiStyle.label("친구의 초대를 받았다. 직업을 고르면 바로 친구의 방으로 간다", UiStyle.BODY_FONT, 21, UiStyle.GOLD_BRIGHT)))
@@ -160,6 +164,14 @@ func _ask_night() -> void:
 	var menu := NightMenu.new()
 	menu.pauses = false
 	menu.chosen.connect(_go_down.bind(false))
+	menu.turned_daily.connect(_open_daily)
+	$UI.add_child(menu)
+
+
+func _open_daily() -> void:
+	var menu := DailyMenu.new()
+	menu.pauses = false
+	menu.chosen.connect(func() -> void: Router.go(Router.DESCENT))
 	$UI.add_child(menu)
 
 

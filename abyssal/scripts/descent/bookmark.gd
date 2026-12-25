@@ -22,22 +22,27 @@ static func write(stage: DescentStage, at_doors: bool) -> void:
 		if drop is ItemDrop:
 			drops.append(drop.item)
 	var page := {
-		"format": FORMAT, "class": Profile.class_id, "difficulty": Run.difficulty, "night": Run.night, "seed": Run.run_seed,
+		"format": FORMAT, "daily": Run.daily, "class": Profile.class_id, "difficulty": Run.difficulty, "night": Run.night, "seed": Run.run_seed,
 		"wave": stage.wave, "door": stage.door, "at_doors": at_doors, "won": stage.won, "laws": stage.laws,
 		"destiny": Run.destiny, "level": Run.level, "gold": Run.gold, "boons": Run.boons, "met": Run.met, "loot": Run.loot, "pacts": Run.pacts,
 		"materials": Run.materials, "stats": Run.stats, "income": Run.income, "fate": fate, "drops": drops,
 		"body": stage.player.health / stage.player.max_health,
 		"dice": [Run.rng.state, stage._loot_rng.state, stage._law_rng.state],
 	}
-	Profile.bookmark = Marshalls.raw_to_base64(var_to_bytes(page))
+	var text := Marshalls.raw_to_base64(var_to_bytes(page))
+	if Run.daily:
+		Profile.day_page = text
+	else:
+		Profile.bookmark = text
 	Profile.save()
 
 
-## 적어 둔 것. 없거나 읽을 수 없으면 빈 것.
-static func read() -> Dictionary:
-	if Profile.bookmark == "":
+## 적어 둔 것. 없거나 읽을 수 없으면 빈 것. day면 오늘의 판의 책갈피다. 여느 판의 것과 따로 꽂힌다.
+static func read(day := false) -> Dictionary:
+	var text := Profile.day_page if day else Profile.bookmark
+	if text == "":
 		return {}
-	var raw := Marshalls.base64_to_raw(Profile.bookmark)
+	var raw := Marshalls.base64_to_raw(text)
 	var page: Variant = bytes_to_var(raw) if raw.size() > 8 else null
 	if page is not Dictionary or page.get("format", 0) != FORMAT or Database.player_class(page.get("class", &"")) == null:
 		return {}
@@ -45,11 +50,12 @@ static func read() -> Dictionary:
 	for id: StringName in page.boons.keys():
 		if not Database.table("boons").has(id):
 			page.boons.erase(id)
+	page.get_or_add("daily", "")
 	return page
 
 
-static func exists() -> bool:
-	return not read().is_empty()
+static func exists(day := false) -> bool:
+	return not read(day).is_empty()
 
 
 ## 한 줄로: 어디까지 내려왔는가.
@@ -60,18 +66,23 @@ static func line(page: Dictionary) -> String:
 	return "%s   ·   %s   %d걸음%s%s" % [Database.player_class(page["class"]).display_name, DescentPlan.act_name(DescentPlan.act_of(step)), step, "" if night == 0 else "   ·   " + Night.title(night), fate]
 
 
-static func clear() -> void:
-	Profile.bookmark = ""
+static func clear(day := false) -> void:
+	if day:
+		Profile.day_page = ""
+	else:
+		Profile.bookmark = ""
 
 
 ## 내려가던 길을 버린다. 쓰러진 것과 같이 센다.
-static func forfeit() -> void:
-	var page := read()
-	clear()
+static func forfeit(day := false) -> void:
+	var page := read(day)
+	clear(day)
 	if page.is_empty():
 		return
 	Profile.gold += int(page.gold * (1.0 if page.won else FORFEIT))
-	Profile.record_descent(page.wave, int(page.stats.time), page.won, page.destiny, page["class"], Night.STORY if page.difficulty == 0 else page.get("night", 0))
+	Profile.record_descent(page.wave, int(page.stats.time), page.won, page.destiny, page["class"], Night.STORY if page.difficulty == 0 or page.daily else page.get("night", 0))
+	if page.daily:
+		Daily.settle(page.daily, page.wave, page.won, int(page.stats.time), page.fate.get("tally", {}), page.stats.get("trail", []))
 	var met: Array[String] = []
 	met.assign(page.get("met", []))
 	CardBook.write(met, {}, page.wave, false)

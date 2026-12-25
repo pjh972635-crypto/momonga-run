@@ -45,7 +45,7 @@ var owed := false
 
 ## 이 걸음의 문 가운데 그늘의 문이 서는가. 서면 누구의 그늘인지, 아니면 빈 이름.
 static func waits_at(step: int, run_seed: int) -> StringName:
-	if Coop.is_on() or step > DescentPlan.LAST or DescentPlan.is_lord(step):
+	if Coop.is_on() or Run.daily or step > DescentPlan.LAST or DescentPlan.is_lord(step):
 		return &""
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "shade"])

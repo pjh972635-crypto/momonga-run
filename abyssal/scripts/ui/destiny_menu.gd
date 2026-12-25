@@ -26,6 +26,12 @@ func _fill() -> void:
 	_row.custom_minimum_size.y = FateCard.BOX.y + 10
 	_show_myths()
 	_again = add_button("", again)
+	# 다음에 열릴 운명. 이 판에서 무엇을 해 볼지가 하나 더 생긴다.
+	if Run.open_fates.size() < Destiny.TABLE.size():
+		for id in Unlocks.nearest(1, Profile.class_id, Unlocks.FATES.keys()):
+			var next := UiStyle.row(column, 0)
+			next.alignment = BoxContainer.ALIGNMENT_CENTER
+			next.add_child(UnlockRow.make(id, 620.0, FateCard.font(17)))
 	_lay()
 
 
@@ -44,10 +50,10 @@ func _show_myths() -> void:
 
 func _lay() -> void:
 	# 둘이 내려가면 저마다 다른 셋을 본다.
-	offer = Destiny.offer(Run.run_seed, tries + (100 if Coop.follows() else 0), 3 + Run.more_fates)
+	offer = Destiny.offer(Run.run_seed, tries + (100 if Coop.follows() else 0), 3 + Run.more_fates, Run.open_fates, offer)
 	UiStyle.clear(_row)
 	for i in offer.size():
-		var card := _card(offer[i], i)
+		var card := face(offer[i], pick.bind(offer[i]), i)
 		_row.add_child(card)
 		card.modulate.a = 0.0
 		card.scale = Vector2(0.0, 1.0)
@@ -62,10 +68,11 @@ func _lay() -> void:
 	_again.disabled = tries > 0
 
 
-func _card(id: StringName, index: int) -> Button:
+## 운명 한 장의 얼굴. 도감도 이것을 쓴다. index가 0 이상이면 누를 숫자를 적는다.
+static func face(id: StringName, action: Callable, index := -1) -> Button:
 	var fate: Dictionary = Destiny.TABLE[id]
 	var tone: Color = fate.color
-	var card := UiStyle.button("", pick.bind(id))
+	var card := UiStyle.button("", action)
 	card.custom_minimum_size = FateCard.BOX
 	card.set_meta(&"id", id)
 	UiStyle.paint(card, Color(tone.r * 0.1, tone.g * 0.1, tone.b * 0.12, 0.97), tone.darkened(0.15), 16.0)
@@ -94,7 +101,7 @@ func _card(id: StringName, index: int) -> Button:
 		text.custom_minimum_size.x = FateCard.BOX.x - 64.0
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(text)
-	if not Controls.touch:
+	if index >= 0 and not Controls.touch:
 		box.add_child(UiStyle.label("[%d]" % (index + 1), UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM))
 	var won: int = Profile.descent_record().get("fate:" + String(id), 0)
 	if won:

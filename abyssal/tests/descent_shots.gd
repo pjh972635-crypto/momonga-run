@@ -15,6 +15,8 @@ func _ready() -> void:
 	Profile.reset(StringName(_env("CLASS", "knight")))
 	Profile.coached = true
 	Profile.descent = {_env("CLASS", "knight"): {"runs": 7, "wins": 2, "best": 16, "time": 912, "fate:gambler": 1, "fate:clover": 1}}
+	if OS.has_environment("DONE"):
+		Profile.totals = {"draws": 30, "forges": 9, "jackpots": 3, "bets": 6, "bets_won": 4, "bets_lost": 2, "redraws": 5}
 	DungeonStage.forced_seed = int(_env("SEED", "11"))
 	(func() -> void:
 		get_tree().current_scene = null
@@ -195,12 +197,16 @@ func _take(what: String) -> void:
 			for boon: BoonData in Database.table("boons").values():
 				if not boon.relic and (not boon.classes or boon.classes.has(Profile.class_id)) and Run.boons.size() < 19 and hash(boon.id) % 4 == 0:
 					Run.add_boon(boon.id)
-			Run.stats.merge({"rooms": 16, "rooms_total": 16, "kills": 162, "time": 874.0, "best_hit": 1432.0, "share": {"combo": 4100.0, "skill": 7300.0, "card": 6100.0, "status": 2300.0, "other": 700.0}, "cards": {"l_star": 2900.0, "l_ninth": 1800.0}}, true)
+			Run.stats.merge({"rooms": 16, "rooms_total": 16, "kills": 162, "time": 874.0, "best_hit": 1432.0, "share": {"combo": 4100.0, "skill": 7300.0, "card": 6100.0, "status": 2300.0, "other": 700.0}, "cards": {"l_star": 2900.0, "l_ninth": 1800.0}, "trail": [4, 22, 11, 9, 51, 3, 18, 33, 12, 46, 8, 12, 60, 19, 88, 41]}, true)
 			Run.fortune.tally.merge({"draws": 36, "jackpots": 6, "forges": 14, "bets": 5, "bets_won": 3, "moment": "밀린 셈을 걸어 멈춘 시간을 얻었다  (18%)", "moment_tier": 4}, true)
 			Run.gold = 2210
 			for i in 7:
 				Run.add_item(ItemFactory.roll(Run.rng, 1.0, 1, &"grove"))
 			var lost := _env("LOST", "0") == "1"
+			Run.daily = _env("DAY", "")
+			if lost:
+				Run.stats.trail.resize(11)
+				Run.stats.rooms = 11
 			if lost:
 				Run.stats.slayer = "먹빛 수호자가 쏘아 보낸 것에"
 			_stage.won = not lost

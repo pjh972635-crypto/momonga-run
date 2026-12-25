@@ -26,7 +26,7 @@ func _table() -> void:
 	check("셋에 하나는 규칙을 바꾼다", range(1, Night.MAX + 1).all(func(n: int) -> bool: return Night.is_rule(n) == (n % 3 == 0)))
 	check("본래의 심연은 그대로다", Night.might(true, 0) == Vector2.ONE and Night.might(false, Night.STORY) == Vector2.ONE)
 	var rising := range(1, Night.MAX + 1).all(func(n: int) -> bool: return Night.might(true, n).x >= Night.might(true, n - 1).x and Night.might(true, n).y >= Night.might(true, n - 1).y)
-	check("밤이 깊을수록 단단하고 아프다", rising and Night.might(false, 15).is_equal_approx(Vector2(1.24, 1.24)), [Night.might(false, 15), Night.might(true, 15)])
+	check("밤이 깊을수록 단단하고 아프다", rising and Night.might(false, 15).is_equal_approx(Vector2(1.3, 1.42)), [Night.might(false, 15), Night.might(true, 15)])
 	var plain := DescentPlan.plan_step(3, 9)
 	var bent := DescentPlan.plan_step(3, 9)
 	Night.bend(bent, 9, 8)

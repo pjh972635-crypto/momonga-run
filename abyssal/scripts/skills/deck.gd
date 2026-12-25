@@ -6,9 +6,12 @@ class_name Deck
 const SHARE: Array[float] = [1.0, 1.0, 0.6, 0.55, 0.5]
 
 
-## 이 판에 없는 증강: 이름 -> true
-static func missing(run_seed: int) -> Dictionary[StringName, bool]:
+## 이 판에 없는 증강: 이름 -> true. 아직 잠긴 것(sealed)은 섞이지 않고, 그만큼 다른 카드가 남아 덱의 크기는 줄지 않는다.
+static func missing(run_seed: int, sealed: Dictionary[StringName, bool] = {}) -> Dictionary[StringName, bool]:
 	var out: Dictionary[StringName, bool] = {}
+	for id in sealed:
+		if Database.boon(id):
+			out[id] = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "deck"])
 	var tied: Array[BoonData] = []
@@ -19,7 +22,9 @@ static func missing(run_seed: int) -> Dictionary[StringName, bool]:
 				# 다른 증강이 있어야 쓸모 있는 것은 그 증강을 따라간다.
 				(tied if boon.requires else shelf).append(boon)
 		shelf.sort_custom(func(a: BoonData, b: BoonData) -> bool: return String(a.id) < String(b.id))
-		for i in shelf.size() - ceili(shelf.size() * SHARE[tier]):
+		var left := ceili(shelf.size() * SHARE[tier])
+		shelf.assign(shelf.filter(func(b: BoonData) -> bool: return not out.has(b.id)))
+		for i in shelf.size() - left:
 			out[shelf.pop_at(rng.randi() % shelf.size()).id] = true
 	for boon in tied:
 		for other in out.keys():

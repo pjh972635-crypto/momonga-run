@@ -18,6 +18,8 @@ func _ready() -> void:
 	_build()
 	_bake()
 	player = PLAYER_SCENE.instantiate()
+	if Run.daily == "" or not Run.active:
+		Profile.take_back()
 	player.class_data = Database.player_class(Profile.class_id)
 	player.position = _start_position()
 	add_child(player)

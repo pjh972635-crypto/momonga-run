@@ -3,6 +3,8 @@ extends Modal
 ## 내려가기 전: 어느 밤에 내려갈지 고른다. 밤마다 하나씩 더 어려워지고, 이기면 다음 밤이 열린다.
 
 signal chosen()
+## 오늘의 판으로 간다.
+signal turned_daily()
 
 const LEFT := Vector2(470, 700)
 const RIGHT := Vector2(800, 700)
@@ -38,6 +40,10 @@ func _fill() -> void:
 	var go := UiStyle.primary(UiStyle.button("내려간다", leave))
 	go.custom_minimum_size = Vector2(300, 62)
 	buttons.add_child(go)
+	if not pair:
+		var today := UiStyle.button("오늘의 판  %s" % ("이어서" if Bookmark.exists(true) else "·  %s" % ("끝까지" if Daily.record(Daily.today()).won else "%d걸음" % Daily.record(Daily.today()).step) if Daily.record(Daily.today()) else ""), _turn_daily)
+		today.name = "Today"
+		buttons.add_child(today)
 	buttons.add_child(UiStyle.button("돌아가기", close))
 	go.grab_focus.call_deferred()
 	pick(picked)
@@ -150,6 +156,11 @@ func pick(night: int) -> void:
 		_paint_row(row, row.get_meta(&"night"))
 	if _slide:
 		_slide.set_deferred(&"scroll_vertical", maxi(0, picked - 4) * 94)
+
+
+func _turn_daily() -> void:
+	close()
+	turned_daily.emit()
 
 
 func leave() -> void:

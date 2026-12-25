@@ -465,6 +465,15 @@ func _ask_night(then: Callable, pair: bool) -> void:
 	var menu := NightMenu.new()
 	menu.pair = pair
 	menu.chosen.connect(then)
+	menu.turned_daily.connect(open_daily)
+	ui.show_modal(menu)
+
+
+func open_daily() -> void:
+	var menu := DailyMenu.new()
+	menu.chosen.connect(func() -> void:
+		await leap()
+		Router.go(Router.DESCENT))
 	ui.show_modal(menu)
 
 

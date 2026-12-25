@@ -6,10 +6,13 @@ const BOX := Vector2(150, 166)
 
 var tone := Color.WHITE
 var rim := CardBook.Rim.NONE
+## 아직 열리지 않아 뽑기판에 나오지 않는 카드
+var sealed := false
 
 
-static func make(icon: Texture2D, title: String, color: Color, mark: CardBook.Rim, on: bool, action: Callable) -> SmallCard:
+static func make(icon: Texture2D, title: String, color: Color, mark: CardBook.Rim, on: bool, action: Callable, locked := false) -> SmallCard:
 	var node := SmallCard.new()
+	node.sealed = locked
 	node.tone = color
 	node.rim = mark
 	node.custom_minimum_size = BOX
@@ -42,6 +45,9 @@ static func make(icon: Texture2D, title: String, color: Color, mark: CardBook.Ri
 func _draw_top(top: Control) -> void:
 	if rim == CardBook.Rim.NONE:
 		var middle := BOX * 0.5
+		if sealed:
+			top.draw_texture_rect(Unlocks.LOCK, Rect2(middle - Vector2(27, 27), Vector2(54, 54)), false, Color(tone.lerp(UiStyle.TEXT_DIM, 0.55), 0.8))
+			return
 		for i in 4:
 			var reach := Vector2(44.0 - i * 10.0, 58.0 - i * 13.0)
 			top.draw_polyline(PackedVector2Array([middle - Vector2(0, reach.y), middle + Vector2(reach.x, 0), middle + Vector2(0, reach.y), middle - Vector2(reach.x, 0), middle - Vector2(0, reach.y)]), Color(tone.darkened(0.3), 0.3 + 0.1 * i), 1.4, true)

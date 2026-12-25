@@ -32,9 +32,12 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"descents": return Profile.descent_runs()
 		&"descent_wins": return Profile.descent_wins()
 		&"depth": return Profile.descent_depth()
+		&"class_depth": return Profile.descent_record(target).get("best", 0)
 		&"fates": return Profile.fates_won()
 		&"cards": return CardBook.count(CardBook.Rim.SEEN)
+		&"silver": return CardBook.count(CardBook.Rim.SILVER)
 		&"gilded": return CardBook.count(CardBook.Rim.GOLD)
+		&"legends": return CardBook.all().filter(func(b: BoonData) -> bool: return b.tier >= BoonData.Tier.LEGENDARY and Profile.cards.has(String(b.id))).size()
 		&"vow_best": return Profile.vow_best.values().max() if Profile.vow_best else 0
 		&"drafts": return Database.table("enemies").values().filter(func(e: EnemyData) -> bool: return e.sketch and Profile.codex.has(String(e.id))).size()
 		&"vow_regions": return Profile.vow_best.size()
@@ -64,9 +67,16 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"descents": return "심연으로 %d번 뛰어내리기" % amount
 		&"descent_wins": return "끝의 목소리를 %d번 이기기" % amount
 		&"depth": return "한 판에 %d걸음 내려가기" % amount
+		&"class_depth": return "%s %d걸음 내려가기" % [UiStyle.toward(Database.player_class(target).display_name), amount]
 		&"fates": return "운명 %d가지로 이기기" % amount
 		&"cards": return "패첩에 카드 %d장 모으기" % amount
+		&"silver": return "은테 두른 카드 %d장" % amount
 		&"gilded": return "금테 두른 카드 %d장" % amount
+		&"legends": return "전설과 신화 %d가지 가져 보기" % amount
+		&"draws": return "%d번 뽑기" % amount
+		&"redraws": return "주사위를 %d번 굴리기" % amount
+		&"bets": return "걸기 %d번" % amount
+		&"bets_lost": return "걸다가 %d번 깨지기" % amount
 		&"jackpots": return "같은 색 셋을 %d번 펴기" % amount
 		&"bets_won": return "걸기에서 %d번 이기기" % amount
 		&"forges": return "능력을 %d번 합치기" % amount

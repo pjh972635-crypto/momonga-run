@@ -34,6 +34,8 @@ var more_fates := 0
 var difficulty := 1
 ## 이어지는 한 판의 밤 (Night). 다른 탐험에서는 0이다.
 var night := 0
+## 오늘의 판이면 그 날짜. 여느 판에서는 비어 있다.
+var daily := ""
 ## 다음 탐험에서 갈 지역. 야영지의 지도에서 고른다.
 var region_id: StringName = &"crypt"
 var run_seed := 0
@@ -61,6 +63,9 @@ var best_before := 0
 
 var _open_before: Array[StringName] = []
 var _done_before: Array[StringName] = []
+## 판을 시작할 때 잠겨 있던 것과 고를 수 있던 운명. 판이 도는 동안에는 바뀌지 않는다.
+var _sealed_before: Dictionary[StringName, bool] = {}
+var open_fates: Array[StringName] = []
 
 
 ## 직업 이야기의 첫 무대인가. 탐험으로 세지 않는다.
@@ -81,7 +86,9 @@ func begin(new_seed := 0, plan := {}) -> void:
 	difficulty = 1 if is_endless() else clampi(plan.get("difficulty", Profile.difficulty), 0, DIFFICULTIES.size() - 1)
 	night = 0
 	if is_descent():
-		set_night(plan.get("night", Profile.night_now(shared)))
+		set_night(Daily.night_of(daily) if daily else plan.get("night", Profile.night_now(shared)))
+	else:
+		daily = ""
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
@@ -95,7 +102,11 @@ func begin(new_seed := 0, plan := {}) -> void:
 	destiny = &""
 	more_fates = 0
 	fortune = Fortune.new()
-	fortune.absent = Deck.missing(run_seed)
+	_sealed_before = Unlocks.sealed()
+	open_fates = Unlocks.fates()
+	# 오늘의 판은 누구에게나 같아야 하므로 잠긴 카드도 섞는다.
+	var none: Dictionary[StringName, bool] = {}
+	fortune.absent = Deck.missing(run_seed, none if daily else _sealed_before)
 	fortune.drew.connect(_grow)
 	fortune.hit_jackpot.connect(Coop.on_jackpot)
 	if vows.has(&"narrow"):
@@ -107,7 +118,7 @@ func begin(new_seed := 0, plan := {}) -> void:
 	pacts.clear()
 	income = {}
 	materials = {}
-	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0, "trials": 0, "counters": 0, "share": {}, "cards": {}}
+	stats = {"kills": 0, "damage_taken": 0.0, "parries": 0, "time": 0.0, "best_hit": 0.0, "rooms": 0, "rooms_total": 0, "secrets": 0, "events": 0, "specials": 0, "flawless": 0, "trials": 0, "counters": 0, "share": {}, "cards": {}, "trail": []}
 	best_before = Profile.best_wave(Profile.class_id)
 	_open_before = CosmeticData.unlocked_ids()
 	_done_before = _done_goals()
@@ -254,15 +265,18 @@ func finish(victory: bool) -> Dictionary:
 	var record := is_endless() and wave > best_before
 	var first := false
 	var opened := 0
+	var official := false
 	if is_endless():
 		Profile.record_endless(wave, int(stats.kills), int(stats.time))
 	if is_descent():
 		first = victory and Profile.descent_record().get("wins", 0) == 0
 		var before := Profile.open_night(shared)
-		record = Profile.record_descent(wave, int(stats.time), victory, destiny, Profile.class_id, Night.STORY if difficulty == 0 else night, shared)
+		record = Profile.record_descent(wave, int(stats.time), victory, destiny, Profile.class_id, Night.STORY if difficulty == 0 or daily else night, shared)
 		opened = Profile.open_night(shared) if Profile.open_night(shared) > before else 0
 		if not shared:
-			Bookmark.clear()
+			Bookmark.clear(daily != "")
+		if daily:
+			official = Daily.settle(daily, wave, victory, int(stats.time), fortune.tally, stats.trail)
 	if victory and not is_endless():
 		Profile.wins += 1
 		if not is_descent():
@@ -277,9 +291,11 @@ func finish(victory: bool) -> Dictionary:
 	for key: String in ["secrets", "events", "parries", "specials", "flawless", "trials", "counters"]:
 		if stats[key]:
 			Profile.tally(key, int(stats[key]))
-	for key: String in ["jackpots", "bets_won", "forges"]:
+	for key: String in ["draws", "redraws", "jackpots", "bets", "bets_won", "forges"]:
 		if fortune.tally[key]:
 			Profile.tally(key, int(fortune.tally[key]))
+	if fortune.tally.bets > fortune.tally.bets_won:
+		Profile.tally("bets_lost", int(fortune.tally.bets - fortune.tally.bets_won))
 	var held := {}
 	for id in boons:
 		held[String(id)] = true
@@ -291,4 +307,5 @@ func finish(victory: bool) -> Dictionary:
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"cards": fresh, "looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "night": night, "opened": opened, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}
+	var unsealed := _sealed_before.keys().filter(Unlocks.is_open)
+	return {"cards": fresh, "unsealed": unsealed, "daily": daily, "official": official, "looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "night": night, "opened": opened, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() or is_descent() else 0, "record": record, "first": first, "destiny": destiny, "boons": boons.duplicate(), "vow": Vow.weight(), "vow_shards": reward}

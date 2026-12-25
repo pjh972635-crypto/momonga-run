@@ -20,15 +20,26 @@ const PACT_HEALTH := 0.3
 const PACT_MEND := 0.5
 
 
-## 시드가 정하는 셋. 같은 판이면 같은 셋이 놓인다.
-static func offer(run_seed: int, salt := 0, count := 3) -> Array[StringName]:
+## 시드가 정하는 셋. 같은 판이면 같은 셋이 놓인다. among은 고를 수 있는 운명, seen은 방금 본 것이라 뒤로 민다.
+static func offer(run_seed: int, salt := 0, count := 3, among: Array[StringName] = [], seen: Array[StringName] = []) -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "destiny", salt])
-	var left := TABLE.keys()
+	var left: Array = among.duplicate() if among else TABLE.keys()
 	var three: Array[StringName] = []
-	while three.size() < count:
-		three.append(left.pop_at(rng.randi() % left.size()))
+	while three.size() < count and left:
+		var fresh := left.filter(func(id: StringName) -> bool: return not seen.has(id))
+		var next: StringName = fresh[rng.randi() % fresh.size()] if fresh else left[rng.randi() % left.size()]
+		left.erase(next)
+		three.append(next)
 	return three
+
+
+## 이 운명으로 이긴 횟수. 직업을 가리지 않는다.
+static func wins(id: StringName) -> int:
+	var sum := 0
+	for one: Dictionary in Profile.descent.values():
+		sum += int(one.get("fate:" + String(id), 0))
+	return sum
 
 
 static func apply(id: StringName, player: Player) -> void:

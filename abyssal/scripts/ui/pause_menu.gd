@@ -94,13 +94,13 @@ func _synergy(box: Control, icon: Texture2D, title: String, note: String, color:
 ## 이어지는 한 판은 걸음마다 적혀 있다. 잃는 것 없이 나갔다가 이어서 할 수 있다.
 func _can_rest() -> bool:
 	var stage := get_tree().current_scene as DescentStage
-	return stage != null and Run.active and not Run.shared and Bookmark.exists()
+	return stage != null and Run.active and not Run.shared and Bookmark.exists(Run.daily != "")
 
 
 func _rest() -> void:
 	clear_column()
 	column.add_child(UiStyle.label("쉬었다 갈까", UiStyle.HEAD_FONT, 50))
-	column.add_child(UiStyle.label("여기까지 온 길은 적혀 있다. 첫 화면에서 이어서 내려갈 수 있다." + ("\n싸우던 중이면 이 싸움의 처음부터 다시 한다." if get_tree().current_scene.in_combat else ""), UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
+	column.add_child(UiStyle.label("여기까지 온 길은 적혀 있다. %s" % ("오늘 안에 '오늘의 판'에서 이어서 내려갈 수 있다." if Run.daily else "첫 화면에서 이어서 내려갈 수 있다.") + ("\n싸우던 중이면 이 싸움의 처음부터 다시 한다." if get_tree().current_scene.in_combat else ""), UiStyle.BODY_FONT, 21, UiStyle.TEXT_DIM))
 	column.add_child(UiStyle.gap(16))
 	add_button("돌아가기", _fill, true)
 	add_button("나가기", func() -> void:

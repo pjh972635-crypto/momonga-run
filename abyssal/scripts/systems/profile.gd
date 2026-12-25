@@ -33,6 +33,11 @@ var relics_found: Array[String] = []
 ## 한 번이라도 얻은 방어구. 세트 도감에 쓴다.
 var gear_found: Array[String] = []
 ## 업적용 누적 횟수: secrets, events, parries, specials, dismantled, upgrades, flawless
+## 오늘의 판: 날짜 -> 그날의 첫 판. 하다 만 판의 책갈피. 직업을 빌려 입는 동안 본래의 직업
+var daily: Dictionary = {}
+var day_page := ""
+var own_class := ""
+var _fair := {}
 var totals: Dictionary = {}
 ## 보상을 받은 의뢰 id
 var claimed: Array[String] = []
@@ -101,6 +106,9 @@ func reset(first_class: StringName = &"knight") -> void:
 	cards = {}
 	descent = {}
 	bookmark = ""
+	day_page = ""
+	daily = {}
+	own_class = ""
 	shards = 0
 	materials = {}
 	coached = false
@@ -128,6 +136,41 @@ func select_class(id: StringName) -> void:
 	changed.emit()
 
 
+## 오늘의 판: 정해진 직업을 잠깐 빌려 입는다. 끝나면 take_back으로 본래의 직업으로 돌아온다.
+func lend(id: StringName) -> void:
+	if own_class == "":
+		own_class = String(class_id)
+	select_class(id)
+
+
+func take_back() -> void:
+	if own_class == "":
+		return
+	var back := StringName(own_class)
+	own_class = ""
+	select_class(back)
+	save()
+
+
+## 겨루는 데 쓰는 장비. 오늘의 판에서는 누구나 그 직업의 처음 장비로 겨룬다.
+func wielded() -> Dictionary:
+	if not (Run.active and Run.daily):
+		return equipped
+	if _fair.get("class") != class_id:
+		_fair = {"class": class_id, "kit": start_kit(class_id)}
+	return _fair.kit
+
+
+## 그 직업의 처음 장비. 언제 만들어도 똑같다.
+func start_kit(id: StringName) -> Dictionary:
+	var kit := {}
+	var rng := RandomNumberGenerator.new()
+	for base in Database.player_class(id).start_items:
+		rng.seed = hash(base)
+		kit[Database.item(base).slot] = ItemFactory.create(base, 0, rng)
+	return kit
+
+
 ## 처음 고른 직업에는 시작 장비를 준다.
 func _open_loadout() -> void:
 	if not loadouts.has(String(class_id)):
@@ -140,7 +183,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "cards": cards, "materials": materials, "coached": coached, "difficulty": difficulty, "night": night, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "day_page": day_page, "daily": daily, "own_class": own_class, "cards": cards, "materials": materials, "coached": coached, "difficulty": difficulty, "night": night, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -211,7 +254,10 @@ func _apply(data: Dictionary) -> bool:
 	var version := int(data.get("version", 0))
 	if version < 1 or version > VERSION:
 		return false
-	class_id = StringName(str(data.get("class", "knight")))
+	# 오늘의 판을 하다가 꺼졌으면 빌려 입은 직업을 벗고 본래의 직업으로 돌아온다.
+	var own := str(data.get("own_class", ""))
+	own_class = ""
+	class_id = StringName(own if own else str(data.get("class", "knight")))
 	if Database.player_class(class_id) == null:
 		class_id = &"knight"
 	gold = int(data.get("gold", 0))
@@ -268,6 +314,17 @@ func _apply(data: Dictionary) -> bool:
 	for owner_class: String in records:
 		endless[owner_class] = _ints(_map(records[owner_class]))
 	bookmark = str(data.get("bookmark", ""))
+	day_page = str(data.get("day_page", ""))
+	daily = {}
+	var days := _map(data.get("daily"))
+	for day: String in days:
+		var one := _map(days[day]).duplicate()
+		var trail := _list(one.get("trail")).map(func(lost: Variant) -> int: return int(lost) if lost is float or lost is int else 0)
+		one.erase("trail")
+		daily[day] = _ints(one)
+		for key: String in ["step", "won", "time", "draws", "jackpots", "best"]:
+			daily[day].get_or_add(key, 0)
+		daily[day].trail = trail
 	descent = {}
 	var journeys := _map(data.get("descent"))
 	for owner_class: String in journeys:
@@ -284,6 +341,10 @@ func _apply(data: Dictionary) -> bool:
 	var pack := _map(data.get("cards"))
 	for key: String in pack:
 		cards[key] = _ints(_map(pack[key]))
+	# 뽑은 횟수를 세기 전의 저장본: 패첩에 적힌 판 수만큼은 뽑은 것이다.
+	if not totals.has("draws") and cards:
+		totals.draws = cards.values().reduce(func(sum: int, one: Dictionary) -> int: return sum + int(one.get("runs", 0)), 0)
+		totals.bets = totals.get("bets_won", 0)
 	looks = {}
 	var saved_looks: Dictionary = _map(data.get("looks"))
 	for owner_class: String in saved_looks:
@@ -627,9 +688,12 @@ func record_kill(enemy_id: StringName) -> void:
 ## 장비와 숙련도에서 오는 능력치 합.
 func permanent_mods() -> Dictionary:
 	var total := {}
-	for slot: String in equipped:
-		Stats.merge(total, ItemFactory.mods(equipped[slot]))
-	Stats.merge(total, SetData.mods_of(equipped))
+	var kit := wielded()
+	for slot: String in kit:
+		Stats.merge(total, ItemFactory.mods(kit[slot]))
+	Stats.merge(total, SetData.mods_of(kit))
+	if kit != equipped:
+		return total
 	var rank := mastery_level() - 1
 	Stats.merge(total, {&"max_health": 4.0, &"attack": 0.5}, rank)
 	return total

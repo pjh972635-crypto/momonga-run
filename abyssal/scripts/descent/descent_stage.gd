@@ -39,6 +39,7 @@ var _told_step := 0
 var _will := []
 var _willed := 0.0
 var _flipping := false
+var _hurt_from := 0.0
 ## 이 걸음에 홀로 겨루는 그늘
 var foil: Foil
 ## 지금 선 문들 가운데 그늘의 문이 있으면 누구의 그늘인가
@@ -48,7 +49,13 @@ var _shade: StringName = &""
 func _build() -> void:
 	Run.region_id = Run.DESCENT
 	shared = Coop.wants_run()
-	_page = Bookmark.read() if resume and not shared else {}
+	Run.daily = "" if shared else Daily.next
+	Daily.next = ""
+	if Run.daily:
+		Profile.lend(Daily.class_of(Run.daily))
+	else:
+		Profile.take_back()
+	_page = Bookmark.read(Run.daily != "") if resume and not shared else {}
 	resume = false
 	if _page:
 		_reopen()
@@ -59,8 +66,9 @@ func _build() -> void:
 			# 같은 길이라도 능력과 전리품은 저마다 다르게 나온다.
 			Run.rng.seed ^= 0x3a7e
 	else:
-		Run.begin(forced_seed)
-	Angling.unpack()
+		Run.begin(Daily.seed_of(Run.daily) if Run.daily else forced_seed)
+	if Run.daily == "":
+		Angling.unpack()
 	wave = first_step - 1
 	_spoils = 0.25
 	_loot_rng.seed = Run.run_seed ^ (0x6b0f1 if Coop.wants_run() and not Coop.hosting else 0x10075)
@@ -170,6 +178,9 @@ func _narrate() -> void:
 
 
 func tell(moment: String) -> bool:
+	# 빌려 입은 직업의 이야기는 그 직업으로 내려갈 때 듣는다.
+	if Run.daily:
+		return false
 	var story := StoryData.of(Profile.class_id)
 	var scene := "%s.%s" % [region.id, moment]
 	if story == null or not story.has_scene(scene) or Profile.has_seen("down." + scene) or Profile.has_seen("%s.won" % region.id):
@@ -228,6 +239,11 @@ func _wait(delta: float) -> void:
 ## 판의 첫머리: 운명을 고르고, 첫 장을 공짜로 뽑는다.
 func _begin() -> void:
 	_begun = true
+	if Run.daily:
+		var fate := Daily.destiny_of(Run.daily)
+		ui.hud.show_banner("오늘의 운명   " + Destiny.TABLE[fate].name, "%s. %s" % [Destiny.TABLE[fate].gain, Destiny.TABLE[fate].cost])
+		_take_destiny(fate)
+		return
 	if forced_destiny == &"none" or Profile.descent_runs() == 0 and Run.more_fates == 0 and forced_destiny == &"":
 		# 처음 온 이에게는 본래의 규칙부터 보여 준다.
 		Night.settle(Run.fortune)
@@ -250,6 +266,11 @@ func _take_destiny(id: StringName) -> void:
 	if Coop.is_on():
 		Coop.tell("fate", [String(id)])
 	Bookmark.write(self, false)
+
+
+func _begin_wave() -> void:
+	_hurt_from = Run.stats.damage_taken
+	super()
 
 
 func _herald() -> void:
@@ -289,6 +310,8 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	in_combat = false
 	Run.stats.rooms = wave
 	Run.stats.rooms_total = maxi(DescentPlan.LAST, wave)
+	# 걸음마다 최대 체력의 몇 %를 잃었는가.
+	Run.stats.trail.append(roundi((Run.stats.damage_taken - _hurt_from) * 100.0 / player.max_health))
 	Run.fortune.waiting = false
 	Run.add_gold(10 + wave * 3, "걸음")
 	if player.is_dead:

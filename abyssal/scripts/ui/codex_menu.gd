@@ -17,6 +17,7 @@ static var kit := &"crypt"
 ## 보고 있던 카드 묶음과 카드. 묶음이 비어 있으면 지금 직업의 것
 static var bundle := &""
 static var picked := ""
+const DESTINY := &"destiny"
 
 
 func _init() -> void:
@@ -163,10 +164,16 @@ func _cards(_host: Control) -> void:
 			picked = ""})
 	for data in ClassMenu.ordered():
 		add.call(data.id, data.display_name, data.builds[0].icon, data.power_color.lightened(0.15))
+	entries.append({"name": "운명", "icon": preload("res://assets/icons/dice.svg"), "color": Color(0.9, 0.92, 1.0), "on": bundle == DESTINY, "hot": Unlocks.fates().size() == Destiny.TABLE.size(), "note": "%d / %d" % [Unlocks.fates().size(), Destiny.TABLE.size()], "pick": func() -> void:
+		bundle = DESTINY
+		picked = ""})
 	add.call(&"common", "모든 직업", GROUP_ICONS.battle, UiStyle.TEXT)
 	add.call(&"fate", ClassData.LUCK.display_name, ClassData.LUCK.icon, UiStyle.GOLD)
 	add.call(&"pair", "둘이서", preload("res://assets/icons/hearts.svg"), Color(0.6, 0.85, 1.0))
 	var box := _side_list(entries, UiStyle.GOLD_DIM, 47.0)
+	if bundle == DESTINY:
+		_fates(box)
+		return
 	var whose := Database.player_class(bundle)
 	var pack := CardBook.of(bundle)
 	var fusions := FusionData.of(bundle) if whose else ([] as Array[FusionData])
@@ -187,10 +194,40 @@ func _cards(_host: Control) -> void:
 		var known := keys.filter(func(k: String) -> bool: return Profile.cards.has(k))
 		picked = known.back() if known else keys[0]
 	for boon in pack:
-		grid.add_child(SmallCard.make(boon.icon, boon.display_name, boon.color(), CardBook.rim(String(boon.id)), picked == String(boon.id), _look_at.bind(String(boon.id))))
+		grid.add_child(SmallCard.make(boon.icon, boon.display_name, boon.color(), CardBook.rim(String(boon.id)), picked == String(boon.id), _look_at.bind(String(boon.id)), not Unlocks.is_open(boon.id)))
 	for fusion in fusions:
 		grid.add_child(SmallCard.make(fusion.icon, fusion.display_name, fusion.color, CardBook.rim(CardBook.fusion_key(fusion)), picked == CardBook.fusion_key(fusion), _look_at.bind(CardBook.fusion_key(fusion))))
 	_card_side(UiStyle.column(row, 380, 10), whose if whose else Database.player_class(Profile.class_id))
+
+
+## 운명 열둘. 잠긴 것도 무엇을 하는지는 보여 준다. 무엇을 열지 정하는 데 쓴다.
+func _fates(box: VBoxContainer) -> void:
+	var row := UiStyle.row(box, 26)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override(&"h_separation", 11)
+	grid.add_theme_constant_override(&"v_separation", 11)
+	UiStyle.scroll(row, Vector2(816, 730)).add_child(grid)
+	if not Destiny.TABLE.has(StringName(picked)):
+		picked = String(Unlocks.fates()[0])
+	for id: StringName in Destiny.TABLE:
+		var open := Unlocks.is_open(id)
+		var fate: Dictionary = Destiny.TABLE[id]
+		grid.add_child(SmallCard.make(fate.icon, fate.name, fate.color, CardBook.Rim.NONE if not open else CardBook.Rim.GOLD if Destiny.wins(id) else CardBook.Rim.SEEN, picked == String(id), _look_at.bind(String(id)), not open))
+	var side := UiStyle.column(row, 380, 12)
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	var id := StringName(picked)
+	var card := DestinyMenu.face(id, Callable())
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.focus_mode = Control.FOCUS_NONE
+	side.add_child(card)
+	if Unlocks.is_open(id):
+		var won := Destiny.wins(id)
+		side.add_child(UiStyle.label("이 운명으로 %d번 이겼다" % won if won else "이 운명으로 이기면 금테", UiStyle.BODY_FONT, 18, UiStyle.GOLD if won else UiStyle.TEXT_DIM))
+	else:
+		card.modulate = Color(0.62, 0.62, 0.68)
+		side.add_child(UnlockRow.make(id, 360.0, 17))
 
 
 func _look_at(key: String) -> void:
@@ -238,6 +275,9 @@ func _card_side(side: VBoxContainer, whose: ClassData) -> void:
 		var line := UiStyle.label(text, UiStyle.BODY_FONT, size, color)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		side.add_child(line)
+	if not known and not Unlocks.is_open(StringName(picked)):
+		side.add_child(UnlockRow.make(StringName(picked), 360.0, 17))
+		return
 	if not known:
 		note.call("아직 깨워 본 적이 없다" if picked.begins_with(CardBook.FUSION) else "둘이서 내려가야 나온다" if bundle == &"pair" else "아직 가져 본 적이 없다", UiStyle.TEXT_DIM)
 		return

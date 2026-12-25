@@ -178,10 +178,11 @@ func refresh_stats() -> void:
 	effects.clear()
 	skill_ranks.clear()
 	active_builds.clear()
-	sets.equip(SetData.complete(Profile.equipped))
+	var gear := Profile.wielded()
+	sets.equip(SetData.complete(gear))
 	fusions.clear()
-	for slot: String in Profile.equipped:
-		var effect: String = Profile.equipped[slot].effect
+	for slot: String in gear:
+		var effect: String = gear[slot].effect
 		if effect:
 			var id := Database.boon(effect).effect
 			effects[id] = effects.get(id, 0) + 1
@@ -205,7 +206,7 @@ func refresh_stats() -> void:
 			if fusion.is_awake(Run.boons):
 				fusions.append(fusion.id)
 	var walked := StoryData.resolve(class_data.id)
-	if walked > 0.0:
+	if walked > 0.0 and not (Run.active and Run.daily):
 		Stats.merge(mods, {&"attack_pct": walked, &"max_health": roundf(class_data.max_health * walked)})
 	for buff: Dictionary in buffs.values():
 		Stats.merge(mods, buff.mods)

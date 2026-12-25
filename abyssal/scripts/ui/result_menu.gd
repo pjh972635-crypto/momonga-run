@@ -33,6 +33,15 @@ func _fill() -> void:
 	Coop.went("result")
 	var back := UiStyle.button("야영지로 귀환", Router.go.bind(Router.HUB))
 	# 이어지는 한 판은 바로 다시 내려가는 것이 먼저다.
+	if result.get("daily", ""):
+		var share := UiStyle.primary(UiStyle.button("결과 복사", func() -> void: pass))
+		share.pressed.connect(func() -> void:
+			DailyMenu.copy(result.daily)
+			share.text = "복사했다")
+		buttons.add_child(share)
+		buttons.add_child(back)
+		share.grab_focus.call_deferred()
+		return
 	if result.region == Run.DESCENT and not Coop.is_linked():
 		var again := UiStyle.primary(UiStyle.button("%s으로 내려가기" % Night.title(result.opened) if result.opened else "다시 내려가기", _again))
 		buttons.add_child(again)
@@ -68,6 +77,10 @@ func _descent_line() -> void:
 		text += "   새로운 기록!"
 	else:
 		text += "   최고 %d걸음" % mine.get("best", 0)
+	if result.get("daily", ""):
+		text = "오늘의 판  %s   %d걸음   %s" % [Daily.title_of(result.daily), result.wave, "오늘의 기록이 되었다" if result.official else "오늘의 기록은 첫 판의 %d걸음" % Daily.record(result.daily).step]
+		if Daily.streak(result.daily) > 1:
+			text += "   %d일째 이어짐" % Daily.streak(result.daily)
 	var line := UiStyle.row(column, 30)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	if result.night or result.difficulty == 0:
@@ -179,8 +192,14 @@ func _tell_run() -> void:
 	left.add_child(UiStyle.rule())
 	_loot(left)
 	_stock(left)
+	_open_up(left, PANE.x - 50.0)
 	var right := UiStyle.card(both, PANE, border)
 	right.add_child(UiStyle.heading("어떤 판이었나"))
+	var trail: Array = result.stats.get("trail", [])
+	if trail:
+		var both_ends := UiStyle.row(right, 14)
+		both_ends.alignment = BoxContainer.ALIGNMENT_CENTER
+		both_ends.add_child(TrailStrip.create(trail, not result.victory, PANE.x - 60.0))
 	_shares(right)
 	_moment(right)
 	right.add_child(UiStyle.rule())
@@ -327,6 +346,22 @@ func _ease() -> void:
 		falls += 1
 	if falls >= 2:
 		column.add_child(UiStyle.label("야영지의 옛길에서 난이도를 '%s'로 낮출 수 있다. 얻은 것은 그대로 이어진다." % Run.DIFFICULTIES[0].name, UiStyle.BODY_FONT, 20, Color(0.7, 0.85, 1.0)))
+
+
+## 이번 판으로 열린 운명과 카드. 남는 자리에는 가장 가까워진 것을 적는다.
+func _open_up(board: Control, wide: float) -> void:
+	var opened: Array = result.get("unsealed", [])
+	var near := Unlocks.nearest(maxi(0, 2 - opened.size()), Profile.class_id)
+	if opened or near:
+		board.add_child(UiStyle.rule())
+	for id: StringName in opened.slice(0, 3):
+		board.add_child(UnlockRow.make(id, wide))
+	if opened.size() > 3:
+		board.add_child(UiStyle.label("그리고 " + ", ".join(opened.slice(3).map(Unlocks.title)), UiStyle.BODY_FONT, 18, UiStyle.GOLD))
+	for id in near:
+		board.add_child(UnlockRow.make(id, wide))
+	if opened:
+		get_tree().create_timer(0.5).timeout.connect(Sfx.play.bind(&"achievement", -6.0))
 
 
 ## 이번 탐험으로 새로 열린 외형과 끝낸 의뢰.
