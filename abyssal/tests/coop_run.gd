@@ -123,8 +123,9 @@ func _play(round: int) -> void:
 		if OS.has_environment("CUT") and _host and Coop.link and _clock - begun > _env("CUT", 0):
 			print("CUT@%.0f" % _clock)
 			Coop.link.shut("시험으로 끊었다")
-		if stage.ui.is_open() and stage.ui.modal is LevelUpMenu and randf() < 0.02:
-			stage.ui.modal.choose(randi() % maxi(1, stage.ui.modal.choices.size()))
+		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
+			if randf() < 0.05:
+				FateBot.step(stage.ui.modal)
 		elif stage.ui.is_open() and stage.ui.modal is EventMenu:
 			stage.ui.modal._pick(stage.event.options().filter(func(c: Dictionary) -> bool: return EventData.affordable(c)).pick_random())
 		if _step.frame >= next:
@@ -134,7 +135,7 @@ func _play(round: int) -> void:
 			_outcome = "TIMEOUT goal=%s at=%s state=%s combat=%s modal=%s cleared=%s rooms=%s" % [bot._next_goal(player), player.global_position, player.state, stage.in_combat, stage.ui.is_open(), stage.cleared.keys(), stage.combat_rooms.values().map(func(r: CombatRoom) -> String: return "%d:%d:%d/%d:%d" % [r.room.id, r.state, r._wave, r._waves.size(), r._members.size()])]
 		await get_tree().process_frame
 	var stats := Run.stats
-	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked()])
+	print("RESULT %s %s %s %s time=%.0f lv=%d kills=%d dmg=%.0f best=%.0f rooms=%d/%d gold=%d loot=%d trials=%d falls=%d rises=%d linked=%s draws=%d jackpots=%d gave=%d got=%d" % [OS.get_environment("ROLE"), Profile.class_id, Run.region_id, _outcome, stats.time, Run.level, stats.kills, stats.damage_taken, stats.best_hit, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), stats.trials, _falls, _rises, Coop.is_linked(), Run.fortune.tally.draws, Run.fortune.tally.jackpots, Run.fortune.tally.gave, Run.fortune.tally.got])
 	if not await _until(func() -> bool: return stage.ui.is_open() and stage.ui.modal is ResultMenu, 10.0):
 		_fail("정산 화면이 뜨지 않았다")
 		return

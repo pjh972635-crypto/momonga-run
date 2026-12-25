@@ -4,7 +4,7 @@ class_name Vow
 const TABLE := {
 	&"iron": {"name": "단단한 밤", "text": "적의 체력 +25%", "weight": 1, "icon": preload("res://assets/icons/abdominal-armor.svg"), "color": Color(0.75, 0.8, 0.95)},
 	&"drought": {"name": "마른 샘", "text": "받는 회복이 절반이 된다", "weight": 1, "icon": preload("res://assets/icons/droplets.svg"), "color": Color(0.9, 0.35, 0.5)},
-	&"narrow": {"name": "좁은 길", "text": "능력 선택지가 둘이 되고, 다시 뽑을 수 없다", "weight": 1, "icon": preload("res://assets/icons/funnel.svg"), "color": Color(0.6, 0.85, 1.0)},
+	&"narrow": {"name": "좁은 길", "text": "한 번에 두 장만 나오고, 다시 굴릴 수 없다. 잭팟도 없다", "weight": 1, "icon": preload("res://assets/icons/funnel.svg"), "color": Color(0.6, 0.85, 1.0)},
 	&"edge": {"name": "날 선 어둠", "text": "적의 공격 +30%", "weight": 2, "icon": preload("res://assets/icons/serrated-slash.svg"), "color": Color(1.0, 0.4, 0.3)},
 	&"haste": {"name": "급한 발", "text": "적이 20% 빠르고, 덜 쉰다", "weight": 2, "icon": preload("res://assets/icons/fire-dash.svg"), "color": Color(0.55, 1.0, 0.6)},
 	&"named": {"name": "이름난 적", "text": "전투방마다 특수 정예가 섞인다", "weight": 2, "icon": preload("res://assets/icons/horned-helm.svg"), "color": Color(0.9, 0.7, 1.0)},
@@ -18,12 +18,12 @@ const TABLE := {
 const GOLD := 0.08
 const LUCK := 0.06
 const SHARDS := 4
-## 무리가 하나 더 와도 레벨이 너무 앞서 가지 않게 한다.
-const MORE_XP := 0.72
+## 무리가 하나 더 와도 혼이 너무 앞서 가지 않게 한다.
+const MORE_SOULS := 0.72
 const BORROWED := 3
-## 깊은 부름: 두 곳의 배율 차이를 얼마나 얹는가. 얕은 곳은 방이 적어 능력이 덜 모이므로 경험치를 더 준다.
+## 깊은 부름: 두 곳의 배율 차이를 얼마나 얹는가. 얕은 곳은 방이 적어 혼이 덜 모이므로 혼을 더 준다.
 const CALL_SHARE := 1.0
-const CALL_XP := 1.3
+const CALL_SOULS := 1.3
 
 
 ## 내가 돌파한 가장 깊은 곳.

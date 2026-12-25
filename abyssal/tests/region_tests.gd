@@ -489,9 +489,9 @@ func test_events() -> void:
 	check("사건방에 제단이 있음", altar != null and _stage.event != null)
 	_stage.dungeon.reveal(room.id)
 	_player.global_position = room.center() + Vector3(3, 0, 0)
-	# 레벨업 창이 열려 멈추지 않게 전투 중으로 둔다.
+	# 뽑기 창이 열려 멈추지 않게 전투 중으로 둔다.
 	_stage.in_combat = true
-	Run.pending_choices = 0
+	Run.fortune = Fortune.new()
 	var count := 0
 	for data: EventData in Database.table("events").values():
 		if data.region and data.region != _region.id:
@@ -511,14 +511,14 @@ func test_events() -> void:
 				check("%s: 특수 정예 등장" % data.id, foes.size() > 0 and foes[0].affix != &"", [foes.size(), _stage.combat_rooms[room.id].state, get_tree().paused, _stage.ui.is_open(), _player.is_dead])
 				for foe in foes:
 					foe.collapse()
-				# 방이 정리되면 전투가 풀리므로 레벨업 창이 뜨지 않게 붙잡아 둔다.
+				# 방이 정리되면 전투가 풀리므로 뽑기 창이 뜨지 않게 붙잡아 둔다.
 				for i in 40:
 					_stage.in_combat = true
-					Run.pending_choices = 0
+					Run.fortune = Fortune.new()
 					await ticks(1)
 			elif not choice.has("label") or choice.size() > 3 or choice.keys().any(func(k: String) -> bool: return k not in ["label", "note", "say"]):
 				check("%s/%s 결과가 적용됨" % [data.id, choice.label], _event_state() != before or choice.has("odds") or choice.has("page"))
-			Run.pending_choices = 0
+			Run.fortune = Fortune.new()
 	check("사건 선택지를 모두 확인", count >= 6, count)
 	await _answers()
 	_stage.in_combat = true
@@ -572,11 +572,11 @@ func _answers() -> void:
 	check("고르면 말하고, 처음 한 번만 센다", _stage.ui.hud.subtitles.is_talking() and Profile.has_seen(own.own) and Profile.totals.get("answers") == 1)
 	AnswerData.remember(own)
 	check("같은 답은 다시 세지 않는다", Profile.totals.answers == 1 and Goals.progress(&"answers", &"") == 1)
-	Run.pending_choices = 0
+	Run.fortune = Fortune.new()
 
 
 func _event_state() -> Array:
-	return [Run.gold, snappedf(_player.health, 0.1), Run.pending_choices, Run.xp, Run.level, Run.pacts.size(), _stage.get_children().filter(func(n: Node) -> bool: return n is ItemDrop).size()]
+	return [Run.gold, snappedf(_player.health, 0.1), Run.fortune.free, Run.fortune.souls, Run.pacts.size(), _stage.get_children().filter(func(n: Node) -> bool: return n is ItemDrop).size()]
 
 
 # --- 몬스터 ---

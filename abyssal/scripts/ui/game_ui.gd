@@ -80,8 +80,20 @@ func open_pause() -> void:
 	show_modal(menu)
 
 
-func open_level_up() -> void:
-	show_modal(LevelUpMenu.new())
+func open_draw() -> void:
+	show_modal(DrawMenu.new())
+
+
+## 싸움이 없을 때는 언제든 뽑기판을 열 수 있다.
+func _ask_draw() -> void:
+	var stage := get_parent() as DungeonStage
+	if player.is_dead or stage == null or not Run.active:
+		return
+	if stage.in_combat:
+		Sfx.play(&"deny", -8.0)
+		Events.toast.emit("싸움이 끝나야 뽑을 수 있다", DrawMenu.CLOVER, UiStyle.TEXT_DIM)
+	else:
+		open_draw()
 
 
 func open_result(result: Dictionary) -> void:
@@ -107,6 +119,12 @@ func _input(event: InputEvent) -> void:
 			if not player.is_dead:
 				open_inventory()
 		elif modal is InventoryMenu:
+			modal.close()
+	elif event.is_action_pressed(&"draw") and Run.active:
+		get_viewport().set_input_as_handled()
+		if not is_open():
+			_ask_draw()
+		elif modal is DrawMenu:
 			modal.close()
 	elif event.is_action_pressed(&"map") and get_parent() is DungeonStage:
 		get_viewport().set_input_as_handled()

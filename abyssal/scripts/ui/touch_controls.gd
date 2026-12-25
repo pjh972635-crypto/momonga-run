@@ -100,6 +100,8 @@ func buttons() -> Dictionary[StringName, Vector3]:
 			result[StringName("skill_%d" % (i + 1))] = _around(corner, 2.0 + i * 25.0, 258.0 * k, 42.0 * k)
 	if _player.steed:
 		result[&"mount"] = _around(corner, 104.0, 258.0 * k, 38.0 * k)
+	if Run.active:
+		result[&"draw"] = Vector3(_insets.x + 62, _insets.y + 62, 44)
 	var top := Vector2(size.x - _insets.z - Hud.TOUCH_MAP.x - 62, _insets.y + 48)
 	result[&"pause"] = Vector3(top.x, top.y, 30)
 	result[&"inventory"] = Vector3(top.x - 76, top.y, 30)
@@ -146,7 +148,7 @@ func _press(index: int, pos: Vector2) -> void:
 	match id:
 		&"":
 			return
-		&"pause", &"inventory", &"map", &"mount":
+		&"pause", &"inventory", &"map", &"mount", &"draw":
 			_send(id)
 			return
 		&"interact":

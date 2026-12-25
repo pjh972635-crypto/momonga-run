@@ -40,7 +40,7 @@ var _hint_time := 16.0
 var _toasts: Array[Dictionary] = []
 ## 맞서고 있는 보스들: {boss, ghost}
 var _bosses: Array[Dictionary] = []
-var _xp := 0.0
+var _soul := 0.0
 var _place := ""
 ## 스킬이 막 준비된 순간의 번쩍임(0~1).
 var _flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 		return
 	_health = _player.health / _player.max_health
 	_health_ghost = maxf(_health, _health_ghost - delta * 0.35) if _hurt < 0.6 else _health_ghost
-	_xp = lerpf(_xp, float(Run.xp) / Run.xp_needed(), 1.0 - exp(-8.0 * delta))
+	_soul = lerpf(_soul, clampf(float(Run.fortune.souls) / maxi(Fate.draw_cost(Run.fortune.paid), 1), 0.0, 1.0), 1.0 - exp(-8.0 * delta))
 	for entry in _bosses:
 		if is_instance_valid(entry.boss):
 			entry.ghost = maxf(entry.boss.health / entry.boss.max_health, entry.ghost - delta * 0.2)
@@ -359,10 +359,14 @@ func _draw_vitals() -> void:
 	_draw_power(low + Vector2(0, stamina_size.y + 7))
 
 
-## 레벨 메달. 둘레의 푸른 고리가 다음 레벨까지의 경험치다. 거점에서는 숙련도를 보여준다.
+## 뽑기 메달. 둘레의 푸른 고리가 다음 뽑기까지 모은 혼이고, 가운데 수는 지금 뽑을 수 있는 횟수다. 거점에서는 숙련도를 보여준다.
 func _draw_medal(center: Vector2, radius: float) -> void:
-	var rank := Run.level if Run.active else Profile.mastery_level()
-	var ratio := _xp
+	var pulls := Run.fortune.ready_draws() if Run.active else 0
+	var rank := pulls if Run.active else Profile.mastery_level()
+	var ratio := _soul
+	var calling := pulls > 0 and not in_fight()
+	if calling:
+		draw_circle(center, radius + 12.0 + 3.0 * sin(Time.get_ticks_msec() * 0.006), Color(DrawMenu.LUCK_COLOR, 0.22), true, -1.0, true)
 	if not Run.active:
 		var span := Profile.mastery_progress()
 		ratio = float(span.x) / maxi(span.y, 1)
@@ -374,8 +378,12 @@ func _draw_medal(center: Vector2, radius: float) -> void:
 	draw_arc(center, radius + 2.0, 0, TAU, 56, UiStyle.GOLD, 2.0, true)
 	for i in 4:
 		OrnateBox._diamond(get_canvas_item(), center + Vector2.UP.rotated(i * PI * 0.5) * (radius + 2.0), 6.0, UiStyle.GOLD)
-	_text(UiStyle.BODY_FONT, center + Vector2(0, -radius * 0.3), "Lv" if Run.active else "숙련", 14, UiStyle.TEXT_DIM, true)
-	_text(UiStyle.HEAD_FONT, center + Vector2(0, radius * 0.4), str(rank), int(radius * 0.78), UiStyle.TEXT, true)
+	_text(UiStyle.BODY_FONT, center + Vector2(0, -radius * 0.3), "뽑기" if Run.active else "숙련", 14, UiStyle.TEXT_DIM, true)
+	_text(UiStyle.HEAD_FONT, center + Vector2(0, radius * 0.4), str(rank), int(radius * 0.78), DrawMenu.LUCK_COLOR.lightened(0.3) if calling else UiStyle.TEXT if rank else UiStyle.TEXT_DIM, true)
+	if Run.active:
+		_text(UiStyle.BODY_FONT, center + Vector2(0, radius + 24.0), "혼 %d" % Run.fortune.souls, 16, XP_COLOR.lightened(0.3), true)
+		if calling and not Controls.touch:
+			_key(center + Vector2(radius * 0.95, -radius * 0.85), Controls.key_text(&"draw"))
 
 
 ## 직업 고유 자원. 칸으로 쌓이는 자원과 막대를 구분해 그린다.

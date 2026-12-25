@@ -75,7 +75,7 @@ func _test_vow() -> void:
 		await get_tree().physics_frame
 	for i in 240:
 		# 능력을 고르는 창이 시험을 멈추지 않게 한다.
-		Run.pending_choices = 0
+		Run.fortune.waiting = true
 		_player._iframes = 1.0
 		if i % 40 == 0:
 			for foe in get_tree().get_nodes_in_group(&"enemies"):
@@ -149,7 +149,11 @@ func _test_attacks() -> void:
 	for id: String in ["draft_board", "draft_board_long", "draft_noose", "draft_noose_three", "draft_serpents", "draft_serpents_three", "draft_return", "draft_return_wide"]:
 		var attack: AttackData = load("res://resources/attacks/%s.tres" % id)
 		var still := await _face(attack, false)
-		var moved := await _face(attack, true)
+		# 올가미는 판이 놓이는 자리가 매번 달라, 이 단순한 회피는 다섯에 한 번쯤 스친다. 세 번의 평균으로 본다.
+		var tries := 3 if id.begins_with("draft_noose") else 1
+		var moved := 0.0
+		for k in tries:
+			moved += await _face(attack, true) / tries
 		check("%s: 서 있으면 %d%%, 보고 비키면 %d%%" % [id, roundi(still * 100.0), roundi(moved * 100.0)], still > 0.05 and moved < still * 0.35)
 		check("%s: 남는 것이 없다" % id, _stage.get_children().filter(func(n: Node) -> bool: return (n is InkBoard or n is InkSerpent) and not n.is_queued_for_deletion()).is_empty())
 	# 주인이 쓰러지면 바닥의 무늬도 지워진다.

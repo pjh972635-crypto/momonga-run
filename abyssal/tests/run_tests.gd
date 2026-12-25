@@ -156,27 +156,24 @@ func test_boon_offers() -> void:
 	rng.seed = 3
 	var distinct := true
 	var gated := true
-	var special := true
 	for i in 500:
-		var picks := BoonData.offer({}, {}, &"knight", rng)
+		var picks := Fate.deal({}, {}, &"knight", rng, 2)
 		var ids := {}
 		for boon in picks:
 			ids[boon.id] = true
 			gated = gated and boon.requires == &""
 		distinct = distinct and ids.size() == 3
-		special = special and picks.any(func(b: BoonData) -> bool: return b.effect != &"")
 	check("항상 서로 다른 3개", distinct)
 	check("전제 조건 없는 능력은 나오지 않음", gated)
-	check("매번 특수 효과가 하나 이상", special)
 	var synergy := 0
 	for i in 500:
-		if BoonData.offer({&"burn": 1}, {&"burn": 1}, &"knight", rng, 3, 16).any(func(b: BoonData) -> bool: return b.id == &"burn_explode"):
+		if Fate.deal({&"burn": 1}, {&"burn": 1}, &"knight", rng, 8).any(func(b: BoonData) -> bool: return b.id == &"burn_explode"):
 			synergy += 1
 	check("화상 보유 시 전설 연쇄 폭발 등장 (%d/500)" % synergy, synergy > 30)
 	var maxed := {}
 	for id: StringName in Database.table("boons"):
 		maxed[id] = Database.boon(id).max_stacks
-	check("모두 최대면 빈 목록", BoonData.offer(maxed, {}, &"knight", rng).is_empty())
+	check("모두 최대면 빈 목록", Fate.deal(maxed, {}, &"knight", rng, 5).is_empty())
 
 
 func test_save() -> void:
@@ -497,11 +494,11 @@ func test_enemy_states() -> void:
 	check("몬스터 공격이 실제로 맞음", hurt)
 	enemy.receive_hit(DamageInfo.from_attack(_player.class_data.combo[0], _player, enemy.global_position))
 	check("피격 경직", enemy.state == Enemy.State.STAGGER)
-	var xp := Run.xp + Run.level * 1000
+	var souls := Run.fortune.souls
 	var gold := Run.gold
 	enemy.health = 1.0
 	enemy.receive_hit(DamageInfo.from_attack(_player.class_data.combo[0], _player, enemy.global_position))
-	check("사망 처리와 경험치/금화 보상", enemy.is_dead and Run.xp + Run.level * 1000 > xp and Run.gold > gold)
+	check("사망 처리와 혼/금화 보상", enemy.is_dead and Run.fortune.souls > souls and Run.gold > gold)
 	await ticks(260)
 	check("시체 정리", not is_instance_valid(enemy))
 	_reset_player()
@@ -716,7 +713,7 @@ func test_death_and_restart() -> void:
 			nodes = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var growth := (Performance.get_monitor(Performance.MEMORY_STATIC) - baseline) / 1048576.0
 	check("여덟 지역 반복 진입 시 메모리 증가 %.1fMB (객체 %+d)" % [growth, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - nodes], growth < 8.0)
-	check("재시작하면 탐험 상태 초기화", Run.level == 1 and Run.gold == 0 and Run.boons.is_empty())
+	check("재시작하면 탐험 상태 초기화", Run.level == 1 and Run.fortune.souls == 0 and Run.gold == 0 and Run.boons.is_empty())
 	# 돌파한 순간 남은 독이나 날아오던 화살에 쓰러지면 정산이 두 번 되어 결과 화면이 비었다.
 	var last := get_tree().current_scene as DungeonStage
 	last._complete()

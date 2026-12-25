@@ -11,7 +11,7 @@ var fellow: Fellow
 const TRACE_HEAL := 0.35
 const TRACE_TIME := 240.0
 const TRACE_POWER := 0.12
-const XP_ORB_COLOR := Color(0.55, 0.8, 1.0)
+const SOUL_COLOR := Color(0.55, 0.8, 1.0)
 const MATERIAL_CHANCE := 0.14
 ## 지역 이름이 떴다 사라진 뒤에 첫마디를 뗀다.
 const ARRIVE_DELAY := 3.2
@@ -224,7 +224,7 @@ func _listen() -> void:
 	Events.boss_engaged.connect(func(boss: Boss) -> void:
 		_hurt_before_boss = Run.stats.damage_taken
 		camera_rig.look_at_event(boss, Boss.INTRO_TIME - 0.5))
-	Run.leveled_up.connect(_on_leveled_up)
+	Run.fortune.ready_to_draw.connect(_on_ready_to_draw)
 	Run.loot_gained.connect(_on_loot)
 
 
@@ -232,8 +232,13 @@ func _physics_process(_delta: float) -> void:
 	var current := layout.chunk_at(player.global_position)
 	if current >= 0 and current != chunk:
 		_enter_chunk(current)
-	if Run.pending_choices > 0 and not in_combat and not player.is_dead and not player.is_busy() and not ui.is_open() and not Router.busy:
-		ui.open_level_up()
+	if wants_draw() and not in_combat and not player.is_dead and not player.is_busy() and not ui.is_open() and not Router.busy:
+		ui.open_draw()
+
+
+## 뽑을 것이 있고, 나중에 하겠다고 미루지 않았다.
+func wants_draw() -> bool:
+	return Run.active and not Run.fortune.waiting and Run.fortune.calls()
 
 
 func _process(_delta: float) -> void:
@@ -259,6 +264,7 @@ func _enter_act(next: int) -> void:
 	if next <= act or next >= region.stage_names.size():
 		return
 	act = next
+	Run.fortune.widen(2)
 	ui.hud.show_banner(region.stage_names[act], "%d막  /  %d막" % [act + 1, region.stages])
 	Sfx.play(&"secret", -4.0)
 
@@ -438,9 +444,9 @@ func apply_event(choice: Dictionary) -> void:
 	if outcome.has("item"):
 		_scatter(outcome.get("items", 1), here, _luck() + 0.3, outcome.item)
 	if outcome.has("boon"):
-		Run.pending_choices += int(outcome.boon)
+		Run.fortune.gift(int(outcome.boon))
 	if outcome.has("xp"):
-		Run.add_xp(outcome.xp)
+		Run.add_souls(outcome.xp)
 	if outcome.has("mods"):
 		Run.add_pact(outcome.pact, outcome.mods)
 	if outcome.get("page", false):
@@ -486,11 +492,11 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	if enemy == null:
 		return
 	Profile.record_kill(enemy.data.id)
-	Run.add_xp(roundi(enemy.data.xp * (Vow.MORE_XP if Vow.on(&"more") else 1.0)))
+	Run.add_souls(roundi(enemy.data.xp * (Vow.MORE_SOULS if Vow.on(&"more") else 1.0)))
 	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)), "처치")
 	if enemy.affix:
 		Run.stats.specials += 1
-		Run.add_xp(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
+		Run.add_souls(roundi(enemy.data.xp * (EliteAffix.XP_MULT - 1.0)))
 		Run.add_gold(roundi(enemy.data.gold * (EliteAffix.GOLD_MULT - 1.0)), "정예")
 		_scatter(1, enemy.global_position, 0.6 + _luck(), 1)
 	elif enemy.data.rank < EnemyData.Rank.ELITE and _loot_rng.randf() < MATERIAL_CHANCE:
@@ -568,10 +574,11 @@ func _on_loot(item: Dictionary) -> void:
 	Events.toast.emit("%s  %s   %s%s" % [ItemFactory.RARITY_NAMES[item.rarity], ItemFactory.title(item), ItemFactory.summary(item), "   ▲%d" % change if better else ""], ItemFactory.data(item).icon, ItemFactory.color(item))
 
 
-func _on_leveled_up(level: int) -> void:
-	Sfx.play(&"level_up", -2.0)
-	Vfx.explosion(player.global_position, 1.5, XP_ORB_COLOR)
-	ui.hud.show_banner("레벨 %d" % level, "전투가 끝나면 능력을 고를 수 있다" if in_combat else "")
+func _on_ready_to_draw() -> void:
+	Sfx.play(&"level_up", -5.0)
+	Vfx.explosion(player.global_position, 1.3, SOUL_COLOR)
+	if in_combat:
+		Events.toast.emit("혼이 모였다. 싸움이 끝나면 뽑을 수 있다", DrawMenu.CLOVER, SOUL_COLOR)
 
 
 # --- 협동: 방을 연 쪽이 시키는 대로 ---
@@ -623,6 +630,7 @@ func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	in_combat = false
 	cleared[room.id] = true
 	Run.stats.rooms += 1
+	Run.fortune.waiting = false
 	Profile.save()
 	if room.type != RoomType.BOSS:
 		ui.hud.show_banner("정적이 돌아왔다", "막혔던 길이 열렸다")

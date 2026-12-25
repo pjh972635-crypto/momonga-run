@@ -127,7 +127,7 @@ func _setup(shot: String, stage: Stage) -> void:
 					stage.player.global_position = start + Vector3(sin(0.8 + clock[0] * 0.85), 0, cos(0.8 + clock[0] * 0.85)) * 4.4)
 			await keep.call(float(OS.get_environment("AT")) if OS.has_environment("AT") else 1.0)
 		"level":
-			Run.add_xp(Run.xp_needed())
+			Run.fortune.gain(Run.fortune.price())
 			await _wait(1.0)
 		"elite", "boss", "treasure", "rest", "combat", "event", "secret":
 			var type: DungeonLayout.RoomType = {"elite": DungeonLayout.RoomType.ELITE, "boss": DungeonLayout.RoomType.BOSS, "treasure": DungeonLayout.RoomType.TREASURE, "rest": DungeonLayout.RoomType.REST, "combat": DungeonLayout.RoomType.COMBAT, "event": DungeonLayout.RoomType.EVENT, "secret": DungeonLayout.RoomType.SECRET}[shot]

@@ -167,7 +167,7 @@ func _run() -> void:
 	await _wait(0.5)
 	check("첫 장비에서 모험가 창을 알린다", is_instance_valid(coach) and coach.current_title().contains("새 장비"), "")
 	await _snap()
-	Run.pending_choices = 0
+	Run.fortune.waiting = true
 	if stage.ui.is_open():
 		stage.ui.modal.close()
 	while stage.ui.hud.banner_left() > 0.0:

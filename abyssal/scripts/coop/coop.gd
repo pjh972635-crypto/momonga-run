@@ -6,7 +6,7 @@ extends Node
 ## - 공격이 닿았는가: 맞는 이의 화면. 적의 공격은 두 화면에서 저마다 펼쳐지고 각자 자기만 다친다.
 ##   그래서 지연이 있어도 눈에 보이는 대로 피할 수 있다.
 ## - 내 공격이 적에게 준 피해: 때린 이의 화면에서 셈하고 방을 연 쪽이 받아 적는다.
-## - 레벨, 능력, 전리품, 상자, 사건: 저마다의 것.
+## - 혼, 뽑기, 증강, 전리품, 상자, 사건: 저마다의 것.
 ##
 ## 상대의 몸은 Comrade, 방을 연 쪽의 적을 비춘 그림자는 echo가 켜진 Enemy다.
 
@@ -43,7 +43,7 @@ const NOTES := {
 	"sheet": false, "me": true, "foes": true, "act": true, "dodge": true, "fell": true, "rise": true, "lost": true,
 	"wake": true, "spawn": true, "wave": true, "seal": true, "open": true, "ambush": true, "secret": true, "broke": true,
 	"strike": true, "reel": true, "expose": true, "phase": true, "dent": true, "perish": true, "sink": true, "slam": true, "untie": true,
-	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true,
+	"hit": true, "clash": true, "drain": true, "shove": true, "mend": true, "ail": true, "leave": true, "gift": true,
 }
 
 ## 두 화면에서 똑같이 벌어지는 일. 듣고 따라 한 것을 다시 알리면 끝없이 메아리친다.
@@ -724,6 +724,25 @@ func step_out() -> void:
 	else:
 		_leaving = LEAVE_TIME
 		Events.region_warning.emit("귀환의 문이 열린다", "동료가 들어서면 바로 돌아간다", LEAVE_TIME, Color(0.6, 0.8, 1.0))
+
+
+## 이 증강을 친구에게 넘길 수 있는가. 남의 직업 것은 받아도 쓸 수 없다.
+func can_gift(boon: BoonData) -> bool:
+	return mate_stands() and (boon.classes.is_empty() or boon.classes.has(StringName(friend.class)))
+
+
+func gift(id: StringName) -> void:
+	tell("gift", [String(id)])
+
+
+## 친구가 한 장을 넘겨주었다. 다음 뽑기에 덤으로 나온다.
+func _hear_gift(id: String) -> void:
+	var boon: BoonData = Database.table("boons").get(StringName(id))
+	if boon == null or boon.relic or boon.classes and not boon.classes.has(Profile.class_id):
+		return
+	Run.fortune.receive(boon.id)
+	Sfx.play(&"pickup", -3.0)
+	Events.toast.emit("%s %s 넘겨주었다. 다음 뽑기에 나온다" % [UiStyle.particle(friend_name(), "이", "가"), UiStyle.particle(boon.display_name, "을", "를")], boon.icon, boon.color())
 
 
 func _hear_leave() -> void:

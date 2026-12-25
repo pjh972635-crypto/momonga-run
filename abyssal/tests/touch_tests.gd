@@ -315,19 +315,37 @@ func _test_menus(stage: DungeonStage) -> void:
 	check("앱을 내리면 일시정지", stage.ui.is_open() and get_tree().paused)
 	stage.ui.modal.close()
 	await _ticks(2)
-	# 공격 버튼을 누른 채 레벨업 창이 뜬 경우
+	# 공격 버튼을 누른 채 뽑기 창이 뜬 경우
 	_touch(1, _spot(TouchControls.ATTACK), true)
 	await _ticks(2)
-	Run.pending_choices = 1
-	stage.ui.open_level_up()
-	var level: LevelUpMenu = stage.ui.modal
+	Run.fortune.gain(500)
+	Run.fortune.waiting = true
+	await _tap(_spot(&"draw"))
+	var draw := stage.ui.modal as DrawMenu
+	check("왼쪽 위 메달을 누르면 뽑기 창", draw != null)
 	check("창이 뜨면 누르던 버튼 해제", not _pad.is_held(TouchControls.ATTACK))
 	_touch(1, _spot(TouchControls.ATTACK), false)
-	await _tap(get_viewport().get_visible_rect().get_center())
-	check("막 열린 창은 잘못 눌리지 않음", is_instance_valid(level) and Run.pending_choices == 1)
-	await _modal_shot(level, "level_up")
-	await _tap(get_viewport().get_visible_rect().get_center())
-	check("능력 카드 터치", Run.pending_choices == 0)
+	await _tap(_middle(draw.primary_button))
+	check("막 열린 창은 잘못 눌리지 않음", is_instance_valid(draw) and draw.cards.is_empty())
+	await _modal_shot(draw, "draw")
+	await _tap(_middle(draw.primary_button))
+	check("뽑기 단추 터치", draw.cards.size() == 3)
+	await _tap(_middle(draw.cards[0]))
+	check("뜸 들일 때 만지면 바로 뒤집힌다", not draw._dealing and draw.cards.size() == 3)
+	Run.fortune.board.assign([&"kn_judge", &"burn", &"vigor"].map(func(id: StringName) -> BoonData: return Database.boon(id) if Database.table("boons").has(id) else Database.table("boons").values()[0]))
+	draw._lay_cards(true)
+	draw.refresh()
+	await _ticks(3)
+	await _tap(_middle(draw.cards[1]))
+	check("카드를 만지면 고른다", draw.picked == 1)
+	await _modal_shot(draw, "draw_pick")
+	await _tap(_middle(draw.primary_button))
+	check("가진다 단추 터치", draw.cards.is_empty() and Run.boons.size() > 0)
+	draw.open_forge()
+	await _ticks(3)
+	await _modal_shot(draw, "forge")
+	draw.close_forge()
+	draw.close()
 	await _ticks(4)
 	# 이동 엄지를 댄 채 창을 열고 닫아도 스틱이 이어진다.
 	_touch(5, Vector2(220, 520), true)
@@ -388,3 +406,7 @@ func _test_hub(hub: HubStage) -> void:
 	await _tap_button("장착")
 	check("장착 버튼", Profile.equipped.size() == worn)
 	await _snap("inventory_hub")
+
+
+func _middle(node: Control) -> Vector2:
+	return node.get_global_transform_with_canvas() * (node.size * 0.5)

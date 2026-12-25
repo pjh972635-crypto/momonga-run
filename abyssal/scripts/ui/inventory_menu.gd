@@ -95,7 +95,7 @@ func _run_notes(box: VBoxContainer) -> void:
 	for id in Run.boons:
 		_boon(box, Database.boon(id))
 	if box.get_child_count() == 0:
-		box.add_child(UiStyle.text("아직 얻은 능력이 없다. 레벨이 오르면 고를 수 있다.", UiStyle.TEXT_DIM))
+		box.add_child(UiStyle.text("아직 얻은 증강이 없다. 적의 혼을 모아 뽑을 수 있다.", UiStyle.TEXT_DIM))
 
 
 func _boon(box: Node, boon: BoonData) -> void:

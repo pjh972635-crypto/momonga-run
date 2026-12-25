@@ -11,14 +11,12 @@ func _detach() -> void:
 	reparent(get_tree().root)
 	if Profile.class_id == &"knight":
 		test_tiers()
-		test_growth()
 	await _open_stage()
 	_use_stub()
 	await test_fusion_rules()
 	await call(StringName("fuse_" + _player.class_data.id))
 	if Profile.class_id == &"knight":
 		await test_generic()
-		await test_menu()
 	print("%s AUGMENT TESTS passed=%d failed=%d" % [OS.get_environment("CLASS"), _passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -32,51 +30,6 @@ func test_tiers() -> void:
 	check("다섯 등급이 모두 있음 %s" % str(counts), counts.min() >= 10)
 	check("일반은 모두 단순 능력치", all.all(func(b: BoonData) -> bool: return b.tier != BoonData.Tier.COMMON or (not b.effect and not b.skill)))
 	check("전설과 신화는 모두 특수 효과", all.all(func(b: BoonData) -> bool: return b.tier < BoonData.Tier.LEGENDARY or b.effect != &""))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var share := func(level: int, dry := 0) -> float:
-		var high := 0
-		for i in 400:
-			for boon in BoonData.offer({}, {}, &"knight", rng, 3, level, BoonData.Tier.COMMON, dry):
-				high += 1 if boon.tier >= BoonData.Tier.LEGENDARY else 0
-		return high / 1200.0
-	var early: float = share.call(2)
-	var late: float = share.call(22)
-	check("전설 이상: 2레벨 %.1f%% → 22레벨 %.1f%%" % [early * 100, late * 100], early < 0.08 and late > 0.13 and late < 0.4)
-	var unlucky: float = share.call(6, 6)
-	var normal: float = share.call(6, 0)
-	check("오래 못 보면 더 잘 나옴 %.1f%% → %.1f%%" % [normal * 100, unlucky * 100], unlucky > normal * 1.7)
-	for level: int in [5, 10, 15, 20, 25, 30]:
-		var least := BoonData.promised(level)
-		var kept := true
-		for id: StringName in Database.table("classes"):
-			for i in 60:
-				kept = kept and BoonData.offer({}, {}, id, rng, 3, level, least).all(func(b: BoonData) -> bool: return b.tier >= least)
-		check("%d레벨은 셋 다 %s 이상" % [level, BoonData.TIER_NAMES[least]], kept and least >= BoonData.Tier.RARE)
-	check("약속 없는 레벨", BoonData.promised(4) == BoonData.Tier.COMMON and BoonData.promised(0) == BoonData.Tier.COMMON and BoonData.promised(21) == BoonData.Tier.COMMON)
-	# 신화를 다 가졌으면 그 아래 등급으로 채운다.
-	var owned := {}
-	for boon: BoonData in all:
-		if boon.tier == BoonData.Tier.MYTHIC:
-			owned[boon.id] = 1
-	check("신화가 모자라면 전설로", BoonData.offer(owned, {}, &"knight", rng, 3, 20, BoonData.Tier.MYTHIC).all(func(b: BoonData) -> bool: return b.tier == BoonData.Tier.LEGENDARY))
-
-
-func test_growth() -> void:
-	print("[성장]")
-	Run.begin(5)
-	Run.add_xp(400)
-	check("한꺼번에 여러 레벨", Run.level > 4 and Run.choice_levels.size() == Run.pending_choices, Run.level)
-	var seen: Array[int] = []
-	while Run.pending_choices:
-		seen.append(Run.choice_level())
-		Run.finish_choice()
-	check("밀린 선택도 저마다의 레벨 %s" % str(seen), seen == range(2, Run.level + 1) and Run.choice_levels.is_empty())
-	Run.pending_choices += 1
-	check("사건으로 얻은 선택은 레벨 약속이 없음", Run.choice_level() == 0)
-	Run.finish_choice()
-	check("선택 끝", Run.pending_choices == 0)
-	Run.active = false
 
 
 ## 이 융합을 깨우는 실제 능력 묶음.
@@ -503,37 +456,6 @@ func test_generic() -> void:
 	check("신화를 얻으면 발밑에 별", aura.visible)
 	_boons({})
 	check("능력이 없으면 고리도 없음", not aura.visible)
-
-
-func test_menu() -> void:
-	print("[선택 창]")
-	await _clear_enemies()
-	_boons({})
-	Run.pending_choices = 0
-	Run.choice_levels.clear()
-	Run.rerolls = Run.REROLLS
-	Run.level = 1
-	Run.xp = 0
-	while Run.level < 5:
-		Run.add_xp(10)
-	Run.pending_choices = 1
-	_stage.ui.open_level_up()
-	var menu: LevelUpMenu = _stage.ui.modal
-	check("5레벨 창은 모두 희귀 이상", menu.choices.size() == 3 and menu.choices.all(func(b: BoonData) -> bool: return b.tier >= BoonData.Tier.RARE))
-	var first := menu.choices.map(func(b: BoonData) -> StringName: return b.id)
-	var changed := false
-	for i in 2:
-		menu.reroll_button.pressed.emit()
-		changed = changed or first != menu.choices.map(func(b: BoonData) -> StringName: return b.id)
-	check("다시 뽑으면 바뀌고, 약속은 지킴", changed and menu.choices.all(func(b: BoonData) -> bool: return b.tier >= BoonData.Tier.RARE))
-	var kept := menu.choices.duplicate()
-	menu.reroll()
-	check("두 번을 다 쓰면 잠김", Run.rerolls == 0 and menu.reroll_button.disabled and kept == menu.choices)
-	var id := menu.choices[1].id
-	menu.choose(1)
-	check("고른 능력을 얻음", Run.boons.get(id, 0) == 1 and Run.pending_choices == 0 and Run.choice_levels.is_empty())
-	await get_tree().process_frame
-	check("창이 닫히고 게임이 이어짐", not get_tree().paused)
 
 
 func fuse_warlock() -> void:

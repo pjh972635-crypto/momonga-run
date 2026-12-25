@@ -65,7 +65,7 @@ func _run(stage: Stage) -> void:
 	var ui := stage.ui
 	if stage is DungeonStage:
 		_fill_run(stage)
-	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,level,level5,level20,event,gear,stats,skills,builds,pause,confirm,result").split(","):
+	for shot in _env("WHAT", "hub,abyss,classes,gear,bulk,stats,skills,builds,looks,quests,story,regions,enemies,sets,relics,materials,pages,history,smith,set0,set1,set2,set3" if stage is HubStage else "hud,map,draw,cards,bet,jackpot,myth,keep,forge,event,gear,stats,skills,builds,pause,confirm,result").split(","):
 		match shot:
 			"gear", "stats", "skills", "builds", "looks":
 				if shot == "looks" and OS.has_environment("OUTFIT"):
@@ -105,17 +105,41 @@ func _run(stage: Stage) -> void:
 				var settings := SettingsMenu.new()
 				settings.page = int(shot.right(1))
 				ui.show_modal(settings)
-			"level":
-				Run.pending_choices = 1
-				ui.open_level_up()
-			"level5", "level20":
-				# 약속 레벨의 창: 전설과 신화 카드의 연출.
-				Run.level = int(shot.right(-5))
-				Run.choice_levels.assign([Run.level])
-				Run.pending_choices = 1
-				ui.open_level_up()
+			"draw":
+				Run.fortune = Fortune.new()
+				Run.fortune.gain(140)
+				ui.open_draw()
+			"cards", "bet", "wheel", "jackpot", "myth", "keep":
+				# 원하는 색이 나올 때까지 씨앗을 넘긴다.
+				var fate := Fortune.new()
+				Run.fortune = fate
+				fate.gain(400)
+				fate.luck = 4
+				if shot == "keep":
+					fate.kept.append(&"burn")
+				var tiers: Array = {"cards": [2, 0, 2], "bet": [1, 3, 2], "wheel": [1, 2, 0], "jackpot": [2, 2, 2], "myth": [4, 1, 2], "keep": [0, 2, 1]}[shot]
+				ui.open_draw()
+				var draw_menu: DrawMenu = ui.modal
+				draw_menu._guard = 0.0
+				for roll_seed in 200000:
+					Run.rng.seed = roll_seed
+					if Fate.deal(Run.boons, stage.player.effects, Profile.class_id, Run.rng, 4).map(func(b: BoonData) -> int: return b.tier) == tiers:
+						Run.rng.seed = roll_seed
+						break
+				draw_menu.draw()
+				draw_menu.hurry()
+				if shot in ["bet", "wheel"]:
+					draw_menu.pick(1)
+				if shot == "wheel":
+					draw_menu.bet()
+			"forge":
+				Run.fortune = Fortune.new()
+				Run.fortune.gain(500)
+				ui.open_draw()
+				(ui.modal as DrawMenu).open_forge()
+				(ui.modal as DrawMenu).suggest()
 			"event":
-				Run.pending_choices = 0
+				Run.fortune = Fortune.new()
 				(stage as DungeonStage)._open_event()
 			"map":
 				ui.open_map()
@@ -126,13 +150,16 @@ func _run(stage: Stage) -> void:
 				(ui.modal as PauseMenu)._confirm(Router.HUB)
 			"result":
 				ui.open_result(Run.finish(true))
-		await get_tree().create_timer(2.0 if shot.begins_with("level") else float(_env("WAIT", "0.45")), true, false, true).timeout
+		await get_tree().create_timer(float(_env("HOLD", "0.5")) if shot in ["jackpot", "myth"] else float(_env("WAIT", "0.45")), true, false, true).timeout
 		if ui.is_open():
 			_inspect(ui.modal, shot)
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/ui_%s.jpg" % [_env("OUT", "."), shot], 0.9)
 		if ui.is_open() and shot != "result":
+			var open := ui.modal
+			while open is DrawMenu and open.betting:
+				await get_tree().process_frame
 			ui.modal.close()
 			await get_tree().process_frame
 

@@ -1,7 +1,6 @@
 extends Node
 ## 현재 탐험의 상태(던전 레벨, 능력, 획득품). 던전을 벗어나면 사라진다.
 
-signal xp_changed()
 signal leveled_up(level: int)
 signal boons_changed()
 signal loot_gained(item: Dictionary)
@@ -9,12 +8,8 @@ signal gold_changed()
 
 const DEATH_GOLD_LOSS := 0.5
 const ENDLESS := &"endless"
-const REROLLS := 2
-## 한 탐험에서 빌드를 완성할 수 있게 경험치를 넉넉히 준다.
-const XP_BOOST := 1.35
-## 이 레벨을 넘으면 필요한 경험치가 더 가파르게 는다. 후반 보스가 싱거워지지 않게 한다.
-const STEEP_LEVEL := 10
-const STEEP := 4
+## 한 판에서 빌드를 완성할 수 있게 혼을 넉넉히 준다.
+const SOUL_BOOST := 1.35
 const ECHO := {&"attack_pct": 0.03, &"max_health": 8.0}
 
 const NIGHTMARE := 2
@@ -31,16 +26,11 @@ var difficulty := 1
 ## 다음 탐험에서 갈 지역. 거점의 지도에서 고른다.
 var region_id: StringName = &"crypt"
 var run_seed := 0
+## 뽑을 때마다 하나씩 자란다.
 var level := 1
-var xp := 0
 var gold := 0
-var pending_choices := 0
-## 아직 고르지 않은 레벨. 레벨마다 나오는 등급이 다르다.
-var choice_levels: Array[int] = []
-## 선택지를 다시 뽑을 수 있는 횟수.
-var rerolls := 0
-## 전설 이상을 보지 못한 연속 선택 수.
-var dry := 0
+## 혼과 뽑기판, 운.
+var fortune := Fortune.new()
 var boons: Dictionary[StringName, int] = {}
 var loot: Array[Dictionary] = []
 ## 사건에서 얻은 축복과 저주: {name, mods}
@@ -76,18 +66,18 @@ func begin(new_seed := 0, plan := {}) -> void:
 	run_seed = new_seed if new_seed != 0 else randi_range(1, 0x7fffffff)
 	rng.seed = run_seed ^ 0x5eed
 	level = 1
-	xp = 0
 	gold = 0
-	pending_choices = 0
-	choice_levels.clear()
 	fellow = &"" if is_endless() or plan else FellowData.chosen()
 	vows.clear()
 	if plan:
 		vows.assign(plan.vows)
 	elif Vow.can_swear(region_id):
 		vows = Vow.fitting(region_id)
-	rerolls = 0 if vows.has(&"narrow") else REROLLS
-	dry = 0
+	fortune = Fortune.new()
+	fortune.drew.connect(_grow)
+	if vows.has(&"narrow"):
+		fortune.dice = 0
+		fortune.seats = 2
 	boons.clear()
 	loot.clear()
 	pacts.clear()
@@ -148,34 +138,15 @@ func is_endless() -> bool:
 	return region_id == ENDLESS
 
 
-func xp_needed() -> int:
-	return 24 + (level - 1) * 12 + maxi(0, level - STEEP_LEVEL) * STEEP
+## 쓰러진 적의 혼을 거둔다.
+func add_souls(amount: int) -> void:
+	if active:
+		fortune.gain(roundi(amount * region().xp_mult * SOUL_BOOST * (Vow.CALL_SOULS if Vow.on(&"call") else 1.0)))
 
 
-func add_xp(amount: int) -> void:
-	if not active:
-		return
-	xp += roundi(amount * region().xp_mult * XP_BOOST * (Vow.CALL_XP if Vow.on(&"call") else 1.0))
-	while xp >= xp_needed():
-		xp -= xp_needed()
-		level += 1
-		pending_choices += 1
-		choice_levels.append(level)
-		leveled_up.emit(level)
-	xp_changed.emit()
-
-
-## 이번에 고를 능력이 어느 레벨의 것인지. 사건에서 받은 선택은 0이다.
-func choice_level() -> int:
-	while choice_levels.size() > pending_choices:
-		choice_levels.pop_front()
-	return choice_levels[0] if choice_levels and choice_levels.size() >= pending_choices else 0
-
-
-func finish_choice() -> void:
-	if choice_level() > 0:
-		choice_levels.pop_front()
-	pending_choices -= 1
+func _grow() -> void:
+	level += 1
+	leveled_up.emit(level)
 
 
 func add_gold(amount: int, source := "사건") -> void:
@@ -187,6 +158,13 @@ func add_gold(amount: int, source := "사건") -> void:
 
 func add_boon(id: StringName) -> void:
 	boons[id] = boons.get(id, 0) + 1
+	boons_changed.emit()
+
+
+func drop_boon(id: StringName) -> void:
+	boons[id] -= 1
+	if boons[id] <= 0:
+		boons.erase(id)
 	boons_changed.emit()
 
 
@@ -256,4 +234,4 @@ func finish(victory: bool) -> Dictionary:
 	Profile.save()
 	var looks := CosmeticData.unlocked_ids().filter(func(id: StringName) -> bool: return not _open_before.has(id))
 	var goals := _done_goals().filter(func(id: StringName) -> bool: return not _done_before.has(id))
-	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record, "vow": Vow.weight(), "vow_shards": reward}
+	return {"looks": looks, "goals": goals, "region": region_id, "difficulty": difficulty, "victory": victory, "gold_found": gold, "gold_kept": kept, "mastery": mastery, "level": level, "fortune": fortune.tally.duplicate(), "luck": fortune.luck, "loot": loot.duplicate(), "materials": materials.duplicate(), "stats": stats.duplicate(), "wave": wave if is_endless() else 0, "record": record, "vow": Vow.weight(), "vow_shards": reward}

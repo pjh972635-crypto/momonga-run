@@ -13,12 +13,13 @@ const MASTERY := 6
 @export var bonus: Dictionary[StringName, float] = {}
 
 
-## 보유한 능력 중 이 빌드에 속한 것의 수(중첩 포함).
+## 보유한 증강 중 이 빌드에 속한 것의 수(중첩 포함). 전설은 둘, 신화는 셋으로 센다.
 func count(boons: Dictionary) -> int:
 	var total := 0
 	for boon_id: StringName in boons:
-		if Database.boon(boon_id).tags.has(id):
-			total += boons[boon_id]
+		var boon := Database.boon(boon_id)
+		if boon.tags.has(id):
+			total += boons[boon_id] * BoonData.PULL[boon.tier]
 	return total
 
 

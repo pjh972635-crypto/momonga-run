@@ -172,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	if in_combat:
 		_rain_stars(delta)
 		return
-	if _falling or Router.busy or ui.is_open() or Run.pending_choices > 0 or not Run.active:
+	if _falling or Router.busy or ui.is_open() or wants_draw() or not Run.active:
 		return
 	rest_left -= delta
 	if rest_left <= 0.0:
@@ -234,9 +234,10 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	in_combat = false
 	Run.stats.rooms = wave
 	Run.stats.rooms_total = wave
+	Run.fortune.waiting = false
 	var boss := WavePlan.is_boss_wave(wave)
 	Run.add_gold(12 + wave * 3, "물결")
-	Run.add_xp(12 + wave * 2)
+	Run.add_souls(12 + wave * 2)
 	if not player.is_dead:
 		player.heal(player.max_health * (BOSS_HEAL if boss else HEAL))
 	rest_left = BOSS_REST if boss else REST
@@ -247,6 +248,7 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 		Run.add_material(core.id, cores)
 		Events.toast.emit("%s  +%d" % [core.display_name, cores], core.icon, core.color)
 		_add_law()
+		Run.fortune.widen(1)
 	else:
 		ui.hud.show_banner("물결 %d 돌파" % wave, "새로운 기록" if wave > Run.best_before else "")
 	Profile.record_endless(wave, int(Run.stats.kills), int(Run.stats.time))

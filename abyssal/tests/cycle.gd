@@ -215,11 +215,14 @@ func _play_run() -> void:
 		_low = minf(_low, stage.player.health / stage.player.max_health)
 		if _env("GOD", 0) > 0:
 			stage.player.health = stage.player.max_health
-		if stage.ui.is_open() and stage.ui.modal is LevelUpMenu:
-			await snap("_level")
-			if stage.ui.is_open():
-				_log.append(stage.ui.modal.choices[0].id if stage.ui.modal.choices else "none")
-				stage.ui.modal.choose(_best(stage.ui.modal.choices))
+		if stage.ui.is_open() and stage.ui.modal is DrawMenu:
+			var board := Run.fortune.board.duplicate()
+			var owned := Run.boons.duplicate()
+			FateBot.step(stage.ui.modal)
+			if board and Run.fortune.board.is_empty():
+				await snap("_draw")
+				var got := Run.boons.keys().filter(func(id: StringName) -> bool: return Run.boons[id] > owned.get(id, 0))
+				_log.append("+".join(got) if got else "깨짐")
 		if stage.ui.is_open() and stage.ui.modal is EventMenu:
 			await snap("_event")
 			var options: Array = stage.event.options().filter(func(c: Dictionary) -> bool: return EventData.affordable(c))
@@ -233,7 +236,7 @@ func _play_run() -> void:
 		await get_tree().process_frame
 	_runs += 1
 	var stats := Run.stats
-	print("RESULT %s %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f low=%d%% parry=%d rooms=%d/%d gold=%d loot=%d [%s] | %s" % [_class(), Run.region_id, outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, roundi(_low * 100.0), stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _shares(), ", ".join(_log)])
+	print("RESULT %s %s %s skill=%d seed=%d run=%d time=%.0f lv=%d kills=%d dmg=%.0f low=%d%% parry=%d rooms=%d/%d gold=%d loot=%d %s [%s] | %s" % [_class(), Run.region_id, outcome.value, bot.skill, Run.run_seed, _runs, stats.time, Run.level, stats.kills, stats.damage_taken, roundi(_low * 100.0), stats.parries, stats.rooms, stats.rooms_total, Run.gold, Run.loot.size(), _fate(), _shares(), ", ".join(_log)])
 	_log.clear()
 	if outcome.value.begins_with("TIMEOUT"):
 		get_tree().quit(1)
@@ -309,14 +312,6 @@ func _converse(menu: TalkMenu) -> void:
 
 
 ## 사람처럼 등급이 높은 것을 고른다.
-func _best(choices: Array[BoonData]) -> int:
-	var best := 0
-	for i in choices.size():
-		if choices[i].tier > choices[best].tier:
-			best = i
-	return best
-
-
 func _physics_process(delta: float) -> void:
 	_clock += delta
 
@@ -324,3 +319,12 @@ func _physics_process(delta: float) -> void:
 func _fail(reason: String) -> void:
 	print("FAIL ", reason)
 	get_tree().quit(1)
+
+
+## 이 판의 운: 뽑기, 잭팟, 합성, 걸기, 운, 남은 혼, 등급별 증강 수
+func _fate() -> String:
+	var fate := Run.fortune
+	var tiers := [0, 0, 0, 0, 0]
+	for id in Run.boons:
+		tiers[Database.boon(id).tier] += Run.boons[id]
+	return "뽑기%d 잭팟%d 합성%d 걸기%d/%d 운%d 남은혼%d 등급%s" % [fate.tally.draws, fate.tally.jackpots, fate.tally.forges, fate.tally.bets_won, fate.tally.bets, fate.luck, fate.souls, "/".join(tiers.map(func(n: int) -> String: return str(n)))]

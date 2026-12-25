@@ -326,12 +326,16 @@ func test_ranks() -> void:
 func test_builds() -> void:
 	print("[빌드 완성]")
 	for build in _player.class_data.builds:
+		# 등급마다 시너지를 당기는 힘이 다르다. 낮은 등급부터 모아 셋을 채운다.
+		var pool := Database.table("boons").values().filter(func(b: BoonData) -> bool: return b.tags.has(build.id) and b.classes.has(_player.class_data.id) and b.effect)
+		pool.sort_custom(func(a: BoonData, b: BoonData) -> bool: return a.tier < b.tier)
 		var picks := {}
-		for boon: BoonData in Database.table("boons").values():
-			if boon.tags.has(build.id) and boon.classes.has(_player.class_data.id) and boon.effect and picks.size() < 3:
-				picks[boon.id] = 1
-		var two := picks.duplicate()
-		two.erase(two.keys()[0])
+		var two := {}
+		for boon: BoonData in pool:
+			if build.count(picks) >= 3:
+				break
+			two = picks.duplicate()
+			picks[boon.id] = 1
 		_boons(two)
 		var before := _player.active_builds.has(build.id)
 		_boons(picks)
@@ -345,12 +349,13 @@ func test_builds() -> void:
 	var own := 0
 	var total := 0
 	for i in 200:
-		for boon in BoonData.offer({}, {}, _player.class_data.id, rng):
-			total += 1
+		for boon in Fate.deal({}, {}, _player.class_data.id, rng, 5):
+			# 일반 등급은 모든 직업이 함께 쓰는 능력치뿐이다.
+			total += 1 if boon.tier else 0
 			own += 1 if boon.classes else 0
 			if boon.classes and not boon.classes.has(_player.class_data.id):
 				check("다른 직업 능력이 나옴", false)
-	check("선택지 중 직업 전용 %d%%" % (own * 100 / total), own > total * 0.35 and own < total * 0.9)
+	check("고급 이상 가운데 직업 전용 %d%%" % (own * 100 / total), own > total * 0.38 and own < total * 0.9)
 
 
 ## 화면에 적힌 능력치와 실제 계산에 쓰는 값이 같은지.

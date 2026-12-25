@@ -15,18 +15,19 @@ const DEFAULTS := {
 	&"inventory": [KEY_TAB],
 	&"map": [KEY_M],
 	&"mount": [KEY_G],
+	&"draw": [KEY_C],
 	&"attack": [MOUSE_BUTTON_LEFT],
 	&"secondary": [MOUSE_BUTTON_RIGHT],
 	&"pause": [KEY_ESCAPE],
 }
 const REBINDABLE: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right", &"dodge",
-	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"walk", &"inventory", &"map", &"mount",
+	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"walk", &"inventory", &"map", &"draw", &"mount",
 ]
 const LABELS := {
 	&"move_up": "위로 이동", &"move_down": "아래로 이동", &"move_left": "왼쪽 이동", &"move_right": "오른쪽 이동",
 	&"dodge": "회피", &"skill_1": "스킬 1", &"skill_2": "스킬 2 / 상호작용", &"skill_3": "스킬 3", &"skill_4": "스킬 4",
-	&"walk": "천천히 걷기", &"inventory": "모험가 창", &"map": "지도", &"mount": "탈것 부르기 / 내리기",
+	&"walk": "천천히 걷기", &"inventory": "모험가 창", &"map": "지도", &"draw": "뽑기", &"mount": "탈것 부르기 / 내리기",
 }
 
 

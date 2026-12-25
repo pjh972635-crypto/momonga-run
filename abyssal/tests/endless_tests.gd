@@ -113,7 +113,7 @@ func _clear_wave() -> void:
 
 func _skip_choices() -> void:
 	await ticks(3)
-	Run.pending_choices = 0
+	Run.fortune = Fortune.new()
 	if _stage.ui.is_open():
 		_stage.ui.modal.close()
 	await ticks(3)
@@ -351,9 +351,8 @@ func _bot() -> void:
 	while not done[0] and clock < _env("LIMIT", 600) * 60:
 		if _env("GOD", 0) > 0:
 			_player.health = _player.max_health
-		if _stage.ui.is_open() and _stage.ui.modal is LevelUpMenu:
-			if _stage.ui.modal.choices:
-				_stage.ui.modal.choose(0)
+		if _stage.ui.is_open() and _stage.ui.modal is DrawMenu:
+			FateBot.step(_stage.ui.modal)
 		clock += 1
 		await get_tree().physics_frame
-	print("RESULT %s wave=%d dead=%s time=%.0f lv=%d kills=%d atk=%.0f hp=%.0f laws=%s | %s" % [Profile.class_id, _stage.wave, done[0], Run.stats.time, Run.level, Run.stats.kills, _player.attack_power, _player.max_health, _stage.laws, ", ".join(log)])
+	print("RESULT %s wave=%d dead=%s time=%.0f 뽑기=%d kills=%d atk=%.0f hp=%.0f laws=%s | %s" % [Profile.class_id, _stage.wave, done[0], Run.stats.time, Run.level, Run.stats.kills, _player.attack_power, _player.max_health, _stage.laws, ", ".join(log)])

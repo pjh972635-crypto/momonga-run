@@ -305,6 +305,13 @@ def steed_sfx():
     puff = filt(noise(.5), 180, 1500) * bump(.5, .15) * (1 + .7 * np.sign(np.sin(2 * np.pi * 26 * t(.5))))
     save("snort", mix(.55, (0, puff), (0, .4 * sweep(.35, 150, 90) * bump(.35, .2))), .6)
 
+def fate_sfx():
+    save("card_flip", mix(.2, (0, .9 * filt(noise(.07), 1200, 6500) * bump(.07, .3)), (.05, .55 * filt(noise(.05), 700, 3800) * dec(.05, 60)), (.05, .35 * sweep(.1, 260, 150) * dec(.1, 30))), .45)
+    save("heartbeat", mix(.75, *[(at, a * sweep(.2, 92, 46) * dec(.2, 15)) for at, a in ((0, 1.), (.17, .7), (.42, 1.), (.57, .75))]), .8)
+    bells = [(i * .055, .8 * metal(.8, [f, f * 2.01, f * 3.02], 5)) for i, f in enumerate((523, 659, 784, 1047, 1319, 1568, 2093))]
+    coins = [(.36 + i * .045 + rng.uniform(0, .02), .32 * metal(.35, [f, f * 1.51], 12)) for i, f in enumerate(rng.uniform(1900, 3600, 16))]
+    save("jackpot", verb(mix(2.0, (0, .7 * sweep(.35, 120, 60) * dec(.35, 9)), *bells, *coins), 1.2, .35, hi=7000), .8)
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] in REGIONS):  # 이름을 준 지역의 음악만
@@ -313,7 +320,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["steed"]:  # 탈것 소리만
         steed_sfx(); sys.exit()
     if sys.argv[1:] == ["sfx"]:  # 음악은 두고 효과음만
-        sfx(); region_sfx(); new_sfx(); steed_sfx()
+        sfx(); region_sfx(); new_sfx(); steed_sfx(); fate_sfx()
+        sys.exit()
+    if sys.argv[1:] == ["fate"]:  # 뽑기판 소리만
+        fate_sfx()
         sys.exit()
     if sys.argv[1:] == ["new"]:
         new_sfx()
@@ -322,5 +332,5 @@ if __name__ == "__main__":
         region_sfx()
         for name in REGIONS: region_music(name)
         sys.exit()
-    sfx(); music(); boss_music(); region_sfx(); new_sfx(); steed_sfx()
+    sfx(); music(); boss_music(); region_sfx(); new_sfx(); steed_sfx(); fate_sfx()
     for name in REGIONS: region_music(name)

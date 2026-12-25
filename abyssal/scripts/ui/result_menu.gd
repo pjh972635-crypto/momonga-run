@@ -30,7 +30,8 @@ func _fill() -> void:
 	var stats: Dictionary = result.stats
 	var rows := {
 		"탐험 시간": "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60],
-		"도달 레벨": str(result.level),
+		"뽑기 · 잭팟": "%d · %d" % [result.fortune.draws, result.fortune.jackpots],
+		"걸기 · 합성": "%d승 %d패 · %d" % [result.fortune.bets_won, result.fortune.bets - result.fortune.bets_won, result.fortune.forges],
 		("돌파한 물결" if result.region == Run.ENDLESS else "돌파한 방"): "%d / %d" % [stats.rooms, stats.rooms_total],
 		"처치": str(stats.kills),
 		("완벽 방어" if Database.player_class(Profile.class_id).guards else "흘려낸 공격"): str(stats.parries),

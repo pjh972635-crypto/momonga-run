@@ -23,7 +23,7 @@ func _run() -> void:
 	check("무게의 합은 스물둘", Vow.heaviest() == 22, Vow.heaviest())
 	Profile.vows.assign(Vow.TABLE.keys())
 	var stage := await _dungeon(&"crypt", -1)
-	check("돌파하지 않은 곳에는 맹약이 내리지 않는다", Run.vows.is_empty() and is_equal_approx(stage.player.mending, 1.0) and Run.rerolls == Run.REROLLS)
+	check("돌파하지 않은 곳에는 맹약이 내리지 않는다", Run.vows.is_empty() and is_equal_approx(stage.player.mending, 1.0) and Run.fortune.dice == Fortune.DICE)
 	var full := stage.player.max_health
 	var waves: int = stage.combat_rooms.values().filter(func(c: CombatRoom) -> bool: return c.encounter.kind == "combat")[0]._waves.size()
 	Run.active = false
@@ -38,7 +38,7 @@ func _run() -> void:
 	check("돌파한 곳에는 맹약이 내린다", Run.vows.size() == Vow.TABLE.size() - 1 and Vow.weight() == 19)
 	check("가장 깊은 곳에서는 깊은 부름이 걸리지 않는다", not Run.vows.has(&"call"))
 	check("금 간 등불: 최대 체력이 줄고 가득 찬 채 시작한다", absf(stage.player.max_health - full * 0.7) < 1.5 and is_equal_approx(stage.player.health, stage.player.max_health), stage.player.max_health / full)
-	check("좁은 길: 다시 뽑을 수 없다", Run.rerolls == 0)
+	check("좁은 길: 다시 뽑을 수 없다", Run.fortune.dice == 0)
 	stage.player.health = 1.0
 	stage.player.heal(20.0)
 	check("마른 샘: 회복이 절반", absf(stage.player.health - 11.0) < 0.1, stage.player.health)
@@ -57,11 +57,16 @@ func _run() -> void:
 	plain.free()
 	await _wait(3.5)
 	check("처음 맹약을 건 날의 이야기", Profile.has_seen("vow.take") and not Profile.has_seen("crypt.again") and stage.ui.hud.subtitles.is_talking())
-	Run.pending_choices = 1
-	stage.ui.open_level_up()
-	await _wait(0.2)
-	check("좁은 길: 선택지가 둘", (stage.ui.modal as LevelUpMenu).choices.size() == 2)
-	stage.ui.modal.choose(0)
+	Run.fortune.gift(1)
+	stage.ui.open_draw()
+	var table: DrawMenu = stage.ui.modal
+	await _wait(0.3)
+	table.draw()
+	table.hurry()
+	table.pick(0)
+	check("좁은 길: 두 장만 나오고 다시 굴릴 수 없다", table.cards.size() == 2 and not Run.fortune.can_redraw(0) and not Run.fortune.is_jackpot())
+	table.take()
+	table.close()
 	await _wait(0.3)
 	var gold := Run.gold
 	Run.add_gold(100)

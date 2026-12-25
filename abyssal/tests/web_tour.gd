@@ -64,8 +64,8 @@ func _fight(stage: DungeonStage, seconds: float) -> void:
 		frames += 1
 		stage.player.safe = true
 		if stage.ui.is_open():
-			if stage.ui.modal is LevelUpMenu:
-				stage.ui.modal.choose(0)
+			if stage.ui.modal is DrawMenu:
+				FateBot.step(stage.ui.modal)
 			elif stage.ui.modal is EventMenu:
 				stage.ui.modal._pick(stage.event.choices[-1])
 			continue

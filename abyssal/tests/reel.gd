@@ -111,8 +111,8 @@ func _detach() -> void:
 				var turn := wrapf(atan2(line.x, line.z) - deg_to_rad(45.0), -PI * 0.5, PI * 0.5)
 				rig.rotation.y = lerp_angle(rig.rotation.y, deg_to_rad(45.0) + clampf(turn, -0.7, 0.7), 0.05)
 			rig.zoom = lerpf(rig.zoom, float(_env("ZOOM", "1.2")) + clampf((line.length() - 5.0) * 0.06, 0.0, 0.5), 0.06)
-		if _stage.ui.is_open() and _stage.ui.modal is LevelUpMenu:
-			_stage.ui.modal.choose(0)
+		if _stage.ui.is_open() and _stage.ui.modal is DrawMenu:
+			FateBot.step(_stage.ui.modal)
 		if i % 15 == 0 and i >= start:
 			print("T %.1f hp %.2f foes %d boss %s" % [float(i - start) / 30.0, _player.health / _player.max_health, get_tree().get_nodes_in_group(&"enemies").size(), _foe(hud).health / _foe(hud).max_health if is_instance_valid(_foe(hud)) else -1.0])
 		await get_tree().process_frame
