@@ -7,6 +7,7 @@ extends Stage
 const CHAT_GAP := 25.0
 const REACH := 2.4
 const STRIDE := 1.35
+const ZOOM := 1.25
 const DISCOVERY_GOLD := 30
 ## 모닥불 이야기마다, 그 직업으로 돌파해야 하는 지역의 수
 const CAMP_AFTER: Array[int] = [0, 2, 5]
@@ -40,6 +41,8 @@ var spots: Array[FellowSpot] = []
 var nooks: Dictionary[StringName, Vector2] = {}
 var fellow: Fellow
 var homestead: Homestead
+## 지금 직업의 탈것. 첫 던전을 돌파하기 전에는 없다.
+var steed: Steed
 
 var _near: Dictionary = {}
 var _here: StringName = &"guild"
@@ -86,7 +89,7 @@ func _apply_region() -> void:
 
 func _populate() -> void:
 	player.stride = STRIDE
-	camera_rig.zoom = 1.25
+	camera_rig.zoom = ZOOM
 	if Profile.bag.size() >= Profile.BAG_SIZE - 6:
 		_warn_full_bag.call_deferred()
 	tags.who = player
@@ -104,6 +107,10 @@ func _populate() -> void:
 	gather_fellows()
 	_trail()
 	_siege()
+	if Steed.is_near():
+		steed = Steed.create(self)
+		add_child(steed)
+		player.steed = steed if Steed.is_tame() else null
 	_quick_bar()
 	ui.hud.show_world(self)
 	_music()
@@ -1037,7 +1044,9 @@ func _physics_process(delta: float) -> void:
 	var busy := fighting()
 	for station in stations if not busy else []:
 		var gap := player.global_position.distance_to(station.pos)
-		if gap < station.reach and gap < best:
+		var inside: bool = gap < station.reach
+		gap += station.get("yields", 0.0)
+		if inside and gap < best:
 			best = gap
 			_near = station
 	ui.hud.prompt = (_near.title if Controls.touch else "[%s]  %s" % [Controls.key_text(&"skill_2"), _near.title]) if _near and not ui.is_open() else ""
@@ -1075,9 +1084,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_map()
 		return
+	if event.is_action_pressed(&"mount") and steed and not ui.is_open() and not Router.busy:
+		get_viewport().set_input_as_handled()
+		steed.whistle()
+		return
 	if event.is_action_pressed(&"skill_2") and _near and not ui.is_open() and not Router.busy:
 		get_viewport().set_input_as_handled()
 		Sfx.play(&"ui_click", -8.0)
+		if steed and _near.kind != &"find":
+			steed.dismount()
 		_near.action.call()
 
 

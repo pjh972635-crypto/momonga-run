@@ -116,6 +116,11 @@ func _draw() -> void:
 			var at := spot(Vector2(event.position.x, event.position.z))
 			draw_circle(at, 6.5, Color(0, 0, 0, 0.8), true, -1.0, true)
 			draw_circle(at, 4.5, RoadEvent.TONES[event.data.kind], true, -1.0, true)
+	var steed := stage.steed
+	if steed and steed.state != Steed.State.RIDDEN and steed.state != Steed.State.AWAY:
+		var at := spot(Vector2(steed.position.x, steed.position.z) if Steed.is_tame() or whole == false else WorldPlan.PLACES[steed.info.place].pos + Vector2(0, 6))
+		draw_circle(at, 7.5, Color(0, 0, 0, 0.78), true, -1.0, true)
+		draw_texture_rect(steed.info.icon, Rect2(at - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, steed.info.tone)
 	_draw_requests(mark)
 	_draw_goal()
 	var facing := stage.player.forward()

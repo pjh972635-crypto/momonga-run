@@ -843,4 +843,4 @@ func _draw_hints() -> void:
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
 	var y := size.y - SLOT - 52 if Run.active or _player.skills_enabled else size.y - 40
-	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map")], 19, Color(UiStyle.TEXT, alpha), true)
+	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도%s" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map"), "      %s 탈것" % Controls.key_text(&"mount") if _player.steed else ""], 19, Color(UiStyle.TEXT, alpha), true)

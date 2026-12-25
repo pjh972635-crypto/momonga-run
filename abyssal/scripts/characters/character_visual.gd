@@ -234,6 +234,13 @@ func empty_hands() -> void:
 			slot.hide()
 
 
+## 손에 든 것을 잠시 거둔다. 탈것 위에서는 두 손으로 고삐를 쥔다.
+func stow(away: bool) -> void:
+	for slot: BoneAttachment3D in root.find_children("*", "BoneAttachment3D", true, false):
+		if slot.bone_name.begins_with("handslot"):
+			slot.visible = not away
+
+
 ## 바로 섰을 때의 눈높이.
 func eye_height() -> float:
 	return _skeleton.get_bone_global_rest(_eyes).origin.y * root.scale.y if _eyes >= 0 else 1.6 * _base_scale

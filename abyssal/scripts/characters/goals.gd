@@ -32,6 +32,7 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"requests": return RequestData.finished()
 		&"places": return Profile.found.size()
 		&"vow_best": return Profile.vow_best.values().max() if Profile.vow_best else 0
+		&"steeds": return Steed.tamed()
 		&"drafts": return Database.table("enemies").values().filter(func(e: EnemyData) -> bool: return e.sketch and Profile.codex.has(String(e.id))).size()
 		&"vow_regions": return Profile.vow_best.size()
 	return Profile.totals.get(String(kind), 0)
@@ -87,5 +88,7 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"foils": return "지난날의 그늘 %d번 넘어서기" % amount
 		&"roads": return "길 위의 사람 %d번 돕거나 거래하기" % amount
 		&"wilds": return "들판의 무리 %d번 흩기" % amount
+		&"steeds": return "직업의 탈것 %d마리 길들이기" % amount
+		&"ridden": return "탈것으로 %dm 달리기" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

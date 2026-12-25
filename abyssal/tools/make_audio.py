@@ -296,13 +296,24 @@ def region_music(name):
         wet = [verb(c, 1.6, .25, 3600)[:2 * n] for c in (L, R)]
         save_music(f"music_{name}_{'boss' if boss else 'combat'}", np.tanh(np.stack([loopify(c, n) for c in wet]) * .8), .76)
 
+def steed_sfx():
+    # 탈것: 발굽, 부르는 휘파람, 코울음
+    save("hoof", mix(.2, (0, sweep(.12, 210, 90) * dec(.12, 34)), (0, .8 * filt(noise(.06), 500, 1900) * dec(.06, 70)), (.07, .45 * sweep(.1, 180, 80) * dec(.1, 40))), .6)
+    glide = np.concatenate([np.linspace(1500, 2300, int(SR * .16)), np.linspace(2300, 1700, int(SR * .1)), np.linspace(1750, 2600, int(SR * .22))])
+    tone = np.sin(2 * np.pi * np.cumsum(glide) / SR)
+    save("whistle", verb((tone + .12 * filt(noise(len(tone) / SR), 1500, 4000)[:len(tone)]) * np.interp(np.arange(len(tone)) / SR, [0, .03, .22, .26, .3, .42, .48], [0, 1, .8, .1, .9, .8, 0]), .7, .2), .5)
+    puff = filt(noise(.5), 180, 1500) * bump(.5, .15) * (1 + .7 * np.sign(np.sin(2 * np.pi * 26 * t(.5))))
+    save("snort", mix(.55, (0, puff), (0, .4 * sweep(.35, 150, 90) * bump(.35, .2))), .6)
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] in REGIONS):  # 이름을 준 지역의 음악만
         for name in sys.argv[1:]: region_music(name)
         sys.exit()
+    if sys.argv[1:] == ["steed"]:  # 탈것 소리만
+        steed_sfx(); sys.exit()
     if sys.argv[1:] == ["sfx"]:  # 음악은 두고 효과음만
-        sfx(); region_sfx(); new_sfx()
+        sfx(); region_sfx(); new_sfx(); steed_sfx()
         sys.exit()
     if sys.argv[1:] == ["new"]:
         new_sfx()
@@ -311,5 +322,5 @@ if __name__ == "__main__":
         region_sfx()
         for name in REGIONS: region_music(name)
         sys.exit()
-    sfx(); music(); boss_music(); region_sfx(); new_sfx()
+    sfx(); music(); boss_music(); region_sfx(); new_sfx(); steed_sfx()
     for name in REGIONS: region_music(name)
