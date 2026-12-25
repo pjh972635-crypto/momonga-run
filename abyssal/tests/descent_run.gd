@@ -1,6 +1,6 @@
 extends Node
 ## 봇이 이어지는 한 판을 처음부터 끝까지 내려간다. 걸음마다 걸린 시간, 남은 체력, 세기를 적는다.
-## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 NIGHT=-1~15 LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1
+## 환경변수: CLASS SEED SKILL START=저장파일 DESTINY=이름|none FROM=걸음 NIGHT=-1~15 LIMIT=게임 시간(초) DEEP=1(끝 아래로) GOD=1 DAY=2026-12-25(그날의 오늘의 판)
 
 var _curve: PackedStringArray = []
 var _log: PackedStringArray = []
@@ -40,6 +40,11 @@ func _go() -> void:
 	get_tree().current_scene = null
 	reparent(get_tree().root)
 	Run.region_id = Run.DESCENT
+	if OS.has_environment("DAY"):
+		Daily.forced = OS.get_environment("DAY")
+		DungeonStage.forced_seed = 0
+		DescentStage.forced_destiny = &""
+		Daily.start()
 	Router.go(Router.DESCENT)
 	await get_tree().scene_changed
 	var stage: DescentStage = get_tree().current_scene
@@ -87,7 +92,7 @@ func _go() -> void:
 		if is_instance_valid(stage.foil) and is_instance_valid(stage.foil.enemy) and not _met:
 			_met = true
 			print("FOIL %s step=%d hp=%.0f atk=%.0f lv=%d me=%d%%" % [stage.foil.title(), stage.wave, stage.foil.enemy.max_health, stage.foil.enemy.data.attack_power, Run.level, roundi(stage.player.health * 100.0 / stage.player.max_health)])
-		if Profile.bookmark:
+		if Profile.bookmark and Run.daily == "":
 			_book = Profile.bookmark
 		if Run.stats.time > limit:
 			outcome.value = "TIMEOUT"
@@ -102,6 +107,11 @@ func _go() -> void:
 	tops.sort_custom(func(x: String, y: String) -> bool: return Run.stats.cards[x] > Run.stats.cards[y])
 	print("SHARE %s %s | %s" % [_env("CLASS", "knight"), " ".join(Run.stats.share.keys().map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.share[k] * 100.0 / maxf(total, 1.0))])), " ".join(tops.map(func(k: String) -> String: return "%s=%d%%" % [k, roundi(Run.stats.cards[k] * 100.0 / maxf(total, 1.0))]))])
 	print("RESULT descent %s seed=%d fate=%s %s step=%d time=%.0f lv=%d kills=%d draws=%d luck=%d jack=%d forge=%d bets=%d/%d melt=%d souls=%d room=%d gold=%d loot=%d free=%d gained=%d curve=%s own=%s | %s" % [_env("CLASS", "knight"), Run.run_seed, Run.destiny if Run.destiny else &"-", outcome.value, stage.wave, Run.stats.time, Run.level, Run.stats.kills, tally.draws, Run.fortune.luck, tally.jackpots, tally.forges, tally.bets_won, tally.bets, tally.melts, Run.fortune.souls, Run.fortune.room, Run.gold, Run.loot.size(), tally.free, tally.gained, ",".join(_curve), ",".join(Run.boons.keys().map(func(id: StringName) -> String: return "%s%s" % [id, "" if Run.boons[id] == 1 else "x%d" % Run.boons[id]])), ", ".join(_log)])
+	if Run.daily:
+		var wait := Time.get_ticks_msec() + 20000
+		while Daily.record(Run.daily).is_empty() and Time.get_ticks_msec() < wait:
+			await get_tree().process_frame
+		print("DAILY %s %s %s night=%d kept=%s | %s" % [Run.daily, Profile.class_id, Run.destiny, Run.night, not Bookmark.exists(true), Daily.share(Run.daily).replace("\n", " / ")])
 	if OS.has_environment("BOOK"):
 		FileAccess.open(OS.get_environment("BOOK"), FileAccess.WRITE).store_string(_book)
 	get_tree().quit(0)

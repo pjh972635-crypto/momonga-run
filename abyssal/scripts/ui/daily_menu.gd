@@ -58,11 +58,22 @@ func _who(row: Control) -> void:
 	var data := Database.player_class(Daily.class_of(day))
 	var card := UiStyle.card(row, CARD, data.power_color.darkened(0.35))
 	card.alignment = BoxContainer.ALIGNMENT_CENTER
-	var model := ModelPreview.create(Vector2(CARD.x - 60, CARD.y - 120))
+	var model := ModelPreview.create(Vector2(CARD.x - 60, CARD.y - 218))
 	card.add_child(model)
 	model.present(data, Profile.loadouts.get(String(data.id), Profile.start_kit(data.id)), Profile.looks_of(data.id))
 	model.stand_near()
 	card.add_child(UiStyle.label(data.display_name, UiStyle.HEAD_FONT, 36, data.power_color.lightened(0.35)))
+	card.add_child(UiStyle.rule(180, data.power_color))
+	# 처음 잡아 보는 직업일 수 있다. 무엇을 쓰는지는 알고 내려간다.
+	var kit := UiStyle.row(card, 6)
+	kit.alignment = BoxContainer.ALIGNMENT_CENTER
+	for skill in data.skills:
+		var cell := UiStyle.column(kit, 84, 2)
+		cell.add_child(UiStyle.icon(skill.icon, 42, data.power_color.lightened(0.3)))
+		var title := UiStyle.label(skill.display_name, UiStyle.BODY_FONT, FateCard.font(14), UiStyle.TEXT)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.custom_minimum_size.x = 84
+		cell.add_child(title)
 
 
 func _night(row: Control) -> void:
