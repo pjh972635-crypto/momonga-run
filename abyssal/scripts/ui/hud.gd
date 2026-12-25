@@ -738,6 +738,10 @@ func _draw_descent(pos: Vector2) -> void:
 		_seal(spot, fate.icon, fate.color)
 		_draw_right(UiStyle.BODY_FONT, spot + Vector2(-8, 24), fate.name, 17, Color(fate.color).lightened(0.2))
 		spot.y += 42
+	if Run.night > 0:
+		NightMoon.paint(self, spot + Vector2(17, 17), 14.0, Run.night)
+		_draw_right(UiStyle.BODY_FONT, spot + Vector2(-8, 24), Night.title(Run.night), 17, NightMoon.tone(Run.night).lightened(0.45))
+		spot.y += 42
 	for id in stage.laws:
 		_seal(spot, AbyssLaw.TABLE[id].icon, AbyssLaw.TABLE[id].color, stage.laws[id])
 		spot.x -= 40

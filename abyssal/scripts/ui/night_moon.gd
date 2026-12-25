@@ -25,14 +25,21 @@ static func tone(on: int) -> Color:
 
 
 func _draw() -> void:
-	var middle := size * 0.5
-	var reach := minf(size.x, size.y) * 0.4
-	var color := tone(night)
-	var full := clampf(float(night) / Night.MAX, 0.0, 1.0)
+	paint(self, size * 0.5, minf(size.x, size.y) * 0.4, night)
+
+
+## 차오른 만큼. 0이면 테두리만, 1이면 보름.
+static func fullness(on: int) -> float:
+	return clampf(float(on) / Night.MAX, 0.0, 1.0)
+
+
+static func paint(on: CanvasItem, middle: Vector2, reach: float, deep: int) -> void:
+	var color := tone(deep)
+	var full := fullness(deep)
 	for i in 5:
-		draw_circle(middle, reach * (1.0 + 0.055 * i), Color(color, 0.028 + 0.03 * full), true, -1.0, true)
-	draw_circle(middle, reach, Color(0.06, 0.055, 0.09), true, -1.0, true)
-	if night > 0:
+		on.draw_circle(middle, reach * (1.0 + 0.055 * i), Color(color, 0.028 + 0.03 * full), true, -1.0, true)
+	on.draw_circle(middle, reach, Color(0.06, 0.055, 0.09), true, -1.0, true)
+	if deep > 0:
 		var edge: PackedVector2Array = []
 		for i in STEPS + 1:
 			var a := PI * (float(i) / STEPS - 0.5)
@@ -40,14 +47,14 @@ func _draw() -> void:
 		for i in range(STEPS, -1, -1):
 			var a := PI * (float(i) / STEPS - 0.5)
 			edge.append(middle + Vector2(cos(a) * (1.0 - 2.0 * full), sin(a)) * reach)
-		draw_colored_polygon(edge, color.darkened(0.06))
+		on.draw_colored_polygon(edge, color.darkened(0.06))
 		if reach > 40.0:
 			# 바다라고 부르는 얼룩. 빛이 닿은 데만 보인다.
 			for spot: Vector3 in [Vector3(0.42, -0.36, 0.17), Vector3(0.6, 0.1, 0.12), Vector3(0.3, 0.42, 0.2), Vector3(-0.1, -0.05, 0.22), Vector3(-0.45, 0.35, 0.15), Vector3(-0.42, -0.42, 0.13)]:
 				var side := (1.0 - 2.0 * full) * sqrt(1.0 - spot.y * spot.y)
 				if spot.x - spot.z > side:
-					draw_circle(middle + Vector2(spot.x, spot.y) * reach, spot.z * reach, Color(color.darkened(0.3), 0.5), true, -1.0, true)
-	elif night < 0:
-		draw_circle(middle, reach * 0.34, Color(color, 0.9), true, -1.0, true)
-		draw_circle(middle, reach * 0.55, Color(color, 0.2), true, -1.0, true)
-	draw_arc(middle, reach, 0.0, TAU, 64, Color(color, 0.8), maxf(1.4, reach * 0.018), true)
+					on.draw_circle(middle + Vector2(spot.x, spot.y) * reach, spot.z * reach, Color(color.darkened(0.3), 0.5), true, -1.0, true)
+	elif deep < 0:
+		on.draw_circle(middle, reach * 0.34, Color(color, 0.9), true, -1.0, true)
+		on.draw_circle(middle, reach * 0.55, Color(color, 0.2), true, -1.0, true)
+	on.draw_arc(middle, reach, 0.0, TAU, 64, Color(color, 0.8), maxf(1.4, reach * 0.018), true)

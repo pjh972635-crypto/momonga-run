@@ -1,5 +1,5 @@
 extends Node
-## 이어지는 한 판의 화면을 찍는다. WHAT=destiny,doors,fight,lord,end,result,menu OUT=폴더 CLASS STEP=걸음 SEED
+## 이어지는 한 판의 화면을 찍는다. WHAT=destiny,doors,fight,lord,end,result,menu OUT=폴더 CLASS STEP=걸음 SEED NIGHT=밤
 
 var _stage: DescentStage
 
@@ -15,6 +15,9 @@ func _ready() -> void:
 	Profile.reset(StringName(_env("CLASS", "knight")))
 	Profile.coached = true
 	Profile.descent = {_env("CLASS", "knight"): {"runs": 7, "wins": 2, "best": 16, "time": 912, "fate:gambler": 1, "fate:clover": 1}}
+	if OS.has_environment("NIGHT"):
+		Profile.night = int(_env("NIGHT", "0"))
+		Profile.descent[_env("CLASS", "knight")].deep = Night.MAX
 	if OS.has_environment("DONE"):
 		Profile.totals = {"draws": 30, "forges": 9, "jackpots": 3, "bets": 6, "bets_won": 4, "bets_lost": 2, "redraws": 5}
 	DungeonStage.forced_seed = int(_env("SEED", "11"))

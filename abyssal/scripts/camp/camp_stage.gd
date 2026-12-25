@@ -119,6 +119,7 @@ func _populate() -> void:
 	camera_rig.zoom = ZOOM
 	player.face_direction(MOUTH - START)
 	_rise()
+	_moon()
 	_below()
 	_embers()
 	tags.who = player
@@ -172,6 +173,37 @@ func _rise() -> void:
 	motes.position = MOUTH + Vector3.DOWN * 1.4
 	motes.set_meta(&"grounded", true)
 	add_child(motes)
+
+
+## 구덩이 안에 뜬 달. 내려갈 밤만큼 차고 붉다. 아직 아무 밤도 열지 못했으면 뜨지 않는다.
+func _moon() -> void:
+	var on := Profile.night_now()
+	if Profile.open_night() <= 0 or on < 0:
+		return
+	var holder := Node3D.new()
+	# 뛰어내리는 길을 비켜, 널빤지 왼쪽에 잠긴 듯 떠 있다.
+	holder.position = MOUTH + Vector3(-0.6, -0.9, 2.0)
+	add_child(holder)
+	var ball := SphereMesh.new()
+	ball.radius = 0.8
+	ball.height = 1.6
+	var moon := MeshInstance3D.new()
+	moon.mesh = ball
+	var paint := ShaderMaterial.new()
+	paint.shader = PlayerLook.MOON
+	paint.set_shader_parameter(&"tone", NightMoon.tone(on).lerp(Color(0.5, 0.45, 0.55), 0.3).darkened(0.12))
+	paint.set_shader_parameter(&"phase", acos(1.0 - 2.0 * NightMoon.fullness(on)) / PI)
+	moon.material_override = paint
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(moon)
+	var light := OmniLight3D.new()
+	light.light_color = NightMoon.tone(on)
+	light.light_energy = 0.4 + 0.7 * NightMoon.fullness(on)
+	light.omni_range = 6.5
+	holder.add_child(light)
+	var drift := holder.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	drift.tween_property(holder, "position:y", 0.3, 3.4).as_relative()
+	drift.tween_property(holder, "position:y", -0.3, 3.4).as_relative()
 
 
 ## 절벽 아래: 깊은 안개와, 앞서 내려간 이들의 등불이 남은 바위 조각들.

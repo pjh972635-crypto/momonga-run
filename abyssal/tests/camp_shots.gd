@@ -1,5 +1,5 @@
 extends Node
-## 야영지의 화면을 찍는다. AT="x,z;x,z" 설 자리들, WON=돌파한 지역 수, CLASS, OUT=폴더, WHAT=fish,cast,talk,sit,leap,letter,regions
+## 야영지의 화면을 찍는다. AT="x,z;x,z" 설 자리들, WON=돌파한 지역 수, CLASS, NIGHT=밤, OUT=폴더, WHAT=fish,cast,talk,sit,leap,letter,regions
 
 var _stage: CampStage
 
@@ -25,6 +25,9 @@ func _ready() -> void:
 			Profile.see("%s.after" % region.id)
 			Profile.region_clears[String(region.id)] = 1
 	Profile.descent = {who: {"runs": 7, "wins": 2, "best": 16, "time": 912}}
+	if OS.has_environment("NIGHT"):
+		Profile.night = int(_env("NIGHT", "0"))
+		Profile.descent[who].deep = Night.MAX
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
