@@ -29,7 +29,7 @@ static func put(target: Combatant, kit: ClassKit) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _target.is_dead or not is_instance_valid(_kit) or not _kit.can_process() or not _kit.is_gazed(_target):
+	if _target.is_dead or not is_instance_valid(_kit) or _kit.player.gone or not _kit.is_gazed(_target):
 		queue_free()
 		return
 	var camera := get_viewport().get_camera_3d()

@@ -756,7 +756,10 @@ func test_shade() -> void:
 		_player.kit.value = 75.0
 		await _tap_attack(3)
 		await ticks(30)
-	r = [await _measure(swing, {}, near), await _measure(swing, {&"sh_moon": 1}, near)]
+	r = [0.0, 0.0]
+	for i in 3:
+		r[0] += await _measure(swing, {}, near)
+		r[1] += await _measure(swing, {&"sh_moon": 1}, near)
 	check("차오르는 달 %d → %d" % r, r[1] > r[0] * 1.08)
 	var duet := func() -> void:
 		_player.kit.shades.assign([Shade.rise(_player, _player.global_position + Vector3(1.6, 0, 1.6), 8.0, true)])

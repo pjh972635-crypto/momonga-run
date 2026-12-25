@@ -65,6 +65,8 @@ var kit: ClassKit
 var shield := 0.0
 ## 스킬 id -> 강화 단계
 var skill_ranks: Dictionary[StringName, int] = {}
+## 함께하다 떠난 몸인가 (Comrade.depart)
+var gone := false
 ## id -> {name, left, mods, regen}
 var buffs: Dictionary[StringName, Dictionary] = {}
 ## 장비로 보이게 된 모델 부위.

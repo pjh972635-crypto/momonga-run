@@ -111,6 +111,10 @@ func _play(round: int) -> void:
 		Events.toast.connect(func(text: String, _icon: Texture2D, _color: Color) -> void:
 			if text.begins_with("동전") or text.contains("힘을 맞췄다") or text.contains("의 운명:"):
 				print("TOAST@%.0f %s" % [_clock, text]))
+		Events.room_locked.connect(func(_room: DungeonLayout.Room) -> void:
+			await get_tree().create_timer(2.0).timeout
+			for foe: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+				print("FOE step=%d %s hp=%.0f atk=%.1f" % [stage.wave, foe.data.id, foe.max_health, foe.attack_power]))
 		Events.room_cleared.connect(func(_room: DungeonLayout.Room) -> void:
 			print("CLEAR@%.0f step=%d door=%s hp=%d souls=%d luck=%d boons=%d income=%s" % [_clock, stage.wave, stage.door, roundi(stage.player.health), Run.fortune.souls, Run.fortune.luck, Run.boons.size(), Run.income]))
 	var next := _step.frame - _step.frame % 60 + 60

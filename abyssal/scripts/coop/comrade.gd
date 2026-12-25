@@ -266,6 +266,7 @@ func collapse() -> void:
 
 ## 떠났다. 적과 표식과 소환물이 아직 이 몸을 기억하므로 지우지 않고, 무대와 함께 사라지게 둔다.
 func depart() -> void:
+	gone = true
 	collapse()
 	remove_from_group(&"comrades")
 	hide()

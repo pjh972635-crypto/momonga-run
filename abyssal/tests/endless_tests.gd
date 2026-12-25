@@ -223,9 +223,10 @@ func test_flow() -> void:
 	check("법칙이 적에게 걸림", foe.stride > 1.2 and foe.pause_scale < 0.8 and foe.armor > 0.1 and foe.extra_regen > 0.0)
 	check("근위대가 섞임", _stage.plan.groups.any(func(g: Array) -> bool: return g.any(func(e: EnemyData) -> bool: return e.rank >= EnemyData.Rank.ELITE)))
 	var hurt := [0.0]
-	var watch := func(_i: DamageInfo, target: Combatant, _r: int, dealt: float) -> void:
-		if target == _player:
-			hurt[0] += dealt
+	# 보호막이 막아 낸 것도 맞은 것이다.
+	var watch := func(_i: DamageInfo, target: Combatant, result: int, _dealt: float) -> void:
+		if target == _player and result == DamageInfo.Result.HIT:
+			hurt[0] += 1.0
 	Events.hit_landed.connect(watch)
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		enemy.set_physics_process(false)

@@ -106,7 +106,7 @@ func _sync() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(_player) or not _player.can_process():
+	if not is_instance_valid(_player) or _player.gone:
 		queue_free()
 		return
 	var dt := local_delta(delta)
