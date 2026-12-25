@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wolf-head.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"beast"
+display_name = "야수 동료"
+description = "늑대와 함께 사냥한다."
+icon = ExtResource("i")
+bonus = Dictionary[StringName, float]({&"attack_pct": 0.15, &"move": 0.05})

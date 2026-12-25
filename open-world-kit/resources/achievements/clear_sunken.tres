@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"clear_sunken"
+display_name = "침몰한 왕국 돌파"
+group = "region"
+order = 35
+goal = &"clear"
+goal_amount = 1
+gold = 350
+shards = 12
+goal_target = &"sunken"

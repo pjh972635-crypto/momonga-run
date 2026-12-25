@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/shade_jade.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"censer"
+display_name = "시메온"
+role = "향 피우는 순례자"
+place = &"three_stones"
+offset = Vector2(-3.2,4.0)
+facing = 130.0
+body = &"shade"
+face = &"warlock"
+covered = true
+idle = &"Idle"
+height = 1.0
+talk = "여기서는 목소리를 낮추지 않아도 된다오. 문지기들이 드디어 쉬고 있으니.
+천에 적은 것은 기도가 아니라 안부라오. 잘 있느냐, 밥은 먹었느냐. 바람이 읽어 주지.
+향을 하나 가져가시오. 이 냄새를 맡으면 잊었던 손놀림이 떠오른다더이다.
+
+공허의 경계가 갈라졌을 때 우리는 셋이 걸었소. 돌아온 건 나 하나고, 배낭은 셋이라오.
+그래서 불도 셋을 피우려다… 하나로 합쳤소. 그 편이 따뜻하더군.
+
+셋째 돌 뒤를 보셨소? 누가 어린아이 키만 한 곳에 별을 새겨 두었소. 문지기에게도 아이가 있었던 게지.
+
+@ink
+천이 다 하얗게 바랬소. 글자가 전부 어디론가 읽혀 간 거라고 생각하기로 했소."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"shade": "그믐 기사단의 걸음이구려. 뒤꿈치가 먼저 닿지 않는.
+나: 소리를 내면 하나가 돌아본다.
+이제는 내어도 되오. 돌아볼 이도 쉬어야지.", &"cleric": "사제님, 기도에 답이 없으면 어찌하시오?
+나: 한 번 더 합니다. 안부도 그렇지 않나요."})
+after = &"void"
+service = &"fare"
+service_text = ""

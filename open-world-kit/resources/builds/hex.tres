@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/skull-crossed-bones.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"hex"
+display_name = "역병 저주"
+description = "저주를 퍼뜨리고 겹쳐 한꺼번에 거둔다."
+icon = ExtResource("1")
+bonus = Dictionary[StringName, float]({&"skill": 0.25})

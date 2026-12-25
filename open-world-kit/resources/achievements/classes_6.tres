@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"classes_6"
+display_name = "길드의 모든 이름"
+group = "journey"
+order = 11
+goal = &"classes"
+goal_amount = 6
+gold = 900
+shards = 30

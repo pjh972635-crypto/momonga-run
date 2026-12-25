@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/vine_lash.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/vine_bite.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/vine_whirl.tres" id="r4"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/vine_body.gd" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"vine_lasher"
+display_name = "채찍 덩굴"
+region = &"grove"
+lore = "움직이지 못하는 대신 끌어당긴다. 뻗는 순간 옆으로 비켜라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+body_script = ExtResource("r5")
+max_health = 100.0
+attack_power = 14.0
+poise = 40.0
+move_speed = 0.0
+body_radius = 0.7
+hold_distance = 4.0
+attack_pause = 1.0
+sight = 11.0
+health_orb_chance = 0.4
+xp = 18
+gold = 8
+item_chance = 0.09
+regen = 0.012
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

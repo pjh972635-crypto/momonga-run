@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_sweep.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_crush.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_rain.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_beam.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_wheel.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_rings.tres" id="r7"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_flare.tres" id="r8"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/tyrant_body.gd" id="r9"]
+[ext_resource type="Resource" path="res://resources/attacks/tyrant_phase.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/cinder_beetle.tres" id="r11"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sun_tyrant"
+display_name = "잿빛 태양의 폭군 솔라크"
+region = &"ash"
+lore = "사람들이 하늘 대신 섬긴 기계. 빛이 모이면 기둥 뒤에 숨고, 고리는 굴러서 넘어라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7"), ExtResource("r8")])
+body_script = ExtResource("r9")
+rank = 4
+model_scale = 1.3
+max_health = 2300.0
+attack_power = 21.0
+defense = 24.0
+poise = 290.0
+move_speed = 3.6
+body_radius = 1.1
+hold_distance = 5.5
+attack_pause = 0.75
+health_orb_chance = 0.0
+boss_color = Color(1.0, 0.45, 0.12, 1)
+phase_titles = Array[String](["태양이 깨어난다", "마지막 정오"])
+phase_blast = ExtResource("r10")
+trials = Array[StringName]([&"break", &"orbs"])
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r11"), ExtResource("r11"), ExtResource("r11")])
+xp = 460
+gold = 300
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+immune = Array[int]([1, 6])
+death_sound = &"explosion"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/magic-shield.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_martyr"
+display_name = "순교자의 방패"
+description = "보호막이 깨지면 큰 신성 폭발이 일어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"sanctuary"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_martyr"
+requires = &"cl_veil"
+tier = 3

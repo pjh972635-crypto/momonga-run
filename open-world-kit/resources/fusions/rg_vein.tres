@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bleeding-wound.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/assassin.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/rogue_bleed.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_vein"
+class_id = &"rogue"
+display_name = "급소 절개"
+description = "치명타가 출혈을 2중첩 더하고, 피 흘리는 적에게 치명타 피해가 25% 늘어난다."
+icon = ExtResource("i")
+color = Color(1, 0.25, 0.3, 1)
+first = ExtResource("a")
+second = ExtResource("b")

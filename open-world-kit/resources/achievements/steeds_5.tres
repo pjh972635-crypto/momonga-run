@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"steeds_5"
+display_name = "마구간지기"
+group = "journey"
+order = 56
+goal = &"steeds"
+goal_amount = 5
+gold = 600
+shards = 15

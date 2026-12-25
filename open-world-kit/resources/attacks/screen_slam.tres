@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"screen_slam"
+anim = &"2H_Melee_Attack_Chop"
+anim_hit_time = 0.84
+windup = 1.0
+recovery = 0.95
+damage_mult = 1.0
+trail_color = Color(0.9, 0.85, 0.74, 1)
+blast_color = Color(0.86, 0.2, 0.14, 1)
+swing_sound = &""
+poise_damage = 30.0
+super_armor = true
+kind = 2
+aoe_on_self = true
+aoe_radius = 3.4
+lunge = 0.0
+max_range = 3.6
+cooldown = 5.0
+release_sound = &"explosion"
+knockback = 8.0
+shake = 0.4

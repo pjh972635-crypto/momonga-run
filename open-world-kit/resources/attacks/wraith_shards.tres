@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"wraith_shards"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 0.95
+recovery = 0.8
+damage_mult = 0.8
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 1
+max_range = 12.0
+projectile_count = 3
+spread_deg = 54.0
+projectile_speed = 10.0
+element = 2
+status_power = 0.25
+knockback = 2.0
+trail_color = Color(0.5, 0.85, 1.0, 1)
+blast_color = Color(0.5, 0.85, 1.0, 1)
+release_sound = &"cast"

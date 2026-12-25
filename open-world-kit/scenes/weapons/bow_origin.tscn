@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://scenes/weapons/bow.gd" id="1"]
+[node name="W" type="Node3D"]
+script = ExtResource("1")
+wood = Color(0.2, 0.22, 0.38, 1)
+trim = Color(0.98, 0.8, 0.45, 1)
+limbs = "w_origin_limbs"

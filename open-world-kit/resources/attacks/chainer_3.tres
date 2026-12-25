@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"chainer_3"
+anim = &"m/chainer_3"
+anim_hit_time = 0.28
+windup = 0.28
+active = 0.1
+recovery = 0.38
+cancel_after = 0.14
+damage_mult = 1.55
+reach = 3.9
+arc_deg = 360.0
+knockback = 4.0
+poise_damage = 30.0
+hitstop = 0.06
+lunge = 0.4
+shake = 0.25
+swing_sound = &"swing_heavy"
+trail_color = Color(1.0, 0.56, 0.2, 1)

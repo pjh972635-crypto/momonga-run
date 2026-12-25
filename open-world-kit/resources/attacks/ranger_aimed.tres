@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+[ext_resource type="PackedScene" path="res://assets/weapons/arrow.gltf" id="pm"]
+
+[resource]
+script = ExtResource("s")
+id = &"ranger_aimed"
+kind = 1
+anim = &"m/ranger_aimed"
+anim_hit_time = 0.5
+windup = 0.5
+active = 0.03
+recovery = 0.35
+cancel_after = 0.15
+damage_mult = 3.6
+max_range = 20.0
+projectile_speed = 36.0
+projectile_radius = 0.5
+pierce = 6
+knockback = 8.0
+poise_damage = 45.0
+breaks_armor = true
+lunge = 0.0
+hitstop = 0.04
+shake = 0.3
+release_sound = &"arrow"
+swing_sound = &"bow_draw"
+trail_color = Color(1, 0.95, 0.6, 1)
+projectile_model = ExtResource("pm")

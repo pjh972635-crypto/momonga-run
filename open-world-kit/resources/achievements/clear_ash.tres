@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"clear_ash"
+display_name = "잿빛 태양의 황무지 돌파"
+group = "region"
+order = 51
+goal = &"clear"
+goal_amount = 1
+gold = 700
+shards = 28
+goal_target = &"ash"

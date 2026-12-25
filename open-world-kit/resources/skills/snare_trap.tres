@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wolf-trap.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_snare_trap.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"snare_trap"
+display_name = "사냥 덫"
+description = "밟은 적과 주위를 2초간 묶는다. 묶인 적에게 조준 사격은 반드시 치명타다."
+icon = ExtResource("i")
+kind = 11
+cooldown = 8.0
+stamina_cost = 12.0
+resource_cost = 0.0
+unlock_level = 1
+attack = ExtResource("a")
+magnitude = 0.0

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_3"
+region = &"sunken"
+order = 2
+title = "탈라손의 비문"
+text = "왕은 왕국을 잠기게 하여 문을 막았다. 나는 그 관을 쓰고 지킨다."

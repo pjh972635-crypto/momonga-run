@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/shade_jade.png" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"shade_jade"
+display_name = "독안개 갑주"
+note = "푸른 안개가 새어 나온다."
+slot = "outfit"
+order = 12
+class_id = &"shade"
+texture = ExtResource("1")
+rarity = 3
+goal = &"mastery"
+goal_amount = 7

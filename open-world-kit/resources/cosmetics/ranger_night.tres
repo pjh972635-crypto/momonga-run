@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/ranger_night.png" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ranger_night"
+display_name = "달 없는 밤"
+note = "소리도 색도 없다."
+slot = "outfit"
+order = 11
+class_id = &"ranger"
+texture = ExtResource("r1")
+rarity = 2
+goal = &"mastery"
+goal_amount = 4

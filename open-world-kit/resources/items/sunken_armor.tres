@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/coral.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_armor"
+display_name = "산호 흉갑"
+slot = "armor"
+icon = ExtResource("r1")
+region = &"sunken"
+mods = Dictionary[StringName, float]({&"defense": 13.0, &"max_health": 18.0})
+show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
+tint = Color(0.45, 1.0, 0.9, 1)
+look = &"sunken"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/eye_glare.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/eye_bolts.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/eye_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"abyss_eye"
+display_name = "심연의 눈"
+region = &"origin"
+lore = "눈꺼풀이 닫히면 광선이 온다. 도는 방향의 반대쪽으로 파고들어라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+max_health = 76.0
+attack_power = 15.0
+poise = 16.0
+move_speed = 3.6
+body_radius = 0.6
+hold_distance = 8.0
+retreat_distance = 4.0
+attack_pause = 1.5
+ranged = true
+strafe = 0.7
+health_orb_chance = 0.4
+rim_color = Color(0.45, 0.65, 1.0, 1)
+xp = 19
+gold = 9
+item_chance = 0.1
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"

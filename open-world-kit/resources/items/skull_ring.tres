@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/skull-ring.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"skull_ring"
+display_name = "해골 반지"
+slot = "ring"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"crit_dmg": 0.1})

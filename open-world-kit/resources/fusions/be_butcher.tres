@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/meat-cleaver.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/rampage.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/berserker_bleed.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_butcher"
+class_id = &"berserker"
+display_name = "도륙"
+description = "분노 폭발이 맞은 적의 출혈을 한꺼번에 터뜨려 둘레까지 피해를 준다."
+icon = ExtResource("i")
+color = Color(1, 0.35, 0.1, 1)
+first = ExtResource("a")
+second = ExtResource("b")

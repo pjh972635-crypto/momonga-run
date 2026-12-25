@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/solar-system.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_worlds"
+display_name = "네 땅의 조각"
+slot = "relic"
+icon = ExtResource("r1")
+region = &"origin"
+mods = Dictionary[StringName, float]({&"skill": 0.05})
+effect = &"relic_worlds"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/infinity.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ch_link"
+display_name = "이어진 고통"
+description = "묶인 적에게 준 피해의 35%가 7m 안의 다른 묶인 적에게도 간다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"shackle"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"chainer"])
+effect = &"ch_link"
+tier = 3

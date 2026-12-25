@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shield-echoes.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"parry_nova"
+display_name = "반향"
+description = "완벽 방어가 주위를 뒤흔드는 충격파를 낸다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"counter", &"bulwark"])
+max_stacks = 2
+weight = 1.0
+effect = &"parry_nova"
+classes = Array[StringName]([&"knight"])
+tier = 2

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_judgement_spear"
+kind = 1
+anim = &"m/cleric_spear"
+anim_hit_time = 0.24
+windup = 0.24
+active = 0.03
+recovery = 0.32
+cancel_after = 0.1
+damage_mult = 2.4
+max_range = 14.0
+projectile_speed = 23.0
+projectile_radius = 0.55
+pierce = 4
+lunge = 0.0
+knockback = 5.0
+poise_damage = 28.0
+hitstop = 0.03
+shake = 0.25
+release_sound = &"cast"
+swing_sound = &"swing_heavy"
+trail_color = Color(1, 0.86, 0.45, 1)
+element = 4

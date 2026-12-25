@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"classes_3"
+display_name = "여러 얼굴"
+group = "journey"
+order = 10
+goal = &"classes"
+goal_amount = 3
+gold = 300
+shards = 8

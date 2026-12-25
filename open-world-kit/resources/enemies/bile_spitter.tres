@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/bile_glob.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/bile_spray.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/slug_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"bile_spitter"
+display_name = "부식 담즙충"
+region = &"grove"
+lore = "산이 갑옷을 녹인다. 맞을수록 더 아파지니 먼저 처리해라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+max_health = 62.0
+attack_power = 14.0
+poise = 12.0
+move_speed = 2.6
+body_radius = 0.55
+hold_distance = 8.0
+retreat_distance = 4.0
+attack_pause = 1.6
+ranged = true
+health_orb_chance = 0.4
+xp = 17
+gold = 8
+item_chance = 0.09
+immune = Array[int]([7, 6])
+death_zone = &"acid"
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

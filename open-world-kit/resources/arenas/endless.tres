@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/infinity.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"endless"
+icon = ExtResource("i")
+order = 99
+display_name = "끝없는 심연"
+subtitle = "바닥이 없는 자리"
+description = "첫 목소리가 사라진 자리 아래로 끝없이 이어지는 층들. 모든 지역의 것이 뒤섞여 밀려온다. 한 층마다 왕이 지키고 있고, 이길 때마다 심연의 법칙이 하나씩 늘어난다. 바닥은 없다."
+unlock_after = &"origin"
+accent = Color(1.0, 0.36, 0.3, 1)
+room_names = Dictionary[int, String]({1: "끝없는 무대"})
+boss_title = "다시 내려온 왕"
+clear_title = "물결이 잦아든다"
+result_title = "끝없는 심연에서 돌아왔다"
+tint = Color(0.72, 0.6, 0.66, 1)
+saturation = 0.35
+cover_color = Color(0.16, 0.05, 0.07, 1)
+cover_amount = 0.35
+glow = 6
+glow_color = Color(1.0, 0.3, 0.22, 1)
+glow_amount = 1.0
+light_color = Color(1.0, 0.45, 0.35, 1)
+light_energy = 1.0
+flame_inner = Color(1.0, 0.85, 0.7, 1)
+flame_outer = Color(1.0, 0.15, 0.1, 1)
+ambient_color = Color(0.62, 0.46, 0.56, 1)
+ambient_energy = 0.8
+background = Color(0.03, 0.004, 0.012, 1)
+fog_color = Color(0.08, 0.015, 0.03, 1)
+fog_density = 0.009
+moon_color = Color(1.0, 0.78, 0.76, 1)
+moon_energy = 0.8
+weather = 6
+floors = Dictionary[String, float]({"floor_tile_large": 8.0, "floor_tile_large_rocks": 0.8})
+corridor_floor = "floor_tile_large_rocks"
+walls = Dictionary[String, float]({"gen_void_edge": 1.0})
+doorway = "gen_void_gate"
+corner_pillar = "gen_void_shards"
+pillar = "gen_void_pillar"
+lamp = "gen_void_lamp"
+wall_decor = Dictionary[String, float]({"gen_void_shards": 1.0})
+corner_props = Dictionary[String, float]({"gen_void_crystal": 0.8, "gen_obelisk": 0.8})
+scatter = Dictionary[String, float]({"gen_void_shards": 0.14})
+under_piece = "gen_under_rock"
+combat_size_min = Vector2i(5, 5)
+combat_size_max = Vector2i(7, 7)
+pillar_styles = Dictionary[String, float]({"scatter": 0.6, "none": 0.4})
+secret_seal = 3
+gimmicks = Dictionary[StringName, float]({})
+enemy_health = 7.4
+enemy_attack = 3.2
+luck = 1.5
+gold_mult = 4.0
+xp_mult = 1.0
+music_ambient = &"music_endless"
+music_combat = &"music_endless_combat"
+music_boss = &"music_endless_boss"

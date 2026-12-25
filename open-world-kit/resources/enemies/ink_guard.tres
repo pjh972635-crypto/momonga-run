@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="a"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="m"]
+[ext_resource type="Resource" path="res://resources/attacks/screen_push.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/attacks/screen_slam.tres" id="k1"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_guard"
+display_name = "병풍지기"
+region = &"ink"
+lore = "병풍 뒤에 숨어 다가온다. 앞은 단단하니 옆으로 돌아라."
+attacks = Array[ExtResource("a")]([ExtResource("k0"), ExtResource("k1")])
+model = ExtResource("m")
+look = &"ink_guard"
+skin = Color(0.8, 0.8, 0.816, 1)
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Knight_Cape"])
+max_health = 170.0
+attack_power = 18.0
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+spawn_anim = &"Spawn_Ground"
+rim_color = Color(0.75, 0.7, 0.6, 1)
+debris_color = Color(0.08, 0.08, 0.1, 1)
+spawn_color = Color(0.85, 0.3, 0.22, 1)
+undead = false
+death_sound = &"warp"
+defense = 26.0
+poise = 56.0
+move_speed = 3.2
+body_radius = 0.5
+hold_distance = 4.0
+front_guard = 0.7
+health_orb_chance = 0.5
+xp = 28
+gold = 12
+item_chance = 0.15

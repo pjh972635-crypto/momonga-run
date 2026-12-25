@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"knight_slash_1"
+anim = &"m/knight_1"
+anim_hit_time = 0.13
+windup = 0.13
+active = 0.08
+recovery = 0.27
+cancel_after = 0.06
+damage_mult = 1.0
+reach = 2.5
+arc_deg = 130.0
+lunge = 0.7
+knockback = 3.0
+poise_damage = 10.0
+hitstop = 0.045
+shake = 0.14
+trail_flip = true

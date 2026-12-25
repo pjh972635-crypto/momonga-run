@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/eclipse.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void"
+display_name = "경계를 걷는 자"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"crit": 0.03})
+four = Dictionary[StringName, float]({&"crit_dmg": 0.12})
+power = "회피한 뒤 2.5초 동안 피해가 15% 늘어난다"
+order = 5

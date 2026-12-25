@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/bone-knife.svg" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/reaver_bone.tscn" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"bone_reaver"
+display_name = "등뼈 대검"
+slot = "weapon"
+icon = ExtResource("1")
+mods = Dictionary[StringName, float]({&"attack": 4.0, &"crit": 0.04})
+classes = Array[StringName]([&"shade"])
+hand_model = ExtResource("2")
+hand_scale = 1.0

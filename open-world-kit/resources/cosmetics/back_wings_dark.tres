@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_wings_dark"
+display_name = "공허의 날개"
+note = "균열을 꿰매 만들었다."
+slot = "back"
+order = 5
+piece = "wings"
+base = Color(0.16, 0.1, 0.26, 1)
+trim = Color(0.68, 0.32, 1, 1)
+glow = 1.6
+rarity = 4
+goal = &"pages"
+goal_amount = 12

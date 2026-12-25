@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/curvy-knife.svg" id="i"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/dagger_ink.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_rogue"
+display_name = "지우는 칼"
+slot = "weapon"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 10.4, &"crit": 0.155, &"crit_dmg": 0.2})
+classes = Array[StringName]([&"rogue"])
+hand_model = ExtResource("h")
+hand_scale = 1.0
+show_nodes = Array[String](["Knife_Offhand"])

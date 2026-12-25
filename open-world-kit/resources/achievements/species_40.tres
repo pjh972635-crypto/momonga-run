@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"species_40"
+display_name = "심연 박물학자"
+group = "collect"
+order = 59
+goal = &"species"
+goal_amount = 40
+gold = 2000
+shards = 60

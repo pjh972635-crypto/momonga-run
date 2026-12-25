@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/echo-ripples.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"sh_echo"
+display_name = "짙은 메아리"
+description = "그림자의 칼질이 25% 더 아프다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"twin"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"shade"])
+effect = &"sh_echo"
+tier = 2

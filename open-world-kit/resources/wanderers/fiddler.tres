@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WandererData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wanderer_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/rogue_blood.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"fiddler"
+display_name = "페르"
+role = "떠돌이 악사"
+kind = &"save"
+body = &"rogue"
+idle = &"Idle"
+height = 1.0
+talk = "누구 없소! 이놈들이 내 노래를 싫어해!"
+thanks = "보통은 동전이 날아오는데 오늘은 발톱이 날아오더군. 평이 박해.
+자네 싸우는 소리에 박자가 있어. 한 곡 써도 되겠나. 제목은 ‘늦지 않은 사람’.
+들어 줄 값은 내가 내지. 이런 일은 처음이야."
+again = "이번에는 새 노래였는데 말일세! 역시 반응이 뜨거워! 도와주게!"
+outfit = ExtResource("2")

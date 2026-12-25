@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wolf-head.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/pierce.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_hunt"
+class_id = &"ranger"
+display_name = "합동 사냥"
+description = "조준 사격이 맞으면 늑대의 이빨이 함께 문다. 공격력의 120%와 출혈 2중첩."
+icon = ExtResource("i")
+color = Color(0.45, 0.95, 0.6, 1)
+first = ExtResource("a")
+second = ExtResource("b")

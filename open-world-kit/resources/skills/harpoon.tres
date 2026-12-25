@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/heavy-arrow.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_harpoon.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"harpoon"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "작살 사슬"
+description = "줄지어 선 적을 꿰뚫는 작살을 던져 1.2초 동안 묶는다."
+kind = 4
+cooldown = 7.0
+stamina_cost = 16.0
+unlock_level = 1
+magnitude = 1.2

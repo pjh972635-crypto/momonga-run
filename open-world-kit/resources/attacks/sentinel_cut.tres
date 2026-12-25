@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_cut2.tres" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sentinel_cut"
+anim = &"2H_Melee_Attack_Slice"
+anim_hit_time = 0.4
+windup = 0.72
+recovery = 0.2
+damage_mult = 0.8
+poise_damage = 24.0
+trail_color = Color(1.0, 0.84, 0.5, 1)
+swing_sound = &"swing_heavy"
+reach = 3.8
+arc_deg = 160.0
+lunge = 1.4
+max_range = 4.0
+follow_up = ExtResource("r1")
+super_armor = true
+shake = 0.4
+turn_speed = 3.0

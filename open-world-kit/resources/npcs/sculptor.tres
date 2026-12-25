@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/berserker_inferno.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sculptor"
+display_name = "올레"
+role = "얼음 깎는 이"
+place = &"frost_village"
+offset = Vector2(-5.6,7.4)
+facing = 60.0
+body = &"berserker"
+face = &"berserker"
+idle = &"Idle"
+height = 1.06
+talk = "하하! 눈사람 어때, 내 솜씨야. 망각이 걷히니까 얼음이 얌전해졌어. 이제 깎으면 깎는 대로 있거든.
+전에는 말이지, 사람을 깎아 놓으면 다음 날 얼굴이 바뀌어 있었어. 전부 내가 모르는 얼굴로.
+꿀에 절인 눈 좀 가져가. 머리가 띵해지면서 손이 빨라진다고.
+
+저 눈사람 목도리는 촌장님이 떠 준 거야. 그분 눈사람이 추울까 봐 걱정하시는 거 있지.
+
+얼음 등에 불을 켜면 녹지 않느냐고? 녹지. 그래서 매일 깎아. 매일 할 일이 있다는 거, 좋은 거야.
+
+@origin
+별 떨어진 언덕에서 얼음을 한 덩이 가져왔는데, 정을 대면 노래를 해. 깎지 말라는 건가 봐.
+그래서 그냥 문 앞에 세워 뒀어. 마을 아이들이 자장가라고 하더군."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"mage": "이봐 학자 양반, 얼음 속 기포가 왜 다 글자처럼 생겼지?
+나: 읽지 마세요. …아니, 읽어도 돼요. 이제 그냥 기포예요.", &"ranger": "당신 여동생 이야기 들었어. 하나 깎아 줄까, 얼굴을 말해 주면.
+나: 괜찮아. 녹는 건 한 번이면 돼."})
+after = &"frost"
+service = &"fare"
+service_text = ""

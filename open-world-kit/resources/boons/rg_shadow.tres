@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shadow-grasp.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_shadow"
+display_name = "그림자 사냥"
+description = "적을 처치하면 그림자 습격을 바로 다시 쓸 수 있다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"assassin"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"rogue"])
+effect = &"rg_shadow"
+requires = &"rg_assassin"
+tier = 3

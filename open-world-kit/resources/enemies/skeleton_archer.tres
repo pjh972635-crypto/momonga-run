@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Rogue.scn" id="m"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Crossbow.gltf" id="right_hand"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Arrow.gltf" id="projectile_model"]
+[ext_resource type="Resource" path="res://resources/attacks/archer_shot.tres" id="a0"]
+
+[resource]
+script = ExtResource("s")
+id = &"skeleton_archer"
+display_name = "망자 궁수"
+model = ExtResource("m")
+right_hand = ExtResource("right_hand")
+projectile_model = ExtResource("projectile_model")
+attacks = Array[ExtResource("ad")]([ExtResource("a0")])
+max_health = 46.0
+attack_power = 12.0
+poise = 8.0
+move_speed = 3.6
+hold_distance = 8.5
+retreat_distance = 4.5
+attack_pause = 1.6
+ranged = true
+health_orb_chance = 0.3
+xp = 12
+gold = 6
+item_chance = 0.07
+lore = "붉은 선이 멈추면 화살이 온다. 완벽 방어로 되돌릴 수 있다."

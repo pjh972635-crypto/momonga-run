@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/lightning-helix.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rank_chain_lightning"
+display_name = "연쇄 번개 강화"
+description = "피해가 25% 늘고 재사용 대기시간이 8% 줄어든다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm"])
+max_stacks = 3
+weight = 0.55
+classes = Array[StringName]([&"mage"])
+skill = &"chain_lightning"
+tier = 1

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/crosshair.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_mark"
+display_name = "사냥 신호"
+description = "조준 사격에 맞은 적은 6초간 20% 더 아프고, 늑대가 그 적을 쫓는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"beast", &"pierce"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"ranger"])
+effect = &"ra_mark"
+tier = 2

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_2"
+region = &"void"
+order = 1
+title = "네메론의 물음"
+text = "셋이 문을 지켰다. 묘지의 왕, 빙하, 바다. 셋을 쓰러뜨린 것은 누구인가?"

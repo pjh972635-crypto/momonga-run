@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_3"
+region = &"ink"
+order = 2
+title = "마지막 화첩"
+text = "여백이 하나 남았다. 그는 거기에 그릴 사람을 오래 기다렸다."

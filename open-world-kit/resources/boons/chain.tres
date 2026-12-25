@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/chain-lightning.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"chain"
+display_name = "사슬 번개"
+description = "치명타가 가까운 적에게 번개를 옮긴다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm", &"assassin", &"gaze"])
+max_stacks = 3
+weight = 1.0
+effect = &"chain"
+tier = 2

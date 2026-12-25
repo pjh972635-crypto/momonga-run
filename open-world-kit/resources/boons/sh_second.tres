@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/two-shadows.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"sh_second"
+display_name = "두 번째 그림자"
+description = "그림자가 하나 더 일어나 다른 쪽에서 함께 벤다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"twin"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"shade"])
+effect = &"sh_second"
+tier = 3

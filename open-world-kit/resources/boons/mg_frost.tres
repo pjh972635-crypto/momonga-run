@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/ice-bolt.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_frost"
+display_name = "서리 손길"
+description = "기본 공격이 냉기를 쌓는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"frost"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_frost"
+tier = 1

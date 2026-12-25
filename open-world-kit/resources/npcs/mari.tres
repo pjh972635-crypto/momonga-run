@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/berserker_storm.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mari"
+display_name = "마리"
+role = "순무 농부"
+place = &"moss"
+offset = Vector2(3.8,1.6)
+facing = 250.0
+body = &"ranger"
+face = &"mage"
+idle = &"Idle"
+height = 0.94
+talk = "순무 사 가. 올해 건 달아. 심연 흙이 섞이면 이상하게 커지더라고. 먹어도 돼. 내가 먹어 봤어.
+
+애들이 버섯 집 지붕에 올라가서 안 내려와. 누굴 닮았는지. …고집은 우리 아버지야.
+
+@grove
+요새 땅 밑에서 쇠사슬 소리가 나. 두 번씩, 딱딱. 무섭진 않아. 꼭 고맙다고 하는 것 같거든."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"chainer": "…아버지?
+나: 순무가, 잘 컸구나.
+삼십 년 만에 와서 순무 얘기야? …들어와요. 죽 끓이던 참이니까. 싱겁게 할까요, 짜게 할까요.
+나: 짜게. 이제 짜게 먹기로 했다."})

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/fangs.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_hunger"
+display_name = "굶주림"
+description = "체력이 절반 아래면 흡혈이 두 배가 되고 피해가 15% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"leech"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"berserker"])
+effect = &"be_hunger"
+tier = 2

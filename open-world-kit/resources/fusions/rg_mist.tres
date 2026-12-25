@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/blood.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/rogue_bleed.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/phantom.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_mist"
+class_id = &"rogue"
+display_name = "피안개"
+description = "회피한 자리에 피안개가 터져 공격력의 80%와 출혈 2중첩을 준다."
+icon = ExtResource("i")
+color = Color(0.85, 0.15, 0.4, 1)
+first = ExtResource("a")
+second = ExtResource("b")

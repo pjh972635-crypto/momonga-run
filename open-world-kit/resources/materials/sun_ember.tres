@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/minerals.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"sun_ember"
+display_name = "꺼지지 않는 잿불"
+lore = "떨어진 태양에서 떨어져 나온 불씨."
+icon = ExtResource("i")
+color = Color(1.0,0.58,0.25, 1)
+region = &"ash"
+order = 5
+mods = Dictionary[StringName, float]({&"attack_pct": 0.04})

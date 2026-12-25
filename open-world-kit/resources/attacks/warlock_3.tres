@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"warlock_3"
+kind = 1
+anim = &"m/warlock_3"
+anim_hit_time = 0.27
+windup = 0.27
+active = 0.05
+recovery = 0.36
+cancel_after = 0.12
+damage_mult = 0.62
+projectile_speed = 13.0
+projectile_radius = 0.36
+projectile_count = 3
+spread_deg = 34.0
+max_range = 11.0
+knockback = 1.5
+poise_damage = 9.0
+hitstop = 0.03
+lunge = 0.0
+move_factor = 0.2
+shake = 0.12
+swing_sound = &"swing_heavy"
+trail_color = Color(0.62, 0.95, 0.25, 1)

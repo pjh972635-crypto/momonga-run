@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sunken-eye.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_name"
+display_name = "지워진 이름"
+slot = "relic"
+icon = ExtResource("r1")
+region = &"origin"
+mods = Dictionary[StringName, float]({&"max_health": 20.0, &"attack": 1.6})
+effect = &"relic_name"

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/automaton_slam.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/automaton_bash.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/automaton_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"war_automaton"
+display_name = "고대 전쟁 기계"
+region = &"ash"
+lore = "방패를 든 앞은 거의 뚫리지 않는다. 망치가 땅에 박힌 사이 옆으로 돌아라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+model_scale = 1.15
+max_health = 165.0
+attack_power = 19.0
+defense = 34.0
+poise = 60.0
+move_speed = 2.7
+body_radius = 0.6
+hold_distance = 4.0
+front_guard = 0.75
+strafe = 0.2
+health_orb_chance = 0.5
+xp = 26
+gold = 11
+item_chance = 0.16
+immune = Array[int]([6, 5])
+death_sound = &"block"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

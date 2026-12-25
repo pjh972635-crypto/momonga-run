@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_demon_pact"
+anim = &"m/warlock_pact"
+anim_hit_time = 0.34
+windup = 0.34
+active = 0.05
+recovery = 0.36
+cancel_after = 0.12
+damage_mult = 0.95
+projectile_speed = 13.0
+projectile_radius = 0.4
+max_range = 11.0
+explode_radius = 1.6
+element = 1
+status_power = 0.6
+knockback = 2.0
+poise_damage = 10.0
+lunge = 0.0
+hitstop = 0.0
+shake = 0.1
+swing_sound = &"roar"
+trail_color = Color(1.0, 0.42, 0.15, 1)

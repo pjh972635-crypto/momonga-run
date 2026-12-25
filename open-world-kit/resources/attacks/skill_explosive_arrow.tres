@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+[ext_resource type="PackedScene" path="res://assets/weapons/arrow.gltf" id="pm"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_explosive_arrow"
+kind = 1
+anim = &"m/ranger_explosive"
+anim_hit_time = 0.26
+windup = 0.26
+active = 0.03
+recovery = 0.3
+cancel_after = 0.1
+damage_mult = 2.3
+max_range = 15.0
+projectile_speed = 22.0
+projectile_radius = 0.42
+explode_radius = 3.0
+knockback = 8.0
+poise_damage = 32.0
+lunge = 0.0
+hitstop = 0.03
+shake = 0.35
+release_sound = &"arrow"
+swing_sound = &""
+trail_color = Color(1, 0.45, 0.12, 1)
+projectile_model = ExtResource("pm")

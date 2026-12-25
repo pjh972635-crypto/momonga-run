@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"head_bone"
+display_name = "왕의 뼈관"
+note = "묘지의 왕이 쓰던 것."
+slot = "head"
+order = 5
+piece = "gen_bone_crown"
+rarity = 2
+goal = &"clear"
+goal_amount = 1
+goal_target = &"crypt"

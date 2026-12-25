@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"clear_origin"
+display_name = "태초의 심연 돌파"
+group = "region"
+order = 53
+goal = &"clear"
+goal_amount = 1
+gold = 1500
+shards = 60
+goal_target = &"origin"

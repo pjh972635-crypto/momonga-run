@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sun.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash"
+display_name = "꺼진 태양의 병기"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"attack": 3.0})
+four = Dictionary[StringName, float]({&"max_health": 20.0, &"resist": 0.04})
+power = "다섯 번째 타격마다 불을 붙이고, 불타는 적에게 12% 더 아프다"
+order = 6

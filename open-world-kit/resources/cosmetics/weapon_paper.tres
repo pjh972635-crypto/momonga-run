@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"weapon_paper"
+display_name = "종이날"
+note = "아직 아무것도 그리지 않은 날."
+slot = "weapon"
+order = 10
+base = Color(0.95, 0.9, 0.78, 1)
+glow = 0.3
+rarity = 3
+goal = &"drafts"
+goal_amount = 4

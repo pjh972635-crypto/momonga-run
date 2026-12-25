@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/spore_headbutt.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/spore_cough.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/shroom_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"spore_walker"
+display_name = "포자 버섯"
+region = &"grove"
+lore = "죽어서도 숨을 뿜는다. 쓰러뜨린 자리에서 곧장 물러나라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+max_health = 84.0
+attack_power = 13.0
+poise = 22.0
+move_speed = 2.7
+body_radius = 0.55
+hold_distance = 4.5
+attack_pause = 1.3
+strafe = 0.3
+health_orb_chance = 0.28
+xp = 16
+gold = 6
+item_chance = 0.07
+death_zone = &"poison"
+immune = Array[int]([6])
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

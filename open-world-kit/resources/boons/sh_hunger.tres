@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/vampire-dracula.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"sh_hunger"
+display_name = "끝없는 허기"
+description = "적을 처치하면 체력을 3% 회복하고 어둠을 12 더 얻는다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"devour"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"shade"])
+effect = &"sh_hunger"
+tier = 2

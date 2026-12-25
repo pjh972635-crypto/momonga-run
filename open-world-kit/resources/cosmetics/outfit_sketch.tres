@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"outfit_sketch"
+display_name = "그리다 만 나"
+note = "여덟 초고의 배웅을 받은 이가 입는 종이 옷."
+slot = "outfit"
+order = 20
+base = Color(0.86, 0.2, 0.14, 1)
+sketch = true
+rarity = 4
+goal = &"drafts"
+goal_amount = 8

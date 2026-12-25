@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/vortex.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"m_void"
+display_name = "특이점"
+description = "치명타 여덟 번마다 6m 안의 적을 끌어모은 뒤 터뜨린다. 공격력의 320%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"assassin", &"pierce", &"frost", &"counter", &"pressure", &"gaze", &"shackle"])
+max_stacks = 1
+weight = 1.0
+effect = &"m_void"
+tier = 4

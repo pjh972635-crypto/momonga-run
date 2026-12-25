@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/ring.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_ring"
+display_name = "붉은 인장 반지"
+slot = "ring"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"crit": 0.055, &"crit_dmg": 0.18, &"attack": 2.4})

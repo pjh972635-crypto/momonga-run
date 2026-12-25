@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"flawless_1"
+display_name = "한 대도 맞지 않고"
+group = "battle"
+order = 19
+goal = &"flawless"
+goal_amount = 1
+gold = 800
+shards = 25

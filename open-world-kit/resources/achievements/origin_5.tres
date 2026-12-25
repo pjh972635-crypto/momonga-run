@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_5"
+display_name = "이름을 아는 자"
+group = "region"
+order = 57
+goal = &"clear"
+goal_amount = 5
+gold = 2500
+shards = 80
+goal_target = &"origin"

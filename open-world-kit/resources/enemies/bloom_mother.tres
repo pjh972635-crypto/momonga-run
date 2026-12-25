@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_lash.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_whirl.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_petals.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_garden.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_thorns.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_roots.tres" id="r7"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/bloom_body.gd" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/bloom_phase.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/enemies/spore_walker.tres" id="r10"]
+
+[resource]
+script = ExtResource("r0")
+id = &"bloom_mother"
+display_name = "만개한 어머니 이르마"
+region = &"grove"
+lore = "숲을 낳은 꽃. 움직이지 않으니 덩굴이 뻗는 반대편으로 돌아라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7")])
+body_script = ExtResource("r8")
+rank = 4
+model_scale = 1.25
+max_health = 1350.0
+attack_power = 20.0
+defense = 16.0
+poise = 260.0
+move_speed = 0.0
+body_radius = 1.3
+hold_distance = 6.0
+attack_pause = 0.8
+sight = 20.0
+health_orb_chance = 0.0
+boss_color = Color(0.95, 0.4, 0.6, 1)
+phase_titles = Array[String](["꽃잎이 진다"])
+phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"wards"])
+phase_thresholds = Array[float]([0.5])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r10")])
+xp = 240
+gold = 140
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 1
+immune = Array[int]([6])
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

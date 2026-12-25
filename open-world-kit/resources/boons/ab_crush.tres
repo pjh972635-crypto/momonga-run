@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/droplets.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ab_crush"
+display_name = "으스러지는 물"
+description = "심도 60부터 공격이 냉기를 쌓고 피해가 15% 더 늘어난다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"pressure"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"abyssal"])
+effect = &"ab_crush"
+tier = 2

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"endless_30"
+display_name = "끝을 모르는 자"
+group = "endless"
+order = 64
+goal = &"endless"
+goal_amount = 30
+gold = 8000
+shards = 250

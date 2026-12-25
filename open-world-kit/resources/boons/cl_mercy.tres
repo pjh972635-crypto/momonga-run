@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/heart-wings.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"cl_mercy"
+display_name = "자비의 심판"
+description = "회복할 때마다 회복량의 두 배만큼 주위 적을 태운다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"life", &"judgement"])
+max_stacks = 1
+weight = 1.5
+classes = Array[StringName]([&"cleric"])
+effect = &"cl_mercy"
+requires = &"cl_spring"
+tier = 3

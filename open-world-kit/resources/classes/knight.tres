@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/knight_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_slash_1.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_slash_2.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_cleave.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/attacks/knight_shield_bash.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/shield_charge.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/whirlwind.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/judgement.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/warcry.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/bulwark.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/counter.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/charge.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/icons/checked-shield.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/knight.res" id="body"]
+
+[resource]
+script = ExtResource("s")
+id = &"knight"
+model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.9, "chest": 1.05})
+height = 1.03
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+display_name = "기사"
+order = 0
+description = "방패로 막고 빈틈을 베는 근접 전사. 막아낸 힘을 반격으로 돌려준다."
+playstyle = "방어 · 반격 · 근접"
+strength = "방어와 완벽 방어로 어떤 공격도 받아낸다"
+weakness = "멀리 있는 적에게 다가가야 한다"
+difficulty = 1
+power_name = "반격력"
+power_note = "공격을 막으면 1, 완벽 방어로 2가 쌓인다. 방어 중 좌클릭으로 모두 실어 반격한다."
+power_max = 3.0
+power_pips = true
+power_color = Color(1, 0.8, 0.4, 1)
+fx_color = Color(0.6, 0.82, 1, 1)
+sigil_sides = 4.0
+guards = true
+secondary_note = "우클릭 방어, 방어 중 좌클릭 반격"
+start_items = Array[StringName]([&"iron_sword"])
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"])
+rim_color = Color(0.35, 0.5, 0.85, 1)
+max_health = 128.0
+attack_power = 20.0
+defense = 12.0
+per_level = Dictionary[StringName, float]({&"max_health": 6.0, &"attack": 1.2})
+secondary_icon = ExtResource("sec_icon")
+idle_anim = &"m/knight_idle"
+dodge_anim = &"m/dodge_roll"

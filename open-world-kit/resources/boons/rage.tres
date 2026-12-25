@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/mighty-force.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rage"
+display_name = "사투"
+description = "체력이 낮을수록 강해진다. 최대 70%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"rampage", &"leech", &"devour", &"pact"])
+max_stacks = 2
+weight = 1.0
+effect = &"rage"
+tier = 2

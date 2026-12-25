@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/crescent-blade.svg" id="i"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/reaver_ink.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_shade"
+display_name = "그림자 월도"
+slot = "weapon"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 15.8, &"crit": 0.07})
+classes = Array[StringName]([&"shade"])
+hand_model = ExtResource("h")
+hand_scale = 1.0

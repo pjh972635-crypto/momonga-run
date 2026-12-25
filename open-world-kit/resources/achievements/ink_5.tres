@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_5"
+display_name = "여백에 이름을 적은 자"
+group = "region"
+order = 59
+goal = &"clear"
+goal_amount = 5
+gold = 3000
+shards = 100
+goal_target = &"ink"

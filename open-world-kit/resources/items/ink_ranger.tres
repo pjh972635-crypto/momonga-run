@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/arrow-cluster.svg" id="i"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/bow_ink.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_ranger"
+display_name = "수묵 각궁"
+slot = "weapon"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 13.6, &"crit_dmg": 0.2})
+classes = Array[StringName]([&"ranger"])
+hand_model = ExtResource("h")
+hand_scale = 1.0
+hand_bone = &"handslot.l"

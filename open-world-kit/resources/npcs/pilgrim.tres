@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/cleric_judge.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pilgrim"
+display_name = "타히르"
+role = "돌아온 순례자"
+place = &"ash_inn"
+offset = Vector2(-2.6,3.2)
+facing = 150.0
+body = &"warlock"
+face = &"cleric"
+idle = &"m/cleric_idle"
+height = 0.98
+talk = "나는 순례단에서 혼자 돌아온 사람이다. 우리는 빈 액자를 하나씩 들고 갔지. 거기 가면 잃어버린 얼굴을 그려 준다고 했거든.
+
+나는 문 앞에서 돌아섰다. 액자가 비어 있어도 얼굴이 기억났으니까. 그러면 됐다 싶더군.
+
+@ink
+화공을 만났다고? 혹시 빈 액자 이야기를 하던가.
+나: 채우고 싶은 자가 채우라고 했다.
+…그런가. 그럼 내 것도 이제 내가 그려야겠군. 솜씨는 형편없지만."
+outfit = ExtResource("2")

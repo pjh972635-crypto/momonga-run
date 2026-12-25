@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/book-cover.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"wl_rot"
+display_name = "썩은 말"
+description = "저주가 갉아먹는 피해가 35% 늘어난다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"hex"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"warlock"])
+effect = &"wl_rot"
+tier = 1

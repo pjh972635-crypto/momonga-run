@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WandererData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wanderer_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/cleric_dawn.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pilgrim"
+display_name = "이아나"
+role = "순례자"
+kind = &"save"
+body = &"cleric"
+idle = &"m/cleric_idle"
+height = 1.0
+talk = "오지 마세요! …아니, 와 주세요! 풀숲에 셋, 아니 넷이에요!"
+thanks = "세 문지기의 돌에 꽃을 놓으러 가던 길이었어요. 다들 말렸는데, 말리는 사람이 많을수록 꼭 가고 싶어지더라고요.
+꽃은 무사해요. 저보다 먼저 안았거든요.
+가진 게 많지 않지만 받아 주세요. 빈손으로 보내면 돌 앞에서 할 말이 없어요."
+again = "어머, 또 뵙네요. 저도 이러고 싶어서 이러는 건 아니에요! 뒤예요, 뒤!"
+outfit = ExtResource("2")

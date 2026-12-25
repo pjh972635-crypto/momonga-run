@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"turnip"
+order = 13
+display_name = "순무 배달"
+giver = &"mari"
+kind = &"meet"
+target = &"innkeeper"
+amount = 1
+gold = 100
+shards = 5
+ask = "동쪽 재의 여관에 순무 한 자루만 갖다줘. 거기 주인이 국을 끓인대. 심연 순무라고 소문내고 비싸게 파는 모양이야.
+값은 받지 마. 아니, 받아 와. 아니다, 안부만 받아 와."
+there = "오, 마리네 순무! 이거 넣으면 국물에서 빛이 나. 손님들이 안 묻고 마셔.
+안부 전해 줘. 여기 술통 옆자리는 늘 비워 둔다고. 언제 한번 밭 놔두고 오라고."
+done = "자리를 비워 둔다고? 흥. 순무철 지나면 한번 가 볼까. 한 번만."

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/sickle.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"l_reaper"
+display_name = "수확자"
+description = "적을 처치할 때마다 8초 동안 피해가 5% 늘어난다. 열 번까지 겹친다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bleed", &"beast", &"phantom", &"brood", &"twin", &"hex", &"demon"])
+max_stacks = 1
+weight = 1.0
+effect = &"l_reaper"
+tier = 3

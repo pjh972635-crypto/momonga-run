@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FareData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fare_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-bowl.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"home_meal"
+display_name = "집밥"
+note = "최대 체력 +12, 공격력 +3%"
+gold = 0
+icon = ExtResource("2")
+mods = {&"max_health": 12.0, &"attack_pct": 0.03}

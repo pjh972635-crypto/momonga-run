@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"tide_nova"
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 1.0
+recovery = 1.0
+damage_mult = 0.7
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 1
+max_range = 20.0
+projectile_count = 16
+spread_deg = 360.0
+projectile_speed = 7.0
+cooldown = 8.0
+weight = 1.6
+min_phase = 2
+knockback = 3.0
+trail_color = Color(0.35, 0.95, 0.85, 1)
+blast_color = Color(0.35, 0.95, 0.85, 1)
+release_sound = &"water_burst"

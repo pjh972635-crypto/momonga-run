@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_savage_leap"
+kind = 2
+anim = &"m/berserker_leap"
+anim_hit_time = 0.42
+windup = 0.42
+active = 0.06
+recovery = 0.35
+cancel_after = 0.12
+damage_mult = 2.3
+aoe_radius = 3.2
+lunge = 7.0
+knockback = 9.0
+poise_damage = 55.0
+breaks_armor = true
+hitstop = 0.09
+shake = 0.5
+release_sound = &"explosion"
+swing_sound = &"swing_heavy"
+trail_color = Color(1, 0.5, 0.3, 1)

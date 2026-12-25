@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_3"
+region = &"frost"
+order = 2
+title = "이스카르의 노래"
+text = "잊으라, 잊으라. 기억하는 자의 꿈으로 그것이 들어온다."

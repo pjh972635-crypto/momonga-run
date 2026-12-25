@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_eclipse_mail"
+anim = &"m/shade_mail"
+anim_hit_time = 0.2
+windup = 0.2
+active = 0.05
+recovery = 0.25
+cancel_after = 0.05
+damage_mult = 1.0
+aoe_radius = 3.0
+aoe_on_self = true
+knockback = 5.0
+poise_damage = 30.0
+lunge = 0.0
+hitstop = 0.03
+shake = 0.25
+swing_sound = &"warcry"
+trail_color = Color(0.62, 0.32, 1.0, 1)

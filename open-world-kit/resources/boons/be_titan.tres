@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/mighty-force.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_titan"
+display_name = "붉은 거신"
+description = "분노가 가득 차면 8초 동안 거신이 된다. 피해 +35%, 받는 피해 -30%. 20초마다 한 번."
+icon = ExtResource("i")
+tags = Array[StringName]([&"rampage", &"leech", &"bleed"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"berserker"])
+effect = &"be_titan"
+tier = 4

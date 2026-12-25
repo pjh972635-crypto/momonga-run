@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shadow-follower.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_shadow_strike.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"shadow_strike"
+display_name = "그림자 습격"
+description = "적을 꿰뚫고 지나가며 벤다. 지나는 동안 무적이다."
+icon = ExtResource("i")
+kind = 1
+cooldown = 5.0
+stamina_cost = 14.0
+resource_cost = 0
+unlock_level = 1
+attack = ExtResource("a")
+magnitude = 6.0
+pass_through = true

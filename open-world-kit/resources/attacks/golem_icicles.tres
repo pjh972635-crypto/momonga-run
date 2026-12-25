@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"golem_icicles"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 0.9
+recovery = 1.4
+damage_mult = 0.7
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 2.2
+min_range = 3.5
+max_range = 16.0
+cooldown = 8.0
+weight = 2.0
+super_armor = true
+special = &"icicles"
+special_count = 6
+release_sound = &"roar"
+blast_color = Color(0.5, 0.85, 1.0, 1)

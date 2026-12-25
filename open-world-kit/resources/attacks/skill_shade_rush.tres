@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="0"]
+
+[resource]
+script = ExtResource("0")
+id = &"skill_shade_rush"
+anim = &"m/shade_rush"
+anim_hit_time = 0.14
+windup = 0.14
+active = 0.22
+recovery = 0.28
+cancel_after = 0.06
+damage_mult = 2.1
+reach = 2.3
+arc_deg = 360.0
+lunge = 0.0
+knockback = 3.0
+poise_damage = 28.0
+hitstop = 0.04
+shake = 0.25
+swing_sound = &"swing_heavy"
+trail_color = Color(0.62, 0.32, 1.0, 1)

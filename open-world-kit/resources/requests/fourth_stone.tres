@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fourth_stone"
+order = 17
+display_name = "네 번째 돌"
+giver = &"scholar"
+kind = &"visit"
+target = &"three_stones"
+amount = 1
+gold = 280
+shards = 9
+gate = &"frost"
+ask = "‘세 문지기의 돌’ 기록에 이상한 데가 있어. 둘레를 잰 숫자가 돌 넷의 간격이야.
+가서 네 번째 자리가 있는지 봐 줘. 나는 도감을 비울 수가 없어서. 절대 무서워서가 아니라."
+there = "> 세 돌의 간격을 재었다. 한 자리가 빈다. 흙을 털자 뽑힌 자국 아래로, 쇠사슬이 쓸고 간 홈이 깊게 나 있었다."
+done = "사슬 자국이라고? 그럼 네 번째 문지기는 문 앞이 아니라 문 아래에 있었던 거야.
+…이 줄은 연필로 써 둬야겠다. 언젠가 누가 고쳐 줄 수 있게."

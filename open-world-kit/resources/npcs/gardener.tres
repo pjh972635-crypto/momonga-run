@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/abyssal_coral.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gardener"
+display_name = "유나"
+role = "온실지기"
+place = &"moss"
+offset = Vector2(1.8,8.2)
+facing = 200.0
+body = &"ranger"
+face = &"cleric"
+idle = &"Idle"
+height = 0.93
+talk = "살살 걸어 주세요. 이제 막 잠들었거든요. 식물이요.
+생체수림이 숨을 고르게 쉬기 시작하면서 씨앗을 뱉어 냈어요. 버릴 수가 없어서 유리 집을 지었죠.
+찻잎을 조금 나눠 드릴게요. 상처가 나면 잎맥처럼 천천히 이어 붙여 줘요.
+
+이 아이는 밤에 빛나요. 도라 할머니 말로는 숲이 꾸는 꿈이래요. 저는 그냥 배고프다는 뜻 같아요.
+
+마리 씨가 순무를 온실에 넣어 달래요. 순무는 밖에서도 잘 자라는데, 순무도 유리 집에 살아 보고 싶을 거라나요.
+
+@origin
+별 조각을 화분에 심어 봤어요. 싹은 안 났는데, 곁의 것들이 전부 그쪽으로 기울었어요."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"ranger": "화살에 묻은 그 꽃가루, 털지 말고 주세요!
+나: 독일 수도 있는데.
+그럼 더 좋죠. 이름을 못 붙인 아이거든요.", &"warlock": "선생님! 책에서 봤어요, 불에 탄 밭을 되살린 약초사.
+나: 그건 잘못 적힌 책이야.
+그럼 앞으로 맞게 하면 되죠."})
+after = &"grove"
+service = &"fare"
+service_text = ""

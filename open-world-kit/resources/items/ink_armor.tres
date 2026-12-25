@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/robe.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_armor"
+display_name = "먹물 도포"
+slot = "armor"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"defense": 31.0, &"max_health": 40.0, &"attack": 2.7})
+show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
+tint = Color(0.4, 0.4, 0.45, 1)
+look = &"ink"

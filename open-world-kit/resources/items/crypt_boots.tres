@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather-boot.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"crypt_boots"
+display_name = "묘석을 밟는 장화"
+slot = "boots"
+icon = ExtResource("r1")
+region = &"crypt"
+mods = Dictionary[StringName, float]({&"move": 0.02, &"defense": 4.0})
+look = &"crypt"

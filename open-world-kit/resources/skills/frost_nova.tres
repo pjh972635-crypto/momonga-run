@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/snowflake-2.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_frost_nova.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"frost_nova"
+display_name = "서리 폭발"
+description = "주위를 얼어붙게 해 느리게 만든다. 냉기가 가득 차면 빙결된다."
+icon = ExtResource("i")
+kind = 2
+cooldown = 8.0
+stamina_cost = 0
+resource_cost = 24.0
+unlock_level = 1
+attack = ExtResource("a")
+magnitude = 0.0

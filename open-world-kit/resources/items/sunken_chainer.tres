@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/anchor.svg" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/hook_sunken.tscn" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"sunken_chainer"
+display_name = "난파선 닻"
+slot = "weapon"
+icon = ExtResource("1")
+region = &"sunken"
+mods = Dictionary[StringName, float]({&"attack": 5.8, &"defense": 3.0})
+classes = Array[StringName]([&"chainer"])
+hand_model = ExtResource("2")
+hand_scale = 1.0

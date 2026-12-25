@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/two-shadows.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_phantom.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"phantom"
+display_name = "환영"
+description = "적을 유인하는 분신을 남기고 빨라진다."
+icon = ExtResource("i")
+kind = 10
+cooldown = 13.0
+stamina_cost = 10.0
+resource_cost = 0
+unlock_level = 3
+attack = ExtResource("a")
+magnitude = 4.0
+buff_mods = Dictionary[StringName, float]({&"move": 0.25, &"crit": 0.15})

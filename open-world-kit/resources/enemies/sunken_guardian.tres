@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_thrust.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_slam.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_wave.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_vents.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_vortex.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_nova.tres" id="r7"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Barbarian.scn" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/tide_phase.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/enemies/deep_stalker.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/drowned_wraith.tres" id="r11"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_guardian"
+display_name = "고대 수호자 탈라손"
+region = &"sunken"
+lore = "바다가 왕국을 삼킬 때 왕관을 대신 쓴 석상. 해일에는 반드시 빈 물길이 있다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7")])
+model = ExtResource("r8")
+look = &"sunken_boss"
+rank = 4
+model_scale = 1.9
+max_health = 2100.0
+attack_power = 21.0
+defense = 22.0
+poise = 280.0
+move_speed = 3.7
+body_radius = 1.0
+hold_distance = 5.2
+attack_pause = 0.8
+health_orb_chance = 0.0
+rim_color = Color(0.35, 0.95, 0.85, 1)
+boss_color = Color(0.35, 0.95, 0.85, 1)
+phase_titles = Array[String](["조류가 뒤집힌다", "왕국의 마지막 밤"])
+phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"orbs", &"dance"])
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r10"), ExtResource("r10"), ExtResource("r11")])
+xp = 260
+gold = 180
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 3
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+debris_color = Color(0.35, 0.95, 0.85, 1)
+spawn_color = Color(0.2, 0.8, 0.75, 1)
+undead = false
+death_sound = &"water_burst"

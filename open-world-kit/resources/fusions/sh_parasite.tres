@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/ghost.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/builds/twin.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/builds/devour.tres" id="3"]
+
+[resource]
+script = ExtResource("0")
+id = &"sh_parasite"
+class_id = &"shade"
+display_name = "기생하는 그림자"
+description = "그림자가 준 피해의 5%를 회복한다."
+icon = ExtResource("1")
+color = Color(0.85, 0.25, 0.6, 1)
+first = ExtResource("2")
+second = ExtResource("3")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"aura_vow"
+display_name = "맹약"
+note = "스스로 진 짐이 식지 않는 불이 되었다."
+slot = "aura"
+order = 9
+base = Color(1, 0.62, 0.28, 1)
+glow = 1.1
+rarity = 4
+goal = &"vow_best"
+goal_amount = 9

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spring_water"
+order = 11
+display_name = "꽃샘의 물 한 병"
+giver = &"herbalist"
+kind = &"visit"
+target = &"spring"
+amount = 1
+gold = 110
+shards = 6
+ask = "서쪽 꽃샘에서 물을 떠다 줘. 심연이 안 닿은 마지막 샘이야. 약은 물이 반이거든.
+가는 길에 구덩이 옆을 지나게 될 거야. 들여다보지 마. 구덩이는 쳐다보는 걸 좋아해."
+there = "> 병을 채우자 물속에서 꽃잎 하나가 따라 들어왔다. 빼내려 해도 병 안에서 빙글빙글 돌기만 한다."
+done = "어머, 꽃잎까지 왔네. 이건 나을 사람한테만 따라오는 거야. 누가 나으려나."

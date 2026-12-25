@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ink_steps"
+order = 22
+display_name = "먹 묻은 발자국"
+giver = &"hermit"
+kind = &"hunt"
+target = &"ink"
+amount = 2
+gold = 820
+shards = 12
+gate = &"origin"
+ask = "그리다 만 것들이 스스로 걸어 나와 돌아다니네. 미완성인 채로 화가 나 있어. 내 탓이지.
+두 무리만 지워 주게. 지운다고 없어지는 건 아닐세. 다음 그림의 바탕이 될 뿐."
+done = "조용해졌군. 보게, 그 자리에 벌써 풀이 그려지고 있어. 나는 안 그렸는데."

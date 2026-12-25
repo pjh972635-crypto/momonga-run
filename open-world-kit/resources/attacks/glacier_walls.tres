@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+[ext_resource type="Resource" path="res://resources/attacks/glacier_ground.tres" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"glacier_walls"
+anim = &"Spellcast_Raise"
+anim_hit_time = 0.5
+windup = 0.8
+recovery = 0.7
+damage_mult = 0.6
+poise_damage = 14.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 2.4
+min_range = 3.5
+max_range = 18.0
+cooldown = 13.0
+weight = 1.7
+special = &"ice_walls"
+special_count = 6
+release_sound = &"ice_break"
+blast_color = Color(0.5, 0.85, 1.0, 1)
+follow_up = ExtResource("r1")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-dash.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_shade_rush.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"shade_rush"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "그림자 가르기"
+description = "적을 꿰뚫고 지나가며 벤다. 그림자도 함께 달려든다."
+kind = 1
+cooldown = 6.0
+stamina_cost = 16.0
+unlock_level = 1
+magnitude = 6.0
+pass_through = true

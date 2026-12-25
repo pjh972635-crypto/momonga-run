@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SetData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/set_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/coral.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken"
+display_name = "가라앉은 궁정"
+icon = ExtResource("r1")
+two = Dictionary[StringName, float]({&"max_health": 16.0})
+four = Dictionary[StringName, float]({&"stamina_regen": 0.12})
+power = "회피하면 물결이 터지고 체력을 2% 회복한다 (3초마다)"
+order = 4

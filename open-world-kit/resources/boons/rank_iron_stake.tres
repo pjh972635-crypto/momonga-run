@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/hammer-drop.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"rank_iron_stake"
+display_name = "쇠말뚝 강화"
+description = "피해가 25% 늘고 재사용 대기시간이 8% 줄어든다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"shackle"])
+max_stacks = 3
+weight = 0.55
+classes = Array[StringName]([&"chainer"])
+skill = &"iron_stake"
+tier = 1

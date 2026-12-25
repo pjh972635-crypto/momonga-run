@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"kill_500"
+display_name = "오백의 뼈"
+group = "battle"
+order = 13
+goal = &"kills"
+goal_amount = 500
+gold = 400
+shards = 12

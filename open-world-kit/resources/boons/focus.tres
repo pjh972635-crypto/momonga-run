@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/hourglass.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"focus"
+display_name = "집중"
+description = ""
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire", &"frost", &"sanctuary", &"blast", &"pressure"])
+max_stacks = 3
+weight = 1.0
+mods = Dictionary[StringName, float]({&"cdr": 0.12})
+tier = 0

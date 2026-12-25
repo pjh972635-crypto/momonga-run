@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"para_cut3"
+anim = &"2H_Melee_Attack_Chop"
+anim_hit_time = 0.84
+windup = 0.55
+recovery = 1.0
+damage_mult = 1.2
+poise_damage = 36.0
+trail_color = Color(0.95, 0.4, 0.6, 1)
+swing_sound = &"swing_heavy"
+active = 0.1
+reach = 4.4
+arc_deg = 80.0
+lunge = 2.2
+max_range = 6.0
+knockback = 9.0
+element = 7
+status_power = 1.0
+super_armor = true
+shake = 0.4
+turn_speed = 3.0

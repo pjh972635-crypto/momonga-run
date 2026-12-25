@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/lantern-flame.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_lantern"
+display_name = "망자의 등불"
+description = "처치하면 풀려난 영혼이 가까운 적을 친다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"storm"])
+relic = true
+effect = &"relic_lantern"
+tier = 1

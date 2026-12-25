@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/explosion-rays.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"mg_blast"
+display_name = "폭렬"
+description = "화염 스킬의 피해가 20%, 범위가 25% 늘어난다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"fire"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"mage"])
+effect = &"mg_blast"
+tier = 1

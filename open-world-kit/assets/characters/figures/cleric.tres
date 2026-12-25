@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/figures/cleric.png" id="1_n2cd7"]
+[ext_resource type="Texture2D" path="res://assets/characters/figures/glow_mask.png" id="2_poxkd"]
+
+[resource]
+resource_name = "figure_cleric"
+albedo_texture = ExtResource("1_n2cd7")
+metallic_specular = 0.25
+roughness = 0.82
+emission_enabled = true
+emission = Color(0.85, 0.7, 0.35, 1)
+emission_energy_multiplier = 0.9
+emission_operator = 1
+emission_texture = ExtResource("2_poxkd")

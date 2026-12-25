@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/bleeding-eye.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ab_mark"
+display_name = "눈꺼풀 문신"
+description = "같은 적을 네 번 맞히면 응시가 새겨지고 터진다. 공격력의 150%."
+icon = ExtResource("1")
+tags = Array[StringName]([&"gaze"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"abyssal"])
+effect = &"ab_mark"
+tier = 2

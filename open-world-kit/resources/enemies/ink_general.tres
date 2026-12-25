@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="a"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="m"]
+[ext_resource type="Resource" path="res://resources/attacks/general_cut.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/attacks/general_iai.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/attacks/general_seal.tres" id="k2"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_general"
+display_name = "낙관 장수"
+region = &"ink"
+lore = "칼집에 손이 가면 줄을 비켜라. 푸르게 빛날 때 맞받아치면 무너진다."
+attacks = Array[ExtResource("a")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])
+model = ExtResource("m")
+look = &"ink_general"
+skin = Color(0.62, 0.62, 0.632, 1)
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Knight_Cape"])
+max_health = 560.0
+attack_power = 20.0
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+death_anim = &"Death_A"
+spawn_anim = &"Spawn_Ground"
+rim_color = Color(0.75, 0.7, 0.6, 1)
+debris_color = Color(0.08, 0.08, 0.1, 1)
+spawn_color = Color(0.85, 0.3, 0.22, 1)
+undead = false
+death_sound = &"warp"
+rank = 2
+model_scale = 1.38
+defense = 26.0
+poise = 95.0
+move_speed = 4.0
+body_radius = 0.65
+hold_distance = 5.0
+attack_pause = 1.0
+strafe = 0.6
+health_orb_chance = 1.0
+xp = 130
+gold = 90
+item_chance = 1.0
+min_item_rarity = 2

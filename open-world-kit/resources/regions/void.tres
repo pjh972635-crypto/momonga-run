@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/magic-gate.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"void"
+icon = ExtResource("i")
+order = 4
+display_name = "공허의 경계"
+subtitle = "심연이 세계를 베어 문 자리"
+description = "부서진 세계의 조각이 떠다닌다. 중력이 뒤틀리고 균열이 자리를 바꿔 놓는다. 이 앞에 심연의 주인이 있다."
+unlock_after = &"sunken"
+accent = Color(0.74, 0.45, 1.0, 1)
+room_names = Dictionary[int, String]({0: "끊어진 다리", 1: "떠도는 폐허", 2: "포식자의 둥지", 3: "잃어버린 조각", 4: "고요한 틈", 5: "심연의 문턱", 7: "뒤집힌 거울", 8: "보이지 않는 섬"})
+boss_title = "공허의 경계를 지키는 자"
+clear_title = "균열이 닫힌다"
+result_title = "심연의 문지기를 넘어섰다"
+tint = Color(0.44, 0.419, 0.496, 1)
+saturation = 0.35
+cover_color = Color(0.252, 0.214, 0.32, 1)
+cover_amount = 0.35
+glow = 2
+glow_color = Color(0.66, 0.5, 0.86, 1)
+glow_amount = 0.55
+light_color = Color(0.86, 0.76, 0.96, 1)
+light_energy = 1.0
+flame_inner = Color(0.9, 0.7, 1.0, 1)
+flame_outer = Color(0.575, 0.235, 1, 1)
+ambient_color = Color(0.621, 0.585, 0.72, 1)
+ambient_energy = 0.7
+background = Color(0.02, 0.014, 0.03, 1)
+fog_color = Color(0.07, 0.049, 0.1, 1)
+fog_density = 0.009
+moon_color = Color(0.85, 0.8, 1, 1)
+moon_energy = 0.6
+weather = 3
+floors = Dictionary[String, float]({"floor_tile_large": 8.0, "floor_tile_large_rocks": 0.8})
+corridor_floor = "floor_tile_large_rocks"
+walls = Dictionary[String, float]({"gen_void_edge": 1.0})
+doorway = "gen_void_gate"
+corner_pillar = "gen_void_shards"
+pillar = "gen_void_pillar"
+lamp = "gen_void_lamp"
+wall_decor = Dictionary[String, float]({"gen_void_shards": 1.0})
+corner_props = Dictionary[String, float]({"gen_void_crystal": 0.8, "gen_obelisk": 0.8})
+scatter = Dictionary[String, float]({"gen_void_shards": 0.14})
+under_piece = "gen_under_rock"
+combat_size_min = Vector2i(5, 5)
+combat_size_max = Vector2i(8, 8)
+pillar_styles = Dictionary[String, float]({"scatter": 0.6, "none": 0.4})
+secret_seal = 3
+gimmicks = Dictionary[StringName, float]({&"warp_pads": 0.6, &"gravity_well": 0.55, &"rift_burst": 0.45})
+luck = 0.8
+gold_mult = 2.8
+xp_mult = 1.45
+music_ambient = &"music_void"
+music_combat = &"music_void_combat"
+music_boss = &"music_void_boss"
+climb = 0
+climb_chance = 0.9
+terrace_chance = 0.85
+pit_chance = 0.65
+terrace_styles = Dictionary[String, float]({"island": 1.4, "corner": 1.0, "gallery": 0.6, "twin": 0.8, "ridge": 0.5})
+enemy_health = 5.4
+enemy_attack = 2.55
+boss_health = 1.1
+stair_post = "gen_post_void"
+ledge_trim = "gen_ledge_void"
+stair_step = "gen_step_void"
+shapes = Dictionary[String, float]({"cross": 1.0, "zed": 1.2, "ell": 0.8, "octagon": 0.5})

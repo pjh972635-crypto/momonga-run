@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/backstab.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/assassin.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/phantom.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_ambush"
+class_id = &"rogue"
+display_name = "그림자 처형"
+description = "공격을 흘려낸 뒤 3초 안의 첫 타격이 반드시 치명타이고 피해가 80% 늘어난다."
+icon = ExtResource("i")
+color = Color(0.65, 0.4, 1, 1)
+first = ExtResource("a")
+second = ExtResource("b")

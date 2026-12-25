@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/backstab.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/builds/shackle.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/builds/drag.tres" id="3"]
+
+[resource]
+script = ExtResource("0")
+id = &"ch_reel"
+class_id = &"chainer"
+display_name = "되감는 처형"
+description = "묶인 적을 갈고리로 끌면 피해가 세 배다."
+icon = ExtResource("1")
+color = Color(1.0, 0.65, 0.3, 1)
+first = ExtResource("2")
+second = ExtResource("3")

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/cleric_dawn.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"tailor"
+display_name = "이벳"
+role = "떠돌이 재단사"
+place = &"guild"
+offset = Vector2(8.4,-4.6)
+facing = -30.0
+body = &"cleric"
+face = &"mage"
+idle = &"m/cleric_idle"
+height = 0.96
+talk = "어머, 그 옷 심연 냄새가 배었네. 거울 앞에 서 봐. 겉모습은 언제든 바꿀 수 있어. 속은 내 전문이 아니지만.
+
+비싼 장비일수록 티가 나지? 등급이 오르면 결이 달라져. 전설쯤 되면 바느질한 사람 이름까지 보인다니까.
+
+@sunken
+물에 젖은 비단을 봤는데 천 년이 지나도 올이 안 풀렸더라. 가라앉은 왕국 사람들, 솜씨 하나는 인정해야겠어."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"cleric": "사제님, 소매 끝이 다 해졌네. 종 줄 잡던 자국이지?
+나: …저는 줄을 잡은 적이 없습니다. 그래서 해진 겁니다.
+기워 줄게. 다음엔 잡고 닳아서 와."})
+service = &"looks"
+service_text = "거울 앞에 선다"

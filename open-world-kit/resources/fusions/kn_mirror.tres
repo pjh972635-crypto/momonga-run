@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shield-reflect.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/bulwark.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/counter.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"kn_mirror"
+class_id = &"knight"
+display_name = "가시 성벽"
+description = "막아 낸 공격의 힘을 둘레 3.2m에 되돌린다. 피해는 막은 피해의 1.5배, 공격력의 250%까지."
+icon = ExtResource("i")
+color = Color(0.55, 0.8, 1, 1)
+first = ExtResource("a")
+second = ExtResource("b")

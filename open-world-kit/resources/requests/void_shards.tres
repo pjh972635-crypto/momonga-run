@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"void_shards"
+order = 18
+display_name = "갈라진 하늘의 조각"
+giver = &"scholar"
+kind = &"gather"
+target = &"void"
+amount = 3
+gold = 440
+shards = 10
+gate = &"sunken"
+ask = "균열 조각 셋이 필요해. 조각끼리 맞추면 갈라지기 전의 하늘이 보인대. 문헌에는 ‘몹시 파랗다’고만 적혀 있어. 학자가 쓸 말이냐고, 그게."
+done = "맞춰졌다! 봐, 여기, 여기 틈으로…
+…몹시 파랗네. 다르게는 못 쓰겠다."

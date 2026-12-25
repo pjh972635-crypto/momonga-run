@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/fish-scales.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_helm"
+display_name = "심해의 투구"
+slot = "helmet"
+icon = ExtResource("r1")
+region = &"sunken"
+mods = Dictionary[StringName, float]({&"max_health": 20.0, &"stamina": 10.0})
+show_nodes = Array[String](["Knight_Helmet"])
+tint = Color(0.45, 1.0, 0.9, 1)
+look = &"sunken"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"kill_2000"
+display_name = "심연의 재앙"
+group = "battle"
+order = 14
+goal = &"kills"
+goal_amount = 2000
+gold = 1500
+shards = 45

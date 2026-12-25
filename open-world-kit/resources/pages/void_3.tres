@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_3"
+region = &"void"
+order = 2
+title = "마지막 장"
+text = "문은 안에서 밖을 막는 것이 아니다. 밖에서 안을 들이는 것이다."

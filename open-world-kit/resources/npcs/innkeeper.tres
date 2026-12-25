@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/warlock_bone.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"innkeeper"
+display_name = "카심"
+role = "재의 여관 주인"
+place = &"ash_inn"
+offset = Vector2(2.6,-4.2)
+facing = 10.0
+body = &"warlock"
+face = &"rogue"
+idle = &"m/warlock_idle"
+height = 1.02
+talk = "어서 와. 물 한 잔에 금화 하나, 얘기는 공짜. 반대로 하는 집은 믿지 마.
+동쪽으로 가면 황무지야. 그림자가 두 개 생기거든 하나는 저쪽 태양 거야. 그 그림자는 밟지 마.
+
+남쪽 멈춘 수레를 봤어? 순례자들이야. 우리 여관에 외상을 달고 떠났지. 열두 해째 안 갚네. 안 받을 거지만.
+
+@ash
+밤이 시원해졌어. 십 년 만에 담요를 꺼냈다니까. 네 덕이지?
+
+@ink
+남쪽 색 없는 땅에서 바람이 부는데, 이제 먹 냄새 말고 풀 냄새도 섞여 있어."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"warlock": "그 냄새, 화형대 연기지? 안 물을게. 구석 자리가 제일 조용해.
+나: …안 무서워요?
+무서운 건 불 붙인 사람들이지. 타고 온 사람한테는 물을 줘야지.", &"berserker": "재의 투기장에서 오는 손님은 다 술부터 찾던데.
+나: 물.
+…좋은 징조네."})

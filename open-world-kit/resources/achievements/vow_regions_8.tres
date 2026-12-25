@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"vow_regions_8"
+display_name = "여덟 번의 맹세"
+group = "region"
+order = 64
+goal = &"vow_regions"
+goal_amount = 8
+gold = 5000
+shards = 80

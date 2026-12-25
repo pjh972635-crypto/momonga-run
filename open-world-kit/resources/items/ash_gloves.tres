@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/flaming-claw.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_gloves"
+display_name = "잿불 손아귀"
+slot = "gloves"
+icon = ExtResource("r1")
+region = &"ash"
+mods = Dictionary[StringName, float]({&"attack": 3.2, &"crit": 0.04})
+look = &"ash"

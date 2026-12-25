@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"skill_fireball"
+kind = 1
+anim = &"m/mage_fireball"
+anim_hit_time = 0.22
+windup = 0.22
+active = 0.03
+recovery = 0.32
+cancel_after = 0.1
+damage_mult = 2.1
+max_range = 13.0
+projectile_speed = 16.0
+projectile_radius = 0.45
+explode_radius = 2.6
+status_power = 1.0
+knockback = 6.0
+poise_damage = 28.0
+lunge = 0.0
+hitstop = 0.03
+shake = 0.3
+release_sound = &"explosion"
+swing_sound = &""
+trail_color = Color(1, 0.45, 0.12, 1)
+element = 1

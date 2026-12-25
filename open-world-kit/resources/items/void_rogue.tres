@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/dripping-knife.svg" id="r1"]
+[ext_resource type="PackedScene" path="res://assets/weapons/dagger.gltf" id="r2"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_rogue"
+display_name = "그림자 이빨"
+slot = "weapon"
+icon = ExtResource("r1")
+region = &"void"
+mods = Dictionary[StringName, float]({&"attack": 5.46, &"crit": 0.084, &"crit_dmg": 0.08})
+classes = Array[StringName]([&"rogue"])
+hand_model = ExtResource("r2")
+hand_scale = 1.15
+tint = Color(0.6, 0.4, 1.05, 1)
+glow = 0.55
+show_nodes = Array[String](["Knife_Offhand"])

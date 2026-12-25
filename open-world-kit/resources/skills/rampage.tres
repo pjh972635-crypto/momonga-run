@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/tornado.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_rampage.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"rampage"
+display_name = "광란"
+description = "도끼를 휘돌리며 전진한다. 일곱 번 벤다."
+icon = ExtResource("i")
+kind = 0
+cooldown = 15.0
+stamina_cost = 28.0
+resource_cost = 0.0
+unlock_level = 5
+attack = ExtResource("a")
+magnitude = 0.0

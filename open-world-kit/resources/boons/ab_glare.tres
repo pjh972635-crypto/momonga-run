@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/eyeball.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ab_glare"
+display_name = "꿰뚫는 눈"
+description = "응시당한 적에게 치명타 확률이 15% 늘어난다."
+icon = ExtResource("1")
+tags = Array[StringName]([&"gaze"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"abyssal"])
+effect = &"ab_glare"
+tier = 1

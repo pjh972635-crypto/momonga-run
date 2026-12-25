@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"devourer_claw"
+anim = &"1H_Melee_Attack_Chop"
+anim_hit_time = 0.6
+windup = 0.8
+recovery = 0.75
+damage_mult = 1.0
+poise_damage = 32.0
+trail_color = Color(0.72, 0.35, 1.0, 1)
+swing_sound = &"swing_heavy"
+reach = 3.6
+arc_deg = 110.0
+lunge = 1.6
+max_range = 3.8
+knockback = 7.0
+element = 5
+status_power = 1.0
+super_armor = true
+shake = 0.4
+turn_speed = 3.0
+counterable = true

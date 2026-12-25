@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"grove_5"
+display_name = "숲을 기른 자"
+group = "region"
+order = 56
+goal = &"clear"
+goal_amount = 5
+gold = 1800
+shards = 50
+goal_target = &"grove"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_5"
+display_name = "겨울을 난 자"
+group = "region"
+order = 39
+goal = &"clear"
+goal_amount = 5
+gold = 700
+shards = 20
+goal_target = &"frost"

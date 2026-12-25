@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"head_gat"
+display_name = "먹빛 갓"
+note = "심연을 그린 자의 것."
+slot = "head"
+order = 13
+rarity = 5
+piece = "gen_ink_satgat"
+scale = 0.8
+goal = &"clear"
+goal_amount = 1
+goal_target = &"ink"

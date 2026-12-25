@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/knight_black.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"miller"
+display_name = "로크"
+role = "풍차지기"
+place = &"ash_inn"
+offset = Vector2(-0.4,9.6)
+facing = 170.0
+body = &"knight"
+face = &"chainer"
+idle = &"Idle"
+height = 1.03
+talk = "돌지? 돌고 있지? 스무 해 만에 도는 거요. 재가 그치니 바람이 바람답게 불어.
+황무지에 밀을 심었소. 다들 미쳤다고 했는데 해바라기가 먼저 났지 뭐요. 해를 믿어 보겠다는 거지.
+빵이나 하나 가져가시오. 재 속에 구워 껍질이 갑옷 같소.
+
+날개 천은 여관 주인장이 준 이불보요. 한밤에 보면 꽃무늬가 돌아간다오.
+
+어릴 적에 저 황무지에서 태양이 두 개 뜨는 걸 봤소. 하나는 기계였지. 진짜가 어느 쪽인지 아버지도 몰랐소.
+이제는 하나뿐이니 헷갈릴 일이 없겠구려.
+
+@grove
+빻은 가루에서 초록 싹이 텄소. 가루에서! 이끼골에 보냈더니 온실에 심었다더군."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"berserker": "이 자루 좀… 아니, 셋을 한꺼번에 드는구먼.
+나: 형은 넷을 들었다.", &"knight": "갑옷이 나하고 같은 집 물건이구려. 나는 벗어서 솥으로 만들었소.
+나: 잘했소. 나도 언젠가."})
+after = &"ash"
+service = &"fare"
+service_text = ""

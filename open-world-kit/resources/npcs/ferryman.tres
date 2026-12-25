@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/outfits/chainer_deep.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ferryman"
+display_name = "바르가"
+role = "소금나루 뱃사공"
+place = &"harbour"
+offset = Vector2(-2.4,5.2)
+facing = 200.0
+body = &"chainer"
+face = &"shade"
+idle = &"Idle"
+height = 1.05
+talk = "배? 안 띄워. 물 아래에 지붕이 보이는 바다에 누가 배를 띄우나.
+서쪽 끝 옛 성문이 썰물에 드러나. 걸어서 들어가. 들어갈 땐 걸어서, 나올 땐 헤엄쳐서.
+
+남쪽 곶에 등대가 있지. 석 달 전에 불이 꺼졌어. 그 뒤로 고기가 안 잡혀. 물고기도 그 불을 보고 왔던 모양이야.
+
+@sunken
+어젯밤에 물 밑에서 종이 울렸어. 열두 번. 그러고는 잠잠해. 이제야 다들 퇴근했나 보지."
+outfit = ExtResource("2")
+to_class = Dictionary[StringName, String]({&"abyssal": "…등대의 꼬마로구나. 많이 컸네. 네가 떠내려온 바구니, 내가 건졌다.
+나: 아저씨였어요? 할아버지는 바다가 줬다고 했는데.
+같은 말이야. 그날 물결이 바구니를 요람처럼 흔들더라고.", &"chainer": "간수 나리. 폐광 쪽에서 나온 배는 죄다 빈 배였지. 죄수들을 풀어 준 게 당신이라며?
+나: 형기가 끝났으니까.
+형기가 끝나기 전에 끝났다던데."})

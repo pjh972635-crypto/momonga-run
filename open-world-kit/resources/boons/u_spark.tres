@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/electric.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"u_spark"
+display_name = "번뜩임"
+description = ""
+icon = ExtResource("i")
+tags = Array[StringName]([&"storm", &"blast"])
+max_stacks = 2
+weight = 1.0
+mods = Dictionary[StringName, float]({&"haste": 0.08, &"crit": 0.06})
+tier = 1

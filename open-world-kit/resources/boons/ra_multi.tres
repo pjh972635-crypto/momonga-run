@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/split-arrows.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ra_multi"
+display_name = "다중 사격"
+description = "기본 화살이 두 발 늘어난다. 한 발의 피해는 60%."
+icon = ExtResource("i")
+tags = Array[StringName]([&"pierce", &"blast"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"ranger"])
+effect = &"ra_multi"
+tier = 3

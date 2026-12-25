@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/mantis_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/mantis_leap.tres" id="r3"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/mantis_body.gd" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"blade_mantis"
+display_name = "칼날 사마귀"
+region = &"grove"
+lore = "이쪽이 칼을 들면 뛰어 피한다. 세 번째 베기가 끝날 때를 노려라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+body_script = ExtResource("r4")
+model_scale = 0.95
+max_health = 66.0
+attack_power = 14.0
+poise = 14.0
+move_speed = 5.2
+body_radius = 0.5
+hold_distance = 5.6
+attack_pause = 1.0
+strafe = 1.0
+evade = 0.5
+health_orb_chance = 0.3
+xp = 18
+gold = 8
+item_chance = 0.09
+debris_color = Color(0.62, 0.95, 0.25, 1)
+spawn_color = Color(0.62, 0.95, 0.25, 1)
+undead = false
+rim_color = Color(0.62, 0.95, 0.25, 1)
+death_sound = &"splat"

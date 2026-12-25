@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/ash_revenant_cut.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/ash_revenant_dash.tres" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Rogue.scn" id="r4"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_revenant"
+display_name = "재를 걷는 자"
+region = &"ash"
+lore = "태양에게 버림받은 근위병. 지나간 자리가 타오르니 뒤를 쫓지 마라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+model = ExtResource("r4")
+look = &"ash_revenant"
+skin = Color(0.5, 0.36, 0.32, 1)
+skin_glow = 0.12
+hidden_nodes = Array[String]([])
+max_health = 74.0
+attack_power = 14.0
+poise = 16.0
+move_speed = 4.8
+hold_distance = 5.2
+attack_pause = 1.1
+strafe = 0.8
+evade = 0.2
+health_orb_chance = 0.3
+xp = 17
+gold = 7
+item_chance = 0.08
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+rim_color = Color(1.0, 0.45, 0.12, 1)
+immune = Array[int]([1])

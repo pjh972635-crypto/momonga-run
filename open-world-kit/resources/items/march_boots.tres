@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather-boot.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"march_boots"
+display_name = "행군 장화"
+slot = "boots"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"move": 0.03, &"stamina": 5.0})
+look = &"mail"

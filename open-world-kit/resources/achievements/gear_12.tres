@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"gear_12"
+display_name = "옷장이 좁다"
+group = "collect"
+order = 70
+goal = &"gear"
+goal_amount = 12
+gold = 400
+shards = 12

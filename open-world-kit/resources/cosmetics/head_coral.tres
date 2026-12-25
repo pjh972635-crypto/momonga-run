@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"head_coral"
+display_name = "산호 왕관"
+note = "탈라손의 왕위."
+slot = "head"
+order = 7
+piece = "gen_coral_crown"
+scale = 0.85
+rarity = 3
+goal = &"clear"
+goal_amount = 1
+goal_target = &"sunken"

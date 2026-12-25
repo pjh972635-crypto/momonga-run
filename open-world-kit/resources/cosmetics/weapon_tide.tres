@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"weapon_tide"
+display_name = "물결날"
+note = "젖은 듯 빛난다."
+slot = "weapon"
+order = 3
+base = Color(0.45, 1.2, 1.05, 1)
+glow = 0.45
+rarity = 2
+goal = &"kill"
+goal_amount = 3
+goal_target = &"sunken_sentinel"

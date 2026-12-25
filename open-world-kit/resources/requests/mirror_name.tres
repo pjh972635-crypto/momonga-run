@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mirror_name"
+order = 7
+display_name = "호수에 비친 이름"
+giver = &"priestess"
+kind = &"visit"
+target = &"frozen_lake"
+amount = 1
+gold = 240
+shards = 8
+gate = &"crypt"
+ask = "서쪽 거울 호수에 가 다오. 얼음에 이름을 적어 두면 잊히지 않는다는 옛 풍습이 있다.
+내 어머니의 이름을 적으러 가야 하는데, 이제 다리가 그 길을 모른다고 하는구나. 이름은 ‘유나’다."
+there = "> 얼음에 ‘유나’라고 적었다. 얼음 아래의 누군가가 같은 자리에 손을 대고, 글씨를 거꾸로 따라 썼다."
+done = "적었느냐. …고맙다. 이제 나 말고도 얼음이 기억하겠구나."

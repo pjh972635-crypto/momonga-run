@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/breastplate.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"plate"
+display_name = "판금 갑옷"
+slot = "armor"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"defense": 11.0})
+show_nodes = Array[String](["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"])
+look = &"plate"

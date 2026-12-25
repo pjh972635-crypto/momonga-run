@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"keeper_chop"
+anim = &"1H_Melee_Attack_Chop"
+anim_hit_time = 0.6
+windup = 0.8
+recovery = 0.75
+damage_mult = 1.0
+reach = 3.4
+arc_deg = 80.0
+lunge = 1.2
+max_range = 3.5
+poise_damage = 34.0
+super_armor = true
+knockback = 8.0
+trail_color = Color(1, 0.35, 0.25, 1)
+swing_sound = &"swing_heavy"
+turn_speed = 3.0
+shake = 0.45

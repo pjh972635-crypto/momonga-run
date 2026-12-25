@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/sword-in-stone.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_pitch_verdict.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"pitch_verdict"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "칠흑의 심판"
+description = "높이 뛰어올라 둘레 4.2m를 내리꽂는다. 그림자도 제자리에서 내리꽂는다."
+kind = 2
+cooldown = 24.0
+stamina_cost = 28.0
+unlock_level = 5

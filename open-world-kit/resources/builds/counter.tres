@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/riposte.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"counter"
+display_name = "반격의 검"
+description = "방어로 모은 힘을 한 번에 돌려준다."
+icon = ExtResource("i")
+bonus = Dictionary[StringName, float]({&"crit": 0.1, &"crit_dmg": 0.25})

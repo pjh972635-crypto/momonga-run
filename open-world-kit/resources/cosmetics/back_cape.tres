@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_cape"
+display_name = "여행자의 망토"
+note = "모험가의 기본."
+slot = "back"
+order = 1
+piece = "cape"

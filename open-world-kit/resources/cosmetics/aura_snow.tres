@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"aura_snow"
+display_name = "눈안개"
+note = "숨이 하얗게 언다."
+slot = "aura"
+order = 2
+base = Color(0.72, 0.92, 1, 1)
+glow = -0.3
+rarity = 2
+goal = &"pages"
+goal_amount = 3
+goal_target = &"frost"

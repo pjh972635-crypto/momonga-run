@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"page_12"
+display_name = "역사를 꿰맨 자"
+group = "collect"
+order = 30
+goal = &"pages"
+goal_amount = 12
+gold = 1500
+shards = 50

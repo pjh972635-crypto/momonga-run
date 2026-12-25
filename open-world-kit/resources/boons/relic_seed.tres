@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/seedling.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_seed"
+display_name = "살아 있는 씨앗"
+description = "3초 동안 맞지 않으면 상처가 저절로 아문다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"guard"])
+relic = true
+effect = &"relic_seed"
+tier = 1

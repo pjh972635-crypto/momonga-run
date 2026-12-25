@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_slash.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_blink.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_lines.tres" id="r4"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_collapse.tres" id="r5"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_nova.tres" id="r6"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_spin.tres" id="r7"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Skeleton_Mage.scn" id="r8"]
+[ext_resource type="Resource" path="res://resources/attacks/gate_phase.tres" id="r9"]
+[ext_resource type="Resource" path="res://resources/enemies/void_stalker.tres" id="r10"]
+[ext_resource type="Resource" path="res://resources/enemies/rift_mage.tres" id="r11"]
+
+[resource]
+script = ExtResource("r0")
+id = &"void_gatekeeper"
+display_name = "경계의 문지기 네메론"
+region = &"void"
+lore = "심연과 세상 사이에 서 있는 마지막 문. 세 번째 낫질이 끝나야 틈이 난다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7")])
+model = ExtResource("r8")
+look = &"void_boss"
+skin = Color(0.86, 0.76, 1.0, 1)
+skin_glow = 0.04
+hidden_nodes = Array[String](["Skeleton_Mage_Hat"])
+rank = 5
+model_scale = 1.85
+max_health = 2250.0
+attack_power = 21.0
+defense = 20.0
+poise = 270.0
+move_speed = 4.1
+body_radius = 0.85
+hold_distance = 5.0
+attack_pause = 0.7
+health_orb_chance = 0.0
+rim_color = Color(0.72, 0.35, 1.0, 1)
+boss_color = Color(0.72, 0.35, 1.0, 1)
+phase_titles = Array[String](["경계가 무너진다", "문 너머의 목소리"])
+phase_blast = ExtResource("r9")
+trials = Array[StringName]([&"tether", &"clones"])
+phase_thresholds = Array[float]([0.65, 0.3])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r10"), ExtResource("r10"), ExtResource("r11")])
+xp = 300
+gold = 220
+item_chance = 1.0
+min_item_rarity = 3
+item_count = 4
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"2H_Melee_Idle"
+run_anim = &"2H_Melee_Idle"
+debris_color = Color(0.72, 0.35, 1.0, 1)
+spawn_color = Color(0.72, 0.35, 1.0, 1)
+undead = false
+death_sound = &"warp"

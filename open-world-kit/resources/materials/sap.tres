@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/material_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/droplets.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"sap"
+display_name = "맥박 치는 수액"
+lore = "병에 담아도 계속 뛴다."
+icon = ExtResource("i")
+color = Color(0.66,0.95,0.4, 1)
+region = &"grove"
+order = 6
+mods = Dictionary[StringName, float]({&"lifesteal": 0.008})

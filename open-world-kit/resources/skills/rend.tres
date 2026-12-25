@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/claw-slashes.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_rend.tres" id="a"]
+
+[resource]
+script = ExtResource("s")
+id = &"rend"
+display_name = "살점 찢기"
+description = "크게 휘둘러 출혈을 3중첩 입힌다."
+icon = ExtResource("i")
+kind = 0
+cooldown = 6.0
+stamina_cost = 16.0
+resource_cost = 0.0
+unlock_level = 1
+attack = ExtResource("a")
+magnitude = 0.0

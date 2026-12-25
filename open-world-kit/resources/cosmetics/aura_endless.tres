@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"aura_endless"
+display_name = "끝없는 밤"
+note = "열 번째 물결 너머를 본 자."
+slot = "aura"
+order = 7
+base = Color(0.5, 0.62, 1, 1)
+glow = 1.1
+rarity = 5
+goal = &"endless"
+goal_amount = 10

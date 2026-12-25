@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"voice_phase"
+anim = &"Taunt"
+anim_hit_time = 0.5
+windup = 1.2
+recovery = 0.7
+damage_mult = 1.0
+poise_damage = 40.0
+swing_sound = &""
+lunge = 0.0
+kind = 2
+aoe_on_self = true
+aoe_radius = 5.5
+knockback = 14.0
+blockable = false
+release_sound = &"explosion"
+shake = 0.6

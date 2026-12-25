@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"fellow_bond_3"
+display_name = "모닥불 셋"
+group = "region"
+order = 68
+goal = &"fellow_bond"
+goal_amount = 3
+gold = 2500
+shards = 40

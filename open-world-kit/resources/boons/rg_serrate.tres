@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/serrated-slash.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_serrate"
+display_name = "톱니 칼날"
+description = "기본 공격이 출혈을 1중첩 입힌다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"bleed"])
+max_stacks = 2
+weight = 1.0
+classes = Array[StringName]([&"rogue"])
+effect = &"rg_serrate"
+tier = 1

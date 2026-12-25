@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/spiral-shell.svg" id="1"]
+
+[resource]
+script = ExtResource("0")
+id = &"ab_leviathan"
+display_name = "레비아탄"
+description = "심도가 가득 차면 바다의 주인이 솟구쳐 둘레 7m를 삼킨다. 공격력의 500%. 12초마다 한 번."
+icon = ExtResource("1")
+tags = Array[StringName]([&"brood", &"pressure", &"gaze"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"abyssal"])
+effect = &"ab_leviathan"
+tier = 4

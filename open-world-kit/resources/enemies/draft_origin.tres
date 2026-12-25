@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Script" path="res://scripts/enemies/bodies/voice_body.gd" id="r11"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_phase.tres" id="r12"]
+[ext_resource type="Resource" path="res://resources/enemies/primal_shade.tres" id="r13"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_cut.tres" id="d0"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_step.tres" id="d1"]
+[ext_resource type="Resource" path="res://resources/attacks/voice_beams.tres" id="d2"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_noose.tres" id="d3"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board.tres" id="d4"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_board_long.tres" id="d5"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_serpents_three.tres" id="d6"]
+[ext_resource type="Resource" path="res://resources/attacks/draft_return.tres" id="d7"]
+
+[resource]
+script = ExtResource("r0")
+id = &"draft_origin"
+display_name = "초고 첫 목소리"
+region = &"origin"
+lore = "아무것도 부르지 않기로 한 목소리. 조용해서, 그려지지 않았다."
+attacks = Array[ExtResource("r1")]([ExtResource("d0"), ExtResource("d1"), ExtResource("d2"), ExtResource("d3"), ExtResource("d4"), ExtResource("d5"), ExtResource("d6"), ExtResource("d7")])
+body_script = ExtResource("r11")
+rank = 5
+model_scale = 1.25
+max_health = 2900.0
+attack_power = 21.0
+defense = 24.0
+poise = 320.0
+move_speed = 4.2
+body_radius = 1.1
+hold_distance = 5.6
+attack_pause = 0.7
+health_orb_chance = 0.0
+rim_color = Color(1.0, 0.84, 0.5, 1)
+boss_color = Color(1.0, 0.84, 0.5, 1)
+phase_titles = Array[String](["부르지 않은 이름", "쓰지 않은 첫 글자", "고요"])
+phase_blast = ExtResource("r12")
+trials = Array[StringName]([&"cards", &"mirror", &"trail"])
+phase_thresholds = Array[float]([0.75, 0.5, 0.25])
+phase_summon = Array[ExtResource("r0")]([ExtResource("r13"), ExtResource("r13")])
+xp = 700
+gold = 500
+item_chance = 1.0
+min_item_rarity = 4
+item_count = 3
+debris_color = Color(1.0, 0.84, 0.5, 1)
+spawn_color = Color(0.45, 0.65, 1.0, 1)
+undead = false
+death_sound = &"warp"
+sketch = true

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/winter-gloves.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"frost_gloves"
+display_name = "동상 방지 장갑"
+slot = "gloves"
+icon = ExtResource("r1")
+region = &"frost"
+mods = Dictionary[StringName, float]({&"attack": 2.0, &"crit": 0.02})
+look = &"frost"

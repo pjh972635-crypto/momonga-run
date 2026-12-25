@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/insect-jaws.svg" id="r1"]
+
+[resource]
+script = ExtResource("r0")
+id = &"relic_fang"
+display_name = "기생충의 이빨"
+description = "타격이 독을 옮긴다. 중독된 적이 쓰러지면 독이 곁으로 번진다."
+icon = ExtResource("r1")
+tags = Array[StringName]([&"assassin", &"storm", &"gaze"])
+relic = true
+effect = &"relic_fang"
+tier = 1

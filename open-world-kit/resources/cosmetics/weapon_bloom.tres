@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"weapon_bloom"
+display_name = "독꽃날"
+note = "베인 자리에 꽃이 핀다."
+slot = "weapon"
+order = 7
+base = Color(0.65, 1.25, 0.4, 1)
+glow = 0.55
+rarity = 3
+goal = &"kill"
+goal_amount = 3
+goal_target = &"brood_carrier"

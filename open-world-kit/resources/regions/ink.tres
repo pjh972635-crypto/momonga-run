@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="RegionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/region_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/shadow-follower.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink"
+icon = ExtResource("i")
+order = 8
+display_name = "먹빛 여백"
+subtitle = "붓이 멈춘 자리"
+description = "심연을 그린 자의 화실. 바닥에 획이 그어지면 그 줄이 베인다. 차례를 외우고, 비어 있는 자리로 걸어라."
+unlock_after = &"origin"
+accent = Color(0.88, 0.36, 0.28, 1)
+room_names = Dictionary[int, String]({0: "펼친 종이", 1: "먹 가는 뜰", 2: "낙관의 문", 3: "먹 파는 노인", 4: "마른 벼루", 5: "마지막 여백", 7: "번진 자국", 8: "뜯어낸 그림"})
+boss_title = "심연을 그린 자"
+clear_title = "붓이 놓였다"
+result_title = "묵영의 마지막 여백을 지켰다"
+tint = Color(0.72, 0.69, 0.62, 1)
+saturation = 0.08
+cover_color = Color(0.5, 0.48, 0.43, 1)
+cover_amount = 0.3
+glow = 7
+glow_color = Color(0.05, 0.05, 0.06, 1)
+glow_amount = 1.0
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 0.95
+flame_inner = Color(1, 0.88, 0.66, 1)
+flame_outer = Color(0.9, 0.3, 0.2, 1)
+ambient_color = Color(0.68, 0.67, 0.68, 1)
+ambient_energy = 0.8
+background = Color(0.035, 0.034, 0.036, 1)
+fog_color = Color(0.12, 0.118, 0.115, 1)
+fog_density = 0.011
+moon_color = Color(0.94, 0.93, 0.92, 1)
+moon_energy = 0.85
+weather = 7
+floors = Dictionary[String, float]({"floor_tile_large": 1.0})
+corridor_floor = "floor_tile_large"
+walls = Dictionary[String, float]({"gen_ink_screen": 3.0, "gen_ink_fence": 2.0})
+doorway = "gen_ink_gate"
+corner_pillar = "gen_ink_post"
+pillar = "gen_ink_pillar"
+lamp = "gen_ink_lamp"
+wall_decor = Dictionary[String, float]({"gen_ink_scroll": 1.0})
+corner_props = Dictionary[String, float]({"gen_ink_pine": 0.8, "gen_ink_stone": 0.95, "gen_ink_scrolls": 0.6})
+scatter = Dictionary[String, float]({"gen_ink_blot": 0.14, "gen_ink_scrolls": 0.03})
+under_piece = ""
+combat_rooms = Vector2i(2, 2)
+combat_size_min = Vector2i(6, 6)
+combat_size_max = Vector2i(8, 8)
+pillar_styles = Dictionary[String, float]({"diagonal": 0.4, "scatter": 0.3, "none": 0.3})
+secret_seal = 3
+stages = 2
+stage_names = Array[String](["상권  펼쳐진 그림", "하권  붓이 멈춘 자리"])
+stage_lights = Array[Color]([Color(1, 0.86, 0.7, 1), Color(1, 0.66, 0.55, 1)])
+stage_gimmicks = Array[Dictionary]([{&"orbit_rifts": 0.4, &"gravity_well": 0.4, &"rift_burst": 0.3}, {&"rift_burst": 0.5, &"orbit_rifts": 0.5, &"cold_wave": 0.3}])
+gimmicks = Dictionary[StringName, float]({&"rift_burst": 0.5, &"orbit_rifts": 0.5})
+luck = 1.9
+gold_mult = 6.0
+xp_mult = 1.6
+music_ambient = &"music_ink"
+music_combat = &"music_ink_combat"
+music_boss = &"music_ink_boss"
+climb = 0
+climb_chance = 0.9
+terrace_chance = 0.85
+terrace_styles = Dictionary[String, float]({"ell": 1.0, "island": 1.0, "north": 0.8, "corner": 0.8, "twin": 1.0, "ridge": 0.6})
+enemy_health = 20.0
+enemy_attack = 7.2
+boss_health = 1.45
+stair_post = "gen_post_ink"
+ledge_trim = "gen_ledge_ink"
+stair_step = "gen_step_ink"
+shapes = Dictionary[String, float]({"octagon": 1.0, "ell": 0.8, "zed": 1.0, "cross": 0.6, "tee": 0.6})

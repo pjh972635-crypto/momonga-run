@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="0"]
+[ext_resource type="Texture2D" path="res://assets/icons/evil-eyes.svg" id="1"]
+[ext_resource type="Resource" path="res://resources/attacks/skill_abyss_eye.tres" id="2"]
+
+[resource]
+script = ExtResource("0")
+id = &"abyss_eye"
+icon = ExtResource("1")
+attack = ExtResource("2")
+display_name = "심연의 눈"
+description = "눈이 떠올라 7초 동안 5m 안의 적을 쏘아본다. 응시당한 적은 15% 더 다친다."
+kind = 13
+cooldown = 14.0
+stamina_cost = 18.0
+unlock_level = 3
+magnitude = 7.0

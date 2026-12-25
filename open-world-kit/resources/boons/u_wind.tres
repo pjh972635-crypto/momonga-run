@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wingfoot.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"u_wind"
+display_name = "바람 걸음"
+description = ""
+icon = ExtResource("i")
+tags = Array[StringName]([&"phantom", &"charge", &"beast", &"brood", &"twin", &"lunar", &"drag", &"demon"])
+max_stacks = 2
+weight = 1.0
+mods = Dictionary[StringName, float]({&"move": 0.06, &"haste": 0.08})
+tier = 1

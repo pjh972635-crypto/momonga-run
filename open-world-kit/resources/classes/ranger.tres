@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/class_data.gd" id="s"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="ad"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="sd"]
+[ext_resource type="Script" path="res://scripts/classes/build_data.gd" id="bd"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Rogue.scn" id="m"]
+[ext_resource type="Script" path="res://scripts/classes/kits/ranger_kit.gd" id="kit"]
+[ext_resource type="Resource" path="res://resources/attacks/ranger_shot.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/attacks/ranger_aimed.tres" id="sec"]
+[ext_resource type="Resource" path="res://resources/skills/explosive_arrow.tres" id="k0"]
+[ext_resource type="Resource" path="res://resources/skills/snare_trap.tres" id="k1"]
+[ext_resource type="Resource" path="res://resources/skills/spirit_wolf.tres" id="k2"]
+[ext_resource type="Resource" path="res://resources/skills/arrow_rain.tres" id="k3"]
+[ext_resource type="Resource" path="res://resources/builds/pierce.tres" id="b0"]
+[ext_resource type="Resource" path="res://resources/builds/blast.tres" id="b1"]
+[ext_resource type="Resource" path="res://resources/builds/beast.tres" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/icons/heavy-arrow.svg" id="sec_icon"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/bodies/ranger.res" id="body"]
+
+[resource]
+script = ExtResource("s")
+id = &"ranger"
+model = ExtResource("m")
+body = ExtResource("body")
+build = Dictionary[String, float]({"head": 0.91, "chest": 0.96})
+height = 1.01
+kit = ExtResource("kit")
+combo = Array[ExtResource("ad")]([ExtResource("c0")])
+secondary = ExtResource("sec")
+skills = Array[ExtResource("sd")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2"), ExtResource("k3")])
+builds = Array[ExtResource("bd")]([ExtResource("b0"), ExtResource("b1"), ExtResource("b2")])
+display_name = "사냥꾼"
+order = 3
+description = "거리를 지배하는 명사수. 덫을 놓고 늑대를 부리며 다가오기 전에 끝낸다."
+playstyle = "원거리 · 정밀 · 소환"
+strength = "안전한 거리에서 끊임없이 피해를 준다"
+weakness = "붙잡히면 집중이 무너진다"
+difficulty = 2
+power_name = "집중"
+power_note = "적과 4.5m 이상 떨어져 있거나 화살이 맞으면 쌓이고, 맞으면 25를 잃는다. 50 이상이면 피해가 15% 늘어난다."
+power_max = 100.0
+power_color = Color(0.5, 0.9, 0.5, 1)
+fx_color = Color(0.45, 1, 0.45, 1)
+sigil_sides = 5.0
+secondary_note = "우클릭 조준 사격: 집중 40으로 모두 꿰뚫는다"
+start_items = Array[StringName]([&"hunter_bow"])
+hidden_nodes = Array[String](["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable", "Rogue_Cape"])
+rim_color = Color(0.4, 0.75, 0.45, 1)
+max_health = 104.0
+attack_power = 17.0
+defense = 7.0
+crit_chance = 0.14
+move_speed = 6.2
+poise = 14.0
+per_level = Dictionary[StringName, float]({&"max_health": 5.0, &"attack": 1.2})
+secondary_icon = ExtResource("sec_icon")
+idle_anim = &"m/ranger_idle"
+dodge_anim = &"m/dodge_flip"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FusionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/classes/fusion_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/fangs.svg" id="i"]
+[ext_resource type="Resource" path="res://resources/builds/leech.tres" id="a"]
+[ext_resource type="Resource" path="res://resources/builds/berserker_bleed.tres" id="b"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_thirst"
+class_id = &"berserker"
+display_name = "피의 갈증"
+description = "피 흘리는 적을 처치하면 체력을 5% 회복하고 4초 동안 피해가 20% 늘어난다."
+icon = ExtResource("i")
+color = Color(0.8, 0.1, 0.25, 1)
+first = ExtResource("a")
+second = ExtResource("b")

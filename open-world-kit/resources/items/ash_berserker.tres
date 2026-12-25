@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="r0"]
+[ext_resource type="Texture2D" path="res://assets/icons/fire-axe.svg" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/great_ash.tscn" id="r2"]
+
+[resource]
+script = ExtResource("r0")
+id = &"ash_berserker"
+display_name = "재의 심판"
+slot = "weapon"
+icon = ExtResource("r1")
+region = &"ash"
+mods = Dictionary[StringName, float]({&"attack": 10.71, &"lifesteal": 0.012})
+classes = Array[StringName]([&"berserker"])
+hand_model = ExtResource("r2")
+hand_scale = 1.0

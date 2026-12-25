@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"clear_eight"
+display_name = "여덟 폭 병풍"
+group = "region"
+order = 60
+goal = &"clear_all"
+goal_amount = 8
+gold = 4000
+shards = 140

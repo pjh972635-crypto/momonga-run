@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"origin_2"
+region = &"origin"
+order = 1
+title = "다섯 수호자의 서약"
+text = "왕은 무덤으로, 이스카르는 얼음으로, 탈라손은 바다로, 솔라크는 빛으로, 이르마는 뿌리로. 우리는 목소리와 세상 사이를 메운다."

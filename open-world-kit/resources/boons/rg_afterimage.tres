@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/ghost.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"rg_afterimage"
+display_name = "잔상"
+description = "공격을 흘려내면 적을 유인하는 분신이 남는다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"phantom"])
+max_stacks = 1
+weight = 1.0
+classes = Array[StringName]([&"rogue"])
+effect = &"rg_afterimage"
+tier = 2

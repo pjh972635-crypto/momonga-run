@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RequestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/request_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"burn_spores"
+order = 12
+display_name = "걸어 다니는 홀씨"
+giver = &"herbalist"
+kind = &"hunt"
+target = &"grove"
+amount = 2
+gold = 520
+shards = 10
+gate = &"ash"
+ask = "숲에서 홀씨 주머니를 단 것들이 골짜기까지 내려와. 우리 버섯이랑 눈이 맞으면 큰일이야.
+두 무리만 정리해 줘. 숨은 참고 싸워. 재채기 나오면 이미 늦은 거야."
+done = "고마워. 버섯들이 아쉬워하는 눈치지만 철없는 연애는 말려야지."

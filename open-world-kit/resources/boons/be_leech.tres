@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BoonData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/boon_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/vampire-dracula.svg" id="i"]
+
+[resource]
+script = ExtResource("s")
+id = &"be_leech"
+display_name = "흡혈"
+description = "준 피해의 3%를 회복한다."
+icon = ExtResource("i")
+tags = Array[StringName]([&"leech"])
+max_stacks = 3
+weight = 1.0
+classes = Array[StringName]([&"berserker"])
+mods = Dictionary[StringName, float]({&"lifesteal": 0.03})
+effect = &"be_leech"
+tier = 1

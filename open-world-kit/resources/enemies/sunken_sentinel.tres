@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_thrust.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_spin.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/sentinel_vents.tres" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Knight.scn" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_sentinel"
+display_name = "고대 왕국의 수호자"
+region = &"sunken"
+lore = "왕이 사라진 뒤에도 문을 지킨다. 두 번째 찌르기가 더 길다."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+model = ExtResource("r5")
+look = &"sunken_guard"
+skin = Color(1.0, 0.8, 0.52, 1)
+hidden_nodes = Array[String](["1H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Knight_Cape"])
+rank = 2
+model_scale = 1.5
+max_health = 460.0
+attack_power = 21.0
+defense = 28.0
+poise = 105.0
+move_speed = 3.6
+body_radius = 0.72
+hold_distance = 5.0
+attack_pause = 0.9
+health_orb_chance = 1.0
+rim_color = Color(0.35, 0.95, 0.85, 1)
+xp = 78
+gold = 50
+item_chance = 1.0
+min_item_rarity = 2
+idle_anim = &"2H_Melee_Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+debris_color = Color(0.35, 0.95, 0.85, 1)
+spawn_color = Color(0.2, 0.8, 0.75, 1)
+undead = false
+death_sound = &"water_burst"

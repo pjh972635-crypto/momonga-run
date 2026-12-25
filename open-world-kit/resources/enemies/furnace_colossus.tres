@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="r0"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="r1"]
+[ext_resource type="Resource" path="res://resources/attacks/furnace_fist.tres" id="r2"]
+[ext_resource type="Resource" path="res://resources/attacks/furnace_lines.tres" id="r3"]
+[ext_resource type="Resource" path="res://resources/attacks/furnace_vomit.tres" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/Barbarian.scn" id="r5"]
+
+[resource]
+script = ExtResource("r0")
+id = &"furnace_colossus"
+display_name = "용광로 거인"
+region = &"ash"
+lore = "도시를 데우던 화로가 걸어 다닌다. 갈라지는 바닥 사이에 서서 기다려라."
+attacks = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+model = ExtResource("r5")
+look = &"golem_ember"
+rank = 2
+model_scale = 1.55
+max_health = 520.0
+attack_power = 21.0
+defense = 30.0
+poise = 120.0
+move_speed = 3.2
+body_radius = 0.9
+hold_distance = 4.8
+attack_pause = 0.9
+health_orb_chance = 1.0
+xp = 92
+gold = 60
+item_chance = 1.0
+min_item_rarity = 2
+idle_anim = &"Idle"
+walk_anim = &"Walking_A"
+run_anim = &"Running_A"
+immune = Array[int]([1, 6, 5])
+death_sound = &"explosion"
+debris_color = Color(1.0, 0.45, 0.12, 1)
+spawn_color = Color(1.0, 0.45, 0.12, 1)
+undead = false
+rim_color = Color(1.0, 0.45, 0.12, 1)

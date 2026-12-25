@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+id = &"draft_serpents_three"
+kind = 2
+anim = &"Spellcast_Shoot"
+anim_hit_time = 0.27
+windup = 0.9
+recovery = 0.9
+damage_mult = 0.55
+aoe_count = 0
+lunge = 0.0
+max_range = 18.0
+cooldown = 14.0
+min_phase = 1
+weight = 1.3
+special = &"serpents"
+special_count = 3
+poise_damage = 20.0
+super_armor = true
+swing_sound = &""
+release_sound = &"cast"
+trail_color = Color(0.95, 0.88, 0.76, 1)
+blast_color = Color(0.88, 0.22, 0.14, 1)
+aoe_radius = 1.25

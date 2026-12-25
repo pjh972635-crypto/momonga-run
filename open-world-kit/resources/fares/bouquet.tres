@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FareData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fare_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/dagger-rose.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bouquet"
+display_name = "조문객의 꽃다발"
+note = "최대 체력 +25"
+giver = &"florist"
+gold = 90
+icon = ExtResource("2")
+mods = {&"max_health": 25.0}

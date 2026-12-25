@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/wizard-staff.svg" id="i"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/staff_ink.tscn" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"ink_mage"
+display_name = "큰 글씨의 붓"
+slot = "weapon"
+icon = ExtResource("i")
+region = &"ink"
+mods = Dictionary[StringName, float]({&"attack": 13.6, &"skill": 0.13})
+classes = Array[StringName]([&"mage"])
+hand_model = ExtResource("h")
+hand_scale = 1.0
+show_nodes = Array[String](["Spellbook"])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/regions/page_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"sunken_2"
+region = &"sunken"
+order = 1
+title = "수문지기의 고백"
+text = "수문은 바깥에서 열린 것이 아니다. 내가 열었다. 왕의 명으로."

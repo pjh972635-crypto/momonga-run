@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/icons/bone-knife.svg" id="i"]
+[ext_resource type="PackedScene" path="res://assets/weapons/Skeleton_Staff.gltf" id="h"]
+
+[resource]
+script = ExtResource("s")
+id = &"grave_staff"
+display_name = "무덤 지팡이"
+slot = "weapon"
+icon = ExtResource("i")
+mods = Dictionary[StringName, float]({&"attack": 4.0, &"crit": 0.03})
+classes = Array[StringName]([&"mage"])
+hand_model = ExtResource("h")
+show_nodes = Array[String](["Spellbook"])
