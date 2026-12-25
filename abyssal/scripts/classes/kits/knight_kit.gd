@@ -67,7 +67,7 @@ func on_secondary(attack: AttackData) -> void:
 
 func on_guarded(info: DamageInfo, perfect: bool) -> void:
 	if fused(&"kn_mirror"):
-		blast(player.global_position, 3.2, minf(info.amount * MIRROR_RATE / player.attack_power, MIRROR_CAP), Color(0.55, 0.8, 1.0))
+		blast(&"x:kn_mirror", player.global_position, 3.2, minf(info.amount * MIRROR_RATE / player.attack_power, MIRROR_CAP), Color(0.55, 0.8, 1.0))
 	if perfect:
 		value = maximum if fx(&"kn_counter") else minf(maximum, value + 2.0)
 	else:
@@ -115,7 +115,7 @@ func tick(dt: float) -> void:
 		_stomp += dt
 		if _stomp >= AVATAR_STEP:
 			_stomp = 0.0
-			blast(player.global_position, 4.0, 0.9, Color(1.0, 0.82, 0.45))
+			blast(&"kn_avatar", player.global_position, 4.0, 0.9, Color(1.0, 0.82, 0.45))
 
 
 func damage_multiplier() -> float:
@@ -144,7 +144,7 @@ func on_skill(skill: SkillData) -> void:
 		_momentum = MOMENTUM_TIME
 		if fx(&"kn_shock"):
 			get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
-				blast(player.global_position + player.forward() * 1.2, 3.4, 1.4 * fx(&"kn_shock"), Color(0.6, 0.8, 1.0)))
+				blast(&"kn_shock", player.global_position + player.forward() * 1.2, 3.4, 1.4 * fx(&"kn_shock"), Color(0.6, 0.8, 1.0)))
 
 
 func modify_hit(info: DamageInfo, target: Combatant) -> void:

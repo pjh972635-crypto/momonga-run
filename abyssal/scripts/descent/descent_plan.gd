@@ -11,16 +11,18 @@ const PACE := FIGHTS + 1
 const LAST := 3 * PACE + 1
 const LAST_PLACE := &"origin"
 
-## 한 걸음마다 적이 단단해지고 아파지는 정도. 뽑은 능력이 늘어나는 속도에 맞춘다.
-const TOUGH_FIRST := 1.3
-const TOUGHEN := 1.19
-const SHARP_FIRST := 1.15
-const SHARPEN := 0.17
-## 끝을 지나면 더 가파르다.
-const BEYOND := 1.1
+## 걸음마다 적이 얼마나 단단하고(체력) 아픈가(공격). 막의 첫 걸음마다 한 번씩 껑충 뛴다.
+## 뽑은 능력은 2막에서 가장 빨리 늘어난다. 고른 비율로 올렸을 때는 2막이 싱겁고 3막 끝이 절벽이었다.
+const TOUGH: Array[float] = [1.3, 1.5, 1.85, 2.2, 2.6, 4.2, 5.0, 6.0, 7.0, 7.7, 8.8, 10.2, 11.8, 13.0, 13.8, 17.0]
+const SHARP: Array[float] = [1.15, 1.28, 1.45, 1.65, 1.95, 2.8, 3.05, 3.25, 3.4, 3.5, 3.55, 3.7, 3.82, 3.9, 3.95, 4.0]
+## 끝을 지나면 한 걸음마다 이만큼씩 더해 간다.
+const TOUGH_BEYOND := 1.31
+const SHARP_BEYOND := 1.1
 const CURSE := Vector2(1.35, 1.25)
 const FINAL := Vector2(1.3, 1.08)
+## 정예. 1막에서는 덧붙는 세기 없이 정예 자신만 나온다. 카드 서너 장으로 만나기 때문이다.
 const GUARD := Vector2(1.25, 1.1)
+const GUARD_FIRST := Vector2(1.0, 0.9)
 ## 둘이 내려가면 무리마다 하나씩 더 오고, 이만큼 더 세다. 적의 체력에는 Coop.TOUGH도 곱해진다.
 ## 처음 몇 걸음은 서로 나눌 능력이 적으니 가볍게 시작해 2막의 가운데에 다 찬다.
 const PAIR_FIRST := Vector2(1.2, 1.35)
@@ -69,11 +71,11 @@ static func region_of(step: int, run_seed: int) -> RegionData:
 
 
 static func toughness(step: int) -> float:
-	return TOUGH_FIRST * pow(TOUGHEN, step - 1) * pow(BEYOND, maxi(0, step - LAST))
+	return TOUGH[clampi(step, 1, LAST) - 1] * pow(TOUGH_BEYOND, maxi(0, step - LAST))
 
 
 static func sharpness(step: int) -> float:
-	return SHARP_FIRST * (1.0 + SHARPEN * (step - 1)) * pow(1.05, maxi(0, step - LAST))
+	return SHARP[clampi(step, 1, LAST) - 1] * pow(SHARP_BEYOND, maxi(0, step - LAST))
 
 
 static func plan_step(step: int, run_seed: int, hard := false, curse := false, pair := false) -> DescentPlan:
@@ -93,8 +95,9 @@ static func plan_step(step: int, run_seed: int, hard := false, curse := false, p
 		plan.health *= CURSE.x
 		plan.attack *= CURSE.y
 	if plan.elite:
-		plan.health *= GUARD.x
-		plan.attack *= GUARD.y
+		var guard := GUARD_FIRST if plan.act == 0 else GUARD
+		plan.health *= guard.x
+		plan.attack *= guard.y
 	if pair:
 		var both := PAIR_FIRST.lerp(PAIR, clampf((step - 1.0) / (PAIR_FULL - 1.0), 0.0, 1.0))
 		plan.health *= both.x

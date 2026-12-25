@@ -149,6 +149,7 @@ const ORIGINS := {
 	"combo": ["기본 공격", Color(0.86, 0.84, 0.78)],
 	"skill": ["스킬", Color(0.5, 0.76, 1.0)],
 	"card": ["카드", Color(1.0, 0.72, 0.3)],
+	"status": ["불·독·피", Color(0.55, 0.82, 0.42)],
 	"other": ["그 밖", Color(0.62, 0.5, 0.78)],
 }
 
@@ -247,8 +248,11 @@ func _shares(board: Control) -> void:
 	for id: String in cards:
 		if not best or cards[id] > cards[best]:
 			best = id
-	var boon: BoonData = Database.table("boons").get(StringName(best))
-	if boon:
+	if best.begins_with(CardBook.FUSION):
+		var fusion: FusionData = Database.table("fusions")[StringName(best.trim_prefix(CardBook.FUSION))]
+		_line(board, fusion.icon, fusion.color, "가장 많이 때린 융합", "%s  %d%%" % [fusion.display_name, roundi(cards[best] * 100.0 / total)])
+	elif best:
+		var boon := Database.boon(StringName(best))
 		_line(board, boon.icon, boon.color(), "가장 많이 때린 카드", "%s  %d%%" % [boon.display_name, roundi(cards[best] * 100.0 / total)])
 
 

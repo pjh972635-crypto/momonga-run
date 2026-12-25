@@ -57,5 +57,5 @@ func _vanish() -> void:
 	is_dead = true
 	Vfx.dust(global_position, 14, Color(COLOR, 0.5))
 	if is_instance_valid(_player) and _player.effects.has(&"rg_blade"):
-		_player.boon_effects.blast(global_position, 3.2, 1.8 * _player.effects[&"rg_blade"], COLOR, AttackData.Element.BLEED, 2.0)
+		_player.boon_effects.blast(global_position, 3.2, 1.8 * _player.effects[&"rg_blade"], COLOR, AttackData.Element.BLEED, 2.0, 20.0, &"rg_blade")
 	queue_free()

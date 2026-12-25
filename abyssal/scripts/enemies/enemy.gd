@@ -54,6 +54,8 @@ var _since_hurt := 9.0
 ## 구덩이를 조심하는 시간과, 구덩이가 삼켰는가.
 var _wary := 0.0
 var _swallowed := false
+## 지금 깎는 피해가 떨어져서 다친 것인가.
+var plunging := false
 var _slam_wait := 0.0
 var _evade_wait := 0.0
 var _split := false
@@ -614,7 +616,7 @@ func _on_landed_down() -> void:
 	super()
 	if echo or data.rank >= EnemyData.Rank.MINIBOSS:
 		return
-	accept_drain(max_health * FALL_DAMAGE, _target if is_instance_valid(_target) and _target is Player else null)
+	_plunge(max_health * FALL_DAMAGE, _target if is_instance_valid(_target) and _target is Player else null)
 	if not is_dead:
 		_stagger(1.1)
 	Sfx.play(&"hit_heavy", -7.0)
@@ -691,13 +693,13 @@ func _on_pit(at: Vector3) -> void:
 	var sink := visual.create_tween().set_parallel()
 	if data.rank < EnemyData.Rank.ELITE and affix == &"":
 		_swallowed = true
-		accept_drain(health, killer)
+		_plunge(health, killer)
 		sink.tween_property(visual, "position", visual.position + from + from.normalized() * 0.7 + Vector3.DOWN * (deep + 2.2), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		sink.tween_property(visual, "rotation:x", 1.1, 0.5)
 		sink.chain().tween_callback(visual.hide)
 		return
 	_wary = Pit.WARY
-	accept_drain(max_health * Pit.HURT, killer)
+	_plunge(max_health * Pit.HURT, killer)
 	if is_dead:
 		return
 	_stagger(1.2)
@@ -1018,6 +1020,13 @@ func accept_hit(info: DamageInfo, dealt: float) -> void:
 func accept_drain(amount: float, from: Combatant) -> void:
 	if not echo:
 		super.drain(amount, from)
+
+
+## 떨어져서 다친다. 상처에서 번진 피해와 따로 센다.
+func _plunge(amount: float, from: Combatant) -> void:
+	plunging = true
+	accept_drain(amount, from)
+	plunging = false
 
 
 func _tick_status(delta: float) -> void:

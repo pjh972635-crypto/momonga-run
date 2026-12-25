@@ -108,7 +108,7 @@ func on_hit(info: DamageInfo, target: Combatant, dealt: float) -> void:
 		return
 	_idle = 0.0
 	if info.attack.id == data.secondary.id and fused(&"be_butcher") and target.statuses.bleed_stacks > 0:
-		blast(target.global_position, 2.8, 0.6 + target.statuses.consume_bleed() / player.attack_power, Color(0.95, 0.15, 0.1))
+		blast(&"x:be_butcher", target.global_position, 2.8, 0.6 + target.statuses.consume_bleed() / player.attack_power, Color(0.95, 0.15, 0.1))
 	if info.attack.id != data.secondary.id:
 		gain(HIT_GAIN * (1.0 + 0.4 * fx(&"be_fury")))
 	if fx(&"be_rip") and data.combo.has(info.attack):

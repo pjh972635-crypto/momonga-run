@@ -106,9 +106,9 @@ func _chain(origin: Combatant) -> void:
 
 
 ## from에서 시작해 first를 맞히고 count명까지 옮겨 붙는 번개.
-func arc_from(from: Vector3, first: Combatant, count: int, ratio: float) -> void:
-	_bolt(from, first, ratio)
-	_hop(first, [first], count - 1, ratio)
+func arc_from(from: Vector3, first: Combatant, count: int, ratio: float, by := &"") -> void:
+	_bolt(from, first, ratio, by)
+	_hop(first, [first], count - 1, ratio, by)
 
 
 func _hop(from: Combatant, struck: Array[Combatant], count: int, ratio: float, by := &"") -> void:

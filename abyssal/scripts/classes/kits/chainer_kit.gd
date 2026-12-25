@@ -113,9 +113,9 @@ func on_secondary(_attack: AttackData) -> void:
 		if fx(&"ch_mail"):
 			player.add_shield(player.max_health * 0.05 * fx(&"ch_mail"))
 	if fx(&"ch_crash"):
-		_later(0.28, func() -> void: player.boon_effects.blast(meet, 2.6, 1.6 * fx(&"ch_crash"), data.fx_color))
+		_later(0.28, func() -> void: player.boon_effects.blast(meet, 2.6, 1.6 * fx(&"ch_crash"), data.fx_color, AttackData.Element.NONE, 0.0, 20.0, &"ch_crash"))
 	if fused(&"ch_wreck") and armored:
-		_later(0.28, func() -> void: player.boon_effects.blast(meet, 3.2, 2.0, STEEL))
+		_later(0.28, func() -> void: player.boon_effects.blast(meet, 3.2, 2.0, STEEL, AttackData.Element.NONE, 0.0, 20.0, &"x:ch_wreck"))
 
 
 func _later(seconds: float, action: Callable) -> void:
@@ -193,7 +193,7 @@ func tick(dt: float) -> void:
 					ChainLine.stretch(target, foot + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0) * 1.8, "a_base_link", 1.3)
 				Vfx.geyser(foot, 1.0, data.fx_color)
 				bind(target, 1.5)
-				player.boon_effects.strike(target, 4.0)
+				player.boon_effects.strike(target, 4.0, AttackData.Element.NONE, 0.0, &"ch_abyss")
 
 
 func on_swing(_attack: AttackData, _finisher: bool) -> void:
@@ -235,7 +235,7 @@ func on_kill(who: Enemy, _info: DamageInfo) -> void:
 func on_hurt(_info: DamageInfo) -> void:
 	if fx(&"ch_barb") and _barb <= 0.0:
 		_barb = 1.0
-		blast(player.global_position, 3.4, 1.1 * fx(&"ch_barb"), data.fx_color)
+		blast(&"ch_barb", player.global_position, 3.4, 1.1 * fx(&"ch_barb"), data.fx_color)
 
 
 func paint_shot(shot: Projectile, _attack: AttackData) -> void:

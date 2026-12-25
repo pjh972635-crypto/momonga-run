@@ -111,7 +111,7 @@ func _swap() -> void:
 			var near := Geometry3D.get_closest_point_to_segment(target.global_position, here, there)
 			if near.distance_to(target.global_position) < 1.3:
 				Vfx.hit(target.global_position + Vector3.UP, along.normalized(), true, data.fx_color)
-				player.boon_effects.strike(target, 2.0)
+				player.boon_effects.strike(target, 2.0, AttackData.Element.NONE, 0.0, &"x:sh_night")
 
 
 # --- 배율과 사건 ---
@@ -207,7 +207,7 @@ func on_echo(dealt: float) -> void:
 
 func on_shade_gone(at: Vector3) -> void:
 	if fx(&"sh_linger"):
-		blast(at, 3.0, 1.6 * fx(&"sh_linger"), data.fx_color)
+		blast(&"sh_linger", at, 3.0, 1.6 * fx(&"sh_linger"), data.fx_color)
 
 
 func on_kill(_who: Enemy, _info: DamageInfo) -> void:
@@ -228,7 +228,7 @@ func cast(skill: SkillData, attack: AttackData) -> void:
 func _end_mail() -> void:
 	_mail = 0.0
 	if fx(&"sh_umbra"):
-		blast(player.global_position, 4.0, 2.2 * fx(&"sh_umbra"), data.fx_color)
+		blast(&"sh_umbra", player.global_position, 4.0, 2.2 * fx(&"sh_umbra"), data.fx_color)
 
 
 func on_shield_broken() -> void:

@@ -97,7 +97,7 @@ func _trinity() -> void:
 			continue
 		var color: Color = [Color(1.0, 0.45, 0.15), Color(0.5, 0.85, 1.0), Color(0.75, 0.6, 1.0)][i]
 		Vfx.beam(foe.global_position, color)
-		player.boon_effects.strike(foe, 1.8, elements[i], [1.0, 0.35, 0.0][i])
+		player.boon_effects.strike(foe, 1.8, elements[i], [1.0, 0.35, 0.0][i], &"mg_trinity")
 
 
 func modify_hit(info: DamageInfo, target: Combatant) -> void:
@@ -105,9 +105,9 @@ func modify_hit(info: DamageInfo, target: Combatant) -> void:
 		info.amount *= 1.6
 		info.label = "초전도"
 	if info.label == "융해" and fused(&"mg_steam"):
-		blast(target.global_position, 3.0, 1.2, Color(0.95, 0.8, 0.85))
+		blast(&"x:mg_steam", target.global_position, 3.0, 1.2, Color(0.95, 0.8, 0.85))
 	elif info.label == "과전" and fused(&"mg_plasma"):
-		blast(target.global_position, 2.0, 0.6, Color(1.0, 0.55, 0.75))
+		blast(&"x:mg_plasma", target.global_position, 2.0, 0.6, Color(1.0, 0.55, 0.75))
 	if fx(&"mg_shatter") and target.statuses.chill >= SHATTER_CHILL:
 		info.amount *= 1.35
 		if target.statuses.frozen:
@@ -135,9 +135,9 @@ func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
 		_casts += 1
 		if _casts >= 4:
 			_casts = 0
-			player.boon_effects.arc_from(player.global_position, target, 3, 0.8)
+			player.boon_effects.arc_from(player.global_position, target, 3, 0.8, &"mg_static")
 
 
 func on_kill(who: Enemy, _info: DamageInfo) -> void:
 	if fx(&"mg_shatter") and who.statuses.frozen:
-		blast(who.global_position, 3.2, 1.4, Color(0.5, 0.8, 1.0), AttackData.Element.ICE, 0.4)
+		blast(&"mg_shatter", who.global_position, 3.2, 1.4, Color(0.5, 0.8, 1.0), AttackData.Element.ICE, 0.4)

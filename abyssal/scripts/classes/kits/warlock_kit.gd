@@ -195,7 +195,7 @@ func cheat_death() -> bool:
 	player.endure(1.2)
 	player.health = player.max_health * 0.45
 	player.health_changed.emit(player.health, player.max_health)
-	blast(player.global_position, 6.0, 5.0, data.fx_color)
+	blast(&"wl_lich", player.global_position, 6.0, 5.0, data.fx_color)
 	return true
 
 
@@ -227,7 +227,7 @@ func on_demon_blast(at: Vector3, radius: float) -> void:
 
 func on_demon_gone(at: Vector3) -> void:
 	if fused(&"wl_sacrifice"):
-		blast(at, 3.6, 2.5, BLOOD, AttackData.Element.FIRE, 1.0)
+		blast(&"x:wl_sacrifice", at, 3.6, 2.5, BLOOD, AttackData.Element.FIRE, 1.0)
 
 
 func cast(skill: SkillData, attack: AttackData) -> void:

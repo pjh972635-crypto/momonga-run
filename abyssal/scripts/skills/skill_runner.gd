@@ -79,7 +79,7 @@ static func _chain(player: Player, skill: SkillData, attack: AttackData) -> void
 		Vfx.lightning(player.global_position + Vector3.UP * 1.2, tip + Vector3.UP * 0.3)
 		return
 	var bonus: int = player.kit.call(&"chain_bonus") if player.kit.has_method(&"chain_bonus") else 0
-	player.boon_effects.arc_from(player.global_position, first, int(skill.magnitude) + bonus, attack.damage_mult)
+	player.boon_effects.arc_from(player.global_position, first, int(skill.magnitude) + bonus, attack.damage_mult, &"skill")
 
 
 static func _bombard(player: Player, skill: SkillData, attack: AttackData) -> void:

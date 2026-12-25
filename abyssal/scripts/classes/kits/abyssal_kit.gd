@@ -59,11 +59,11 @@ func on_secondary(_attack: AttackData) -> void:
 		if fused(&"ab_verdict") and not target.is_dead:
 			Vfx.beam(target.global_position, Color(0.6, 0.4, 1.0))
 			gaze(target, GAZE_TIME)
-			player.boon_effects.strike(target, 1.1)
+			player.boon_effects.strike(target, 1.1, AttackData.Element.NONE, 0.0, &"x:ab_verdict")
 	if fx(&"ab_implode"):
 		get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
 			if not player.is_dead:
-				player.boon_effects.blast(center, 3.2, 1.8 * fx(&"ab_implode"), attack.trail_color))
+				player.boon_effects.blast(center, 3.2, 1.8 * fx(&"ab_implode"), attack.trail_color, AttackData.Element.NONE, 0.0, 20.0, &"ab_implode"))
 
 
 ## center 쪽으로 끌어당긴다. share 1이면 거의 한가운데까지 온다.
@@ -106,7 +106,7 @@ func soften(dealt: float, info: DamageInfo) -> float:
 	(func() -> void:
 		if is_instance_valid(foe) and not foe.is_dead and not player.is_dead:
 			Vfx.lightning(player.global_position + Vector3.UP, foe.global_position + Vector3.UP)
-			player.boon_effects.strike(foe, cut * MIRROR_BACK / player.attack_power)).call_deferred()
+			player.boon_effects.strike(foe, cut * MIRROR_BACK / player.attack_power, AttackData.Element.NONE, 0.0, &"ab_mirror")).call_deferred()
 	return dealt - cut
 
 
@@ -140,7 +140,7 @@ func _surface() -> void:
 	Events.camera_shake.emit(0.6)
 	Events.toast.emit("레비아탄", null, data.fx_color)
 	Sfx.play(&"roar", -3.0)
-	blast(center, LEVIATHAN_RADIUS, 5.0, data.fx_color)
+	blast(&"ab_leviathan", center, LEVIATHAN_RADIUS, 5.0, data.fx_color)
 
 
 func paint_shot(shot: Projectile, attack: AttackData) -> void:
@@ -171,7 +171,7 @@ func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
 		if _marks[id] >= MARK_HITS:
 			_marks.erase(id)
 			gaze(target, GAZE_TIME)
-			blast(target.global_position, 2.2, 1.5 * fx(&"ab_mark"), VIOLET)
+			blast(&"ab_mark", target.global_position, 2.2, 1.5 * fx(&"ab_mark"), VIOLET)
 
 
 func on_kill(who: Enemy, _info: DamageInfo) -> void:

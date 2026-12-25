@@ -211,8 +211,9 @@ func enemies_near(center: Vector3, radius: float) -> Array[Combatant]:
 	return MeleeQuery.targets_in_circle(player.get_world_3d(), center, radius, MeleeQuery.ENEMY)
 
 
-func blast(center: Vector3, radius: float, ratio: float, color: Color, element := AttackData.Element.NONE, power := 0.0) -> void:
-	player.boon_effects.blast.call_deferred(center, radius, ratio, color, element, power)
+## by는 이 피해를 낸 증강이나 융합 (CardBook의 이름).
+func blast(by: StringName, center: Vector3, radius: float, ratio: float, color: Color, element := AttackData.Element.NONE, power := 0.0) -> void:
+	player.boon_effects.blast.call_deferred(center, radius, ratio, color, element, power, 20.0, by)
 
 
 ## 스킬의 남은 대기시간을 줄인다.

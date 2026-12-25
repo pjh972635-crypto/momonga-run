@@ -42,14 +42,14 @@ func on_secondary(_attack: AttackData) -> void:
 		return
 	for target in enemies_near(player.global_position, 6.0):
 		Vfx.hit(target.global_position + Vector3.UP, Vector3.UP, true, Color(0.7, 0.4, 1.0))
-		player.boon_effects.strike(target, 2.5)
+		player.boon_effects.strike(target, 2.5, AttackData.Element.NONE, 0.0, &"rg_thousand")
 	Vfx.explosion(player.global_position, 6.0, Color(0.5, 0.25, 0.9))
 
 
 func on_dodge(from: Vector3) -> void:
 	if not fused(&"rg_mist"):
 		return
-	blast(from, 2.6, 0.8, Color(0.85, 0.15, 0.35))
+	blast(&"x:rg_mist", from, 2.6, 0.8, Color(0.85, 0.15, 0.35))
 	for target in enemies_near(from, 2.6):
 		target.statuses.bleed(player, 2)
 
@@ -115,7 +115,7 @@ func on_hit(info: DamageInfo, target: Combatant, dealt: float) -> void:
 		player.heal(dealt * 0.04 * fx(&"rg_scent"))
 	if fx(&"rg_hemorrhage") and target.statuses.bleed_stacks >= StatusEffects.BLEED_MAX:
 		var burst := target.statuses.consume_bleed()
-		blast(target.global_position, 2.2, 1.2 + burst / player.attack_power, Color(0.9, 0.12, 0.15))
+		blast(&"rg_hemorrhage", target.global_position, 2.2, 1.2 + burst / player.attack_power, Color(0.9, 0.12, 0.15))
 
 
 ## 칼비: 흘려낸 순간 단검이 부채꼴로 나간다. 가까운 적이 있으면 그쪽으로.

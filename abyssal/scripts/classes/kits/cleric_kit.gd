@@ -48,7 +48,7 @@ func _toll() -> void:
 	var ring := data.secondary
 	Vfx.beam(player.global_position, ring.trail_color, 1.4)
 	Sfx.play(ring.release_sound, -8.0)
-	blast(player.global_position, ring.aoe_radius, ring.damage_mult * TOLL_POWER, ring.trail_color, AttackData.Element.HOLY, 20.0)
+	blast(&"cl_bell", player.global_position, ring.aoe_radius, ring.damage_mult * TOLL_POWER, ring.trail_color, AttackData.Element.HOLY, 20.0)
 
 
 func damage_multiplier() -> float:
@@ -62,7 +62,7 @@ func tick(dt: float) -> void:
 			_pillar = 0.0
 			for target in enemies_near(zone.global_position, zone.radius()):
 				Vfx.beam(target.global_position, Color(1.0, 0.88, 0.5))
-				player.boon_effects.strike(target, 1.1, AttackData.Element.HOLY)
+				player.boon_effects.strike(target, 1.1, AttackData.Element.HOLY, 0.0, &"x:cl_pillar")
 	if fused(&"cl_ever") and player.shield > 0.0:
 		_ever += dt
 		if _ever >= 1.0:
@@ -73,7 +73,7 @@ func tick(dt: float) -> void:
 		if _angel >= ANGEL_STEP and enemies_near(player.global_position, 9.0):
 			_angel = 0.0
 			Vfx.beam(player.global_position, Color(1.0, 0.95, 0.75), 2.4)
-			blast(player.global_position, 5.0, 1.8, Color(1.0, 0.9, 0.55), AttackData.Element.HOLY)
+			blast(&"cl_angel", player.global_position, 5.0, 1.8, Color(1.0, 0.9, 0.55), AttackData.Element.HOLY)
 			player.heal(player.max_health * 0.04)
 	if fx(&"cl_spring"):
 		_regen += dt
@@ -114,7 +114,7 @@ func on_hit(info: DamageInfo, target: Combatant, dealt: float) -> void:
 		return
 	gain(HIT_GAIN)
 	if fx(&"cl_smite") and info.attack == data.combo.back():
-		blast(target.global_position, 2.6, 0.9 * fx(&"cl_smite"), Color(1.0, 0.88, 0.5), AttackData.Element.HOLY)
+		blast(&"cl_smite", target.global_position, 2.6, 0.9 * fx(&"cl_smite"), Color(1.0, 0.88, 0.5), AttackData.Element.HOLY)
 
 
 func on_kill(_who: Enemy, info: DamageInfo) -> void:
@@ -126,7 +126,7 @@ func on_kill(_who: Enemy, info: DamageInfo) -> void:
 func on_heal(amount: float) -> void:
 	if fx(&"cl_mercy") and amount >= 1.0:
 		for target in enemies_near(player.global_position, 4.5):
-			player.boon_effects.strike(target, amount * 2.0 / player.attack_power, AttackData.Element.HOLY)
+			player.boon_effects.strike(target, amount * 2.0 / player.attack_power, AttackData.Element.HOLY, 0.0, &"cl_mercy")
 
 
 func on_overheal(amount: float) -> void:
@@ -136,4 +136,4 @@ func on_overheal(amount: float) -> void:
 
 func on_shield_broken() -> void:
 	if fx(&"cl_martyr"):
-		blast(player.global_position, 4.2, 2.6, Color(1.0, 0.9, 0.55), AttackData.Element.HOLY)
+		blast(&"cl_martyr", player.global_position, 4.2, 2.6, Color(1.0, 0.9, 0.55), AttackData.Element.HOLY)

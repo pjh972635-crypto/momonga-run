@@ -125,9 +125,9 @@ func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
 	if info.attack.id == data.combo[0].id:
 		gain(HIT_GAIN)
 	if info.attack.id == data.combo[0].id and fused(&"ra_sear"):
-		blast(target.global_position, 1.6, 0.4, Color(1.0, 0.55, 0.2))
+		blast(&"x:ra_sear", target.global_position, 1.6, 0.4, Color(1.0, 0.55, 0.2))
 	if info.attack.id == data.secondary.id and fused(&"ra_hunt"):
-		player.boon_effects.strike(target, 1.2)
+		player.boon_effects.strike(target, 1.2, AttackData.Element.NONE, 0.0, &"x:ra_hunt")
 		target.statuses.bleed(player, 2)
 		Vfx.hit(target.global_position + Vector3.UP, player.forward(), true, Color(0.45, 0.95, 0.6))
 	if info.attack.id == data.secondary.id and fx(&"ra_mark"):
@@ -138,7 +138,7 @@ func on_hit(info: DamageInfo, target: Combatant, _dealt: float) -> void:
 ## 늑대가 문 자리.
 func on_bite(target: Combatant) -> void:
 	if fused(&"ra_hound"):
-		blast(target.global_position, 2.0, 0.5, Color(1.0, 0.45, 0.2), AttackData.Element.FIRE, 1.0)
+		blast(&"x:ra_hound", target.global_position, 2.0, 0.5, Color(1.0, 0.45, 0.2), AttackData.Element.FIRE, 1.0)
 
 
 func on_hurt(_info: DamageInfo) -> void:

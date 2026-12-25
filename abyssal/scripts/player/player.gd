@@ -1022,15 +1022,16 @@ func _on_any_hit(info: DamageInfo, target: Combatant, result: int, dealt: float)
 	elif info.source == self:
 		if info.by != &"l_axe":
 			Run.stats.best_hit = maxf(Run.stats.best_hit, dealt)
-		Run.share_damage(_origin_of(info), info.by, minf(dealt, target.max_health))
+		Run.share_damage(_origin_of(info), info.by if info.by != &"skill" else &"", minf(dealt, target.max_health))
 
 
 ## 피해가 어디서 왔는가.
 func _origin_of(info: DamageInfo) -> StringName:
 	if info.by:
-		return &"card"
-	if info.is_proc or info.attack == null:
+		return &"card" if info.by != &"skill" else &"skill"
+	if info.attack == null or info.attack.id == &"relic_tide":
 		return &"other"
+	# 장판, 덫, 불러낸 것들은 스킬이 남긴 것이다.
 	return &"combo" if class_data.combo.any(func(a: AttackData) -> bool: return a.id == info.attack.id) else &"skill"
 
 
@@ -1038,7 +1039,7 @@ func _on_any_status(target: Combatant, amount: float) -> void:
 	if target == self and Run.active:
 		Run.stats.damage_taken += amount
 	elif target is Enemy and Run.active and not echo and not Coop.is_on():
-		Run.share_damage(&"other", &"", amount)
+		Run.share_damage(&"other" if target.plunging else &"status", &"", amount)
 
 
 func _on_any_death(who: Combatant, info: DamageInfo) -> void:
