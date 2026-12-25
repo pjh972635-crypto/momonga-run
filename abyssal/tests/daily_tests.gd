@@ -66,6 +66,12 @@ func _records() -> void:
 	check("이어진 날을 센다", Daily.streak(_date(1)) == 2 and Daily.streak(_date(2)) == 2 and Daily.streak(_date(3)) == 0 and Profile.totals.day_streak == 2)
 	for i in range(2, 90):
 		Daily.settle(_date(i), 3, false, 60, luck, [1])
+	var goals := Database.table("achievements")
+	check("오늘의 판 의뢰가 끝난다", goals[&"dailies_20"].is_done() and goals[&"day_streak_7"].is_done())
+	check("밤을 이기기 전에는 달이 없다", Profile.deepest_night() == 0 and not Database.table("cosmetics")[&"back_moon_new"].is_unlocked())
+	Profile.descent = {"mage": {"wins": 3, "deep": 8}}
+	check("일곱째 밤을 이기면 차오르는 달이 열린다", Profile.deepest_night() == 7 and Database.table("cosmetics")[&"back_moon_half"].is_unlocked() and not Database.table("cosmetics")[&"back_moon_blood"].is_unlocked() and goals[&"nights_5"].is_done() and not goals[&"nights_10"].is_done())
+	Profile.descent = {}
 	check("예순 날만 남긴다", Profile.daily.size() == Daily.KEEP and Profile.daily.has(_date(89)))
 	Profile.save()
 	var kept := Profile.daily.duplicate(true)

@@ -3,6 +3,7 @@ extends RefCounted
 ## 플레이어 겉모습: 직업 고유 장식 + 입은 장비 + 고른 외형을 한 모델에 입힌다.
 ## 게임, 직업 선택, 캐릭터 창, 분신이 모두 이것을 쓴다.
 
+const MOON := preload("res://shaders/worn_moon.gdshader")
 const HATS: Array[String] = ["Class_Hat", "Mage_Hat", "Knight_Helmet", "Barbarian_Hat"]
 ## 부위 장비가 몸의 어디를 바꾸는가. 모양은 SetProps가 세트별로 만든다.
 const SLOT_PARTS := {"armor": ["chest", "hips", "shoulder"], "gloves": ["arm"], "boots": ["leg"], "helmet": ["head"]}
@@ -275,8 +276,29 @@ func _back(pick: CosmeticData) -> void:
 		for part: String in ["Knight_Cape", "Mage_Cape", "Rogue_Cape", "Barbarian_Cape"]:
 			visual.set_part_visible(part, true)
 			shown_parts.append(part)
+	elif pick.piece == "moon":
+		_moon(pick)
 	elif pick.piece:
 		_wear("chest", pick.piece, pick.offset, pick.base, pick.trim, pick.glow, pick.scale)
+
+
+## 등 뒤의 달. 이긴 밤이 깊을수록 차오르고 붉다. glow가 찬 정도다.
+func _moon(pick: CosmeticData) -> void:
+	var node := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5 * pick.scale
+	ball.height = pick.scale
+	ball.radial_segments = 24
+	ball.rings = 12
+	node.mesh = ball
+	var paint := ShaderMaterial.new()
+	paint.shader = MOON
+	paint.set_shader_parameter(&"tone", pick.base)
+	paint.set_shader_parameter(&"phase", pick.glow)
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = pick.offset
+	_worn.append(visual.attach_node("chest", node))
 
 
 func _aura(pick: CosmeticData) -> void:

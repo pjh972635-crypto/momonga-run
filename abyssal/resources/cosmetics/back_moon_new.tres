@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_moon_new"
+display_name = "초승의 달"
+note = "첫 밤을 넘긴 자리에 떠올랐다."
+slot = "back"
+order = 9
+piece = "moon"
+offset = Vector3(0.5, 0.6, -0.34)
+scale = 0.36
+base = Color(0.93, 0.89, 0.76, 1)
+glow = 0.24
+rarity = 2
+goal = &"nights"
+goal_amount = 1

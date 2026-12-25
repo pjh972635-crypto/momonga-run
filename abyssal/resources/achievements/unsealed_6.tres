@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"unsealed_6"
+display_name = "자물쇠가 풀리는 소리"
+group = "fate"
+order = 240
+goal = &"unsealed"
+goal_amount = 6
+gold = 400
+shards = 8

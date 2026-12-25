@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"nights_5"
+display_name = "달이 붉어질 때"
+group = "fate"
+order = 237
+goal = &"nights"
+goal_amount = 5
+gold = 1200
+shards = 25

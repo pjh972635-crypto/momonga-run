@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"dailies_1"
+display_name = "오늘의 판"
+group = "fate"
+order = 242
+goal = &"dailies"
+goal_amount = 1
+gold = 200
+shards = 5

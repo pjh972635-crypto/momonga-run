@@ -748,6 +748,11 @@ func open_night(pair := false, whose: StringName = class_id) -> int:
 	return mini(descent_record(whose).get("deep2" if pair else "deep", 0), Night.MAX)
 
 
+## 어느 직업으로든 이겨 본 가장 깊은 밤. 혼자든 둘이든. 본래의 심연까지만 이겼으면 0이다.
+func deepest_night() -> int:
+	return descent.values().reduce(func(best: int, one: Dictionary) -> int: return maxi(best, maxi(int(one.get("deep", 0)), int(one.get("deep2", 0))) - 1), 0)
+
+
 ## 지금 직업으로 내려가면 맞을 밤.
 func night_now(pair := false) -> int:
 	return mini(night, open_night(pair))

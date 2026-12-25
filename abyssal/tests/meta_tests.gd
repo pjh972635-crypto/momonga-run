@@ -149,7 +149,7 @@ func test_claims() -> void:
 
 func test_save() -> void:
 	Profile.tally("secrets", 3)
-	Profile.record_run({"region": "frost", "class": "mage", "victory": true, "time": 200, "kills": 30, "gold": 88, "level": 5, "wave": 0, "difficulty": 1})
+	Profile.record_run({"region": "frost", "class": "mage", "victory": true, "time": 200, "kills": 30, "gold": 88, "level": 5, "wave": 0, "difficulty": 1, "night": 0})
 	Profile.save()
 	var before := [Profile.looks.duplicate(true), Profile.totals.duplicate(), Profile.claimed.duplicate(), Profile.history.duplicate(true)]
 	Profile.looks = {}

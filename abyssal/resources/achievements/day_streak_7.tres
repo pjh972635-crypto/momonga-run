@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"day_streak_7"
+display_name = "이레를 거르지 않고"
+group = "fate"
+order = 244
+goal = &"day_streak"
+goal_amount = 7
+gold = 1500
+shards = 30

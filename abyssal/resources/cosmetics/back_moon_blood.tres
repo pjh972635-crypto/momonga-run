@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CosmeticData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/cosmetic_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"back_moon_blood"
+display_name = "붉은 보름"
+note = "끝의 목소리가 두 번 쓰러진 밤의 달."
+slot = "back"
+order = 11
+piece = "moon"
+offset = Vector3(0.5, 0.6, -0.34)
+scale = 0.5
+base = Color(0.78, 0.25, 0.22, 1)
+glow = 1.0
+rarity = 5
+goal = &"nights"
+goal_amount = 15

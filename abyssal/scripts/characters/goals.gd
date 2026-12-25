@@ -33,6 +33,8 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"descent_wins": return Profile.descent_wins()
 		&"depth": return Profile.descent_depth()
 		&"class_depth": return Profile.descent_record(target).get("best", 0)
+		&"nights": return Profile.deepest_night()
+		&"unsealed": return Unlocks.FATES.size() + Unlocks.CARDS.size() - Unlocks.sealed().size()
 		&"fates": return Profile.fates_won()
 		&"cards": return CardBook.count(CardBook.Rim.SEEN)
 		&"silver": return CardBook.count(CardBook.Rim.SILVER)
@@ -68,6 +70,10 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"descent_wins": return "끝의 목소리를 %d번 이기기" % amount
 		&"depth": return "한 판에 %d걸음 내려가기" % amount
 		&"class_depth": return "%s %d걸음 내려가기" % [UiStyle.toward(Database.player_class(target).display_name), amount]
+		&"nights": return "%s을 이기기" % Night.title(amount)
+		&"unsealed": return "잠긴 운명과 카드를 %d가지 열기" % amount
+		&"dailies": return "오늘의 판을 %d번 하기" % amount
+		&"day_streak": return "오늘의 판을 %d일 이어서 하기" % amount
 		&"fates": return "운명 %d가지로 이기기" % amount
 		&"cards": return "패첩에 카드 %d장 모으기" % amount
 		&"silver": return "은테 두른 카드 %d장" % amount

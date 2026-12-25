@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"nights_10"
+display_name = "주인의 분노 앞에서"
+group = "fate"
+order = 238
+goal = &"nights"
+goal_amount = 10
+gold = 3000
+shards = 60
