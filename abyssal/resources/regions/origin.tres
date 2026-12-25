@@ -74,3 +74,4 @@ stair_post = "gen_post_origin"
 ledge_trim = "gen_ledge_origin"
 stair_step = "gen_step_origin"
 shapes = Dictionary[String, float]({"cross": 1.0, "zed": 0.8, "octagon": 0.8, "tee": 0.6})
+pit_chance = 0.7

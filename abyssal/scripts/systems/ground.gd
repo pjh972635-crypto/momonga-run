@@ -47,6 +47,8 @@ func use(next: DungeonLayout, host: Node) -> void:
 			for x in TEXELS:
 				var at := (Vector2(cell) + (Vector2(x, y) + Vector2(0.5, 0.5)) / TEXELS - Vector2(0.5, 0.5)) * DungeonLayout.CELL
 				image.set_pixel(from.x + x, from.y + y, Color(layout.height_at(Vector3(at.x, 0, at.y)), 0, 0))
+	for cell in layout.pits:
+		image.fill_rect(Rect2i((cell - low) * TEXELS, Vector2i.ONE * TEXELS), Color(layout.base_of(cell), 0, 0))
 	var corner := (Vector2(low) - Vector2(0.5, 0.5)) * DungeonLayout.CELL
 	RenderingServer.global_shader_parameter_set(&"ground_map", ImageTexture.create_from_image(image))
 	RenderingServer.global_shader_parameter_set(&"ground_rect", Vector4(corner.x, corner.y, size.x * DungeonLayout.CELL / TEXELS, size.y * DungeonLayout.CELL / TEXELS))
@@ -79,9 +81,33 @@ func is_raised(pos: Vector3) -> bool:
 	return layout != null and layout.raised.has(layout.cell_at(pos))
 
 
+## 지금 무대의 구덩이에 담긴 것.
+func pit_region() -> StringName:
+	return layout._region.id if layout and layout._region else &"crypt"
+
+
+## 구덩이에서 가장 가까운 바닥.
+func shore(pos: Vector3) -> Vector3:
+	var cell := layout.cell_at(pos)
+	var best := pos
+	var least := INF
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var other := cell + Vector2i(x, y)
+			var away := DungeonLayout.to_world(other).distance_to(pos * Vector3(1, 0, 1))
+			if layout.cells.get(other, -1) == layout.pits.get(cell, -2) and away < least:
+				least = away
+				best = DungeonLayout.to_world(other)
+	return best
+
+
+func is_pit(pos: Vector3) -> bool:
+	return layout != null and layout.pits.has(layout.cell_at(pos))
+
+
 ## 낭떠러지를 만나지 않고 곧장 걸어갈 수 있는가.
 func walkable(from: Vector3, to: Vector3) -> bool:
-	if layout == null or layout.raised.is_empty():
+	if layout == null or layout.raised.is_empty() and layout.pits.is_empty():
 		return true
 	var way := (to - from) * Vector3(1, 0, 1)
 	var steps := ceili(way.length() / 0.5)
@@ -106,7 +132,7 @@ func walkable(from: Vector3, to: Vector3) -> bool:
 
 ## 몸의 폭까지 생각해 곧장 걸어갈 수 있는가. 계단 어귀의 모서리에 걸리지 않게 한다.
 func strolls(from: Vector3, to: Vector3, radius: float) -> bool:
-	if layout == null or layout.raised.is_empty():
+	if layout == null or layout.raised.is_empty() and layout.pits.is_empty():
 		return true
 	var side := ((to - from) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * (radius + 0.15)
 	return walkable(from, to) and walkable(from + side, to + side) and walkable(from - side, to - side)

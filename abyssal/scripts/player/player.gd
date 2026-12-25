@@ -774,6 +774,7 @@ func prepare_hit(info: DamageInfo, target: Combatant) -> void:
 			info.label = "고지"
 	kit.modify_hit(info, target)
 	info.amount *= relics.against(target) * sets.against(target) * augments.against(target)
+	info.knockback *= augments.shoving()
 
 
 func _absorb(dealt: float, info: DamageInfo) -> float:

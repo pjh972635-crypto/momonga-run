@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/achievement_data.gd" id="r0"]
+
+[resource]
+script = ExtResource("r0")
+id = &"pits_150"
+display_name = "바닥은 충분히 깊다"
+group = "battle"
+order = 19
+goal = &"pits"
+goal_amount = 150
+gold = 1000
+shards = 30

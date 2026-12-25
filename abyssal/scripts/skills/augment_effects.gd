@@ -7,6 +7,8 @@ const EXECUTE_POWER := 0.4
 const OPENER_LINE := 0.9
 const OPENER_POWER := 0.4
 const GIANT_POWER := 0.18
+const SHOVE := 0.6
+const SLAM := 1.1
 const THORNS_WAIT := 0.8
 const FROST_POWER := 0.35
 const CROWD_STEP := 0.06
@@ -128,6 +130,19 @@ func against(target: Combatant) -> float:
 	if target is Enemy and target.data.rank >= EnemyData.Rank.ELITE:
 		bonus += GIANT_POWER * fx(&"r_giant")
 	return 1.0 + bonus
+
+
+func shoving() -> float:
+	return 1.0 + SHOVE * fx(&"r_shove")
+
+
+## 떠밀린 적이 벽에 부딪혔다.
+func slam(foe: Combatant, at: Vector3) -> void:
+	if not fx(&"r_shove") or player.is_dead:
+		return
+	Vfx.dust(at, 10)
+	Sfx.play(&"hit_heavy", -6.0)
+	player.boon_effects.strike(foe, SLAM * fx(&"r_shove"))
 
 
 func taken_multiplier() -> float:

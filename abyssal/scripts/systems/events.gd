@@ -11,6 +11,8 @@ signal boss_engaged(boss: Boss)
 signal boss_phase(boss: Boss, phase: int)
 signal status_damage(target: Combatant, amount: float)
 signal player_healed(amount: float)
+## 떠밀린 이가 구덩이에 떨어졌다.
+signal pit_fell(who: Combatant, at: Vector3)
 signal toast(text: String, icon: Texture2D, color: Color)
 ## 환경 장치의 예고. seconds 동안 화면에 남는다.
 signal region_warning(title: String, advice: String, seconds: float, color: Color)

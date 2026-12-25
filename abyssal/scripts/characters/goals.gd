@@ -59,6 +59,7 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"runs": return "%d회 탐험" % amount
 		&"secrets": return "숨겨진 방 %d곳 발견" % amount
 		&"events": return "사건 %d번 겪기" % amount
+		&"pits": return "적을 구덩이에 %d번 떨어뜨리기" % amount
 		&"parries": return "완벽 방어·회피 %d번" % amount
 		&"specials": return "특수 정예 %d마리 처치" % amount
 		&"dismantled": return "장비 %d개 분해" % amount

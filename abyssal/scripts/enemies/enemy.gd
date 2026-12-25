@@ -49,6 +49,10 @@ var _swings := 0
 ## 원소를 돌려 쓰는 적이 지금 몇 번째인가.
 var cycle := 0
 var _since_hurt := 9.0
+## 구덩이를 조심하는 시간과, 구덩이가 삼켰는가.
+var _wary := 0.0
+var _swallowed := false
+var _slam_wait := 0.0
 var _evade_wait := 0.0
 var _split := false
 ## 땅속에 있는 동안에는 때릴 수도 맞을 수도 없다.
@@ -161,6 +165,8 @@ func _physics_process(delta: float) -> void:
 	for key in _cooldowns:
 		_cooldowns[key] -= dt
 	_evade_wait -= dt
+	_wary -= dt
+	_slam_wait -= dt
 	_regenerate(dt)
 	_poise_timer -= dt
 	if _poise_timer <= 0.0:
@@ -618,6 +624,47 @@ func on_countered() -> void:
 	_stagger(2.2)
 
 
+## 떠밀려 구덩이에 빠졌다. 작은 적은 그대로 사라지고, 큰 적은 다친 채 기어오른다.
+func _on_pit(at: Vector3) -> void:
+	if is_dead:
+		return
+	super(at)
+	var here := _inside
+	var from := at - here
+	var region := Ground.pit_region()
+	var deep: float = Pit.style(region).deep
+	var killer := _pushed_by if is_instance_valid(_pushed_by) else get_tree().get_first_node_in_group(&"player") as Combatant
+	Events.pit_fell.emit(self, at)
+	var sink := visual.create_tween().set_parallel()
+	if data.rank < EnemyData.Rank.ELITE and affix == &"":
+		_swallowed = true
+		drain(health, killer)
+		sink.tween_property(visual, "position", visual.position + from + from.normalized() * 0.7 + Vector3.DOWN * (deep + 2.2), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		sink.tween_property(visual, "rotation:x", 1.1, 0.5)
+		sink.chain().tween_callback(visual.hide)
+		return
+	_wary = Pit.WARY
+	drain(max_health * Pit.HURT, killer)
+	if is_dead:
+		return
+	_stagger(1.2)
+	var rest := visual.position
+	visual.position = rest + from + Vector3.DOWN * minf(deep, 1.4)
+	sink.tween_property(visual, "position", rest, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+
+
+func _on_slam(at: Vector3) -> void:
+	if _slam_wait > 0.0 or not (is_instance_valid(_pushed_by) and _pushed_by is Player):
+		return
+	_slam_wait = 0.8
+	_pushed_by.augments.slam(self, at)
+
+
+## 떠 있거나 거대한 적은 떨어지지 않는다. 한 번 기어오른 적은 한동안 조심한다.
+func _tumbles() -> bool:
+	return _wary <= 0.0 and data.rank < EnemyData.Rank.BOSS and not is_structure and super()
+
+
 func _stagger(seconds: float) -> void:
 	_cancel_attack()
 	_poise = max_poise()
@@ -657,6 +704,11 @@ func _on_death(info: DamageInfo) -> void:
 	collision_layer = 0
 	collision_mask = MeleeQuery.WORLD
 	visual.once(data.death_anim, 1.1, 0.03)
+	if _swallowed:
+		# 구덩이가 삼킨 적은 아무것도 남기지 않는다. 다만 전리품은 가장자리에 떨어진다.
+		if randf() < data.health_orb_chance:
+			HealthOrb.drop(get_parent(), global_position)
+		return
 	if data.undead:
 		Vfx.bones(global_position + Vector3.UP, info.direction)
 	else:

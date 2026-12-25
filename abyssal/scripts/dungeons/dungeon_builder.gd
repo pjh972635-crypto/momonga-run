@@ -80,6 +80,7 @@ func build(dungeon_layout: DungeonLayout, build_seed: int, place: RegionData = n
 		_build_edges(id)
 		_build_corners(id)
 		_build_heights(id)
+		_build_pits(id)
 		if id < DungeonLayout.CORRIDOR:
 			_decorate(layout.rooms[id])
 		_flush()
@@ -363,6 +364,40 @@ func _build_heights(id: int) -> void:
 			_block(region.stair_piece, foot, angle, Vector3(1.0, (DungeonLayout.STEP - 0.02) / 4.0, 0.5))
 			if region.ledge_trim:
 				_batch(region.ledge_trim, edge + Vector3.UP * layout.base_of(cell), rad_to_deg(angle))
+
+
+## 구덩이의 벽과 담긴 것, 가장자리를 막는 띠. 띠는 낭떠러지와 같은 층이라 세게 밀린 적과 도약은 넘어간다.
+func _build_pits(id: int) -> void:
+	var kind := Pit.style(region.id)
+	for area in layout.pit_areas:
+		if layout.pits[area.position] != id:
+			continue
+		var level := layout.base_of(area.position)
+		var pit := Pit.create(area, level, region.id)
+		_chunk.add_child(pit)
+		if kind.light > 0.0:
+			_light(pit.position + Vector3.UP * (kind.deep + 0.5), kind.light, 3.5 + 1.5 * maxi(area.size.x, area.size.y))
+			_lights.back().light_color = kind.splash
+		for y in area.size.y:
+			for x in area.size.x:
+				var cell := area.position + Vector2i(x, y)
+				for dir in DungeonLayout.NEIGHBORS:
+					var floor_cell := cell - dir
+					if layout.pits.has(floor_cell):
+						continue
+					var out := Vector3(dir.x, 0, dir.y)
+					var edge := DungeonLayout.to_world(floor_cell) + out * CELL * 0.5
+					var angle := atan2(out.x, out.z)
+					var shape := CollisionShape3D.new()
+					var box := BoxShape3D.new()
+					box.size = Vector3(CELL, 4.0, 0.4)
+					shape.shape = box
+					shape.position = edge - out * 0.2 + Vector3.UP * 2.0
+					shape.rotation.y = angle
+					_ledges.add_child(shape)
+					_block(region.stair_piece, edge - out * 0.24 + Vector3.UP * (level - kind.deep - 0.3), angle, Vector3(1.0, (kind.deep + 0.28) / 4.0, 0.5))
+					if region.ledge_trim:
+						_batch(region.ledge_trim, edge + Vector3.UP * level, rad_to_deg(angle))
 
 
 ## 조각 하나를 눌러서 쌓는다.

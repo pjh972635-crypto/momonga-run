@@ -2,7 +2,7 @@ extends Node
 ## 화면 점검용: SHOT 환경변수의 화면을 바로 띄워 OUT 경로에 저장한다.
 ## menu class level elite boss treasure pause settings result death hub inventory smith codex
 
-const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "events", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial", "draft"]
+const DUNGEON := ["level", "elite", "boss", "treasure", "pause", "settings", "result", "death", "rest", "combat", "event", "eventmenu", "events", "secret", "mobs", "cast", "gimmick", "terrace", "climb", "trial", "draft", "pit"]
 
 
 func _ready() -> void:
@@ -69,6 +69,10 @@ func _go() -> void:
 				arena.laws[id] = 1
 			arena._prepare()
 			arena.rest_left = 0.0
+			if OS.has_environment("PITS") and not arena.layout.pit_areas.is_empty():
+				var hole: Rect2i = arena.layout.pit_areas[0]
+				arena.player.global_position = Ground.shore(DungeonLayout.to_world(hole.position))
+				arena.camera_rig.snap()
 			var left := float(OS.get_environment("AT")) if OS.has_environment("AT") else 6.0
 			while left > 0.0:
 				arena.player.health = arena.player.max_health * 0.8
@@ -158,6 +162,42 @@ func _setup(shot: String, stage: Stage) -> void:
 				stage.player.health = stage.player.max_health
 				left -= get_physics_process_delta_time()
 				await get_tree().physics_frame
+		"pit":
+			# 구덩이가 있는 전투방 곁에 선다. FALL=1이면 적 하나가 떨어지는 순간.
+			for id in dungeon.dungeon.chunks:
+				dungeon.dungeon.reveal(id)
+			var holes := dungeon.layout.pit_areas
+			var area: Rect2i = holes[0]
+			for one in holes:
+				if one.get_area() > area.get_area():
+					area = one
+			var middle := (Vector2(area.position) + Vector2(area.size) * 0.5 - Vector2(0.5, 0.5)) * DungeonLayout.CELL
+			var rim := Vector3(middle.x, 0, middle.y)
+			var room_at := dungeon.layout.rooms[dungeon.layout.pits[area.position]].center()
+			stage.player.global_position = rim + Vector3(area.size.x * 2.0 + 1.4, 0, 0.4) if room_at.x > rim.x else rim + Vector3(0.4, 0, area.size.y * 2.0 + 1.4)
+			stage.player.reset_physics_interpolation()
+			stage.camera_rig.snap()
+			stage.ui.hud.clear_banner()
+			if OS.has_environment("FALL"):
+				var guide := CombatDirector.new()
+				stage.add_child(guide)
+				var victims := []
+				for i in 3:
+					var foe: Enemy = CombatRoom.ENEMY_SCENE.instantiate()
+					foe.setup(Database.enemy(StringName(OS.get_environment("FALL"))), guide)
+					foe.position = stage.player.global_position + Vector3(-0.5, 0, -2.2) + Vector3(0.0, 0, -1.4 * i)
+					stage.add_child(foe)
+					victims.append(foe)
+				await _wait(1.2)
+				for foe: Enemy in victims:
+					foe._stagger(1.0)
+					foe.shove(((rim - foe.global_position) * Vector3(1, 0, 1)).normalized() * 16.0)
+			var spent := 0.0
+			while spent < (float(OS.get_environment("AT")) if OS.has_environment("AT") else 1.5):
+				stage.player.health = stage.player.max_health
+				stage.player._iframes = 1.0
+				spent += get_process_delta_time()
+				await get_tree().process_frame
 		"terrace", "climb":
 			# 2층이 있는 전투방 / 통로의 계단. UP=1이면 위에 선다.
 			var layout := dungeon.layout

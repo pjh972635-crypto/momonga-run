@@ -10,6 +10,11 @@ const GRAVITY := 34.0
 const DROP := 0.8
 ## 이보다 세게 밀리면 낭떠러지 밖으로 떨어진다.
 const SHOVE_OFF := 3.0
+## 구덩이 가장자리에서는 발이 미끄러져 더 쉽게, 더 멀리 밀린다.
+## 이보다 세게 밀리다 벽에 닿으면 부딪힌 것이다.
+const SLAM_AT := 4.0
+const SLIP_OFF := 2.0
+const SLIP := 0.5
 
 var max_health := 100.0
 var health := 100.0
@@ -41,6 +46,8 @@ var _floor := 0.0
 var _facing := 0.0
 var _hitstop := 0.0
 var _knock := Vector3.ZERO
+## 마지막으로 나를 때린 이. 구덩이에 떨어지면 그의 몫이 된다.
+var _pushed_by: Combatant
 
 
 func _ready() -> void:
@@ -113,6 +120,8 @@ func receive_hit(info: DamageInfo) -> int:
 		health = maxf(0.0, health - dealt)
 		health_changed.emit(health, max_health)
 		_knock = info.direction * info.knockback
+		if is_instance_valid(info.source):
+			_pushed_by = info.source
 		visual.flash()
 		apply_hitstop(info.hitstop)
 		if health <= 0.0 and not _cheat_death():
@@ -200,17 +209,39 @@ func shove(force: Vector3) -> void:
 ## 이동과 넉백을 합쳐 실제로 움직인다.
 func move_with(desired: Vector3, dt: float) -> void:
 	velocity = (desired * wade + _knock + drift) * Vector3(1, 0, 1)
+	var slips := not is_dead and _tumbles()
 	if not is_dead:
 		# 위에서는 뛰어내릴 수 있지만 아래에서는 오르지 못한다.
-		var free := _soars() or Ground.is_raised(global_position) and (not careful or _knock.length() > SHOVE_OFF)
+		var free := _soars() or Ground.is_raised(global_position) and (not careful or _knock.length() > SHOVE_OFF) or slips
 		set_collision_mask_value(4, not free)
 	drift = Vector3.ZERO
 	wade = 1.0
-	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DAMPING * dt))
+	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCKBACK_DAMPING * (SLIP if slips else 1.0) * dt))
+	var shoved := _knock.length() > SLAM_AT
 	move_and_slide()
+	if shoved and not is_dead:
+		_feel_wall()
 	global_position.y = 0.0
 	_keep_inside()
 	_follow_ground(dt)
+
+
+## 떠밀려 벽에 부딪혔는가.
+func _feel_wall() -> void:
+	for i in get_slide_collision_count():
+		var touch := get_slide_collision(i)
+		if touch.get_collider() is StaticBody3D and touch.get_normal().dot(_knock.normalized()) < -0.6:
+			_on_slam(global_position - touch.get_normal() * body_radius)
+			return
+
+
+func _on_slam(_at: Vector3) -> void:
+	pass
+
+
+## 구덩이 쪽으로 세게 밀리고 있는가. 스스로 걸어 들어가지는 않는다.
+func _tumbles() -> bool:
+	return careful and _knock.length() > SLIP_OFF and Ground.is_pit(global_position + _knock.normalized() * (body_radius + 0.8))
 
 
 ## 순간이동이나 땅굴로 벽 너머에 나서면 마지막으로 바닥을 밟은 자리로 돌아온다. 밖에 남은 적은 방을 끝나지 않게 한다.
@@ -220,6 +251,16 @@ func _keep_inside() -> void:
 	if Ground.layout.cells.has(Ground.layout.cell_at(global_position)):
 		_inside = global_position
 	elif _inside != Vector3.INF:
+		# 도약은 구덩이 위를 지나간다.
+		if Ground.is_pit(global_position):
+			if _soars():
+				return
+			_on_pit(global_position)
+		global_position = _inside
+		reset_physics_interpolation()
+	elif Ground.is_pit(global_position):
+		# 구덩이 위에 태어났다. 가장 가까운 바닥에서 시작한다.
+		_inside = Ground.shore(global_position)
 		global_position = _inside
 		reset_physics_interpolation()
 
@@ -247,6 +288,12 @@ func _follow_ground(dt: float) -> void:
 ## 지금 낭떠러지를 뛰어넘을 만큼 높이 떠 있는가.
 func _soars() -> bool:
 	return false
+
+
+## 구덩이에 빠졌다. 곧이어 마지막으로 밟은 자리로 돌아온다.
+func _on_pit(at: Vector3) -> void:
+	Pit.splash(at, Ground.pit_region())
+	_knock = Vector3.ZERO
 
 
 ## 낭떠러지를 벗어난 순간.

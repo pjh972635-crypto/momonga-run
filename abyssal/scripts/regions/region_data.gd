@@ -89,6 +89,8 @@ enum Seal { RUBBLE, ICE, FLOODGATE, ILLUSION, SUNSTONE, VINES }
 ## 방 안에 2층이 있을 확률과 모양.
 @export var terrace_chance := 0.75
 @export var terrace_styles: Dictionary[String, float] = {"north": 1.0, "corner": 1.0}
+## 전투방에 구덩이가 뚫릴 확률.
+@export var pit_chance := 0.55
 @export_group("Rules")
 ## 전투방에 놓이는 환경 장치와 확률. 한 방에 최대 두 개.
 @export var gimmicks: Dictionary[StringName, float] = {}

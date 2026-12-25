@@ -86,6 +86,7 @@ func _ready() -> void:
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void: _place = _room_title(room))
 	Events.region_warning.connect(func(title: String, advice: String, seconds: float, color: Color) -> void: _warning = {"title": title, "advice": advice, "left": seconds, "total": seconds, "color": color})
 	Events.status_damage.connect(_on_status_damage)
+	Events.pit_fell.connect(_on_pit_fell)
 	Events.player_healed.connect(_on_healed)
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	var map := TOUCH_MAP if Controls.touch else MAP_SIZE
@@ -202,6 +203,12 @@ func _on_status_damage(target: Combatant, amount: float) -> void:
 		_numbers.append({"pos": Ground.lifted(target.global_position) + Vector3.UP * 1.9, "age": 0.0, "drift": randf_range(-20, 20), "size": 22, "color": Color(1.0, 0.55, 0.2), "text": str(maxi(1, roundi(amount)))})
 	if _enemies.has(target.get_instance_id()):
 		_enemies[target.get_instance_id()].shown = TOTAL_ENEMY_BAR_TIME
+
+
+## 떨어진 이의 머리 위에 큰 글씨 하나.
+func _on_pit_fell(_who: Combatant, at: Vector3) -> void:
+	var kind := Pit.style(Ground.pit_region())
+	_numbers.append({"pos": Ground.lifted(at) + Vector3.UP * 1.4, "age": 0.0, "drift": 0.0, "size": 34, "color": Color(kind.splash).lerp(Color(1.0, 0.95, 0.85), 0.6), "text": kind.fall})
 
 
 func _process(delta: float) -> void:

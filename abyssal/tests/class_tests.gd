@@ -628,7 +628,11 @@ func test_abyssal() -> void:
 	var deep := func() -> void:
 		_player.kit.value = 80.0
 		await tap.call()
-	var r := [await _measure(deep, {}, near), await _measure(deep, {&"ab_crush": 1}, near)]
+	# 피해에는 무작위 폭이 있어 한 번으로는 갈리지 않는다. 세 번씩 재어 평균한다.
+	var r := [0.0, 0.0]
+	for i in 3:
+		r[0] += await _measure(deep, {}, near) / 3.0
+		r[1] += await _measure(deep, {&"ab_crush": 1}, near) / 3.0
 	check("으스러지는 물 %d → %d" % r, r[1] > r[0] * 1.08 and _foes[0].statuses.chill > 0.0)
 	var pull := func() -> void:
 		_player.kit.value = 50.0

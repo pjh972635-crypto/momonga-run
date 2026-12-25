@@ -80,6 +80,9 @@ var levels: Dictionary[Vector2i, int] = {}
 var ramps: Dictionary[Vector2i, Vector2i] = {}
 ## 방 안의 2층과 그리로 오르는 계단.
 var raised: Dictionary[Vector2i, bool] = {}
+## 입을 벌린 구덩이. cells에는 없다. 칸 -> 방 id
+var pits: Dictionary[Vector2i, int] = {}
+var pit_areas: Array[Rect2i] = []
 
 
 static func to_world(cell: Vector2i) -> Vector3:
@@ -136,12 +139,16 @@ static func arena(arena_seed: int, place: RegionData, throne := false) -> Dungeo
 		layout._region = place
 		var room := layout._add_room(RoomType.BOSS if throne else RoomType.COMBAT, Vector2i.ZERO, Vector2i(9, 9) if throne else Vector2i(rng.randi_range(8, 9), rng.randi_range(8, 9)), 0)
 		layout._cut_shape(room, rng)
+		# 가운데 3x3칸은 비워 두고 그 바깥에 뚫는다.
+		layout._open_pits(room, arena_seed, 2)
 		var spots: Array = [] if throne else ARENA_PILLARS[rng.randi() % ARENA_PILLARS.size()]
 		for spot: Vector2i in spots:
 			if room.has(spot) and not layout._beside_cut(room, spot):
 				room.pillars.append(spot)
 		layout._stamp()
 		for cell in layout.cells:
+			layout.levels[cell] = 0
+		for cell in layout.pits:
 			layout.levels[cell] = 0
 		if not throne and rng.randf() < 0.75:
 			layout._raise_terrace(room, rng, ["north", "west", "corner", "twin", "ell"])
@@ -207,6 +214,7 @@ func _finish(rng: RandomNumberGenerator) -> bool:
 	for room in rooms:
 		if room.type in [RoomType.COMBAT, RoomType.ELITE, RoomType.BOSS]:
 			_cut_shape(room, rng)
+		_open_pits(room, rooms.size())
 		_place_pillars(room, rng)
 	_stamp()
 	_set_levels(rng)
@@ -252,6 +260,67 @@ func _cut_shape(room: Room, rng: RandomNumberGenerator) -> void:
 					room.cut.append(middle + at)
 
 
+# --- 구덩이 ---
+
+const PIT_STYLES: Array[String] = ["one", "one", "pair", "pair", "side", "four"]
+
+## 방의 네 구역 가운데 몇 곳을 뚫는다. 문을 잇는 가운데 줄과 벽을 따라 도는 길은 언제나 남는다.
+func _open_pits(room: Room, salt: int, near := 1) -> void:
+	if tale or room.type not in [RoomType.COMBAT, RoomType.ELITE]:
+		return
+	# 다른 배치의 주사위를 건드리지 않는다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([room.id, room.macro, room.rect, room.cut, salt])
+	if rng.randf() >= _region.pit_chance:
+		return
+	var style := PIT_STYLES[rng.randi() % PIT_STYLES.size()]
+	var turn := rng.randi() % 4
+	const QUARTERS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
+	var picks: Array[int] = [turn]
+	match style:
+		"pair": picks = [turn, (turn + 2) % 4]
+		"side": picks = [turn, (turn + 1) % 4]
+		"four": picks = [0, 1, 2, 3]
+	var middle := room.macro * PITCH
+	var most := 1 if style == "four" else 2
+	var found: Array[Rect2i] = []
+	for pick in picks:
+		for attempt in 10:
+			var size := Vector2i(rng.randi_range(1, most), rng.randi_range(1, most))
+			var gap := Vector2i(rng.randi_range(near, near + 2 - size.x), rng.randi_range(near, near + 2 - size.y))
+			var way := QUARTERS[pick]
+			var from := middle + gap * way
+			var to := middle + (gap + size - Vector2i.ONE) * way
+			var area := Rect2i(from.min(to), (to - from).abs() + Vector2i.ONE)
+			if _solid(room, area.grow(1)):
+				found.append(area)
+				break
+	for area in found:
+		pit_areas.append(area)
+		for y in area.size.y:
+			for x in area.size.x:
+				var cell := area.position + Vector2i(x, y)
+				pits[cell] = room.id
+				room.cut.append(cell)
+
+
+func _solid(room: Room, area: Rect2i) -> bool:
+	for y in area.size.y:
+		for x in area.size.x:
+			if not room.has(area.position + Vector2i(x, y)):
+				return false
+	return true
+
+
+## 여덟 이웃 가운데 구덩이가 있는가.
+func by_pit(cell: Vector2i) -> bool:
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			if pits.has(cell + Vector2i(x, y)):
+				return true
+	return false
+
+
 func _beside_cut(room: Room, cell: Vector2i) -> bool:
 	for x in range(-1, 2):
 		for y in range(-1, 2):
@@ -262,7 +331,8 @@ func _beside_cut(room: Room, cell: Vector2i) -> bool:
 
 ## 벽 둘이 만나는 구석 칸. 부딪히는 소품이 놓인다.
 func is_corner(cell: Vector2i) -> bool:
-	return (not cells.has(cell + Vector2i.LEFT) or not cells.has(cell + Vector2i.RIGHT)) and (not cells.has(cell + Vector2i.UP) or not cells.has(cell + Vector2i.DOWN))
+	var closed := func(dir: Vector2i) -> bool: return not cells.has(cell + dir) and not pits.has(cell + dir)
+	return (closed.call(Vector2i.LEFT) or closed.call(Vector2i.RIGHT)) and (closed.call(Vector2i.UP) or closed.call(Vector2i.DOWN))
 
 
 # --- 높낮이 ---
@@ -295,6 +365,8 @@ func _set_levels(rng: RandomNumberGenerator) -> void:
 	for room in rooms:
 		for cell in cells_of(room, true):
 			levels[cell] = floors[room.id]
+	for cell in pits:
+		levels[cell] = floors[pits[cell]]
 
 
 ## 전투방 안에 계단으로 오르는 2층을 만든다. 길이 막히는 모양은 버리고 다른 모양을 써 본다.
@@ -338,7 +410,8 @@ func _terrace_cells(room: Room, style: String, rng: RandomNumberGenerator) -> Ar
 
 
 func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator) -> bool:
-	if top.is_empty():
+	# 구덩이 곁에 단을 올리면 그 사이로 지나다닐 수 없다.
+	if top.is_empty() or top.any(by_pit):
 		return false
 	var base := levels[top[0]]
 	for cell in top:
@@ -351,7 +424,7 @@ func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator
 			var ramp := cell - dir
 			var foot := ramp - dir
 			var side := Vector2i(dir.y, dir.x)
-			if room.has(ramp) and not raised.has(ramp) and room.has(foot) and not raised.has(foot) and not raised.has(ramp + side) and not raised.has(ramp - side):
+			if room.has(ramp) and not raised.has(ramp) and room.has(foot) and not raised.has(foot) and not raised.has(ramp + side) and not raised.has(ramp - side) and not by_pit(ramp):
 				spots.append([ramp, dir])
 	if spots.is_empty():
 		return false
@@ -370,6 +443,8 @@ func _apply_terrace(room: Room, top: Array[Vector2i], rng: RandomNumberGenerator
 
 ## 여덟 이웃 가운데 층이 다르거나 계단인 칸이 있는가.
 func near_ledge(cell: Vector2i) -> bool:
+	if by_pit(cell):
+		return true
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			var other := cell + Vector2i(x, y)
@@ -399,6 +474,8 @@ func _edge_level(cell: Vector2i, dir: Vector2i) -> int:
 
 ## 옆 칸으로 걸어갈 수 있는가. 낭떠러지면 아니다.
 func passable(cell: Vector2i, dir: Vector2i) -> bool:
+	if pits.has(cell) or pits.has(cell + dir):
+		return false
 	if not ramps.has(cell) and not ramps.has(cell + dir):
 		return levels.get(cell, 0) == levels.get(cell + dir, 0)
 	var here := _edge_level(cell, dir)
@@ -525,6 +602,8 @@ func _stamp() -> void:
 	for cell in cells:
 		for dir in NEIGHBORS:
 			var other := cell + dir
+			if pits.has(other):
+				continue
 			if not cells.has(other):
 				_add_edge(cell, dir, EdgeKind.WALL)
 			elif cells[other] >= CORRIDOR and cells[cell] < CORRIDOR:

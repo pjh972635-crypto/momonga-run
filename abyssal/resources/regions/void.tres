@@ -61,6 +61,7 @@ music_boss = &"music_void_boss"
 climb = 0
 climb_chance = 0.9
 terrace_chance = 0.85
+pit_chance = 0.65
 terrace_styles = Dictionary[String, float]({"island": 1.4, "corner": 1.0, "gallery": 0.6, "twin": 0.8, "ridge": 0.5})
 enemy_health = 5.4
 enemy_attack = 2.55

@@ -423,6 +423,16 @@ func test_generic() -> void:
 	_player.receive_hit(_incoming(5.0))
 	await ticks(3)
 	check("가시 갑옷", _foes.all(func(f: Enemy) -> bool: return _lost(f) > 0.0))
+	_boons({&"r_shove": 1})
+	check("떠미는 손: 미는 힘 +60%", is_equal_approx(_player.augments.shoving(), 1.6))
+	await _dummies(NEAR)
+	var before := _foes[0].health
+	_foes[0]._pushed_by = _player
+	_foes[0]._on_slam(_foes[0].global_position)
+	check("  벽에 부딪히면 더 다침", _foes[0].health < before)
+	before = _foes[0].health
+	_foes[0]._on_slam(_foes[0].global_position)
+	check("  잇달아 다치지는 않음", is_equal_approx(_foes[0].health, before))
 	_boons({&"r_venom": 1, &"r_frost": 1})
 	await _dummies(NEAR)
 	_hit(_foes[0], _player.class_data.combo[0])

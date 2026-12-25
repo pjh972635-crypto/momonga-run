@@ -35,6 +35,7 @@ NEW = {
     "r_crowd": (RARE, "난전의 대가", "5m 안의 적 하나마다 피해가 6% 늘어난다. 다섯까지 센다.", "sword-clash", "charge rampage storm", 2, {}, ""),
     "r_shell": (RARE, "전투 준비", "싸움이 시작될 때 최대 체력 15%의 보호막을 얻는다.", "magic-shield", "sanctuary bulwark frost", 2, {}, ""),
     "r_tempo": (RARE, "쉼 없는 칼", "적을 처치하면 4초 동안 공격 속도가 20% 늘어난다.", "quick-slash", "bleed storm assassin", 2, {}, ""),
+    "r_shove": (RARE, "떠미는 손", "적을 밀어내는 힘이 60% 늘어난다. 벽에 부딪힌 적은 공격력의 110%만큼 더 다친다.", "magic-palm", "counter charge blast", 2, {}, ""),
     "l_glass": (LEGENDARY, "유리 대포", "주는 피해가 45% 늘어난다. 받는 피해도 25% 늘어난다.", "shard-sword", "fire blast assassin rampage", 1, {}, ""),
     "l_second": (LEGENDARY, "두 번째 심장", "체력이 35% 아래로 떨어지면 최대 체력의 35%를 바로 회복한다. 45초마다 한 번.", "heart-wings", "life leech bulwark", 1, {}, ""),
     "l_echo": (LEGENDARY, "메아리", "스킬을 쓰면 30% 확률로 대기시간 없이 바로 다시 쓸 수 있다.", "echo-ripples", "frost storm sanctuary charge", 1, {}, ""),

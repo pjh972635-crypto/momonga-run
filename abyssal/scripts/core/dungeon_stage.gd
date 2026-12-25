@@ -33,6 +33,7 @@ var event: EventData
 var altar: EventAltar
 var trace: TraceMark
 ## 보스를 쓰러뜨린 뒤 열리는 귀환의 문.
+var _pit_told := false
 var way_out: ExitPortal
 
 var _hurt_before_boss := 0.0
@@ -127,9 +128,22 @@ func _narrate() -> void:
 	Events.boss_phase.connect(func(_boss: Boss, _phase: int) -> void: tell("half"))
 	Events.room_entered.connect(func(room: DungeonLayout.Room) -> void:
 		if room.type == RoomType.REST:
-			tell("rest"))
+			tell("rest")
+		_warn_pit(room))
+	Events.pit_fell.connect(func(who: Combatant, _at: Vector3) -> void:
+		if who is Enemy:
+			Profile.tally("pits")
+			_once("pit." + region.id))
 	Events.run_completed.connect(func() -> void: Profile.see("%s.won" % region.id))
 	get_tree().create_timer(ARRIVE_DELAY, false).timeout.connect(_greet)
+
+
+## 구덩이가 있는 방에 들면 한 판에 한 번 알려 준다. 열 번 떨어뜨려 본 이에게는 말하지 않는다.
+func _warn_pit(room: DungeonLayout.Room) -> void:
+	if _pit_told or Profile.totals.get("pits", 0) >= 10 or not layout.pits.values().has(room.id):
+		return
+	_pit_told = true
+	Events.toast.emit("%s. 세게 밀린 적은 떨어진다" % Pit.style(region.id).name, null, Color(0.8, 0.9, 1.0))
 
 
 ## 처음 온 곳이면 첫마디를, 다시 온 곳이면 다시 온 이의 말을 한다. 맹약을 처음 건 날은 그 이야기부터.
