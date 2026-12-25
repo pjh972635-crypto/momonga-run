@@ -15,6 +15,9 @@ const LORD := Vector2(1.15, 1.12)
 const POCKET := 2
 const POCKET_TOP := 17
 const RISE := 0.5
+## 깊은 곳의 힘은 이 걸음부터 든다. 셋째 막의 첫 걸음이다. 카드가 다 모인 손도 다시 버거워지는 곳이다.
+const DEEP_FROM := 2 * DescentPlan.PACE + 1
+const DEEP := Vector2(1.35, 1.3)
 ## 밤 하나마다 금화가 이만큼 더 들어온다.
 const GOLD := 0.05
 
@@ -28,13 +31,13 @@ const TABLE: Array[Dictionary] = [
 	{"id": &"swift", "name": "재빠른 발", "text": "적이 12% 빠르게 다가온다"},
 	{"id": &"dry", "name": "마른 샘", "text": "저절로 낫지 않는다. 주인을 이기면 절반만 낫는다", "rule": true},
 	{"id": &"tough", "name": "더 단단한 껍질", "text": "적의 체력 +10%"},
-	{"id": &"swarm", "name": "늘어난 무리", "text": "무리마다 적이 하나 더 온다"},
+	{"id": &"swarm", "name": "늘어난 무리", "text": "무리마다 적이 하나 더 온다. 혼은 늘지 않는다"},
 	{"id": &"veil", "name": "가려진 문", "text": "갈림길마다 문 하나는 무엇이 걸렸는지 보이지 않는다", "rule": true},
 	{"id": &"lord", "name": "주인의 분노", "text": "주인들이 15% 더 단단하고 12% 더 아프다"},
 	{"id": &"sharp", "name": "더 날 선 발톱", "text": "적의 공격 +14%"},
 	{"id": &"pocket", "name": "작은 주머니", "text": "칸이 둘 적고, 17칸까지만 늘어난다", "rule": true},
 	{"id": &"fierce", "name": "사나운 무리", "text": "한꺼번에 덤비는 적이 하나 더 많다"},
-	{"id": &"both", "name": "깊은 곳의 힘", "text": "적의 체력 +10%, 공격 +14%"},
+	{"id": &"deep", "name": "깊은 곳의 힘", "text": "셋째 막부터 적의 체력 +35%, 공격 +30%"},
 	{"id": &"rise", "name": "두 번째 숨", "text": "끝의 목소리가 쓰러졌다가 체력 절반으로 다시 일어선다", "rule": true},
 ]
 
@@ -57,9 +60,10 @@ static func title(night: int) -> String:
 
 
 ## 적의 체력(x)과 공격(y)에 곱하는 배율.
-static func might(boss: bool, night := Run.night) -> Vector2:
-	var both := count(&"both", night)
-	var out := Vector2.ONE + HARDER * Vector2(count(&"tough", night) + both, count(&"sharp", night) + both)
+static func might(boss: bool, night := Run.night, step := 1) -> Vector2:
+	var out := Vector2.ONE + HARDER * Vector2(count(&"tough", night), count(&"sharp", night))
+	if step >= DEEP_FROM and has(&"deep", night):
+		out *= DEEP
 	return out * LORD if boss and has(&"lord", night) else out
 
 
@@ -72,10 +76,17 @@ static func bend(plan: DescentPlan, run_seed: int, night := Run.night) -> void:
 	if has(&"swarm", night):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([run_seed, "swarm", plan.number])
+		var owed := _souls(plan)
 		for group in plan.groups:
 			var common := group.filter(func(e: EnemyData) -> bool: return e.rank < EnemyData.Rank.ELITE)
 			if common:
 				group.append(common[rng.randi() % common.size()])
+		plan.bounty = owed / maxf(_souls(plan), 1.0)
+
+
+## 이 걸음의 적이 모두 지닌 혼.
+static func _souls(plan: DescentPlan) -> float:
+	return plan.groups.reduce(func(sum: float, group: Array) -> float: return sum + group.reduce(func(part: float, e: EnemyData) -> float: return part + e.xp, 0.0), 0.0)
 
 
 ## 운명을 고른 뒤에 뽑기의 규칙을 고친다.

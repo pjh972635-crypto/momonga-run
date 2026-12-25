@@ -26,7 +26,13 @@ func _table() -> void:
 	check("셋에 하나는 규칙을 바꾼다", range(1, Night.MAX + 1).all(func(n: int) -> bool: return Night.is_rule(n) == (n % 3 == 0)))
 	check("본래의 심연은 그대로다", Night.might(true, 0) == Vector2.ONE and Night.might(false, Night.STORY) == Vector2.ONE)
 	var rising := range(1, Night.MAX + 1).all(func(n: int) -> bool: return Night.might(true, n).x >= Night.might(true, n - 1).x and Night.might(true, n).y >= Night.might(true, n - 1).y)
-	check("밤이 깊을수록 단단하고 아프다", rising and Night.might(false, 15).is_equal_approx(Vector2(1.3, 1.42)), [Night.might(false, 15), Night.might(true, 15)])
+	check("밤이 깊을수록 단단하고 아프다", rising and Night.might(false, 15).is_equal_approx(Vector2(1.2, 1.28)), [Night.might(false, 15), Night.might(true, 15)])
+	check("깊은 곳의 힘은 셋째 막부터", Night.might(false, 14, 10) == Night.might(false, 13, 10) and Night.might(false, 14, 11).is_equal_approx(Night.might(false, 13, 11) * Night.DEEP))
+	var total := func(on: int, step: int) -> float:
+		var plan := DescentPlan.plan_step(step, 7)
+		Night.bend(plan, 7, on)
+		return Night._souls(plan) * plan.bounty
+	check("무리가 늘어도 혼은 그대로다", range(1, 5).all(func(step: int) -> bool: return is_equal_approx(total.call(8, step), total.call(7, step))), [total.call(7, 2), total.call(8, 2)])
 	var plain := DescentPlan.plan_step(3, 9)
 	var bent := DescentPlan.plan_step(3, 9)
 	Night.bend(bent, 9, 8)

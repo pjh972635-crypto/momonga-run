@@ -452,6 +452,7 @@ func descend() -> void:
 		var menu := ResumeMenu.new()
 		menu.resumed.connect(_go_down.bind(true))
 		menu.renewed.connect(_ask_night.bind(_go_down.bind(false), false))
+		menu.turned_daily.connect(open_daily)
 		ui.show_modal(menu)
 		return
 	_ask_night(_go_down.bind(false), false)

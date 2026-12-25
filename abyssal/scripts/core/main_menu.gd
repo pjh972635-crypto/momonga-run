@@ -85,12 +85,18 @@ func _left(node: Label) -> Label:
 func _add_button(column: VBoxContainer, text: String, action: Callable, focus := false) -> Button:
 	var node := UiStyle.button(text, action)
 	node.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	node.custom_minimum_size = Vector2(420, 66 if focus else 56)
+	node.custom_minimum_size = Vector2(420, (74 if focus else 64) if Controls.touch else (66 if focus else 56))
 	column.add_child(node)
 	if focus:
 		UiStyle.primary(node)
 		node.grab_focus.call_deferred()
 	return node
+
+
+func _add_small(grid: Control, text: String, action: Callable) -> void:
+	var node := UiStyle.button(text, action)
+	node.custom_minimum_size = Vector2(170, 62) if Controls.touch else Vector2(204, 48)
+	grid.add_child(node)
 
 
 ## 어디까지 왔는지 한눈에: 직업, 숙련도, 열린 지역, 최고 물결.
@@ -103,19 +109,23 @@ func _progress(column: VBoxContainer) -> void:
 	var names := UiStyle.column(head, 0, 0)
 	names.add_child(_left(UiStyle.label("%s   숙련도 %d" % [data.display_name, Profile.mastery_level()], UiStyle.HEAD_FONT, 22, UiStyle.GOLD)))
 	var open := RegionData.ordered().filter(func(r: RegionData) -> bool: return Profile.region_clears.get(String(r.id), 0) > 0).size()
-	var note := "돌파한 지역 %d / %d" % [open, RegionData.ordered().size()]
-	if Profile.best_wave():
-		note += "    최고 물결 %d" % Profile.best_wave()
-	names.add_child(_left(UiStyle.label(note, UiStyle.BODY_FONT, 17, UiStyle.TEXT_DIM.lightened(0.2))))
 	var mine := Profile.descent_record()
 	if mine:
-		var line := "이어지는 한 판   %d승 / %d판    최고 %d걸음" % [mine.get("wins", 0), mine.get("runs", 0), mine.get("best", 0)]
-		names.add_child(_left(UiStyle.label(line, UiStyle.BODY_FONT, 17, Color(0.6, 0.92, 0.65))))
+		var line := "%d승 / %d판    최고 %d걸음" % [mine.get("wins", 0), mine.get("runs", 0), mine.get("best", 0)]
+		if Profile.open_night(false):
+			line += "    %s까지 열렸다" % Night.title(Profile.open_night(false))
+		names.add_child(_left(UiStyle.label(line, UiStyle.BODY_FONT, 19 if Controls.touch else 17, Color(0.6, 0.92, 0.65))))
+	# 옛길을 다녀 본 이에게만 적는다.
+	if open or Profile.best_wave():
+		var note := "돌파한 지역 %d / %d" % [open, RegionData.ordered().size()]
+		if Profile.best_wave():
+			note += "    최고 물결 %d" % Profile.best_wave()
+		names.add_child(_left(UiStyle.label(note, UiStyle.BODY_FONT, 19 if Controls.touch else 17, UiStyle.TEXT_DIM.lightened(0.2))))
 
 
 func show_main() -> void:
 	var column := _column()
-	column.add_child(_left(UiStyle.label("ABYSSAL", UiStyle.TITLE_FONT, 128, UiStyle.GOLD)))
+	column.add_child(_left(UiStyle.label("ABYSSAL", UiStyle.TITLE_FONT, 96 if Controls.touch else 128, UiStyle.GOLD)))
 	column.add_child(_left(UiStyle.label("THE LOST DEPTHS", UiStyle.TITLE_FONT, 31)))
 	var line := UiStyle.rule(420, UiStyle.GOLD)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -133,14 +143,23 @@ func show_main() -> void:
 			_add_button(column, "야영지로", Router.go.bind(Router.HUB))
 	elif CoopMenu.has_invite():
 		column.add_child(_left(UiStyle.label("친구의 초대를 받았다. 직업을 고르면 바로 친구의 방으로 간다", UiStyle.BODY_FONT, 21, UiStyle.GOLD_BRIGHT)))
-	_add_button(column, "새 게임", _confirm_new if Profile.exists else show_classes, not Profile.exists)
-	_add_button(column, "설정", func() -> void:
+	if not Profile.exists:
+		_add_button(column, "새 게임", show_classes, true)
+	# 자주 누르지 않는 것은 작게 모은다.
+	var rest := GridContainer.new()
+	rest.columns = 4 if Controls.touch else 2
+	rest.add_theme_constant_override(&"h_separation", 12)
+	rest.add_theme_constant_override(&"v_separation", 10)
+	column.add_child(rest)
+	if Profile.exists:
+		_add_small(rest, "새 게임", _confirm_new)
+	_add_small(rest, "설정", func() -> void:
 		var menu := SettingsMenu.new()
 		menu.pauses = false
 		$UI.add_child(menu))
-	_add_button(column, "제작 정보", func() -> void: $UI.add_child(CreditsMenu.new()))
+	_add_small(rest, "제작 정보", func() -> void: $UI.add_child(CreditsMenu.new()))
 	if not OS.has_feature("web"):
-		_add_button(column, "종료", get_tree().quit)
+		_add_small(rest, "종료", get_tree().quit)
 	column.add_child(UiStyle.gap(8))
 	column.add_child(_left(UiStyle.label("v%s" % ProjectSettings.get_setting("application/config/version"), UiStyle.BODY_FONT, 16, UiStyle.TEXT_DIM)))
 
@@ -152,6 +171,7 @@ func _descend() -> void:
 		menu.pauses = false
 		menu.resumed.connect(_go_down.bind(true))
 		menu.renewed.connect(_ask_night)
+		menu.turned_daily.connect(_open_daily)
 		$UI.add_child(menu)
 		return
 	_ask_night()

@@ -275,9 +275,11 @@ func _card_side(side: VBoxContainer, whose: ClassData) -> void:
 		var line := UiStyle.label(text, UiStyle.BODY_FONT, size, color)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		side.add_child(line)
-	if not known and not Unlocks.is_open(StringName(picked)):
+	# 오늘의 판에서 먼저 가져 본 카드라도 여는 법은 늘 보여 준다.
+	if not Unlocks.is_open(StringName(picked)):
 		side.add_child(UnlockRow.make(StringName(picked), 360.0, 17))
-		return
+		if not known:
+			return
 	if not known:
 		note.call("아직 깨워 본 적이 없다" if picked.begins_with(CardBook.FUSION) else "둘이서 내려가야 나온다" if bundle == &"pair" else "아직 가져 본 적이 없다", UiStyle.TEXT_DIM)
 		return

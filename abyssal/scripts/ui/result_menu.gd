@@ -15,7 +15,7 @@ func _init() -> void:
 
 func _fill() -> void:
 	var victory: bool = result.victory
-	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "%s에서 쓰러졌다" % _where(result.wave + 1) if result.region == Run.DESCENT else "심연 %d층에서 쓰러졌다" % EndlessStage.floor_of(result.wave + 1) if result.region == Run.ENDLESS else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 56, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
+	column.add_child(UiStyle.label(Database.region(result.region).result_title if victory else "%s에서 쓰러졌다" % _where(result.wave + 1) if result.region == Run.DESCENT else "심연 %d층에서 쓰러졌다" % EndlessStage.floor_of(result.wave + 1) if result.region == Run.ENDLESS else "심연에 삼켜졌다", UiStyle.HEAD_FONT, 44 if Controls.touch else 56, UiStyle.GOLD if victory else Color(0.8, 0.17, 0.16)))
 	if result.region == Run.DESCENT:
 		_descent_line()
 	elif result.wave > 0 or result.region == Run.ENDLESS:
@@ -167,7 +167,8 @@ func _loot(board: Control) -> void:
 		board.add_child(items)
 
 
-const PANE := Vector2(560, 0)
+## 휴대폰은 옆으로 길고 아래로 짧다. 넓게 펴서 글씨가 줄어들지 않게 한다.
+var pane := Vector2(748 if Controls.touch else 560, 0)
 const ORIGINS := {
 	"combo": ["기본 공격", Color(0.86, 0.84, 0.78)],
 	"skill": ["스킬", Color(0.5, 0.76, 1.0)],
@@ -183,7 +184,7 @@ func _tell_run() -> void:
 	var both := UiStyle.row(column, 20)
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	var border: Color = UiStyle.GOLD_DIM if result.victory else Color(0.45, 0.14, 0.14)
-	var left := UiStyle.card(both, PANE, border)
+	var left := UiStyle.card(both, pane, border)
 	left.add_child(UiStyle.heading("이번 판의 손"))
 	if result.boons:
 		_hand(left)
@@ -192,20 +193,23 @@ func _tell_run() -> void:
 	left.add_child(UiStyle.rule())
 	_loot(left)
 	_stock(left)
-	_open_up(left, PANE.x - 50.0)
-	var right := UiStyle.card(both, PANE, border)
+	_open_up(left, pane.x - 50.0)
+	var right := UiStyle.card(both, pane, border)
 	right.add_child(UiStyle.heading("어떤 판이었나"))
 	var trail: Array = result.stats.get("trail", [])
 	if trail:
 		var both_ends := UiStyle.row(right, 14)
 		both_ends.alignment = BoxContainer.ALIGNMENT_CENTER
-		both_ends.add_child(TrailStrip.create(trail, not result.victory, PANE.x - 60.0))
+		both_ends.add_child(TrailStrip.create(trail, not result.victory, pane.x - 60.0))
 	_shares(right)
-	_moment(right)
+	var told: BoxContainer = UiStyle.row(right, 40) if Controls.touch else UiStyle.column(right, 0, 14)
+	told.alignment = BoxContainer.ALIGNMENT_CENTER
+	_best(told)
+	_moment(told)
 	right.add_child(UiStyle.rule())
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override(&"h_separation", 26)
+	grid.columns = 8 if Controls.touch else 4
+	grid.add_theme_constant_override(&"h_separation", 22 if Controls.touch else 26)
 	grid.add_theme_constant_override(&"v_separation", 5)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	right.add_child(grid)
@@ -221,17 +225,17 @@ func _tell_run() -> void:
 		grid.add_child(name_label)
 		var value := UiStyle.label(pair[1], UiStyle.HEAD_FONT, 22)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.custom_minimum_size.x = 110
+		value.custom_minimum_size.x = 96 if Controls.touch else 110
 		grid.add_child(value)
 	if result.get("cards") or result.get("looks") or result.get("goals"):
 		right.add_child(UiStyle.rule())
-	_news(right, PANE.x - 50.0)
+	_news(right, pane.x - 50.0)
 
 
 ## 손에 쥐었던 카드. 높은 등급부터.
 func _hand(board: Control) -> void:
 	var flow := HFlowContainer.new()
-	flow.custom_minimum_size.x = PANE.x - 50.0
+	flow.custom_minimum_size.x = pane.x - 50.0
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
 	flow.add_theme_constant_override(&"h_separation", 7)
 	flow.add_theme_constant_override(&"v_separation", 7)
@@ -248,7 +252,7 @@ func _hand(board: Control) -> void:
 	board.add_child(flow)
 
 
-## 피해의 몫: 막대 하나를 온 곳마다 나누어 칠한다. 아래에는 가장 많이 한 카드.
+## 피해의 몫: 막대 하나를 온 곳마다 나누어 칠한다.
 func _shares(board: Control) -> void:
 	var share: Dictionary = result.stats.get("share", {})
 	var total := 0.0
@@ -257,7 +261,7 @@ func _shares(board: Control) -> void:
 	if total <= 0.0:
 		return
 	var strip := Control.new()
-	strip.custom_minimum_size = Vector2(PANE.x - 60.0, 22)
+	strip.custom_minimum_size = Vector2(pane.x - 60.0, 22)
 	strip.draw.connect(func() -> void:
 		var x := 0.0
 		for key: String in ORIGINS:
@@ -272,7 +276,13 @@ func _shares(board: Control) -> void:
 	for key: String in ORIGINS:
 		if share.get(key, 0.0) / total >= 0.005:
 			names.add_child(UiStyle.label("%s %d%%" % [ORIGINS[key][0], roundi(share[key] * 100.0 / total)], UiStyle.BODY_FONT, 19, ORIGINS[key][1]))
+
+
+func _best(board: Control) -> void:
+	var total: float = result.stats.get("share", {}).values().reduce(func(sum: float, one: float) -> float: return sum + one, 0.0)
 	var cards: Dictionary = result.stats.get("cards", {})
+	if total <= 0.0:
+		return
 	var best := ""
 	for id: String in cards:
 		if not best or cards[id] > cards[best]:

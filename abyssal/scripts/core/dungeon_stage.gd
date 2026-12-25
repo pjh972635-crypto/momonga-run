@@ -491,12 +491,17 @@ func open_ambush() -> void:
 
 # --- 보상 ---
 
+## 적이 떨구는 혼에 곱하는 배율.
+func _bounty() -> float:
+	return 1.0
+
+
 func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 	var enemy := who as Enemy
 	if enemy == null:
 		return
 	Profile.record_kill(enemy.data.id)
-	Run.add_souls(roundi(enemy.data.xp * (Vow.MORE_SOULS if Vow.on(&"more") else 1.0)))
+	Run.add_souls(roundi(enemy.data.xp * _bounty() * (Vow.MORE_SOULS if Vow.on(&"more") else 1.0)))
 	Run.add_gold(roundi(enemy.data.gold * _loot_rng.randf_range(0.8, 1.25)), "처치")
 	if enemy.affix:
 		Run.stats.specials += 1

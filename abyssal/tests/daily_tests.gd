@@ -3,6 +3,9 @@ extends "res://tests/descent_tests.gd"
 
 const DAY := "2026-12-25"
 
+## 여느 판의 책갈피. 단추 시험에서 하던 판으로 쓴다.
+var _plain := ""
+
 
 func _ready() -> void:
 	seed(7)
@@ -20,6 +23,7 @@ func _detach() -> void:
 	_records()
 	await _same_for_all()
 	await _borrowed()
+	await _by_hand()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -201,5 +205,81 @@ func _borrowed() -> void:
 	check("날이 바뀌면 하다 만 판을 적는다", not Bookmark.exists(true) and Daily.record("2026-12-25").step == 0 and not Daily.record("2026-12-25").won)
 	await _open(1)
 	check("여느 판은 본래의 직업으로", Run.daily == "" and Profile.class_id == &"knight" and _player.class_data.id == &"knight")
+	Bookmark.write(_stage, false)
+	_plain = Profile.bookmark
 	Run.active = false
+	Daily.forced = ""
+
+
+func _until(what: Callable, seconds: float) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		if what.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _press(root: Node, title: String) -> bool:
+	for node in root.find_children("*", "Button", true, false):
+		if (node as Button).text.begins_with(title) and not node.is_queued_for_deletion() and (node as Button).is_visible_in_tree():
+			node.pressed.emit()
+			return true
+	return false
+
+
+## 단추를 눌러 가는 길: 야영지의 구덩이와 첫 화면, 그리고 결과 화면.
+func _by_hand() -> void:
+	print("[단추를 눌러서]")
+	Profile.reset(&"knight")
+	Profile.coached = true
+	Daily.forced = "2026-12-23"
+	var who := Daily.class_of("2026-12-23")
+	var in_descent := func() -> bool: return get_tree().current_scene is DescentStage and not Router.busy and Run.active
+	Profile.descent = {"knight": {"runs": 2, "wins": 0, "best": 7}}
+	Router.busy = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Router.HUB)
+	await get_tree().scene_changed
+	await get_tree().create_timer(0.4).timeout
+	var camp: CampStage = get_tree().current_scene
+	camp.descend()
+	await get_tree().create_timer(0.2).timeout
+	check("이긴 적이 없어도 고르는 창이 뜬다", camp.ui.modal is NightMenu, camp.ui.modal)
+	check("오늘의 판 단추가 있다", _press(camp.ui, "오늘의 판"))
+	await get_tree().create_timer(0.3).timeout
+	check("오늘의 판 창이 뜬다", camp.ui.modal is DailyMenu, camp.ui.modal)
+	check("내려간다", _press(camp.ui, "내려간다"))
+	await get_tree().create_timer(0.2).timeout
+	check("뛰는 동안에는 아직 내 직업이다", Profile.class_id == &"knight" and camp.leaping)
+	check("오늘의 판이 시작된다", await _until(in_descent, 14.0) and Run.daily == "2026-12-23" and Profile.class_id == who, [Run.daily, Profile.class_id])
+	_stage = get_tree().current_scene
+	await ticks(6)
+	Run.stats.rooms = 3
+	Run.stats.trail = [5, 30, 12]
+	var done := Run.finish(false)
+	_stage.ui.open_result(done)
+	await get_tree().create_timer(0.4).timeout
+	var menu: Modal = _stage.ui.modal
+	check("결과에 복사 단추가 있고 다시 하기는 없다", _press(menu, "결과 복사") and not _press(menu, "한 번 더"))
+	check("글이 복사된다", DisplayServer.get_name() == "headless" or DisplayServer.clipboard_get() == Daily.share("2026-12-23"), DisplayServer.clipboard_get())
+	check("야영지로 돌아간다", _press(menu, "야영지"))
+	check("돌아오면 내 직업이다", await _until(func() -> bool: return get_tree().current_scene is CampStage and not Router.busy, 14.0) and Profile.class_id == &"knight")
+	Profile.bookmark = _plain
+	camp = get_tree().current_scene
+	camp.descend()
+	await get_tree().create_timer(0.2).timeout
+	check("하던 판이 있어도 오늘의 판으로 간다", camp.ui.modal is ResumeMenu and _press(camp.ui, "오늘의 판"))
+	await get_tree().create_timer(0.3).timeout
+	check("하던 판은 그대로다", camp.ui.modal is DailyMenu and Profile.bookmark == _plain and _plain != "")
+	Profile.bookmark = ""
+	get_tree().change_scene_to_file(Router.MENU)
+	await get_tree().scene_changed
+	await get_tree().create_timer(0.4).timeout
+	check("첫 화면의 단추에 오늘의 기록이 있다", _press(get_tree().current_scene, "오늘의 판  ·  3걸음"))
+	await get_tree().create_timer(0.3).timeout
+	check("한 번 더 할 수 있다", _press(get_tree().current_scene, "한 번 더 내려간다"))
+	check("첫 화면에서도 시작된다", await _until(in_descent, 14.0) and Run.daily == "2026-12-23" and Profile.class_id == who)
+	Run.active = false
+	Profile.take_back()
 	Daily.forced = ""

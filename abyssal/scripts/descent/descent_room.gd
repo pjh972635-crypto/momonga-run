@@ -23,7 +23,7 @@ func _empower(enemy: Enemy) -> void:
 	if plan.shade:
 		enemy.epithet = plan.title()
 	enemy.empower(edge.x * Run.rules().health, edge.y * Run.rules().attack)
-	var night := Night.might(enemy.data.rank >= EnemyData.Rank.BOSS)
+	var night := Night.might(enemy.data.rank >= EnemyData.Rank.BOSS, Run.night, plan.number)
 	enemy.empower(night.x, night.y)
 	if Night.has(&"swift"):
 		enemy.stride *= Night.SWIFT

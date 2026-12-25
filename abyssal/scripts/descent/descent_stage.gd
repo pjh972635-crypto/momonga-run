@@ -109,6 +109,10 @@ func _prepare() -> void:
 	Night.bend(plan, Run.run_seed)
 
 
+func _bounty() -> float:
+	return plan.bounty if plan else 1.0
+
+
 func _make_room() -> EndlessRoom:
 	var made := DescentRoom.new()
 	made.edge = edge

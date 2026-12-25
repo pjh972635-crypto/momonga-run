@@ -34,6 +34,8 @@ var act := 0
 var place := 1
 var elite := false
 var cursed := false
+## 적마다 떨구는 혼에 곱한다. 적이 더 와도 혼은 늘지 않게 할 때 쓴다.
+var bounty := 1.0
 ## 이 걸음에 홀로 겨루는 그늘. 없으면 빈 이름.
 var shade: StringName = &""
 

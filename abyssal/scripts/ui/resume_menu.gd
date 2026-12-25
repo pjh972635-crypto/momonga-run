@@ -4,6 +4,8 @@ extends Modal
 
 signal resumed()
 signal renewed()
+## 하던 판은 그대로 두고 오늘의 판으로 간다.
+signal turned_daily()
 
 
 func _fill() -> void:
@@ -24,5 +26,8 @@ func _fill() -> void:
 		Bookmark.forfeit()
 		close()
 		renewed.emit())
+	add_button("오늘의 판", func() -> void:
+		close()
+		turned_daily.emit())
 	add_button("돌아가기", close)
 	column.add_child(UiStyle.label("버리면 쓰러진 것으로 세고, 금화는 절반만 남는다" if not page.won else "이미 끝까지 내려간 판이다. 버려도 이긴 판으로 남는다", UiStyle.BODY_FONT, 18, UiStyle.TEXT_DIM))
