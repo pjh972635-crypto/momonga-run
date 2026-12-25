@@ -158,6 +158,14 @@ func _take(what: String) -> void:
 			await get_tree().create_timer(0.7).timeout
 			_stage.ui.hud.clear_banner()
 			await _snap("lucky")
+			# 상자와 바퀴가 그리기에 얼마나 얹히는지 같은 장면에서 가린 채로도 잰다.
+			_stage.lucky.chest.hide()
+			_stage.lucky.wheel.hide()
+			for i in 3:
+				await get_tree().process_frame
+			await _snap("lucky_bare")
+			_stage.lucky.chest.show()
+			_stage.lucky.wheel.show()
 			_stage.lucky.chest.health = 1.0
 			_stage.lucky.chest.mark_last()
 			_stage.lucky.chest.global_position = _stage.player.global_position + Vector3(-1.2, 0, 1.4)
