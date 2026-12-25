@@ -215,11 +215,14 @@ func _tell_run() -> void:
 	right.add_child(grid)
 	var stats: Dictionary = result.stats
 	var luck: Dictionary = result.fortune
+	# 문에 건 내기가 있었으면 최고 피해 대신 그 셈을 보인다. 칸은 늘리지 않는다.
+	var bets: int = stats.get("wagers", 0)
+	var last := ["문의 내기", "%d승 %d패" % [stats.get("wagers_won", 0), bets - int(stats.get("wagers_won", 0))]] if bets else ["최고 피해", str(roundi(stats.best_hit))]
 	for pair: Array in [
 		["시간", "%d분 %02d초" % [int(stats.time) / 60, int(stats.time) % 60]], ["처치", str(stats.kills)],
 		["뽑기", "%d번" % luck.draws], ["잭팟", "%d번" % luck.jackpots],
 		["걸기", "%d승 %d패" % [luck.bets_won, luck.bets - luck.bets_won]], ["합성", "%d번" % luck.forges],
-		["최고 피해", str(roundi(stats.best_hit))], ["금화", "+%d" % result.gold_kept]]:
+		last, ["금화", "+%d" % result.gold_kept]]:
 		var name_label := UiStyle.label(pair[0], UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		grid.add_child(name_label)
