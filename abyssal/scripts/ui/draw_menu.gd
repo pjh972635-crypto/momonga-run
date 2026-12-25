@@ -10,8 +10,9 @@ const LUCK_COLOR := Color(0.55, 0.92, 0.6)
 const SOUL_COLOR := Color(0.55, 0.8, 1.0)
 const ALTAR := preload("res://shaders/fate_altar.gdshader")
 const WIDE := 1240.0
+const WIDE_TOUCH := 1560.0
 
-enum Page { TABLE, FORGE }
+enum Page { TABLE, FORGE, RULES }
 
 var page := Page.TABLE
 var cards: Array[FateCard] = []
@@ -48,7 +49,7 @@ func _fill() -> void:
 	_fate.waiting = false
 	_add_altar()
 	column.add_theme_constant_override(&"separation", 10)
-	column.custom_minimum_size.x = WIDE
+	column.custom_minimum_size.x = _wide()
 	_head = UiStyle.row(column, 20)
 	column.add_child(UiStyle.rule())
 	_odds = UiStyle.row(column, 10)
@@ -57,7 +58,7 @@ func _fill() -> void:
 	_stage = UiStyle.row(column, 24)
 	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stage.custom_minimum_size.y = FateCard.BOX.y + 22
-	_tip = UiStyle.label("", UiStyle.HEAD_FONT, 22, UiStyle.TEXT_DIM)
+	_tip = UiStyle.label("", UiStyle.HEAD_FONT, FateCard.font(22), UiStyle.TEXT_DIM)
 	column.add_child(_tip)
 	_acts = UiStyle.row(column, 14)
 	_acts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -72,6 +73,10 @@ func _fill() -> void:
 	refresh()
 
 
+static func _wide() -> float:
+	return WIDE_TOUCH if Controls.touch else WIDE
+
+
 func _process(delta: float) -> void:
 	_guard -= delta
 
@@ -83,6 +88,8 @@ func refresh() -> void:
 	_draw_odds()
 	if page == Page.FORGE:
 		_draw_forge()
+	elif page == Page.RULES:
+		_draw_rules()
 	elif cards.is_empty():
 		_draw_empty()
 	_draw_acts()
@@ -95,15 +102,15 @@ func _draw_head() -> void:
 	var left := UiStyle.row(_head, 8)
 	left.custom_minimum_size.x = 300
 	left.add_child(UiStyle.icon(SOUL, 34, SOUL_COLOR))
-	left.add_child(UiStyle.label(str(_fate.souls), UiStyle.HEAD_FONT, 32, SOUL_COLOR.lightened(0.3)))
-	left.add_child(UiStyle.label("혼", UiStyle.BODY_FONT, 18, UiStyle.TEXT_DIM))
-	var title := UiStyle.label("합성" if page == Page.FORGE else "심연의 뽑기", UiStyle.HEAD_FONT, 42, UiStyle.GOLD)
+	left.add_child(UiStyle.label(str(_fate.souls), UiStyle.HEAD_FONT, FateCard.font(32), SOUL_COLOR.lightened(0.3)))
+	left.add_child(UiStyle.label("혼", UiStyle.BODY_FONT, FateCard.font(18), UiStyle.TEXT_DIM))
+	var title := UiStyle.label(["심연의 뽑기", "합성", "뽑기의 규칙"][page], UiStyle.HEAD_FONT, FateCard.font(42), UiStyle.GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_head.add_child(title)
 	var right := UiStyle.column(_head, 300, 2)
 	var left_over := maxi(Fate.PITY - _fate.dry, 0)
 	var gold := BoonData.TIER_COLORS[BoonData.Tier.LEGENDARY]
-	var words := UiStyle.label("다음 뽑기에 전설 확정!" if left_over == 0 else "늦어도 %d번 뒤 전설" % (left_over + 1), UiStyle.BODY_FONT, 18, gold if left_over <= 3 else gold.lerp(UiStyle.TEXT_DIM, 0.45))
+	var words := UiStyle.label("다음 뽑기에 전설 확정!" if left_over == 0 else "늦어도 %d번 뒤 전설" % (left_over + 1), UiStyle.BODY_FONT, FateCard.font(18), gold if left_over <= 3 else gold.lerp(UiStyle.TEXT_DIM, 0.45))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(words)
 	var pips := Control.new()
@@ -118,17 +125,17 @@ func _draw_head() -> void:
 func _draw_odds() -> void:
 	UiStyle.clear(_odds)
 	_odds.add_child(UiStyle.icon(CLOVER, 32, LUCK_COLOR))
-	_odds.add_child(UiStyle.label("운 %d" % _fate.luck, UiStyle.HEAD_FONT, 25, LUCK_COLOR))
+	_odds.add_child(UiStyle.label("운 %d" % _fate.luck, UiStyle.HEAD_FONT, FateCard.font(25), LUCK_COLOR))
 	_odds.add_child(_space(6))
 	var now := Fate.odds(_fate.luck)
 	var next := Fate.odds(_fate.luck + 1)
 	for tier in BoonData.TIER_NAMES.size():
 		var tone := BoonData.TIER_COLORS[tier]
 		var text := "%s %s%%" % [BoonData.TIER_NAMES[tier], _percent(now[tier])]
-		_odds.add_child(UiStyle.label(text, UiStyle.BODY_FONT, 19, tone))
+		_odds.add_child(UiStyle.label(text, UiStyle.BODY_FONT, FateCard.font(19), tone))
 		_odds.add_child(_space(4))
 	if _fate.luck < Fate.LUCK_MAX:
-		var up := UiStyle.chip("운 키우기   %d혼%s" % [_fate.luck_price(), _key("U")], raise_luck, 210)
+		var up := UiStyle.chip("운 키우기   %d혼%s" % [_fate.luck_price(), _key("U")], raise_luck, 250 if Controls.touch else 210)
 		up.disabled = not _fate.can_raise() or _dealing
 		up.tooltip_text = "전설 %s%% → %s%%   신화 %s%% → %s%%\n걸기와 합성 대박도 1%%씩 오른다" % [_percent(now[3]), _percent(next[3]), _percent(now[4]), _percent(next[4])]
 		_odds.add_child(up)
@@ -194,6 +201,8 @@ func _draw_acts() -> void:
 	_tip.add_theme_color_override(&"font_color", UiStyle.TEXT_DIM)
 	if page == Page.FORGE:
 		_forge_acts()
+	elif page == Page.RULES:
+		_act("돌아가기", close_forge, true)
 	elif _dealing:
 		_tip.text = "%s" % ["화면을 누르면 바로 뒤집힌다" if Controls.touch else "누르면 바로 뒤집힌다"]
 	elif cards.is_empty():
@@ -218,6 +227,7 @@ func _ready_acts() -> void:
 	pull.custom_minimum_size.x = 380
 	pull.disabled = not _fate.can_draw()
 	_act("합성   %d / %d칸%s" % [_fate.used(), _fate.room, _key("F")], open_forge, _fate.crowded())
+	_act("규칙%s" % _key("H"), open_rules)
 	_act("닫기" if not _fate.can_draw() else "나중에", close)
 
 
@@ -252,8 +262,8 @@ func _act(text: String, action: Callable, main := false) -> Button:
 	var node := UiStyle.button(text, func() -> void:
 		if _guard <= 0.0:
 			action.call())
-	node.custom_minimum_size = Vector2(maxf(220.0, UiStyle.HEAD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 52.0), 64)
-	node.add_theme_font_size_override(&"font_size", 23)
+	node.custom_minimum_size = Vector2(maxf(220.0, UiStyle.HEAD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FateCard.font(23)).x + 52.0), 80 if Controls.touch else 64)
+	node.add_theme_font_size_override(&"font_size", FateCard.font(23))
 	if main:
 		UiStyle.primary(node)
 		primary_button = node
@@ -288,7 +298,7 @@ func _draw_synergies() -> void:
 
 func _chip(icon: Texture2D, title: String, have: int, need: int, color: Color, on: bool) -> void:
 	var holder := PanelContainer.new()
-	holder.custom_minimum_size = Vector2(184, 58)
+	holder.custom_minimum_size = Vector2(232, 66) if Controls.touch else Vector2(184, 58)
 	var frame := OrnateBox.make(Color(color.r * 0.16, color.g * 0.16, color.b * 0.18, 0.92) if on else Color(0.05, 0.045, 0.065, 0.85), color if on else UiStyle.GOLD_DIM.darkened(0.25), 8.0)
 	frame.halo = 0.8 if on else 0.0
 	for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
@@ -300,8 +310,8 @@ func _chip(icon: Texture2D, title: String, have: int, need: int, color: Color, o
 	line.add_child(UiStyle.icon(icon, 32, tone))
 	var box := UiStyle.column(line, 0, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(UiStyle.label(title, UiStyle.HEAD_FONT, 17, tone))
-	box.add_child(UiStyle.label("깨어남" if on and have >= need else "%d / %d" % [have, need], UiStyle.BODY_FONT, 14, tone))
+	box.add_child(UiStyle.label(title, UiStyle.HEAD_FONT, FateCard.font(17), tone))
+	box.add_child(UiStyle.label("깨어남" if on and have >= need else "%d / %d" % [have, need], UiStyle.BODY_FONT, FateCard.font(14), tone))
 
 
 # --- 뽑기 ---
@@ -555,6 +565,47 @@ func raise_luck() -> void:
 	refresh()
 
 
+# --- 규칙 ---
+
+func open_rules() -> void:
+	if _dealing or cards:
+		return
+	page = Page.RULES
+	refresh()
+
+
+## 지금 판의 숫자로 적는다. 셈은 모두 Fate에서 가져온다.
+func _draw_rules() -> void:
+	UiStyle.clear(_stage)
+	var view := UiStyle.column(_stage, _wide() - 120.0, 12)
+	view.alignment = BoxContainer.ALIGNMENT_CENTER
+	var raise := Fate.RAISE.map(func(odds: float) -> String: return "%d%%" % roundi((odds + Fate.LUCKY * _fate.luck) * 100.0))
+	for line: Array in [
+		[SOUL, SOUL_COLOR, "뽑기", "혼을 내고 세 장을 펴서 한 장을 가진다. 뽑을 때마다 값이 %d혼씩 오른다." % Fate.DRAW_STEP],
+		[BoonData.TIER_COLORS[2], BoonData.TIER_COLORS[2], "잭팟", "세 장의 색이 모두 같으면 셋을 다 가진다."],
+		[DICE, UiStyle.TEXT, "이 장만 다시", "고른 한 장만 바꾼다. 주사위가 있으면 공짜, 없으면 혼을 낸다."],
+		[BoonData.TIER_COLORS[4], BoonData.TIER_COLORS[4], "걸기", "한 등급 위로 올린다. 지면 세 장이 모두 사라진다. 지금 확률은 일반부터 %s." % ", ".join(raise)],
+		[CLOVER, LUCK_COLOR, "운", "높을수록 희귀, 전설, 신화가 자주 나온다. 걸기와 합성의 대박도 1%씩 오른다."],
+		[BoonData.TIER_COLORS[3], BoonData.TIER_COLORS[3], "천장", "전설 없이 %d번을 뽑으면 다음 뽑기에 전설 이상이 한 장 나온다." % Fate.PITY],
+		[BoonData.TIER_COLORS[1], BoonData.TIER_COLORS[1], "합성", "증강은 %d칸까지 담는다. 같은 등급 셋을 합치면 한 등급 위 하나가 된다." % _fate.room],
+		[UiStyle.GOLD, UiStyle.GOLD_BRIGHT, "맡기기", "판마다 세 번. 다음 뽑기에 덤으로 나온다. 둘이면 친구에게 넘어간다."]]:
+		var row := UiStyle.row(view, 16)
+		if line[0] is Texture2D:
+			row.add_child(UiStyle.icon(line[0], 36, line[1]))
+		else:
+			var gem := Control.new()
+			gem.custom_minimum_size = Vector2(36, 36)
+			gem.draw.connect(func() -> void: OrnateBox._diamond(gem.get_canvas_item(), gem.size * 0.5, 13.0, line[0]))
+			row.add_child(gem)
+		var name_label := UiStyle.label(line[2], UiStyle.HEAD_FONT, FateCard.font(23), (line[1] as Color).lightened(0.2))
+		name_label.custom_minimum_size.x = 190.0 if Controls.touch else 150.0
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(name_label)
+		var words := UiStyle.text(line[3], UiStyle.TEXT, FateCard.font(19))
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(words)
+
+
 # --- 합성 ---
 
 func open_forge() -> void:
@@ -573,10 +624,10 @@ func close_forge() -> void:
 
 func _draw_forge() -> void:
 	UiStyle.clear(_stage)
-	var view := UiStyle.scroll(_stage, Vector2(WIDE, FateCard.BOX.y + 14))
+	var view := UiStyle.scroll(_stage, Vector2(_wide(), FateCard.BOX.y + 14))
 	if Run.boons.is_empty():
 		view.add_child(UiStyle.gap(150))
-		view.add_child(UiStyle.label("아직 얻은 증강이 없다", UiStyle.HEAD_FONT, 24, UiStyle.TEXT_DIM))
+		view.add_child(UiStyle.label("아직 얻은 증강이 없다", UiStyle.HEAD_FONT, FateCard.font(24), UiStyle.TEXT_DIM))
 		return
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -600,7 +651,7 @@ func _tile(id: StringName, index: int) -> Button:
 	var locked := chosen.size() > 0 and not on and (boon.tier != Database.boon(chosen[0]).tier or chosen.size() >= Fate.MERGE)
 	var tone := boon.color()
 	var tile := UiStyle.button("", toggle.bind(id, index))
-	tile.custom_minimum_size = Vector2(300, 92)
+	tile.custom_minimum_size = Vector2(380, 104) if Controls.touch else Vector2(300, 92)
 	UiStyle.paint(tile, Color(tone.r * 0.1, tone.g * 0.1, tone.b * 0.12, 0.96).lerp(tone, 0.22 if on else 0.0), tone.darkened(0.05 if on else 0.45), 9.0)
 	(tile.get_theme_stylebox(&"normal") as OrnateBox).halo = 1.0 if on else 0.0
 	tile.modulate.a = 0.45 if locked else 1.0
@@ -612,10 +663,10 @@ func _tile(id: StringName, index: int) -> Button:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var name_label := UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, 19, tone.lightened(0.3))
+	var name_label := UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, FateCard.font(19), tone.lightened(0.3))
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	box.add_child(name_label)
-	var note := UiStyle.label(FateCard.words(boon).replace("\n", "  "), UiStyle.BODY_FONT, 14, UiStyle.TEXT_DIM)
+	var note := UiStyle.label(FateCard.words(boon).replace("\n", "  "), UiStyle.BODY_FONT, FateCard.font(14), UiStyle.TEXT_DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.max_lines_visible = 2
@@ -687,6 +738,13 @@ func melt() -> void:
 
 # --- 닫기와 키 ---
 
+func back() -> void:
+	if page != Page.TABLE:
+		close_forge()
+	else:
+		close()
+
+
 ## 뽑을 것이 남았어도 나중에 할 수 있다. 다음 싸움이 끝나면 다시 묻는다.
 func close() -> void:
 	if _dealing:
@@ -714,6 +772,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_F: suggest()
 			KEY_ENTER: forge()
 			_: return
+	elif page == Page.RULES:
+		if key in [KEY_ENTER, KEY_H]:
+			close_forge()
+		else:
+			return
 	elif index >= 0 and index < 4:
 		if cards:
 			pick(index)
@@ -725,5 +788,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_G: bet()
 			KEY_K: keep()
 			KEY_F: open_forge()
+			KEY_H: open_rules()
 			_: return
 	get_viewport().set_input_as_handled()

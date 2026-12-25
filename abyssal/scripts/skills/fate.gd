@@ -18,6 +18,9 @@ const LUCKY := 0.01
 const MERGE := 3
 ## 합성이 두 등급을 뛸 확률.
 const LEAP := 0.1
+## 뽑기 값: 처음, 그리고 뽑을 때마다 오르는 만큼.
+const DRAW_FIRST := 24
+const DRAW_STEP := 6
 ## 녹이면 돌아오는 혼. 걸다가 깨지면 절반만 남는다.
 const WORTH: Array[int] = [8, 14, 24, 60, 150]
 ## 증강을 담는 칸. 쌓인 것은 쌓인 만큼 센다.
@@ -34,7 +37,7 @@ static func odds(luck: int) -> PackedFloat32Array:
 
 ## 이번 판에서 done번 뽑은 뒤 다음 뽑기의 값.
 static func draw_cost(done: int) -> int:
-	return 24 + done * 6
+	return DRAW_FIRST + done * DRAW_STEP
 
 
 static func luck_cost(luck: int) -> int:

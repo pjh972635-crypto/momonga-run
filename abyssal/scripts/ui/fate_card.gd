@@ -4,8 +4,12 @@ extends Control
 
 signal chosen()
 
-const BOX := Vector2(336, 468)
 const GLOW := preload("res://shaders/card_glow.gdshader")
+
+## 휴대폰은 좌우가 남고 글씨가 작아진다. 넓은 카드에 큰 글씨를 쓴다.
+static var BOX: Vector2:
+	get:
+		return Vector2(432, 436) if Controls.touch else Vector2(336, 468)
 
 var boon: BoonData
 ## 뒷면이 귀띔하는 등급. 진짜보다 높게 속이지는 않는다.
@@ -155,20 +159,24 @@ func _show_face() -> void:
 	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 20)
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var kind := "스킬 강화" if boon.skill else "특수 효과" if boon.effect else "능력치"
-	_face.add_child(UiStyle.label(BoonData.TIER_NAMES[tier], UiStyle.HEAD_FONT, 23, accent.lightened(0.1)))
-	_face.add_child(UiStyle.label(ribbon if ribbon else kind, UiStyle.BODY_FONT, 15, UiStyle.GOLD_BRIGHT if ribbon else accent.lerp(UiStyle.TEXT_DIM, 0.6)))
-	_face.add_child(UiStyle.icon(boon.icon, 96, accent.lightened([0.12, 0.12, 0.15, 0.55, 0.75][tier])))
-	_face.add_child(UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, 28, accent.lightened(0.3)))
+	_face.add_child(UiStyle.label(BoonData.TIER_NAMES[tier], UiStyle.HEAD_FONT, font(23), accent.lightened(0.1)))
+	_face.add_child(UiStyle.label(ribbon if ribbon else kind, UiStyle.BODY_FONT, font(15), UiStyle.GOLD_BRIGHT if ribbon else accent.lerp(UiStyle.TEXT_DIM, 0.6)))
+	_face.add_child(UiStyle.icon(boon.icon, 84 if Controls.touch else 96, accent.lightened([0.12, 0.12, 0.15, 0.55, 0.75][tier])))
+	_face.add_child(UiStyle.label(boon.display_name, UiStyle.HEAD_FONT, font(28), accent.lightened(0.3)))
 	if boon.max_stacks > 1:
 		_face.add_child(_pips(Run.boons.get(boon.id, 0), boon.max_stacks, accent))
 	_face.add_child(UiStyle.rule(0.0, accent.darkened(0.4)))
-	var body := UiStyle.label(words(boon), UiStyle.BODY_FONT, 20)
+	var body := UiStyle.label(words(boon), UiStyle.BODY_FONT, font(20))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_face.add_child(body)
 	for note: Array in progress(boon, _class_data):
-		_face.add_child(UiStyle.label(note[0], UiStyle.BODY_FONT, 16, note[1]))
+		_face.add_child(UiStyle.label(note[0], UiStyle.BODY_FONT, font(16), note[1]))
+
+
+static func font(points: int) -> int:
+	return roundi(points * 1.27) if Controls.touch else points
 
 
 static func words(boon: BoonData) -> String:

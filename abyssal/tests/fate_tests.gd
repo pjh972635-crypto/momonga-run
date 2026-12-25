@@ -300,6 +300,15 @@ func _menu() -> void:
 	var units := Run.fortune.used()
 	menu.take_all()
 	check("잭팟 단추", Run.fortune.used() == units + 3 and menu.cards.is_empty())
+	# 규칙 쪽: 지금 숫자가 적히고, 뒤로 가기는 판으로 돌아온다.
+	if menu.cards:
+		menu._clear_table()
+	menu.open_rules()
+	await _wait(0.1)
+	check("규칙 쪽에 여덟 줄과 지금의 걸기 확률", menu.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains("%d%%" % roundi(Run.fortune.luck + Fate.RAISE[0] * 100.0))) and menu.page == DrawMenu.Page.RULES)
+	menu.back()
+	await _wait(0.1)
+	check("규칙에서 뒤로 가면 판으로", menu.page == DrawMenu.Page.TABLE and is_instance_valid(menu) and not menu.is_queued_for_deletion())
 	# 걸기의 연출이 끝까지 간다.
 	await _wait(0.3)
 	for i in 6:

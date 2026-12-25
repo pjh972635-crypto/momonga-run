@@ -112,7 +112,7 @@ func _input(event: InputEvent) -> void:
 			if not player.is_dead:
 				open_pause()
 		elif modal.dismissible:
-			modal.close()
+			modal.back()
 	elif event.is_action_pressed(&"inventory"):
 		get_viewport().set_input_as_handled()
 		if not is_open():

@@ -132,6 +132,9 @@ func _run(stage: Stage) -> void:
 					draw_menu.pick(1)
 				if shot == "wheel":
 					draw_menu.bet()
+			"rules":
+				ui.open_draw()
+				(ui.modal as DrawMenu).open_rules()
 			"forge":
 				Run.fortune = Fortune.new()
 				Run.fortune.gain(500)

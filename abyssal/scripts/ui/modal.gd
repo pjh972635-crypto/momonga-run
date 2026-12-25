@@ -82,6 +82,11 @@ static func sheltering() -> bool:
 	return _sheltered > 0
 
 
+## 뒤로 가기(ESC). 안쪽 쪽이 있는 창은 먼저 거기서 나온다.
+func back() -> void:
+	close()
+
+
 func close() -> void:
 	if is_queued_for_deletion():
 		return
