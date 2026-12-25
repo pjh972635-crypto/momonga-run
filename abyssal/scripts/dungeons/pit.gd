@@ -18,6 +18,7 @@ const TABLE := {
 	&"ash": {"look": 4, "deep": 0.95, "name": "용암 웅덩이", "fall": "불탔다", "splash": Color(1.0, 0.5, 0.16), "light": 1.5},
 	&"grove": {"look": 5, "deep": 0.8, "name": "녹이는 늪", "fall": "삼켜졌다", "splash": Color(0.62, 0.85, 0.3), "light": 0.6},
 	&"origin": {"look": 6, "deep": 2.7, "name": "별의 우물", "fall": "추락", "splash": Color(1.0, 0.85, 0.55), "light": 0.8},
+	&"camp": {"look": 8, "deep": 1.5, "name": "심연의 입", "fall": "추락", "splash": Color(0.55, 0.5, 0.95), "light": 1.6},
 	&"ink": {"look": 7, "deep": 0.6, "name": "먹 웅덩이", "fall": "번졌다", "splash": Color(0.08, 0.08, 0.1), "light": 0.0},
 }
 

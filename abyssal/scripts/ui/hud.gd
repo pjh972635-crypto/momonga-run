@@ -61,8 +61,8 @@ var prompt := ""
 var coach: Coach
 
 var minimap := Minimap.new()
-## 열린 세계에서 미니맵 자리에 놓이는 지도.
-var world_map: WorldMinimap
+## 야영지에 있으면 그 무대. 미니맵 자리에 다음 할 일을 적는다.
+var camp: CampStage
 var subtitles := Subtitles.new()
 ## 화면 가장자리 어둠. HUD가 노치를 피해 줄어도 화면 전체를 덮는다.
 var overlay := ColorRect.new()
@@ -101,17 +101,7 @@ func _ready() -> void:
 
 ## 눌러서 큰 지도를 펼치는 자리.
 func map_area() -> Rect2:
-	return minimap.get_global_rect() if Run.active else world_map.get_global_rect() if world_map else Rect2()
-
-
-## 열린 세계의 지도를 미니맵 자리에 건다.
-func show_world(stage: HubStage) -> void:
-	world_map = WorldMinimap.new()
-	world_map.stage = stage
-	world_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		world_map.set("offset_" + side, minimap.get("offset_" + side))
-	add_child(world_map)
+	return minimap.get_global_rect() if Run.active else Rect2()
 
 
 func bind(player: Player) -> void:
@@ -295,8 +285,8 @@ func _draw() -> void:
 		if not Controls.touch:
 			_draw_skills()
 		_draw_progress()
-	elif world_map:
-		_draw_whereabouts()
+	elif camp:
+		_draw_camp()
 		if _player.skills_enabled:
 			_draw_statuses(Vector2(24, 152) if Controls.touch else Vector2(BAR_POS.x + 2, size.y + BAR_POS.y - 100))
 			if not Controls.touch:
@@ -359,7 +349,7 @@ func _draw_vitals() -> void:
 	_draw_power(low + Vector2(0, stamina_size.y + 7))
 
 
-## 뽑기 메달. 둘레의 푸른 고리가 다음 뽑기까지 모은 혼이고, 가운데 수는 지금 뽑을 수 있는 횟수다. 거점에서는 숙련도를 보여준다.
+## 뽑기 메달. 둘레의 푸른 고리가 다음 뽑기까지 모은 혼이고, 가운데 수는 지금 뽑을 수 있는 횟수다. 야영지에서는 숙련도를 보여준다.
 func _draw_medal(center: Vector2, radius: float) -> void:
 	var pulls := Run.fortune.ready_draws() if Run.active else 0
 	var rank := pulls if Run.active else Profile.mastery_level()
@@ -675,21 +665,13 @@ func _draw_progress() -> void:
 	_draw_vows(pos + Vector2(-34, 104 if _quest and not in_fight() else 72))
 
 
-## 세계에서 지금 있는 곳과 다음에 할 일.
-func _draw_whereabouts() -> void:
-	var pos := Vector2(size.x - 20, 16 + TOUCH_MAP.y + 26) if Controls.touch else Vector2(size.x - 42, 36 + MAP_SIZE.y + 30)
-	var asked := RequestData.active()
-	var step: Dictionary = world_map.stage.step
-	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 60 + 22 * (mini(asked.size(), 3) + int(not step.is_empty()))), true)
-	_draw_right(UiStyle.HEAD_FONT, pos, "%s   %s" % [world_map.stage.whereabouts(), DayTime.title(Profile.hour)], 20, UiStyle.TEXT)
-	_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 26), "◆ " + world_map.stage.objective(), 18, UiStyle.GOLD)
-	if step:
-		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50), ("◉ %s의 그늘" if step.has("foil") else "◉ %s의 발자취") % WorldPlan.PLACES[step.place].name, 16, StoryData.of(Profile.class_id).partner_color.lightened(0.2))
-		pos.y += 22
-	# 다 한 부탁이 먼저 보인다.
-	asked.sort_custom(func(a: RequestData, b: RequestData) -> bool: return a.is_ready() and not b.is_ready())
-	for i in mini(asked.size(), 3):
-		_draw_right(UiStyle.BODY_FONT, pos + Vector2(0, 50 + i * 22), "· " + asked[i].task(), 16, UiStyle.GOOD if asked[i].is_ready() else UiStyle.TEXT_DIM.lightened(0.2))
+## 야영지에서 다음에 할 일과 지금까지의 판.
+func _draw_camp() -> void:
+	var pos := Vector2(size.x - 20, 148) if Controls.touch else Vector2(size.x - 42, 110)
+	var lines := camp.notes()
+	_shade(Rect2(pos.x - 330, pos.y - 24, 344, 34 + 24 * (lines.size() - 1)), true)
+	for i in lines.size():
+		_draw_right(UiStyle.HEAD_FONT if i == 0 else UiStyle.BODY_FONT, pos + Vector2(0, 26 * i), lines[i][0], 20 if i == 0 else 17, lines[i][1])
 
 
 ## 가장 가까운 의뢰의 진행도.
@@ -927,10 +909,10 @@ func _draw_hints() -> void:
 		var middle := Vector2(size.x * 0.44, size.y - 58)
 		var wide := UiStyle.BODY_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0
 		var fade := minf(_hint_time, 1.0)
-		# 세계의 이름표와 겹쳐도 읽히게 바탕을 깐다.
+		# 이름표와 겹쳐도 읽히게 바탕을 깐다.
 		draw_rect(Rect2(middle.x - wide * 0.5, middle.y - 25, wide, 36), Color(0.03, 0.03, 0.05, 0.86 * fade))
 		_text(UiStyle.BODY_FONT, middle, words, 20, Color(UiStyle.TEXT, fade), true)
 		return
 	var alpha := minf(_hint_time, 1.0) * 0.9
 	var y := size.y - SLOT - 52 if Run.active or _player.skills_enabled else size.y - 40
-	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s 지도%s" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map"), "      %s 탈것" % Controls.key_text(&"mount") if _player.steed else ""], 19, Color(UiStyle.TEXT, alpha), true)
+	_text(UiStyle.BODY_FONT, Vector2(size.x * 0.5, y), "좌클릭 공격      %s      %s 회피      %s 모험가      %s %s" % ["우클릭 방어 (맞기 직전이면 완벽 방어)" if _player.class_data.guards else _player.class_data.secondary_note, Controls.key_text(&"dodge"), Controls.key_text(&"inventory"), Controls.key_text(&"map"), "지도" if Run.active else "옛길"], 19, Color(UiStyle.TEXT, alpha), true)

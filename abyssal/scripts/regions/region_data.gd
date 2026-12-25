@@ -129,7 +129,7 @@ func light_of(stage: int) -> Color:
 
 
 func is_open() -> bool:
-	return not unlock_after or Profile.region_clears.get(String(unlock_after), 0) > 0
+	return not unlock_after or Profile.region_clears.get(String(unlock_after), 0) > 0 or Profile.region_clears.get(String(id), 0) > 0
 
 
 func matches(other: StringName) -> bool:

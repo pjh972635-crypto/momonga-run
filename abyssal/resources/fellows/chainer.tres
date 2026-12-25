@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"chainer"
-place = &"wreck"
 after = 4
 aid_name = "끌어당기기"
 aid_note = "가장 먼 적을 사슬로 끌어와 잠시 묶는다"
@@ -15,8 +14,8 @@ script_text = "[join]
 [wait]
 도르칸: 냄비 불 꺼지기 전에는 와. 식으면 맛없어.
 [visit]
-도르칸: 빈손으로 오기 뭐해서 죽을 끓여 왔어. 그릇은 두 개면 돼.
-일곱째: 문이 열려 있는 집이구나. 냄새가 좋다.
+도르칸: 죽을 끓였어. 그릇은 넉넉히 가져왔다.
+일곱째: 여기는 문이 하나도 없구나. 냄새가 좋다.
 [down]
 도르칸: 허리가… 하필 지금….
 일곱째: 사슬이 처졌다. 누가 그를 일으켜 다오. 부탁한다.

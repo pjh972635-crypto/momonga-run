@@ -271,7 +271,6 @@ func leave() -> void:
 	Profile.see("prologue")
 	Run.finish(true)
 	Run.region_id = &"crypt"
-	Profile.world_at = Vector2.INF
 	Profile.save()
 	Router.go(Router.HUB)
 

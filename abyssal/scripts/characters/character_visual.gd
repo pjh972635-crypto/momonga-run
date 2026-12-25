@@ -274,7 +274,7 @@ func empty_hands() -> void:
 			slot.hide()
 
 
-## 손에 든 것을 잠시 거둔다. 탈것 위에서는 두 손으로 고삐를 쥔다.
+## 손에 든 것을 잠시 거둔다.
 func stow(away: bool) -> void:
 	for slot: BoneAttachment3D in root.find_children("*", "BoneAttachment3D", true, false):
 		if slot.bone_name.begins_with("handslot"):
@@ -412,7 +412,7 @@ func apply_texture(texture: Texture2D) -> void:
 			mesh.set_surface_override_material(i, _dyed[key])
 
 
-## 마을 사람: 다른 이의 얼굴을 빌리고 제 색판을 입는다.
+## 야영지 사람: 다른 이의 얼굴을 빌리고 제 색판을 입는다.
 func wear_face(from: ArrayMesh, skin: String) -> void:
 	var face := root.find_child(FACE, true, false) as MeshInstance3D
 	if face and from:

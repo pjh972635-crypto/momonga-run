@@ -21,12 +21,12 @@ const PACT_MEND := 0.5
 
 
 ## 시드가 정하는 셋. 같은 판이면 같은 셋이 놓인다.
-static func offer(run_seed: int, salt := 0) -> Array[StringName]:
+static func offer(run_seed: int, salt := 0, count := 3) -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "destiny", salt])
 	var left := TABLE.keys()
 	var three: Array[StringName] = []
-	while three.size() < 3:
+	while three.size() < count:
 		three.append(left.pop_at(rng.randi() % left.size()))
 	return three
 

@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"berserker"
-place = &"ash_inn"
 after = 4
 aid_name = "형제의 함성"
 aid_note = "8초 동안 모험가의 공격력을 15% 올린다"
@@ -16,7 +15,7 @@ script_text = "[join]
 브란: 고기 먹고 있겠다.
 가르: 내 몫까지 먹는대.
 [visit]
-브란: 상다리가 튼튼하군. 엎을 일은 없겠다.
+브란: 이 통나무 튼튼하군. 엎을 일은 없겠다.
 가르: 엎지 마라. 진짜로 엎지 마.
 [down]
 브란: 안 졌다… 앉은 거다….

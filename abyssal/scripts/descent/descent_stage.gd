@@ -39,6 +39,10 @@ var _told_step := 0
 var _will := []
 var _willed := 0.0
 var _flipping := false
+## 이 걸음에 홀로 겨루는 그늘
+var foil: Foil
+## 지금 선 문들 가운데 그늘의 문이 있으면 누구의 그늘인가
+var _shade: StringName = &""
 
 
 func _build() -> void:
@@ -56,7 +60,7 @@ func _build() -> void:
 			Run.rng.seed ^= 0x3a7e
 	else:
 		Run.begin(forced_seed)
-	Run.unpack_fare()
+	Angling.unpack()
 	wave = first_step - 1
 	_spoils = 0.25
 	_loot_rng.seed = Run.run_seed ^ (0x6b0f1 if Coop.wants_run() and not Coop.hosting else 0x10075)
@@ -91,12 +95,15 @@ func _lay_out() -> DungeonLayout:
 
 func _prepare() -> void:
 	plan = DescentPlan.plan_step(wave + 1, Run.run_seed, door.elite, door.id == &"curse", shared)
+	if door.id == &"shade":
+		plan.haunt(door.get("who", Profile.class_id))
 
 
 func _make_room() -> EndlessRoom:
 	var made := DescentRoom.new()
 	made.edge = edge
 	made.plan = plan
+	made.stage = self
 	return made
 
 
@@ -120,6 +127,7 @@ func _populate() -> void:
 		Coop.settle()
 	Run.boons_changed.connect(func() -> void: _unwritten = true)
 	Run.fortune.changed.connect(func() -> void: _unwritten = true)
+	_haunt()
 	if _page:
 		_begun = true
 		Bookmark.restore_body(self, _page)
@@ -159,13 +167,25 @@ func _narrate() -> void:
 	Events.boss_phase.connect(func(_boss: Boss, _phase: int) -> void: tell("half"))
 
 
-func tell(moment: String) -> void:
+func tell(moment: String) -> bool:
 	var story := StoryData.of(Profile.class_id)
 	var scene := "%s.%s" % [region.id, moment]
 	if story == null or not story.has_scene(scene) or Profile.has_seen("down." + scene) or Profile.has_seen("%s.won" % region.id):
-		return
+		return false
 	Profile.see("down." + scene)
 	ui.hud.subtitles.say(story.lines(scene))
+	return true
+
+
+## 익숙해진 길에서 짝과 나누는 말. 땅마다 한 번씩이다.
+const CHATS := {&"frost": "snow", &"sunken": "coast", &"ash": "dust", &"grove": "grove", &"void": "void"}
+
+func _chat() -> void:
+	var story := StoryData.of(Profile.class_id)
+	var scene: String = "walk." + CHATS.get(region.id, "")
+	if story and story.has_scene(scene) and not Profile.has_seen(scene):
+		Profile.see(scene)
+		ui.hud.subtitles.say(story.lines(scene))
 
 
 ## 장비는 지금까지 닿아 본 가장 깊은 곳의 것이, 재료와 유물은 지금 있는 곳의 것이 나온다.
@@ -206,7 +226,7 @@ func _wait(delta: float) -> void:
 ## 판의 첫머리: 운명을 고르고, 첫 장을 공짜로 뽑는다.
 func _begin() -> void:
 	_begun = true
-	if forced_destiny == &"none" or Profile.descent_runs() == 0 and forced_destiny == &"":
+	if forced_destiny == &"none" or Profile.descent_runs() == 0 and Run.more_fates == 0 and forced_destiny == &"":
 		# 처음 온 이에게는 본래의 규칙부터 보여 준다.
 		Run.fortune.gift(1)
 		Bookmark.write(self, false)
@@ -270,10 +290,14 @@ func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	if player.is_dead:
 		return
 	player.heal(player.max_health * (HEAL_LORD if plan.boss else HEAL_STEP))
+	if plan.boss and wave <= DescentPlan.LAST:
+		Profile.fell_lord(region.id)
 	if wave == DescentPlan.LAST:
 		_finish_line()
 	else:
 		_grant(door.id, 2 if door.elite else 1)
+		if plan.shade and is_instance_valid(foil):
+			foil.pass_away()
 		if plan.boss:
 			ui.hud.show_banner(region.clear_title, "더 깊은 곳으로 가는 문이 열린다")
 			if wave > DescentPlan.LAST:
@@ -294,7 +318,8 @@ func _show_doors() -> void:
 	if wave == DescentPlan.LAST:
 		_open_doors([{"id": &"home", "elite": false}, {"id": &"deeper", "elite": false}] as Array[Dictionary])
 	else:
-		_open_doors(Doors.offer(wave + 1, Run.run_seed))
+		_shade = Foil.waits_at(wave + 1, Run.run_seed)
+		_open_doors(Doors.offer(wave + 1, Run.run_seed, _shade != &""))
 
 
 ## 문에 적혀 있던 것을 준다.
@@ -327,6 +352,9 @@ func _grant(id: StringName, times: int) -> void:
 			fate.blessed += 1
 			fate.gift(1)
 			text = "희귀 이상만 나오는 공짜 뽑기"
+		&"shade":
+			fate.blessed += Doors.SHADE
+			fate.gift(Doors.SHADE)
 		&"lord":
 			fate.dry = maxi(fate.dry, fate.pity)
 			fate.gift(1)
@@ -359,6 +387,8 @@ func _choose(one: FateDoor) -> void:
 		_complete()
 		return
 	door = {"id": one.id, "elite": one.elite}
+	if one.id == &"shade":
+		door.who = _shade
 	_prepare()
 	_descend()
 
@@ -378,10 +408,21 @@ func _descend() -> void:
 	if fresh:
 		Sfx.music(_theme.music_ambient, 1.2)
 		ui.hud.show_banner(title, _theme.subtitle)
-		tell("arrive")
+		if not tell("arrive"):
+			_chat()
 	Vfx.dust(player.global_position, 14)
 	Events.camera_shake.emit(0.4)
 	Bookmark.write(self, false)
+
+
+## 문 너머에 그늘을 세운다.
+func _haunt() -> void:
+	if is_instance_valid(foil):
+		foil.queue_free()
+	foil = null
+	if plan.shade and not (_page and _page.at_doors):
+		foil = Foil.stand(self, plan.shade)
+		add_child(foil)
 
 
 func _rebuild() -> void:
@@ -390,6 +431,7 @@ func _rebuild() -> void:
 	doors.clear()
 	super()
 	arena.room.depth = 1
+	_haunt()
 	if Coop.is_on():
 		# 한 자리에 겹쳐 서지 않게 나란히 세운다.
 		var side := Vector3(-0.75, 0, 0.75) if Coop.hosting else Vector3(0.75, 0, -0.75)

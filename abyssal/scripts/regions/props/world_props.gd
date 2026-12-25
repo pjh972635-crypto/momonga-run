@@ -1,5 +1,5 @@
 class_name WorldProps
-## 열린 세계의 나무, 집, 길가의 물건.
+## 나무, 천막, 길가의 물건.
 
 const BARK := Color(0.4, 0.32, 0.26)
 const LEAF := Color(0.3, 0.42, 0.24)

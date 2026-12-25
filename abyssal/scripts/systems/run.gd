@@ -26,9 +26,11 @@ const DIFFICULTIES: Array[Dictionary] = [
 var active := false
 ## 이번 판의 운명 (Destiny.TABLE의 이름). 없으면 빈 이름
 var destiny: StringName = &""
+## 심연에서 건져 온 덤: 오늘의 운명을 이만큼 더 편다.
+var more_fates := 0
 ## 이번 탐험의 난이도. 들어갈 때 정해져 도중에 바뀌지 않는다.
 var difficulty := 1
-## 다음 탐험에서 갈 지역. 거점의 지도에서 고른다.
+## 다음 탐험에서 갈 지역. 야영지의 지도에서 고른다.
 var region_id: StringName = &"crypt"
 var run_seed := 0
 ## 뽑을 때마다 하나씩 자란다.
@@ -82,6 +84,7 @@ func begin(new_seed := 0, plan := {}) -> void:
 	elif Vow.can_swear(region_id):
 		vows = Vow.fitting(region_id)
 	destiny = &""
+	more_fates = 0
 	fortune = Fortune.new()
 	fortune.drew.connect(_grow)
 	fortune.hit_jackpot.connect(Coop.on_jackpot)
@@ -97,15 +100,6 @@ func begin(new_seed := 0, plan := {}) -> void:
 	best_before = Profile.best_wave(Profile.class_id)
 	_open_before = CosmeticData.unlocked_ids()
 	_done_before = _done_goals()
-
-
-## 마을에서 챙긴 채비를 푼다.
-func unpack_fare() -> void:
-	var fare: FareData = Database.table("fares").get(StringName(Profile.fare))
-	Profile.fare = ""
-	if fare:
-		add_pact(fare.display_name, fare.mods.duplicate())
-		Events.toast.emit("채비를 풀었다: %s   %s" % [fare.display_name, fare.note], fare.icon, UiStyle.GOLD_BRIGHT)
 
 
 func _done_goals() -> Array[StringName]:
@@ -226,7 +220,6 @@ func finish(victory: bool) -> Dictionary:
 	Profile.gold += kept
 	Profile.add_mastery(mastery)
 	Profile.runs += 1
-	Profile.hour = fposmod(Profile.hour + DayTime.RUN, 24.0)
 	var wave := int(stats.rooms)
 	var reward := 0
 	var record := is_endless() and wave > best_before

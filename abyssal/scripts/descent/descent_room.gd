@@ -4,6 +4,7 @@ extends EndlessRoom
 
 ## 장비로 앞선 만큼을 덜어 내는 배율: x 체력, y 공격
 var edge := Vector2.ONE
+var stage: DescentStage
 
 
 func theme() -> RegionData:
@@ -12,6 +13,20 @@ func theme() -> RegionData:
 
 func _empower(enemy: Enemy) -> void:
 	super(enemy)
+	if plan.shade:
+		enemy.epithet = plan.title()
 	enemy.empower(edge.x * Run.rules().health, edge.y * Run.rules().attack)
 	if Coop.is_on():
 		enemy.empower(Coop.TOUGH, 1.0)
+
+
+## 그늘은 서 있던 자리에서 몸을 얻는다.
+func _spawn(group: Array, patrolling: bool) -> void:
+	if plan.shade == &"":
+		super(group, patrolling)
+		return
+	FoilBody.whose = plan.shade
+	var spot: Vector3 = stage.foil.global_position if stage and is_instance_valid(stage.foil) else Foil.SPOT
+	var body := _place(group[0], spot)
+	if stage and is_instance_valid(stage.foil):
+		stage.foil.rise(body)

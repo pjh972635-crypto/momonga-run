@@ -26,12 +26,13 @@ const CALL_SHARE := 1.0
 const CALL_SOULS := 1.3
 
 
-## 내가 돌파한 가장 깊은 곳.
+## 차례로 돌파해 온 곳 가운데 가장 깊은 곳. 건너뛰어 이긴 곳은 앞이 이어질 때 센다.
 static func deepest() -> RegionData:
 	var best: RegionData
 	for region in RegionData.ordered():
-		if Profile.region_clears.get(String(region.id), 0) > 0:
-			best = region
+		if Profile.region_clears.get(String(region.id), 0) == 0:
+			break
+		best = region
 	return best
 
 

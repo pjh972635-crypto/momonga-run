@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/npc_data.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/characters/outfits/rogue_gold.png" id="2"]
 
 [resource]
@@ -8,27 +8,31 @@ script = ExtResource("1")
 id = &"child"
 display_name = "리코"
 role = "등불 켜는 아이"
-place = &"guild"
-offset = Vector2(-3.6,3.4)
-facing = 40.0
+spot = Vector2(4.3,11.0)
+facing = 95.0
 body = &"rogue"
+outfit = ExtResource("2")
 face = &"ranger"
-covered = true
 idle = &"Idle"
 height = 0.72
-talk = "안녕! 나는 등불 켜는 담당이야. 마흔두 개를 매일 켜. 하나라도 꺼지면 하론 아저씨가 안 자.
+talk = "안녕! 나는 등불 켜는 담당이야. 하나라도 꺼지면 하론 아저씨가 안 자.
 
-동쪽 언덕에 가 봤어? 별바라기 언덕. 거기 누워 있으면 별이 말을 걸어. 나한테는 맨날 숙제하래.
+길마다 문 세 개 중에 하나 고르는 거 있지? 나는 안개 문이 제일 좋아. 뭐가 나올지 모르니까!
+나: 저주가 나오면?
+안개에는 저주가 없대. 레온 형이 세어 봤어. 대신 두 배래!
 
 @crypt
 진짜 왕이랑 싸웠어? 왕관 봤어? 써 봤어? 무거웠어?
 나: 무거워 보이더라.
 역시. 그래서 난 왕 안 하고 등불 할래.
 
+@won
+끝까지 갔다 왔다며! 나 등불 하나 더 켰어. 저기 저거. 저건 네 거야.
+
 @ink
 나 어젯밤에 꿈꿨어. 하얀 데서 누가 붓을 들고 있었는데, 나한테 크레용을 빌려 달랬어.
 그래서 노란색 줬어. 등불은 노란색이어야 하니까."
-outfit = ExtResource("2")
+covered = true
 to_class = Dictionary[StringName, String]({&"rogue": "어, 빵집에서 본 사람이다! 빵 훔치는 거 봤는데 말 안 했어.
 나: …돈 놓고 왔거든?
 그것도 봤어. 두 배로 놓던데?", &"ranger": "늑대다! 투명한 늑대! 만져도 돼?

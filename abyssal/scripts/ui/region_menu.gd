@@ -1,6 +1,6 @@
 class_name RegionMenu
 extends Modal
-## 거점의 관문: 심연의 지도에서 갈 곳을 고른다.
+## 옛길: 심연의 지도에서 한 곳을 골라 그곳만 깊이 걷는다. 이야기와 맹약, 끝없는 심연이 여기 있다.
 ## 한 번 누르면 설명이 바뀌고, 고른 곳을 다시 누르거나 아래 단추를 누르면 떠난다.
 
 signal chosen(id: StringName)
@@ -9,8 +9,6 @@ const MAP := Vector2(800, 760)
 const NODE := 78.0
 
 var picked: RegionData
-## 던전의 문 앞에서 열면 그 던전을 먼저 보여준다.
-var only: StringName
 
 var _nodes: Dictionary[StringName, Button] = {}
 var _places: Array[RegionData] = []
@@ -29,7 +27,7 @@ func _init() -> void:
 func _fill() -> void:
 	_places = RegionData.ordered()
 	_places.append(Database.region(Run.ENDLESS))
-	column.add_child(UiStyle.label("심연의 지도", UiStyle.HEAD_FONT, UiStyle.SIZE_TITLE, UiStyle.GOLD))
+	column.add_child(UiStyle.label("옛길", UiStyle.HEAD_FONT, UiStyle.SIZE_TITLE, UiStyle.GOLD))
 	column.add_child(UiStyle.rule())
 	var row := UiStyle.row(column, 20)
 	var frame := PanelContainer.new()
@@ -57,7 +55,7 @@ func _fill() -> void:
 	var back := UiStyle.button("돌아가기", close)
 	back.custom_minimum_size.x = 200
 	buttons.add_child(back)
-	pick(Database.region(only) if only else _next_place())
+	pick(_next_place())
 	_nodes[picked.id].grab_focus.call_deferred()
 
 
@@ -127,7 +125,7 @@ func _add_node(map: Control, index: int) -> void:
 	var open := place.is_open()
 	var tone := place.accent if open else Color(0.4, 0.4, 0.46)
 	var button := UiStyle.button("", func() -> void:
-		if picked == place and place.is_open() and _is_reached(place):
+		if picked == place and place.is_open():
 			go(place.id)
 		else:
 			pick(place))
@@ -174,17 +172,11 @@ func pick(place: RegionData) -> void:
 		box.halo = 1.0 if id == place.id else 0.0
 		box.line = 3.0 if id == place.id else 1.6
 		_nodes[id].queue_redraw()
-	_go.disabled = not place.is_open() or not _is_reached(place)
+	_go.disabled = not place.is_open()
 	_levels.visible = place.is_open() and place.id != Run.ENDLESS
 	_level_note.visible = _levels.visible
-	_go.text = "아직 닫혀 있다" if not place.is_open() else "내려가기" if _is_reached(place) else "입구를 걸어서 찾아야 한다"
+	_go.text = "아직 닫혀 있다" if not place.is_open() else "걸어 들어가기"
 	_show(place)
-
-
-## 입구를 찾은 던전이면 길드의 문으로도 갈 수 있다.
-func _is_reached(place: RegionData) -> bool:
-	# 친구와 이어져 있으면 입구를 찾지 않았어도 함께 간다.
-	return Coop.is_linked() or Profile.found.has(String(WorldPlan.gate_of(place.id)))
 
 
 func go(id: StringName) -> void:
@@ -198,7 +190,7 @@ func go(id: StringName) -> void:
 ## 맹약을 고르는 화면. 단추를 누를 때마다 걸고 푼다.
 func _show_vows() -> void:
 	_detail.add_child(UiStyle.text("심연의 맹약", UiStyle.GOLD_BRIGHT, 30, UiStyle.HEAD_FONT))
-	_detail.add_child(UiStyle.text("이미 돌파한 던전에 스스로 짐을 진다. 무거울수록 얻는 것이 많다.", UiStyle.TEXT_DIM, 17))
+	_detail.add_child(UiStyle.text("이미 돌파한 곳에 스스로 짐을 진다. 무거울수록 얻는 것이 많다.", UiStyle.TEXT_DIM, 17))
 	for id: StringName in Vow.TABLE:
 		if not Vow.fits(id, picked.id):
 			continue
@@ -255,9 +247,9 @@ func _show(place: RegionData) -> void:
 	if not open:
 		_show_condition(place)
 		return
-	var fare: FareData = Database.table("fares").get(StringName(Profile.fare))
-	if fare:
-		_detail.add_child(UiStyle.text("챙긴 채비    %s   %s" % [fare.display_name, fare.note], UiStyle.GOLD_BRIGHT, 18))
+	var haul := Angling.held()
+	if haul:
+		_detail.add_child(UiStyle.text("건져 둔 것    %s   %s" % [haul.name, haul.note], UiStyle.GOLD_BRIGHT, 18))
 	if place.id == Run.ENDLESS:
 		_show_endless()
 		return

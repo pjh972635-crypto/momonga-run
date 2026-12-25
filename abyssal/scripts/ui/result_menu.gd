@@ -1,6 +1,6 @@
 class_name ResultMenu
 extends Modal
-## 탐험 정산 화면. 승리/사망 모두 거점으로 돌아간다.
+## 탐험 정산 화면. 승리/사망 모두 야영지로 돌아간다.
 
 ## 협동에서 다시 떠나지 못하는 까닭을 적는 줄.
 var note: Label
@@ -81,7 +81,7 @@ func _fill() -> void:
 	var buttons := UiStyle.row(column, 18)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	Coop.went("result")
-	var back := UiStyle.button("거점으로 귀환", Router.go.bind(Router.HUB))
+	var back := UiStyle.button("야영지로 귀환", Router.go.bind(Router.HUB))
 	# 이어지는 한 판은 바로 다시 내려가는 것이 먼저다.
 	if result.region == Run.DESCENT and not Coop.is_linked():
 		var again := UiStyle.primary(UiStyle.button("다시 내려가기", Router.go.bind(Router.DESCENT)))

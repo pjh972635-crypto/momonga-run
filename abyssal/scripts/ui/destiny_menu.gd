@@ -1,6 +1,6 @@
 class_name DestinyMenu
 extends Modal
-## 오늘의 운명. 셋 가운데 하나를 고른다. 마음에 들지 않으면 한 번은 다시 펼 수 있다.
+## 오늘의 운명. 셋(낚시로 한 장을 더 건졌으면 넷) 가운데 하나를 고른다. 마음에 들지 않으면 한 번은 다시 펼 수 있다.
 
 signal chosen(id: StringName)
 
@@ -30,7 +30,7 @@ func _fill() -> void:
 
 func _lay() -> void:
 	# 둘이 내려가면 저마다 다른 셋을 본다.
-	offer = Destiny.offer(Run.run_seed, tries + (100 if Coop.follows() else 0))
+	offer = Destiny.offer(Run.run_seed, tries + (100 if Coop.follows() else 0), 3 + Run.more_fates)
 	UiStyle.clear(_row)
 	for i in offer.size():
 		var card := _card(offer[i], i)
@@ -105,6 +105,6 @@ func pick(id: StringName) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.physical_keycode >= KEY_1 and key.physical_keycode <= KEY_3:
+	if key and key.pressed and not key.echo and key.physical_keycode >= KEY_1 and key.physical_keycode < KEY_1 + offer.size():
 		get_viewport().set_input_as_handled()
 		pick(offer[key.physical_keycode - KEY_1])

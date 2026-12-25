@@ -24,7 +24,7 @@ const TOUGH := 1.7
 const SNAP_RATE := 0.05
 const FOE_RATE := 0.066
 const SILENCE := 15.0
-## 마을에서는 친구에게 번호를 보내느라 오래 자리를 비울 수 있다.
+## 야영지에서는 친구에게 번호를 보내느라 오래 자리를 비울 수 있다.
 const SILENCE_TOWN := 120.0
 const SHAKY := 2.5
 const GATHER := 40.0
@@ -398,7 +398,7 @@ func depart(region: StringName) -> String:
 	if friend_place == "dungeon":
 		return "동료가 아직 탐험을 마치지 않았다"
 	if friend_place not in ["hub", "result"]:
-		return "동료가 아직 마을에 없다"
+		return "동료가 아직 야영지에 없다"
 	Run.region_id = region
 	var vows: Array[StringName] = []
 	if Vow.can_swear(region):

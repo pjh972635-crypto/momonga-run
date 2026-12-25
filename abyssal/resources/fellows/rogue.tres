@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"rogue"
-place = &"harbour"
 after = 3
 aid_name = "급소 찌르기"
 aid_note = "가장 튼튼한 적의 급소를 찔러 큰 피해를 준다"
@@ -13,7 +12,7 @@ script_text = "[join]
 닉스: 좋아. 값나가는 건 반씩.
 속삭임: 나는? 나는?
 [wait]
-닉스: 부두에 있을게. 없으면 지붕 위.
+닉스: 천막 위에 있을게. 거기가 별이 잘 보여.
 [visit]
 닉스: 숟가락은 안 훔쳤어. 세어 봐. …진짜라니까.
 속삭임: 하나 많을걸. 얘가 두고 간 거야.

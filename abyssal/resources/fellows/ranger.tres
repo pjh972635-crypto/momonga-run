@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"ranger"
-place = &"frost_village"
 after = 2
 aid_name = "하늘 화살"
 aid_note = "적이 모인 자리에 화살비를 내린다"
@@ -13,9 +12,9 @@ script_text = "[join]
 에이라: 발소리만 줄여. 그럼 돼.
 바람: 허락한다는 뜻이다.
 [wait]
-에이라: 눈 위에 흔적 남겨 둘게. 찾아와.
+에이라: 내려간 자리에 흔적 남겨 둬. 필요하면 찾아갈게.
 [visit]
-에이라: 오는 길에 토끼를 잡았어. 상에 올려.
+에이라: 오는 길에 토끼를 잡았어. 불에 올려.
 바람: 냄새는 내 몫이다.
 [down]
 에이라: …화살, 떨어졌어.

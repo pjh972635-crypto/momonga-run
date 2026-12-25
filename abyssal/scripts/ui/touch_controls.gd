@@ -98,11 +98,9 @@ func buttons() -> Dictionary[StringName, Vector3]:
 		result[SECOND] = _around(corner, 62.0, 150.0 * k, 45.0 * k)
 		for i in _player.class_data.skills.size():
 			result[StringName("skill_%d" % (i + 1))] = _around(corner, 2.0 + i * 25.0, 258.0 * k, 42.0 * k)
-	if _player.steed:
-		result[&"mount"] = _around(corner, 104.0, 258.0 * k, 38.0 * k)
 	if Run.active:
 		result[&"draw"] = Vector3(_insets.x + 62, _insets.y + 62, 44)
-	var top := Vector2(size.x - _insets.z - Hud.TOUCH_MAP.x - 62, _insets.y + 48)
+	var top := Vector2(size.x - _insets.z - (0.0 if _hud.camp else Hud.TOUCH_MAP.x) - 62, _insets.y + 48)
 	result[&"pause"] = Vector3(top.x, top.y, 30)
 	result[&"inventory"] = Vector3(top.x - 76, top.y, 30)
 	return result
@@ -148,7 +146,7 @@ func _press(index: int, pos: Vector2) -> void:
 	match id:
 		&"":
 			return
-		&"pause", &"inventory", &"map", &"mount", &"draw":
+		&"pause", &"inventory", &"map", &"draw":
 			_send(id)
 			return
 		&"interact":
@@ -272,9 +270,6 @@ func _draw() -> void:
 				icon = _player.class_data.secondary_icon
 				ready = _player.class_data.guards or _player.kit.can_secondary()
 			&"inventory": icon = BAG
-			&"mount":
-				icon = _player.steed.info.icon
-				ready = _player.is_riding() or _hud.world_map.stage.fighting() == false
 		_disc(center, spot.z, ready, is_held(id))
 		if icon:
 			var box := Rect2(center, Vector2.ZERO).grow(spot.z * 0.6)

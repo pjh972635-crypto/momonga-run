@@ -30,7 +30,7 @@ var _falling := false
 func _build() -> void:
 	Run.region_id = Run.ENDLESS
 	Run.begin(forced_seed)
-	Run.unpack_fare()
+	Angling.unpack()
 	region = Run.region()
 	wave = first_wave - 1
 	_theme = WavePlan.theme_of(wave + 1, Run.run_seed)

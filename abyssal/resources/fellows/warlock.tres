@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"warlock"
-place = &"moss"
 after = 2
 aid_name = "역병 병"
 aid_note = "던진 자리에 독이 피어 피해와 중독을 준다"
@@ -15,8 +14,8 @@ script_text = "[join]
 [wait]
 베르디: 약 좀 달여 두고 있을게. 다치지 말고, 다치면 와.
 [visit]
-베르디: 차를 가져왔어. 쓰지만 몸에 좋아.
-모트: 설탕도 가져왔다. 이건 비밀이다.
+베르디: 차를 끓였어. 쓰지만 몸에 좋아.
+모트: 설탕도 넣었다. 이건 비밀이다.
 [down]
 베르디: 의원이… 먼저 누우면… 모양이 안 사는데….
 모트: 계약자! 어이, 거기! 일으켜! 외상으로 처리해 줄 테니!

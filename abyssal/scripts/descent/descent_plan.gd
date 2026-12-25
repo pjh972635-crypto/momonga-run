@@ -29,6 +29,8 @@ var act := 0
 var place := 1
 var elite := false
 var cursed := false
+## 이 걸음에 홀로 겨루는 그늘. 없으면 빈 이름.
+var shade: StringName = &""
 
 
 ## 이번 판에 지날 세 지역.
@@ -121,6 +123,15 @@ static func plan_step(step: int, run_seed: int, hard := false, curse := false, p
 	return plan
 
 
+## 무리 대신 그늘 하나와 겨룬다.
+func haunt(id: StringName) -> void:
+	shade = id
+	kind = Kind.HORDE
+	groups = [[Foil.data_of(id)]]
+	gimmicks.clear()
+	affix_chance = 0.0
+
+
 func _add_encounter(sort: String, rng: RandomNumberGenerator) -> void:
 	for wave: Array in EncounterData.pick(sort, place if act < 4 else PACE, rng, [], theme.id).waves():
 		groups.append(wave.duplicate())
@@ -159,5 +170,7 @@ static func act_name(index: int) -> String:
 func title() -> String:
 	if boss:
 		return theme.boss_title
+	if shade:
+		return StoryData.of(shade).foil
 	var line: String = TITLES[kind] if kind != Kind.HORDE else "정예가 길을 막는다" if elite else theme.room_name(DungeonLayout.RoomType.COMBAT)
 	return "저주  ·  " + line if cursed else line

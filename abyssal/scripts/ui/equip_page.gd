@@ -228,7 +228,7 @@ func _show_bulk() -> void:
 	_bulk("조각", ItemFactory.shard_value, Profile.dismantle)
 	_detail.add_child(UiStyle.heading("일괄 판매"))
 	if Run.active:
-		_detail.add_child(UiStyle.text("판매는 거점에서만 할 수 있다.", UiStyle.TEXT_DIM, 17))
+		_detail.add_child(UiStyle.text("판매는 야영지에서만 할 수 있다.", UiStyle.TEXT_DIM, 17))
 	else:
 		_detail.add_child(UiStyle.text("금화는 강화와 승급에 쓴다.", UiStyle.TEXT_DIM, 17))
 		_bulk("금화", ItemFactory.sell_price, Profile.sell)

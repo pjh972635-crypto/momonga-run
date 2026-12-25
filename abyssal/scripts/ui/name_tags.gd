@@ -1,12 +1,14 @@
 class_name NameTags
 extends Control
-## 세계의 이름표. 3D 해상도를 낮춘 화면에서도 읽히도록 화면 위에 바로 그린다.
+## 야영지의 이름표. 3D 해상도를 낮춘 화면에서도 읽히도록 화면 위에 바로 그린다.
 
 const FADE := Vector2(13.0, 17.0)
 
 ## {pos, text, color} 목록. 자리는 글자가 뜰 높이까지 더한 값이다.
 var tags: Array[Dictionary] = []
 var who: Node3D
+## 화면 위쪽 이만큼에는 단추가 있어 이름을 적지 않는다.
+var top := 0.0
 
 
 func _ready() -> void:
@@ -44,12 +46,9 @@ func _draw() -> void:
 		for other in taken:
 			if box.intersects(other):
 				box.position.y = other.position.y - box.size.y - 2.0
+		if box.position.y < top or (Controls.touch and box.position.y < 126.0 and box.position.x < 330.0):
+			continue
 		taken.append(box)
 		var alpha := remap(clampf(tag.pos.distance_to(who.global_position), FADE.x, FADE.y), FADE.x, FADE.y, 1.0, 0.0)
 		draw_rect(box, Color(0.03, 0.03, 0.05, 0.5 * alpha))
-		# 놀란 정도: 이름 아래의 가는 막대
-		if tag.get("gauge", -1.0) >= 0.0:
-			var full := Rect2(box.position + Vector2(4.0, box.size.y + 3.0), Vector2(box.size.x - 8.0, 5.0))
-			draw_rect(full.grow(1.5), Color(0.03, 0.03, 0.05, 0.75 * alpha))
-			draw_rect(Rect2(full.position, Vector2(full.size.x * tag.gauge, full.size.y)), Color(Color(0.55, 0.9, 0.6).lerp(Color(1.0, 0.35, 0.25), tag.gauge), alpha))
 		draw_string(UiStyle.HEAD_FONT, box.position + Vector2(6.0, size_px - 1.0), tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(tag.color, alpha))

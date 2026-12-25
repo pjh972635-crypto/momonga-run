@@ -85,7 +85,7 @@ func _aim() -> void:
 		_camera.position = Vector3(0, visual.eye_height() + 0.02, 3.1)
 
 
-## 마을 사람을 세운다.
+## 야영지 사람을 세운다.
 func present_villager(npc: NpcData) -> void:
 	visual = CharacterVisual.new()
 	_stage.add_child(visual)

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
 // 구덩이에 담긴 것. 자리는 세계 좌표로 그리고, 벽에 가까울수록 어둡다.
-// 0 무덤, 1 얼음물, 2 깊은 물, 3 공허, 4 용암, 5 늪, 6 별, 7 먹
+// 0 무덤, 1 얼음물, 2 깊은 물, 3 공허, 4 용암, 5 늪, 6 별, 7 먹, 8 심연의 입
 uniform int look = 0;
 uniform vec2 half = vec2(2.0);
 varying vec3 at;
@@ -117,6 +117,42 @@ void fragment() {
 		float cloud = noise(low * 0.45 + TIME * 0.02);
 		color = mix(vec3(0.02, 0.018, 0.035), vec3(0.2, 0.14, 0.09), smoothstep(0.4, 0.85, cloud));
 		shine = color * 0.6 + vec3(1.0, 0.86, 0.6) * (stars(low * 1.4, 0.1) + stars((p - slant) * 0.8 + 3.0, 0.06));
+	} else if (look == 8) {
+		// 끝없이 내려가는 목구멍. 깊이마다 바위 테를 하나씩 놓고 눈길이 먼저 닿는 것을 그린다.
+		vec2 low = local;
+		float reach = min(half.x, half.y);
+		float deep = 0.0;
+		float found = -1.0;
+		float rim = 0.0;
+		for (int i = 0; i < 6; i++) {
+			deep = float(i * i) * 0.55 + float(i) * 0.9;
+			low = local - slant * deep;
+			vec2 way = normalize(low + vec2(0.001));
+			float ragged = noise(way * 2.6 + float(i) * 7.3) * 0.62 + noise(way * 7.0 + float(i) * 3.1) * 0.3;
+			float hole = reach * (0.99 - float(i) * 0.075) - ragged * (1.1 + float(i) * 0.12);
+			float gap = length(low) - hole;
+			if (gap > 0.0) {
+				found = float(i);
+				rim = exp(-gap * 2.2);
+				break;
+			}
+		}
+		if (found >= 0.0) {
+			float fade = found / 6.0;
+			float grain = noise(low * 1.5 + found * 11.0) * 0.6 + noise(low * 4.3) * 0.4;
+			color = mix(vec3(0.17, 0.15, 0.2), vec3(0.05, 0.045, 0.1), fade) * (0.45 + 0.75 * grain);
+			shine = mix(vec3(0.05, 0.045, 0.12), vec3(0.2, 0.18, 0.52), fade) * rim * (0.35 + 0.75 * fade);
+		} else {
+			// 바닥이 보이지 않는 곳에서 도는 빛
+			low = local - slant * 22.0;
+			float r = length(low) / reach;
+			float turn = atan(low.y, low.x) + 3.0 * r - TIME * 0.28;
+			float arm = noise(vec2(cos(turn), sin(turn)) * 2.4 + r * 3.4) * 0.65 + noise(vec2(cos(turn * 2.0), sin(turn * 2.0)) * 2.0 - r * 5.0 + TIME * 0.1) * 0.35;
+			float heart = exp(-r * r * 2.4);
+			shine = mix(vec3(0.03, 0.025, 0.085), vec3(0.24, 0.24, 0.62), smoothstep(0.35, 0.8, arm)) * (0.25 + 0.85 * heart) + vec3(0.42, 0.44, 0.78) * heart * heart * 0.55;
+			shine += vec3(0.7, 0.72, 1.0) * stars((local - slant * 9.0) * 0.9 + vec2(0.0, TIME * 0.12), 0.07) * 0.9;
+		}
+		wall = 1.0;
 	} else {
 		// 번들거리는 먹. 종이의 빛이 가장자리에 어린다.
 		float swirl = noise(p * 0.5 + vec2(noise(p * 0.7 + TIME * 0.05), noise(p * 0.7 + 4.0)) * 1.8);

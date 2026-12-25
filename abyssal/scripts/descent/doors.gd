@@ -12,6 +12,8 @@ const TABLE := {
 	&"bag": {"name": "주머니의 문", "icon": preload("res://assets/icons/knapsack.svg"), "color": Color(0.55, 0.82, 0.76), "weight": 0.5},
 	&"curse": {"name": "저주의 문", "icon": preload("res://assets/icons/horned-skull.svg"), "color": Color(0.78, 0.42, 1.0), "weight": 0.6},
 	&"fog": {"name": "안개의 문", "icon": preload("res://assets/icons/uncertainty.svg"), "color": Color(0.66, 0.68, 0.76), "weight": 0.6},
+	# 정해진 걸음에만 서는 문. Foil이 정한다.
+	&"shade": {"name": "그늘의 문", "icon": preload("res://assets/icons/two-shadows.svg"), "color": Color(0.62, 0.5, 1.0), "weight": 0.0},
 	# 고르는 문이 아니라 하나만 서는 문
 	&"lord": {"name": "주인의 문", "icon": preload("res://assets/icons/crown.svg"), "color": Color(1.0, 0.72, 0.3), "weight": 0.0},
 	&"home": {"name": "돌아가는 문", "icon": preload("res://assets/icons/campfire.svg"), "color": Color(1.0, 0.8, 0.5), "weight": 0.0},
@@ -26,10 +28,11 @@ const GUARD_CHANCE := 0.75
 const HEAL := 0.45
 const ROOM := 2
 const DICE := 2
+const SHADE := 2
 
 
 ## step번째 걸음으로 가는 문들: [{id, elite}]
-static func offer(step: int, run_seed: int) -> Array[Dictionary]:
+static func offer(step: int, run_seed: int, shade := false) -> Array[Dictionary]:
 	if DescentPlan.is_lord(step):
 		return [{"id": &"lord", "elite": false}]
 	var rng := RandomNumberGenerator.new()
@@ -50,6 +53,12 @@ static func offer(step: int, run_seed: int) -> Array[Dictionary]:
 		var able := doors.filter(func(d: Dictionary) -> bool: return GUARDED.has(d.id))
 		if able:
 			able[rng.randi() % able.size()].elite = true
+	if shade:
+		# 샘과 정예의 문은 그대로 두고 남은 것 가운데 하나를 대신한다.
+		for i in doors.size():
+			if doors[i].id != &"heal" and not doors[i].elite:
+				doors[i] = {"id": &"shade", "elite": false}
+				break
 	return doors
 
 
@@ -83,6 +92,8 @@ static func note(id: StringName, step: int, times := 1) -> String:
 			return "강한 적.  희귀 이상 뽑기"
 		&"fog":
 			return "알 수 없다.  대신 두 배"
+		&"shade":
+			return "그늘과 홀로 겨룬다.  희귀 이상 뽑기 %d번" % SHADE
 		&"lord":
 			return "전설이 한 장 나오는 공짜 뽑기,  칸 +%d" % ROOM
 		&"home":

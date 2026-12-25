@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"abyssal"
-place = &"cape"
 after = 3
 aid_name = "부르는 촉수"
 aid_note = "적들을 한데 끌어모으고 느리게 한다"
@@ -13,7 +12,7 @@ script_text = "[join]
 모르웬: 정말? 같이 가도 돼? 누누, 신발 신자!
 누누: 누! (발이 여덟 개라 오래 걸린다)
 [wait]
-모르웬: 등대에서 손 흔들고 있을게. 보여?
+모르웬: 구덩이 옆에서 손 흔들고 있을게. 밑에서도 보여?
 [visit]
 모르웬: 물 한 대야만 빌려도 될까? 누누가 앉을 자리야.
 누누: 누누. (대접에 만족한다)

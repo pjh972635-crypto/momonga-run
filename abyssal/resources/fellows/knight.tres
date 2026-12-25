@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"knight"
-place = &"guild"
 after = 1
 aid_name = "방패 세우기"
 aid_note = "모험가에게 최대 체력의 14%만큼 보호막을 준다"
@@ -13,9 +12,9 @@ script_text = "[join]
 카일: 앞은 네가 봐라. 등은 내가 본다.
 토비: 저는 위를 볼게요!
 [wait]
-카일: 이 마을의 문을 봐 두마. 다녀와라.
+카일: 절벽 끝은 내가 봐 두마. 다녀와라.
 [visit]
-카일: 문이 없는 자리에 섰다가 버릇처럼 경계를 섰소. 용서하시오.
+카일: 울타리가 없는 자리에 섰다가 버릇처럼 경계를 섰소. 용서하시오.
 토비: 제가 앉으시라고 세 번 말했어요!
 [down]
 카일: 방패가… 무겁군.

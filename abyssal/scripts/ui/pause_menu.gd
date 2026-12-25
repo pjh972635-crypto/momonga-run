@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends Modal
 
-## 거점과 탐험에서 지도, 모험가 창을 열 때 쓴다.
+## 야영지와 탐험에서 지도, 모험가 창을 열 때 쓴다.
 var ui: GameUi
 
 
@@ -26,7 +26,7 @@ func _fill() -> void:
 		settings.pauses = false
 		add_child(settings))
 	if Run.tale and Run.active:
-		add.call("건너뛰고 마을로", (get_tree().current_scene as PrologueStage).leave)
+		add.call("건너뛰고 야영지로", (get_tree().current_scene as PrologueStage).leave)
 	elif Run.active:
 		if _can_rest():
 			add.call("적어 두고 나가기", _rest)

@@ -228,7 +228,7 @@ func _lobby() -> void:
 	column.add_child(UiStyle.gap(6))
 	if Coop.hosting:
 		var here := Coop.friend_place in ["hub", "result"]
-		column.add_child(UiStyle.label("길을 고르면 둘이 함께 내려간다. 난이도와 맹약도 고른 대로 따른다" if here else "친구가 아직 마을에 없다. 돌아오면 떠날 수 있다", UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM.lightened(0.2)))
+		column.add_child(UiStyle.label("길을 고르면 둘이 함께 내려간다. 난이도와 맹약도 고른 대로 따른다" if here else "친구가 아직 야영지에 없다. 돌아오면 떠날 수 있다", UiStyle.BODY_FONT, 20, UiStyle.TEXT_DIM.lightened(0.2)))
 		if here:
 			add_button("길 고르기", func() -> void:
 				close()

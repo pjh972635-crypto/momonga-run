@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"shade"
-place = &"three_stones"
 after = 5
 aid_name = "그림자 가르기"
 aid_note = "적들을 꿰뚫고 지나가며 벤다"

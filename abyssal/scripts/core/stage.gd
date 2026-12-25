@@ -1,6 +1,6 @@
 class_name Stage
 extends Node3D
-## 던전과 거점이 공유하는 무대: 플레이어, 카메라, UI, 타격 피드백.
+## 던전과 야영지가 공유하는 무대: 플레이어, 카메라, UI, 타격 피드백.
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 

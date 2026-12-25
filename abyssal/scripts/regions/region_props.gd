@@ -440,7 +440,7 @@ static func _draw(b: Brush, piece: String) -> void:
 				var angle := TAU * i / 6.0
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.UP, 0.42, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.8))
 				b.crystal(Vector3(sin(angle), 0.0, cos(angle)) * 1.05, Vector3.DOWN, 0.3, 0.1, _glow(VOID, 0.6), _glow(RIFT, 1.2))
-		_ when HeroProps.draw(b, piece) or DraftProps.draw(b, piece) or EventProps.draw(b, piece) or HomeProps.draw(b, piece) or NookProps.draw(b, piece) or StoryProps.draw(b, piece) or TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
+		_ when CampProps.draw(b, piece) or HeroProps.draw(b, piece) or DraftProps.draw(b, piece) or EventProps.draw(b, piece) or HomeProps.draw(b, piece) or NookProps.draw(b, piece) or StoryProps.draw(b, piece) or TerraceProps.draw(b, piece) or WorldProps.draw(b, piece) or InkProps.draw(b, piece) or ArsenalProps.draw(b, piece) or AshProps.draw(b, piece) or GroveProps.draw(b, piece) or OriginProps.draw(b, piece) or BodyProps.draw(b, piece) or WeaponProps.draw(b, piece):
 			pass
 		_ when piece.begins_with("golem_"):
 			_golem(b, piece.trim_prefix("golem_"))

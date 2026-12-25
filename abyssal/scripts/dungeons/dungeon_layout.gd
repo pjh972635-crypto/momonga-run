@@ -104,11 +104,29 @@ static func generate(layout_seed: int, region: RegionData = null) -> DungeonLayo
 	return null
 
 
-## 거점처럼 방 하나짜리 배치.
+## 야영지처럼 방 하나짜리 배치.
 static func single_room(type: RoomType, size: Vector2i) -> DungeonLayout:
 	var layout := DungeonLayout.new()
 	layout._add_room(type, Vector2i.ZERO, size, 0)
 	layout._stamp()
+	return layout
+
+
+## 야영지: 심연의 입을 뒤쪽에 품은 한 칸의 절벽. 네 귀퉁이는 깎여 있다.
+static func camp() -> DungeonLayout:
+	var layout := DungeonLayout.new()
+	var room := layout._add_room(RoomType.HUB, Vector2i.ZERO, Vector2i.ONE * 7, 0)
+	room.cut.assign([Vector2i(3, -3), Vector2i(-3, 3)])
+	var mouth := Rect2i(-2, -2, 3, 3)
+	layout.pit_areas.append(mouth)
+	for y in mouth.size.y:
+		for x in mouth.size.x:
+			var cell := mouth.position + Vector2i(x, y)
+			layout.pits[cell] = room.id
+			room.cut.append(cell)
+	layout._stamp()
+	for cell: Vector2i in layout.cells.keys() + layout.pits.keys():
+		layout.levels[cell] = 0
 	return layout
 
 

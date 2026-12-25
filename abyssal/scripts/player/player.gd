@@ -12,9 +12,6 @@ signal swung(attack: AttackData, is_finisher: bool)
 enum State { MOVE, ATTACK, DODGE, GUARD, HURT, DEAD, LOCKED }
 
 const ACCELERATION := 16.0
-const RIDE_GRIP := 4.2
-## 탈것의 빠르기: 걷는 것의 몇 배인가
-const RIDE_SPEED := 1.85
 const ATTACK_BUFFER := 0.22
 const DODGE_BUFFER := 0.18
 const COMBO_RESET := 0.45
@@ -79,8 +76,6 @@ var sets: SetEffects
 var augments: AugmentEffects
 ## 뛰어내려 찍는 충격의 남은 대기시간.
 var _plunge_wait := 0.0
-## 길들인 탈것(Steed). 던전 안이나 길들이기 전에는 null. 무대와 서로 물리지 않게 종류를 적지 않는다.
-var steed: Node3D
 ## 깨어난 융합 시너지.
 var fusions: Array[StringName] = []
 ## 빙판 위에 있으면 1. 매 이동마다 0으로 돌아간다.
@@ -380,7 +375,7 @@ func _sway(dt: float) -> void:
 	var push := (flat - _last_velocity) / dt
 	_last_velocity = flat
 	var lean := Vector2.ZERO
-	if state in [State.MOVE, State.GUARD] and not is_riding():
+	if state in [State.MOVE, State.GUARD]:
 		var ahead := forward()
 		var side := ahead.cross(Vector3.DOWN)
 		lean.x = clampf(flat.dot(ahead) * 0.016 + push.dot(ahead) * 0.0035, -0.16, 0.26)
@@ -409,6 +404,13 @@ func is_busy() -> bool:
 	return state != State.MOVE
 
 
+## 널빤지를 박차고 뛰어내린다. 몸의 높이는 야영지가 움직인다.
+func play_leap() -> void:
+	safe = true
+	_enter(State.LOCKED)
+	visual.once(&"m/leap_down")
+
+
 func play_victory() -> void:
 	safe = true
 	_enter(State.LOCKED)
@@ -418,8 +420,6 @@ func play_victory() -> void:
 func _enter(next: State) -> void:
 	# 회피와 통과 돌진이 끄는 충돌을 되돌린다.
 	collision_mask |= MeleeQuery.ENEMY
-	if is_riding() and next != State.MOVE:
-		steed.call(&"leap", next)
 	visual.position.y = lift
 	state = next
 	_time = 0.0
@@ -611,9 +611,6 @@ func _start_guard() -> void:
 func _process_move(dt: float) -> void:
 	if _try_actions():
 		return
-	if is_riding():
-		_ride(dt)
-		return
 	var walking := input.walk_held or (input.move.length() > 0.1 and input.move.length() < 0.55)
 	var target := input.move.limit_length(1.0) * _move_speed * stride * (0.4 if walking else 1.0) * (1.0 - CHILL_WALK * statuses.chill)
 	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-ACCELERATION * lerpf(1.0, ICE_GRIP, slide) * dt))
@@ -628,28 +625,6 @@ func _process_move(dt: float) -> void:
 		_footsteps(dt)
 	else:
 		visual.loop(class_data.idle_anim)
-
-
-## 짐승은 걸음이 크고 둔하다. 힘을 받아 빨라지고, 도는 데 자리가 든다.
-func _ride(dt: float) -> void:
-	var walking := input.walk_held or (input.move.length() > 0.1 and input.move.length() < 0.55)
-	var target := input.move.limit_length(1.0) * speed() * (0.62 if walking else RIDE_SPEED)
-	_move_velocity = _move_velocity.lerp(target, 1.0 - exp(-RIDE_GRIP * dt))
-	slide = 0.0
-	move_with(_move_velocity, dt)
-	if input.move.length() > 0.1:
-		face_direction(input.move, 6.5 * dt)
-	var pace := _move_velocity.length() / (speed() * RIDE_SPEED)
-	visual.loop(&"m/ride_go" if pace > 0.12 else &"m/ride_sit", 0.7 + pace * 0.6)
-
-
-func is_riding() -> bool:
-	return steed != null and steed.call(&"is_ridden")
-
-
-## 세계를 걸을 때의 빠르기.
-func speed() -> float:
-	return _move_speed * stride
 
 
 func _footsteps(dt: float) -> void:

@@ -29,10 +29,11 @@ static func progress(kind: StringName, target: StringName = &"", owner_class: St
 		&"wins": return Profile.wins
 		&"endless": return Profile.best_wave()
 		&"runs": return Profile.runs
-		&"requests": return RequestData.finished()
-		&"places": return Profile.found.size()
+		&"descents": return Profile.descent_runs()
+		&"descent_wins": return Profile.descent_wins()
+		&"depth": return Profile.descent_depth()
+		&"fates": return Profile.fates_won()
 		&"vow_best": return Profile.vow_best.values().max() if Profile.vow_best else 0
-		&"steeds": return Steed.tamed()
 		&"drafts": return Database.table("enemies").values().filter(func(e: EnemyData) -> bool: return e.sketch and Profile.codex.has(String(e.id))).size()
 		&"vow_regions": return Profile.vow_best.size()
 	return Profile.totals.get(String(kind), 0)
@@ -58,6 +59,14 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"relics": return "유물 %d종 발견" % amount
 		&"wins": return "%d회 돌파" % amount
 		&"runs": return "%d회 탐험" % amount
+		&"descents": return "심연으로 %d번 뛰어내리기" % amount
+		&"descent_wins": return "끝의 목소리를 %d번 이기기" % amount
+		&"depth": return "한 판에 %d걸음 내려가기" % amount
+		&"fates": return "운명 %d가지로 이기기" % amount
+		&"jackpots": return "같은 색 셋을 %d번 펴기" % amount
+		&"bets_won": return "걸기에서 %d번 이기기" % amount
+		&"forges": return "능력을 %d번 합치기" % amount
+		&"casts": return "심연에 낚싯줄을 %d번 드리우기" % amount
 		&"secrets": return "숨겨진 방 %d곳 발견" % amount
 		&"events": return "사건 %d번 겪기" % amount
 		&"pits": return "적을 구덩이에 %d번 떨어뜨리기" % amount
@@ -72,23 +81,14 @@ static func describe(kind: StringName, amount: int, target: StringName = &"", ow
 		&"sets": return "장비 세트 %d벌 모으기" % amount
 		&"trials": return "보스 시련 %d번 넘기" % amount
 		&"counters": return "푸른 빛 %d번 맞받아치기" % amount
-		&"requests": return "마을 사람의 부탁 %d개 들어주기" % amount
-		&"places": return "세계에서 %d곳 찾기" % amount
-		&"lords": return "밤의 군주 %d번 쓰러뜨리기" % amount
-		&"sieges": return "마을 습격 %d번 막아 내기" % amount
 		&"vows": return "맹약을 걸고 %d번 돌파" % amount
 		&"fellow_meet": return "다른 주인공 %d명과 만나기" % amount
 		&"fellow_wins": return "동행과 함께 %d번 돌파" % amount
 		&"fellow_bond": return "동행 %d명과 속마음 나누기" % amount
 		&"answers": return "사건방에서 나만의 답 %d번 찾기" % amount
-		&"home_works": return "나의 터에 시설 %d가지 놓기" % amount
 		&"vow_best": return "무게 %d의 맹약으로 돌파" % amount
 		&"vow_regions": return "지역 %d곳을 맹약으로 돌파" % amount
 		&"drafts": return "지워진 초고 %d종 쓰러뜨리기" % amount
 		&"foils": return "지난날의 그늘 %d번 넘어서기" % amount
-		&"roads": return "길 위의 사람 %d번 돕거나 거래하기" % amount
-		&"wilds": return "들판의 무리 %d번 흩기" % amount
-		&"steeds": return "직업의 탈것 %d마리 길들이기" % amount
-		&"ridden": return "탈것으로 %dm 달리기" % amount
 		&"flawless": return "피해 없이 보스전 %d번 승리" % amount
 	return ""

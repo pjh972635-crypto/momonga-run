@@ -11,7 +11,7 @@ const FLAME := preload("res://shaders/flame.gdshader")
 const TEXTURE := preload("res://assets/dungeon/dungeon_texture.png")
 const DOOR_HALF := 1.0
 
-## 지역의 색을 무시하고 이 색을 쓴다(거점).
+## 지역의 색을 무시하고 이 색을 쓴다(야영지).
 @export var tint := Color.TRANSPARENT
 
 var region: RegionData
@@ -103,6 +103,10 @@ func furnish(id: int, pieces: Array) -> void:
 		if item[0] == "candle_triple":
 			_flame(pos + Vector3(0.08, 0.98, 0.03), 0.28)
 			_light(pos + Vector3.UP * 1.2, 1.1, 4.5)
+		elif item[0] == "gen_camp_fire":
+			_flame(pos + Vector3(0.0, 1.05, 0.0), 1.7)
+			_flame(pos + Vector3(0.24, 0.72, 0.24), 1.05)
+			_light(pos + Vector3.UP * 1.9, 3.4, 11.0)
 		elif item[0] in ["gen_campfire", "gen_pyre", "gen_lamp_post"]:
 			_light(pos + Vector3.UP * 1.4, 1.8, 7.0)
 	_flush()
@@ -259,7 +263,7 @@ func _build_edges(id: int) -> void:
 			_box(flat + Vector3.UP * 2.0, Vector3(CELL, 4.0, 1.0), angle)
 			if not edge.faces_camera and id < DungeonLayout.CORRIDOR:
 				torch_counter += 1
-				if torch_counter % 3 == 1:
+				if torch_counter % 3 == 1 and region.lamp:
 					_torch(pos, angle)
 				elif torch_counter % 3 == 2 and region.wall_decor and _rng.randf() < 0.7:
 					_batch(_pick(region.wall_decor), pos, rad_to_deg(angle))

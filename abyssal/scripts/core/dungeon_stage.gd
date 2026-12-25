@@ -52,7 +52,7 @@ func _build() -> void:
 			Run.rng.seed ^= 0x3a7e
 	else:
 		Run.begin(forced_seed)
-	Run.unpack_fare()
+	Angling.unpack()
 	region = Run.region()
 	layout = DungeonLayout.generate(Run.run_seed, region)
 	dungeon.build(layout, Run.run_seed, region)
@@ -173,7 +173,7 @@ func _greet() -> void:
 func _first_words() -> void:
 	if Run.vows and _once("vow.take"):
 		return
-	if not Profile.has_seen("%s.won" % region.id):
+	if not Profile.has_walked(region.id):
 		tell("arrive")
 	else:
 		_once("%s.again" % region.id)
@@ -208,14 +208,16 @@ func _once(scene: String) -> bool:
 
 
 ## 이곳의 장면 하나를 흘린다. 한 탐험에 한 번뿐이다.
-func tell(moment: String) -> void:
+## 들려줄 말이 있었으면 참.
+func tell(moment: String) -> bool:
 	var story := StoryData.of(Profile.class_id)
 	var scene := "%s.%s" % [region.id, moment]
-	if story == null or _told.has(moment) or Profile.has_seen("%s.won" % region.id) or not story.has_scene(scene):
-		return
+	if story == null or _told.has(moment) or Profile.has_walked(region.id) or not story.has_scene(scene):
+		return false
 	_told[moment] = true
 	Profile.see(scene)
 	ui.hud.subtitles.say(story.lines(scene))
+	return true
 
 
 func _listen() -> void:
@@ -332,7 +334,7 @@ func landmarks() -> Array:
 ## 이곳을 이야기로 돌파하기 전까지, 전투방 하나에 흔적이 남아 있다.
 func _place_trace() -> void:
 	var story := StoryData.of(Profile.class_id)
-	if story == null or not story.has_scene("%s.trace" % region.id) or Profile.has_seen("%s.won" % region.id):
+	if story == null or not story.has_scene("%s.trace" % region.id) or Profile.has_walked(region.id):
 		return
 	var pick := RandomNumberGenerator.new()
 	pick.seed = layout.rooms.size() * 131 + Profile.runs

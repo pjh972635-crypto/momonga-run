@@ -1,13 +1,13 @@
 class_name ClassMenu
 extends Modal
-## 직업 선택과 관리. 새 게임과 거점이 같은 화면을 쓴다.
+## 직업 선택과 관리. 새 게임과 야영지가 같은 화면을 쓴다.
 
 signal chosen(id: StringName)
 
 const PREVIEW := Vector2i(460, 700)
 const STARS := "●●●○○○"
 
-## 확정 버튼 문구. 거점에서는 "이 직업으로 바꾼다"가 된다.
+## 확정 버튼 문구. 야영지에서는 "이 직업으로 바꾼다"가 된다.
 var confirm_text := "이 직업으로 시작"
 var _data: ClassData
 var _model: ModelPreview

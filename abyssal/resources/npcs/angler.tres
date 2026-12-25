@@ -1,36 +1,34 @@
 [gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/npc_data.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/characters/outfits/ranger_reef.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"angler"
 display_name = "이네스"
-role = "돌아온 어부"
-place = &"harbour"
-offset = Vector2(7.4,2.6)
-facing = 250.0
+role = "심연의 낚시꾼"
+spot = Vector2(4.6,-3.6)
+facing = 300.0
 body = &"ranger"
+outfit = ExtResource("2")
 face = &"abyssal"
 idle = &"Idle"
 height = 0.98
-talk = "십이 년 만에 그물에 물고기가 걸렸어. 접시나 왕관 말고, 진짜 물고기!
-배는 할머니 거야. 가라앉은 왕국이 노래를 그친 날, 혼자 나루로 떠내려왔더라고. 돛도 멀쩡하게.
-훈제 청어 줄까? 오래 뛰려면 짠 걸 먹어야 해.
+talk = "쉿, 물 때 놓친다. 여기 물 없다고? 줄은 내려가. 뭔가는 물고.
+십이 년 동안 바다에서 접시랑 왕관만 건졌거든. 여기는 더 이상한 게 올라와. 주사위, 네잎 해초, 남의 운.
+미끼 값만 줘. 뭐가 걸릴지는 나도 몰라. 확률은 저 널빤지에 적어 뒀어. 속이는 어부는 굶어야지.
 
-바르가 아저씨는 아직도 내 배를 안 믿어. 노가 없는 배는 배가 아니래. 돛이 있는데!
+한 번 내려갔다 올 때마다 물때가 새로 와. 하루에 두 번은 안 물어. 심연도 눈치가 있다고.
 
-바다 밑에서 불빛이 보일 때가 있어. 무섭냐고? 아니, 꼭 누가 창문을 열어 둔 것 같아.
+비싼 미끼라고 꼭 큰 게 무는 건 아니야. 자주 무는 거지. 자주랑 꼭은 달라.
 
 @void
-어젯밤엔 별이 바다에 비치지 않고 바다 밑에 있었어. 노를 저으면 별 사이로 가는 거야.
+어젯밤엔 별이 구덩이 밑에 있었어. 줄을 감는데 별 사이로 올라오더라.
 당신이 문을 닫고 나서부터야. 고맙다는 말을 하려고 했는데, 자꾸 별 얘기만 하네."
-outfit = ExtResource("2")
 to_class = Dictionary[StringName, String]({&"abyssal": "너, 바다에서 왔구나. 발자국이 젖어 있잖아.
 나: 말라도 다시 젖어요.
-그럼 우리 배 타. 젖어도 되는 자리야.", &"chainer": "그 사슬 닻으로 쓰면 딱인데.
+그럼 옆에 앉아. 젖어도 되는 자리야.", &"chainer": "그 사슬 닻으로 쓰면 딱인데.
 나: 이미 닻이다."})
-after = &"sunken"
-service = &"fare"
-service_text = ""
+service = &"angling"
+service_text = "심연에 낚싯줄을 드리운다"

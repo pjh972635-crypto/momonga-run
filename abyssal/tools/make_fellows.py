@@ -47,7 +47,7 @@ def main():
         sys.exit("동행 열 사람이 모두 있지 않다")
     for block in blocks:
         head, body = block.split("\n", 1)
-        name, place, after, aid = head.split(" ", 3)
+        name, after, aid = head.split(" ", 2)
         own = scenes(body, name)
         missing = [n for n in NEED if n not in own]
         if missing:
@@ -62,8 +62,8 @@ def main():
         script = "\n".join(f"[{k}]\n" + "\n".join(v) for k, v in own.items())
         title, note = aid.split("|")
         with open(os.path.join(out, name + ".tres"), "w", encoding="utf-8") as file:
-            file.write('[gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scripts/world/fellow_data.gd" id="1"]\n\n[resource]\n' + "\n".join([
-                'script = ExtResource("1")', f'id = &"{name}"', f'place = &"{place}"', f"after = {after}",
+            file.write('[gd_resource type="Resource" script_class="FellowData" load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scripts/story/fellow_data.gd" id="1"]\n\n[resource]\n' + "\n".join([
+                'script = ExtResource("1")', f'id = &"{name}"', f"after = {after}",
                 f"aid_name = {quote(title)}", f"aid_note = {quote(note)}", f"script_text = {quote(script)}"]) + "\n")
     print(f"동행 {len(blocks)}명, 대사 {count}줄")
 

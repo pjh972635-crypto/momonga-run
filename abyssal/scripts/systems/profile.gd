@@ -4,7 +4,8 @@ extends Node
 signal changed()
 
 ## 1: 지역과 유물이 없던 저장본. _apply가 빈 값을 채워 읽는다.
-const VERSION := 2
+## 2: 열린 세계를 걷던 저장본. SaveMove가 세계에 쓴 것을 돌려준다.
+const VERSION := 3
 const BAG_SIZE := 48
 const MASTERY_STEP := 150
 const HISTORY_SIZE := 12
@@ -53,28 +54,20 @@ var nightmares: Dictionary = {}
 var shards := 0
 ## 재료 id -> 개수
 var materials: Dictionary = {}
-## 걸어서 찾아낸 곳. WorldPlan.PLACES의 이름표.
-var found: Array[String] = ["guild"]
-## 세계에서 마지막으로 서 있던 자리.
-var world_at := Vector2.INF
-## 세계의 시각 (0~24)
-var hour := DayTime.START
-## 세계에서 이미 거둔 것 -> 거둔 때의 탐험 횟수
-var gathered: Dictionary = {}
-## 마을 사람의 부탁 id -> 진행도, 끝냈으면 RequestData.DONE
-var requests: Dictionary = {}
-## 직업 id -> {본 장면 이름: 1, "mind": 마음의 기울기}
+## 직업 id -> {본 장면 이름: 1, "mind": 마음의 기울기}. 이어지는 한 판에서 이긴 "지역.won"은 2로 적는다.
 var story: Dictionary = {}
-## 다음 탐험에 가져갈 채비 (FareData의 id)
-var fare := ""
+## 심연에서 건져 다음 판에 가져갈 것 (Angling.TABLE의 이름)
+var haul := ""
+## 마지막으로 낚시한 때의 runs. 한 판에 한 번만 던진다.
+var angled := -1
+## 야영지에 처음 닿은 날 하론이 읽어 줄 글.
+var letter := ""
 ## 직업 -> 그 여정에 함께하는 다른 주인공
 var fellows: Dictionary = {}
 ## 다음 탐험에 걸 맹약. Vow.TABLE의 이름.
 var vows: Array[StringName] = []
 ## 지역 id -> 맹약을 걸고 돌파한 가장 큰 무게
 var vow_best: Dictionary = {}
-## 나의 터에 놓은 시설 (Homestead.WORKS의 이름)
-var home: Dictionary = {}
 
 
 func _ready() -> void:
@@ -108,15 +101,11 @@ func reset(first_class: StringName = &"knight") -> void:
 	coached = false
 	difficulty = 1
 	nightmares = {}
-	found.assign(["guild"])
-	world_at = Vector2.INF
-	hour = DayTime.START
-	gathered = {}
-	requests = {}
-	fare = ""
+	haul = ""
+	angled = -1
+	letter = ""
 	vows.clear()
 	vow_best = {}
-	home = {}
 	fellows = {}
 	story = {}
 	save()
@@ -145,7 +134,7 @@ func _open_loadout() -> void:
 
 ## 임시 파일에 쓰고, 다시 읽어 온전한지 확인한 뒤에만 바꿔 넣는다. 직전 저장본은 .bak으로 남긴다.
 func save() -> bool:
-	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "found": found, "world_at": [world_at.x, world_at.y] if world_at.is_finite() else [], "hour": hour, "gathered": gathered, "requests": requests, "story": story, "fare": fare, "fellows": fellows, "vows": vows, "vow_best": vow_best, "home": home}
+	var data := {"version": VERSION, "class": class_id, "gold": gold, "bag": bag, "loadouts": loadouts, "mastery": mastery, "codex": codex, "runs": runs, "wins": wins, "region_clears": region_clears, "pages": pages, "shards": shards, "looks": looks, "relics": relics_found, "gear": gear_found, "totals": totals, "claimed": claimed, "history": history, "endless": endless, "descent": descent, "bookmark": bookmark, "materials": materials, "coached": coached, "difficulty": difficulty, "nightmares": nightmares, "story": story, "fellows": fellows, "vows": vows, "vow_best": vow_best, "haul": haul, "angled": angled, "letter": letter}
 	var temp := path + ".tmp"
 	var text := JSON.stringify(data, "\t")
 	var file := FileAccess.open(temp, FileAccess.WRITE)
@@ -184,6 +173,10 @@ func load_from_disk() -> bool:
 			continue
 		var data := _read(candidate)
 		if data and _apply(data):
+			var old := int(data.version)
+			if old < VERSION and not FileAccess.file_exists("%s.v%d" % [path, old]):
+				# 옮기기 전의 저장본을 그대로 남겨 둔다.
+				DirAccess.copy_absolute(candidate, "%s.v%d" % [path, old])
 			exists = true
 			changed.emit()
 			return true
@@ -230,29 +223,14 @@ func _apply(data: Dictionary) -> bool:
 	nightmares = _ints(_map(data.get("nightmares")))
 	shards = int(data.get("shards", 0))
 	materials = _ints(_map(data.get("materials")))
-	found.assign(["guild"])
-	for place: Variant in _list(data.get("found")):
-		if WorldPlan.PLACES.has(StringName(str(place))) and not found.has(str(place)):
-			found.append(str(place))
-	# 세계가 열리기 전에 돌파한 던전은 이미 가 본 곳이다.
-	for region: String in region_clears:
-		var gate := String(WorldPlan.gate_of(StringName(region)))
-		if gate and not found.has(gate):
-			found.append(gate)
-	var spot := _list(data.get("world_at"))
-	world_at = Vector2(float(spot[0]), float(spot[1])) if spot.size() == 2 else Vector2.INF
-	hour = fposmod(float(data.get("hour", DayTime.START)), 24.0)
-	gathered = _ints(_map(data.get("gathered")))
-	requests = _ints(_map(data.get("requests")))
-	fare = str(data.get("fare", ""))
-	if not Database.table("fares").has(StringName(fare)):
-		fare = ""
+	haul = str(data.get("haul", ""))
+	angled = int(data.get("angled", -1))
+	letter = str(data.get("letter", ""))
 	vows.clear()
 	for vow: Variant in _list(data.get("vows")):
 		if Vow.TABLE.has(StringName(str(vow))) and not vows.has(StringName(str(vow))):
 			vows.append(StringName(str(vow)))
 	vow_best = _ints(_map(data.get("vow_best")))
-	home = _ints(_map(data.get("home")))
 	fellows = {}
 	var walkers := _map(data.get("fellows"))
 	for who: Variant in walkers:
@@ -312,6 +290,13 @@ func _apply(data: Dictionary) -> bool:
 			if item and ItemFactory.SLOTS.has(slot):
 				loadouts[owner_class][slot] = item
 	_open_loadout()
+	if version < VERSION:
+		var back := SaveMove.refund(data)
+		gold += back.gold
+		shards += back.shards
+		for id: String in back.materials:
+			materials[id] = materials.get(id, 0) + back.materials[id]
+		letter = SaveMove.letter(back)
 	return true
 
 
@@ -337,15 +322,7 @@ func _ints(raw: Dictionary) -> Dictionary:
 	return out
 
 
-# --- 세계와 이야기 ---
-
-## 처음 찾은 곳이면 true.
-func discover(place: StringName) -> bool:
-	if found.has(String(place)):
-		return false
-	found.append(String(place))
-	return true
-
+# --- 이야기 ---
 
 func has_seen(scene: String, id: StringName = class_id) -> bool:
 	return story.get(String(id), {}).get(scene, 0) > 0
@@ -353,6 +330,18 @@ func has_seen(scene: String, id: StringName = class_id) -> bool:
 
 func see(scene: String) -> void:
 	story.get_or_add(String(class_id), {})[scene] = 1
+
+
+## 옛길을 걸어서 이긴 지역인가. 이어지는 한 판에서만 이겼으면 그 길의 이야기는 아직 남아 있다.
+func has_walked(region: StringName) -> bool:
+	return story.get(String(class_id), {}).get("%s.won" % region, 0) == 1
+
+
+## 이어지는 한 판에서 그 지역의 주인을 이겼다.
+func fell_lord(region: StringName) -> void:
+	region_clears[String(region)] = region_clears.get(String(region), 0) + 1
+	if not has_seen("%s.won" % region):
+		story.get_or_add(String(class_id), {})["%s.won" % region] = 2
 
 
 ## 고른 대답이 마음을 기울인다. 0보다 크면 빛, 작으면 어둠이다.
@@ -655,6 +644,21 @@ func descent_runs() -> int:
 
 func descent_wins() -> int:
 	return descent.values().reduce(func(sum: int, one: Dictionary) -> int: return sum + int(one.get("wins", 0)), 0)
+
+
+## 어느 직업으로든 한 판에 가장 깊이 내려간 걸음.
+func descent_depth() -> int:
+	return descent.values().reduce(func(best: int, one: Dictionary) -> int: return maxi(best, int(one.get("best", 0))), 0)
+
+
+## 이겨 본 운명의 가짓수.
+func fates_won() -> int:
+	var seen := {}
+	for one: Dictionary in descent.values():
+		for key: String in one:
+			if key.begins_with("fate:"):
+				seen[key] = true
+	return seen.size()
 
 
 ## 한 판을 적는다. 더 깊이 갔거나 더 빨리 끝냈으면 참.
