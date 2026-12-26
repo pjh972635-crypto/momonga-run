@@ -3,6 +3,7 @@ extends Node
 ## 환경변수: PORT CLASS REGION SEED SKILL DIFFICULTY LIMIT GOD LAG(초) LOSS(비율) VOWS
 ## CUT=초: 그때 방을 연 쪽의 연결이 끊긴다. FALL=초 FALLER=host|guest|both: 그때 그 모험가가 쓰러진다. RUNS=연달아 도는 횟수
 ## RUSH=1: 방을 연 쪽이 적을 바로 쓰러뜨린다. SHOTS=폴더: 문 앞에 선 모습과 동전이 도는 모습을 찍는다.
+## REEL=시작,길이(초): 방을 연 쪽의 싸움을 세로 영상으로 찍는다 (--write-movie와 함께. 던전에 들어선 때부터 잰다)
 ## 1초마다 SNAP 줄을 남긴다. tools/coop_compare.py가 두 기록을 맞춰 본다.
 
 var _clock := 0.0
@@ -22,6 +23,8 @@ func _env(key: String, fallback: float) -> float:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 찍을 때는 싸움이 시작될 때까지 그리지 않는다.
+	RenderingServer.render_loop_enabled = not (OS.has_environment("REEL") and _host)
 	seed(int(_env("SEED", 1)) * 2 + int(_host))
 	var id := StringName(OS.get_environment("CLASS"))
 	Profile.path = "user://coop_%s_%s.json" % [OS.get_environment("ROLE"), OS.get_environment("PORT")]
@@ -123,6 +126,8 @@ func _play(round: int) -> void:
 	bot.stage = stage
 	stage.player.add_child(bot)
 	stage.player.input = bot
+	if OS.has_environment("REEL") and _host:
+		_film(stage)
 	# OWN=증강,증강: 둘 다 처음부터 들고 시작한다.
 	for id in OS.get_environment("OWN").split(",", false):
 		Run.boons[StringName(id)] = Run.boons.get(StringName(id), 0) + 1
@@ -203,6 +208,34 @@ func _play(round: int) -> void:
 	Router.go(Router.HUB)
 	await get_tree().scene_changed
 	await _until(func() -> bool: return not Router.busy, 10.0)
+
+
+func _film(stage: DungeonStage) -> void:
+	get_window().content_scale_size = Vector2i(1080, 1920)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
+	var hud := stage.ui.hud
+	hud.self_modulate.a = 0.0
+	for child in hud.get_children():
+		if child is CanvasItem:
+			child.modulate.a = 0.0
+	var overlay: Control = preload("res://tests/reel_overlay.gd").new()
+	overlay.hud = hud
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.get_parent().add_child(overlay)
+	var rig: CameraRig = stage.find_children("*", "CameraRig", true, false)[0]
+	rig.zoom = _env("ZOOM", 1.15)
+	var plan := OS.get_environment("REEL").split(",")
+	var begun := _clock
+	await _until(func() -> bool: return _clock - begun >= float(plan[0]), 600.0)
+	print("TAKE duo %d %d" % [Engine.get_process_frames(), int(float(plan[1]) * 30.0)])
+	RenderingServer.render_loop_enabled = true
+	for i in int(float(plan[1]) * 30.0):
+		if is_instance_valid(Coop.mate):
+			rig.look_at_event(Coop.mate, 0.3)
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+	get_tree().quit()
 
 
 var _taken := {}
