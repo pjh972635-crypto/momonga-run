@@ -42,6 +42,7 @@ func _ready() -> void:
 		await _wait(0.4)
 		_stage = get_tree().current_scene
 		_stage.player.safe = true
+		_letters()
 		await _alone()
 		_join()
 		await _together()
@@ -63,6 +64,17 @@ func _own(list: Array) -> void:
 	for id: StringName in list:
 		Run.boons[id] = Run.boons.get(id, 0) + 1
 	Run.boons_changed.emit()
+
+
+## 공개 중개 서버가 신청을 버리지 않게 하는 칸들. 6.0.0까지 두 칸이 비어 아무도 이어지지 못했다.
+func _letters() -> void:
+	print("[중개 서버에 건네는 말]")
+	var offer := RtcLink.letter("OFFER", "abyssal-1", "dc_1", {"sdp": {"type": "offer", "sdp": "v=0"}})
+	check("신청에는 label과 serialization이 있다", offer.payload.get("label") == "dc_1" and offer.payload.get("serialization") == "binary", offer)
+	check("받을 이와 이야기의 이름, 소개가 그대로 실린다", offer.type == "OFFER" and offer.dst == "abyssal-1" and offer.payload.connectionId == "dc_1" and offer.payload.type == "data" and offer.payload.sdp.sdp == "v=0", offer)
+	var answer := RtcLink.letter("ANSWER", "abyssal-2", "dc_1", {"sdp": {"type": "answer", "sdp": "v=0"}})
+	check("대답에는 군더더기가 없다", not answer.payload.has("label") and answer.payload.connectionId == "dc_1", answer)
+	check("막힌 곳에 따라 다른 말을 한다", RtcLink.why_not(true) != RtcLink.why_not(false))
 
 
 func _alone() -> void:

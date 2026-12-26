@@ -193,6 +193,7 @@ func _wait(delta: float) -> void:
 
 func _begin_wave() -> void:
 	wave += 1
+	player.safe = false
 	_clear_gimmicks()
 	for id in plan.gimmicks:
 		_live.append(RoomGimmick.create(id, self, arena, layout, player, _law_rng.randi()))
@@ -242,8 +243,14 @@ func _on_combatant_died(who: Combatant, info: DamageInfo) -> void:
 		RoomGimmick.KINDS[&"rift_burst"].line(self, spot, spot + Vector3.RIGHT, 1, 0.08 + 0.03 * laws[&"ruin"], 0.95, Color(1.0, 0.5, 0.2))
 
 
+## 다음 싸움이 시작될 때까지는 늦게 피어오른 구름에도 다치지 않는다.
+func _shelter() -> void:
+	player.safe = true
+
+
 func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	in_combat = false
+	_quiet()
 	Run.stats.rooms = wave
 	Run.stats.rooms_total = wave
 	Run.fortune.waiting = false

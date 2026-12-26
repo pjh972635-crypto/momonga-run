@@ -192,7 +192,7 @@ func drain(amount: float, source: Combatant = null) -> void:
 
 ## 위험한 바닥에 닿았다. ratio는 최대 체력 비율이다.
 func sear(ratio: float, element: AttackData.Element, power: float) -> void:
-	if is_dead or statuses.immunities.has(element) or is_untouchable():
+	if is_dead or safe or statuses.immunities.has(element) or is_untouchable():
 		return
 	drain(max_health * ratio)
 	if not is_dead and power > 0.0:

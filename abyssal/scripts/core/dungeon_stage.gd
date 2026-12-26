@@ -641,8 +641,21 @@ func _exit_tree() -> void:
 
 # --- 진행 ---
 
+## 싸움이 끝나면 바닥의 독도, 몸에 남은 독과 불도 함께 끝난다. 이기고 나서 독에 쓰러지면 안 된다.
+func _quiet() -> void:
+	LingerZone.clear_all(get_tree())
+	player.statuses.cleanse()
+	_shelter()
+
+
+## 늦게 피어오르는 구름과 날아오던 것이 지나갈 동안.
+func _shelter() -> void:
+	player.brace(1.5)
+
+
 func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	in_combat = false
+	_quiet()
 	cleared[room.id] = true
 	Run.stats.rooms += 1
 	# 지역의 주인을 이기면 판이 끝난다. 쓸 데 없는 뽑기를 권하지 않는다. 직접 열 수는 있다.

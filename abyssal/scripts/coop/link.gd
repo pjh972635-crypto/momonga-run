@@ -7,8 +7,16 @@ signal received(bytes: PackedByteArray)
 signal closed(reason: String)
 ## 방이 만들어졌다. code를 동료에게 알려 준다.
 signal hosted(code: String)
+## 이어지기까지의 걸음이 바뀌었다.
+signal stepped()
 
 var is_open := false
+## 지금 무엇을 하는 중인지 한 줄. 잇는 동안 화면에 보여 준다.
+var step := "":
+	set(value):
+		if step != value:
+			step = value
+			stepped.emit()
 
 
 ## 방을 연다.

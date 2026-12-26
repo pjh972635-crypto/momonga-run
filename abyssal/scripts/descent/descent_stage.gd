@@ -317,6 +317,7 @@ func landmarks() -> Array:
 
 func _on_room_cleared(_room: DungeonLayout.Room) -> void:
 	in_combat = false
+	_quiet()
 	Run.stats.rooms = wave
 	Run.stats.rooms_total = maxi(DescentPlan.LAST, wave)
 	# 걸음마다 최대 체력의 몇 %를 잃었는가.

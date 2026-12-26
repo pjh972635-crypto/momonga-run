@@ -18,7 +18,7 @@ signal failed(reason: String)
 signal setting_out()
 
 const PROTOCOL := 1
-const VERSION := "6.0.0"
+const VERSION := "6.0.1"
 ## 둘이 싸우면 적이 이만큼 더 버틴다. 공격력은 그대로다.
 const TOUGH := 1.7
 const SNAP_RATE := 0.05
@@ -190,6 +190,7 @@ func _start(as_host: bool) -> void:
 	link.opened.connect(_on_opened)
 	link.received.connect(_on_received)
 	link.closed.connect(_on_closed)
+	link.stepped.connect(changed.emit)
 
 
 ## 방을 나간다.

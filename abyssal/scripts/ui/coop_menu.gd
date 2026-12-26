@@ -69,7 +69,8 @@ func _show() -> void:
 	elif Coop.link:
 		column.add_child(UiStyle.gap(20))
 		column.add_child(UiStyle.label("방 %s에 들어가는 중" % Coop.code, UiStyle.HEAD_FONT, 32))
-		column.add_child(UiStyle.label("길게는 30초쯤 걸린다", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
+		column.add_child(UiStyle.label(Coop.link.step if Coop.link.step else "중개 서버에 닿는 중", UiStyle.BODY_FONT, 22))
+		column.add_child(UiStyle.label("길게는 30초쯤 걸린다. 방을 연 친구의 게임 화면이 켜져 있어야 한다", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
 		column.add_child(UiStyle.gap(20))
 		add_button("그만두기", _quit, true)
 	elif _typing:
@@ -133,7 +134,7 @@ func _waiting() -> void:
 		return
 	column.add_child(UiStyle.label("친구에게 이 번호를 알려 주자", UiStyle.BODY_FONT, 22))
 	_boxes(Coop.code, 92, 60)
-	column.add_child(UiStyle.label("친구가 들어오면 저절로 이어진다. 이 창을 닫아도 방은 열려 있다", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
+	column.add_child(UiStyle.label("친구가 들어올 때까지 게임 화면을 켜 두자. 이 창은 닫아도 된다", UiStyle.BODY_FONT, 19, UiStyle.TEXT_DIM))
 	_note = UiStyle.label("", UiStyle.BODY_FONT, 19, UiStyle.GOOD)
 	if OS.has_feature("web"):
 		add_button("초대 링크 보내기", _share, true)

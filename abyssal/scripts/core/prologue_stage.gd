@@ -229,6 +229,7 @@ func _on_combatant_died(who: Combatant, _info: DamageInfo) -> void:
 
 func _on_room_cleared(room: DungeonLayout.Room) -> void:
 	in_combat = false
+	_quiet()
 	cleared[room.id] = true
 	Run.stats.rooms += 1
 	player.heal(player.max_health * 0.5)

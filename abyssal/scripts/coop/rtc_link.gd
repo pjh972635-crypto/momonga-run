@@ -17,6 +17,9 @@ const JOIN_TIME := 32.0
 ## 친구에게 번호를 보내러 다른 앱에 다녀오면 휴대폰이 접속을 끊는다. 돌아오면 같은 방을 다시 연다.
 const RETRIES := 8
 const KNOCK_AGAIN := 2.5
+## 두드리자마자 중개 서버가 끊는 일이 이만큼 되풀이되면 신청을 받아 주지 않는 것이다.
+const SNUBS := 3
+const SNUB_TIME := 3.0
 
 var broker := BROKER
 var code := ""
@@ -35,6 +38,10 @@ var _token := _noise(12)
 var _talk := ""
 var _knocks := 0
 var _knock_wait := 0.0
+var _knocked_at := -100000
+var _snubs := 0
+## 방을 연 이가 대답했는가.
+var _answered := false
 var _quiet := 0.0
 var _last := 0
 var _peer: WebRTCPeerConnection
@@ -111,7 +118,14 @@ func _give_up() -> void:
 	if _hosting:
 		_drop_peer()
 	else:
-		shut("동료에게 닿지 못했다. 번호를 확인하고, 둘 다 와이파이를 바꾸거나 데이터로 다시 해 보자")
+		shut(why_not(_answered))
+
+
+## 어디서 막혔는지에 따라 할 일이 다르다.
+static func why_not(answered: bool) -> String:
+	if answered:
+		return "친구는 찾았지만 두 기기를 잇는 길이 막혀 있다. 한쪽을 데이터나 다른 와이파이로 바꿔 보자"
+	return "방에서 대답이 없다. 번호가 맞는지, 방을 연 친구의 게임 화면이 켜져 있는지 확인하자"
 
 
 func _drop_peer() -> void:
@@ -127,6 +141,8 @@ func _knock() -> void:
 	_drop_peer()
 	_knocks += 1
 	_talk = "dc_%s_%d" % [_me.right(6), _knocks]
+	_answered = false
+	step = "방을 연 친구를 부르는 중"
 	_connect_peer()
 	_peer.create_offer()
 
@@ -138,6 +154,13 @@ func _poll_broker(delta: float) -> void:
 			_socket = null
 			if is_open:
 				return
+			if not _hosting and _greeted and not _answered and Time.get_ticks_msec() - _knocked_at < SNUB_TIME * 1000.0:
+				# 돌아와서 다시 두드리게 비워 둔다.
+				_drop_peer()
+				_snubs += 1
+				if _snubs >= SNUBS:
+					shut("중개 서버가 신청을 받아 주지 않는다. 새로고침해 최신판으로 다시 해 보자")
+					return
 			# 방을 열어 둔 채 기다리는 동안 끊기면 같은 번호로 다시 연다.
 			if _tries < RETRIES and (_greeted or _tries > 0):
 				_tries += 1
@@ -193,6 +216,8 @@ func _hear(note: Dictionary) -> void:
 			_describe(load.sdp)
 		"ANSWER":
 			if _peer and not _described and _is_ours(note, load) and load.get("sdp") is Dictionary:
+				_answered = true
+				step = "친구를 찾았다. 두 기기를 잇는 중"
 				_describe(load.sdp)
 		"CANDIDATE":
 			if _peer and _is_ours(note, load) and load.get("candidate") is Dictionary:
@@ -218,9 +243,20 @@ func _welcome() -> void:
 
 
 func _tell_broker(kind: String, load: Dictionary) -> void:
-	load.type = "data"
-	load.connectionId = _talk
-	_socket.send_text(JSON.stringify({"type": kind, "dst": _them, "payload": load}))
+	_socket.send_text(JSON.stringify(letter(kind, _them, _talk, load)))
+	if kind == "OFFER":
+		_knocked_at = Time.get_ticks_msec()
+
+
+## 중개 서버에 건네는 말. 공개 서버는 신청(OFFER)에 label과 serialization이 없으면 까닭도 알리지 않고
+## 접속을 끊는다. 직접 띄운 PeerServer는 따지지 않으므로, 바꾸면 tools/coop_web.js로 진짜 서버에서 확인한다.
+static func letter(kind: String, to: String, talk: String, load: Dictionary) -> Dictionary:
+	var payload := load.duplicate()
+	payload.type = "data"
+	payload.connectionId = talk
+	if kind == "OFFER":
+		payload.merge({"label": talk, "serialization": "binary", "reliable": true})
+	return {"type": kind, "dst": to, "payload": payload}
 
 
 func _connect_peer() -> void:

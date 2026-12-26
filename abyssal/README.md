@@ -1,6 +1,6 @@
 # ABYSSAL : THE LOST DEPTHS
 
-Godot 4.6로 만드는 2.5D 액션 로그라이크. 적을 쓰러뜨려 모은 혼으로 능력을 뽑고, 걸고, 합치며 열여섯 걸음을 내려간다. 혼자서도, 둘이서도 한다. 지금 버전은 6.0.0이다.
+Godot 4.6로 만드는 2.5D 액션 로그라이크. 적을 쓰러뜨려 모은 혼으로 능력을 뽑고, 걸고, 합치며 열여섯 걸음을 내려간다. 혼자서도, 둘이서도 한다. 지금 버전은 6.0.1이다.
 
 ## 실행
 Godot 4.6.3에서 `project.godot`를 열고 F5. 빌드는 `godot --headless --export-release Windows build/windows/Abyssal.exe`.

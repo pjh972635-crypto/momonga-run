@@ -1,5 +1,5 @@
 extends "res://tests/descent_tests.gd"
-## 싸움 속의 운 검증. PART=rules(셈)|bets(문에 걸린 내기)|chest(도망치는 상자)|wheel(운명의 바퀴)
+## 싸움 속의 운 검증. PART=rules(셈)|bets(문에 걸린 내기)|chest(도망치는 상자)|wheel(운명의 바퀴)|quiet(싸움이 끝난 자리의 독)
 
 func _ready() -> void:
 	seed(7)
@@ -16,6 +16,7 @@ func _detach() -> void:
 		"bets": await _bets()
 		"chest": await _chest()
 		"wheel": await _wheel()
+		"quiet": await _quiet()
 		_: _rules()
 	print("TESTS passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -390,3 +391,42 @@ func _wheel() -> void:
 	await _skip()
 	await ticks(60)
 	check("싸움이 끝나면 걷힌다", not is_instance_valid(_stage.lucky.wheel) and not _stage.doors.is_empty(), [_stage.doors.size()])
+
+
+# --- 싸움이 끝난 자리 ---
+
+## 생체수림의 마지막 적이 독안개를 남기고 쓰러졌을 때, 문을 고르다 죽지 않아야 한다.
+func _quiet() -> void:
+	print("[싸움이 끝나면 독도 끝난다]")
+	await _face(2, &"")
+	_player.max_health = 200.0
+	# 마지막 적을 독에 잠긴 채 빈사로 쓰러뜨린다.
+	for i in 900:
+		_player.health = 12.0
+		_player.statuses.poison(null, StatusEffects.POISON_MAX)
+		LingerZone.place(_stage, &"poison", _player.global_position, 3.0, 5.0)
+		_smite()
+		if not _stage.in_combat:
+			break
+		_player.health = _player.max_health
+		await ticks(4)
+	await _skip()
+	check("문이 열린다", _stage.doors.size() == 3)
+	# 끝난 뒤에 피어오르는 구름까지.
+	LingerZone.place(_stage, &"poison", _player.global_position, 3.0, 5.0)
+	var after := _player.health
+	var stood := 0
+	for i in 60:
+		await _skip()
+		stood += int(not get_tree().paused)
+	check("창 없이 문 앞에 서 있었다", stood > 50 and not _stage.ui.is_open(), stood)
+	check("문을 고르는 동안 다치지 않는다", not _player.is_dead and _player.health >= after, [_player.is_dead, after, _player.health])
+	check("몸의 독이 씻긴다", _player.statuses.poison_stacks == 0, _player.statuses.poison_stacks)
+	print("[다음 싸움에서는 다시 아프다]")
+	await _face(3, &"")
+	_player.health = _player.max_health
+	_player._iframes = 0.0
+	LingerZone.place(_stage, &"poison", _player.global_position, 3.0, 5.0)
+	_player._enter(Player.State.MOVE)
+	await ticks(90)
+	check("싸우는 동안의 독안개는 그대로", _player.health < _player.max_health or _player.statuses.poison_stacks > 0, [_player.health, _player.statuses.poison_stacks])

@@ -115,6 +115,8 @@ static func touch(target: Combatant, data: Dictionary) -> void:
 	target.sear(data.damage * share, data.element, data.power)
 
 
+## 싸움이 끝났다. 때가 되면 사라질 것들을 바로 거둔다. 방에 붙박인 용암은 장치가 스스로 재운다.
 static func clear_all(tree: SceneTree) -> void:
 	for zone: LingerZone in tree.get_nodes_in_group(&"linger"):
-		zone.left = minf(zone.left, FADE)
+		if is_finite(zone.left):
+			zone.left = minf(zone.left, FADE)

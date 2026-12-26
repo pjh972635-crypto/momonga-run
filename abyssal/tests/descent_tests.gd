@@ -385,24 +385,28 @@ func _clear() -> void:
 	for i in 900:
 		if not _stage.in_combat:
 			return
-		for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
-			if not enemy.is_dead and enemy.state != Enemy.State.SPAWN:
-				enemy.health = 1.0
-				var info := DamageInfo.new()
-				info.amount = 9999.0
-				info.source = _player
-				info.kind = DamageInfo.Kind.MELEE
-				info.direction = Vector3.FORWARD
-				info.is_proc = true
-				if enemy is Boss:
-					enemy._transition = 0.0
-					enemy.phase = enemy.data.phase_thresholds.size()
-				enemy.statuses.immunities.clear()
-				enemy.armor = 0.0
-				enemy.receive_hit(info)
+		_smite()
 		if not _frail:
 			_player.health = _player.max_health
 		await ticks(4)
+
+
+func _smite() -> void:
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy.is_dead and enemy.state != Enemy.State.SPAWN:
+			enemy.health = 1.0
+			var info := DamageInfo.new()
+			info.amount = 9999.0
+			info.source = _player
+			info.kind = DamageInfo.Kind.MELEE
+			info.direction = Vector3.FORWARD
+			info.is_proc = true
+			if enemy is Boss:
+				enemy._transition = 0.0
+				enemy.phase = enemy.data.phase_thresholds.size()
+			enemy.statuses.immunities.clear()
+			enemy.armor = 0.0
+			enemy.receive_hit(info)
 
 
 func _skip() -> void:
