@@ -743,10 +743,13 @@ function holdBtn(el,down,up){
 }
 holdBtn($('jumpBtn'),jump,jumpRelease);holdBtn($('slideBtn'),slideStart,slideEnd);
 let sw=null;
-cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;sw={x:e.clientX,y:e.clientY,t:performance.now(),done:false}});
-cv.addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dy=e.clientY-sw.y;
+cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;const s=sw={x:e.clientX,y:e.clientY,dy:0,done:false};
+ // press and hold: jump, then keep holding to glide (a swipe that is already moving is left alone)
+ s.h=setTimeout(()=>{if(sw===s&&!s.done&&Math.abs(s.dy)<8&&mode==='play'){s.done='h';jump()}},110)});
+cv.addEventListener('pointermove',e=>{if(!sw)return;const dy=sw.dy=e.clientY-sw.y;if(sw.done==='h'&&dy>30){jumpRelease();slideStart();sw.done='s'}if(sw.done)return;
  if(dy<-30){jump();sw.done='j'}else if(dy>30){slideStart();sw.done='s'}});
-const swEnd=()=>{if(sw&&!sw.done&&performance.now()-sw.t<300){jump();jumpRelease()}if(sw&&sw.done==='s')slideEnd();if(sw&&sw.done==='j')jumpRelease();sw=null};
+const swEnd=()=>{if(!sw)return;clearTimeout(sw.h);if(!sw.done){jump();jumpRelease()}else if(sw.done==='s')slideEnd();else jumpRelease();sw=null};
+addEventListener('blur',()=>{if(sw)clearTimeout(sw.h);sw=null;jumpRelease();slideEnd()});
 cv.addEventListener('pointerup',swEnd);cv.addEventListener('pointercancel',swEnd);
 // ================= spawning =================
 const rnd=()=>G.rng(),R2=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)];
